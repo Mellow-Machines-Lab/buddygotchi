@@ -170,9 +170,10 @@ middle of each gap: at least 87 px wide.
 
 ### The small Boops
 
-They are Boop's real body and face drawn small (`render/gel/mini.h`), each in
-its agent's lane colour, in the row and in the list. So you find a thread by
-its colour. The big Boop keeps its own. Each loops one pose:
+They are Boop's real body and face drawn small (`render/gel/mini.h`), in the
+body colour you picked, as the big Boop is. Under each one lies a light in its
+agent's lane colour, in the row and in the list. So you find a thread by its
+light, and every body is still your Boop. Each loops one pose:
 
 | The agent | Its small Boop |
 | --- | --- |
@@ -181,6 +182,14 @@ its colour. The big Boop keeps its own. Each loops one pose:
 | Done | Eyes shut in a smile |
 | Failed | A droop |
 | Idle | Asleep, a slow breath. Now and then it turns over |
+
+**The light** (`render/gel/light.h`) is a soft pool on the ground, which also
+tints the body's foot. It stays still while the body moves. A small Boop's
+reaches 5 px past its box; a dim one's keeps at least 63% of its strength.
+The big Boop has a fainter one (65%) in the front agent's colour, with several
+agents only, and it falls on the desk's edge too. On a switch it glides to the
+next agent's colour in 0.32 s. It goes while the list presses Boop to the
+glass, and in a scene.
 
 A fidget means nothing about the work. Each small Boop has its own times for
 them, so a row never moves in step.
@@ -377,7 +386,9 @@ way, 90 px at most. On a switch they slide in over 0.32 s while Boop stays.
 
 **Lane colours.** Every agent has its own colour from when Boop first sees it,
 and keeps it across turns. Its dot in the top line, the bar under its item in
-the row, its small Boop, the monitor's frame, its card and the popover's list wear it.
+the row, the light under its small Boop (and under the big one while it is in
+front), the monitor's frame, its card and the popover's list wear it. No body
+does: a body is the colour you picked.
 There are six, one for each agent the row can hold: teal, rose, lilac, lime,
 pearl and Boop's own blue. A seventh agent shares one.
 
@@ -495,8 +506,8 @@ One mono face. Nothing under 14 px.
 ## Colour
 
 - A lane colour belongs to one agent everywhere: its dot in the top line,
-  its monitor frame, its picture. The small Boops are all in Boop's own
-  colour.
+  its monitor frame, its picture, the light under its Boop. Every body, big
+  or small, is in the colour the person picked.
 - Good, bad and not checked are for outcomes. They never mark an agent.
 - Amber means needs you. Keep lane colours away from it.
 

@@ -5,6 +5,7 @@
 #include "render/gel/raster.h"
 #include "render/gel/subpixel.h"
 #include "render/gel/lane.h"
+#include "render/gel/light.h"
 #include "render/gel/router.h"
 #include "render/palette.h"
 #include "render/tags.h"
@@ -90,6 +91,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
   if (s.desk.x > q(.001)) {
     r.alpha = (s.desk.x * 255).integer();
     desk(150, 749, 700, 21, 10, rgb565(25, 59, 77));
+    lightDesk(surface, x(150), y(749) - scene, x(850), y(749) - scene + y(21), r.alpha);
     // The frame lights in the agent's colour while Boop holds its card, and
     // in the watched one's with several agents, so you know whose it is.
     const int slot = held && held->slot >= 0 ? held->slot : watchedSlot();

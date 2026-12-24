@@ -1,4 +1,5 @@
 #include "render/gel/lane.h"
+#include "render/gel/light.h"
 #include "render/gel/card.h"
 #include "render/gel/done.h"
 #include "render/gel/hands.h"
@@ -424,7 +425,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
       r.ring(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, 2, rgb565(kAmberRgb));
       r.alpha = 255;
     }
-    if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, 255, s.pipSlot[it.pip]);
+    if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, 255, s.pipSlot[it.pip], kAskBack, r.bounds);
     if (parts & kOver) {
       text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
       if (!layout.terse) text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
@@ -432,7 +433,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int p
     return;
   }
   const int alpha = it.front ? 255 : miniAlpha(kind);
-  if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha, s.pipSlot[it.pip]);
+  if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha, s.pipSlot[it.pip], 0, r.bounds);
   if (!(parts & kOver)) return;
   const uint16_t ink = it.front      ? rgb565(kEyeRgb)
                        : kind == 'd' ? rgb565(kSageRgb)
@@ -486,14 +487,16 @@ struct KeptUnder {
 };
 KeptUnder keptUnder;
 
-// The part of item `slot` its small Boop's moves change: the sprite's box,
-// inside the item's and the surface.
+// The part of item `slot` its small Boop's moves change: the sprite's box
+// and the light round its foot, inside the surface. Two parts never meet:
+// items stand at least kRowGapLeast apart.
 Box miniBox(const RowLayout& layout, int slot, const Surface& surface) {
   int w = 0, h = 0;
   miniSize(surface, w, h);
   const RowLayout::Item& it = layout.items[slot];
-  return {std::max({0, it.box.x0, it.miniX}), std::max({0, it.box.y0, it.miniY}),
-          std::min({surface.width, it.box.x1, it.miniX + w}), std::min({surface.height, it.box.y1, it.miniY + h})};
+  const int side = std::max(1, h * kMiniLightSide / 44), low = std::max(1, h * kMiniLightLow / 44);
+  return {std::max(0, it.miniX - side), std::max(0, it.miniY), std::min(surface.width, it.miniX + w + side),
+          std::min(surface.height, it.miniY + h + low)};
 }
 
 // What sprite `slot`'s item shows, as a key that's the same exactly when its
@@ -905,6 +908,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   noteSwitch(s, now);
   gSwitchDx = switchDx(now);
   gWatchSlot = s.pipCount > 1 && watched >= 0 ? s.pipSlot[watched] : -1;
+  noteLight(gWatchSlot, now);
   if (low.shows()) line = note = nullptr;
   // A show's scene has the whole screen, its next step in the lane.
   const bool acts = card && card->on && card->scene && !sign.text && !low.shows();

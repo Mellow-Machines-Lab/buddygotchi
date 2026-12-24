@@ -59,7 +59,11 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
     // Inside the list's rows only, as the rest of the cell.
     const Box list = r.bounds;
     if (y + (ch - mh) / 2 >= list.y0 && y + (ch + mh) / 2 <= list.y1)
-      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, miniAlpha(row.kind), row.slot);
+      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, miniAlpha(row.kind), row.slot,
+                picked ? kCellPicked
+                : asks ? kCellAsks
+                       : kCell,
+                list);
   }
   if (mark) r.round(x + kMiniInset + mw / 2 - kMiniSide - 12, y + ch - 9, 24, 4, 2, mark);
   const Font& f = nameFont();

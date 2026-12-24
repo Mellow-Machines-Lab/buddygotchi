@@ -1,9 +1,9 @@
 #include "render/gel/mini.h"
 #include "render/gel/fixed.h"
+#include "render/gel/light.h"
 #include "render/gel/motion.h"
 #include "render/gel/painter.h"
 #include "render/gel/raster.h"
-#include "render/stream.h"
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -61,6 +61,8 @@ constexpr bool kAsleep[kClips] = {false, false, false, false, true, false, false
 // Slots are this far apart in their poses' loops, so a row of them working
 // doesn't bob in step.
 constexpr uint32_t kSlotPhaseMs = 370;
+// The least of its light a dimmed one keeps, of 255.
+constexpr int kLightLeast = 160;
 
 // A sprite's pixels, w × h, and each row's first and last pixel that isn't
 // black (first > last for none); a version, the same for two pictures of a
@@ -76,7 +78,8 @@ struct Slot {
   MiniPose pose = MiniPose::kWorking, showsPose = MiniPose::kWorking;
   int clip = 0, frame = -1;  // the clip of showsPose's it shows, and its step
   uint32_t version = 0;
-  bool current() const { return shows && showsPose == pose; }
+  bool stale = false;  // what it shows is in the body's last colour
+  bool current() const { return shows && showsPose == pose && !stale; }
 };
 // Everything in one block, made the first time a frame shows a small Boop:
 // on the AMOLED in PSRAM, as the surfaces and the material's copy are, so
@@ -94,7 +97,8 @@ struct Minis {
   Picture* pictures = nullptr;  // kPictures of them, or null
   SemanticFace faces[kClips];
   bool faceMade[kClips] = {};
-  int next = 0;  // where the next frame starts looking for a sprite to draw
+  int next = 0;   // where the next frame starts looking for a sprite to draw
+  int color = 0;  // the body's, which the pictures are drawn in
 };
 Minis* minis = nullptr;
 // Sprites' versions, one count for every picture, never 0; and pictures
@@ -269,6 +273,7 @@ Minis* setUp(const Surface& panel) {
   if (!block) return nullptr;
   Minis& m = *new (block) Minis();
   minis = &m;
+  m.color = bodyColorIndex();
   m.panelW = panel.width, m.panelH = panel.height, m.w = w, m.h = h;
   uint8_t* at = block + head;
   m.scratch.width = sw, m.scratch.height = sh;
@@ -326,7 +331,7 @@ uint32_t newVersion() { return ++versions ? versions : ++versions; }
 // changed.
 bool show(Slot& s, const Picture* p, Step at) {
   const bool changed = s.version != p->version;
-  s.shows = p, s.showsPose = s.pose, s.clip = at.clip, s.frame = at.frame, s.version = p->version;
+  s.stale = false, s.shows = p, s.showsPose = s.pose, s.clip = at.clip, s.frame = at.frame, s.version = p->version;
   return changed;
 }
 
@@ -428,37 +433,6 @@ int tendOwn(Minis& m, int count, uint32_t now, bool seen) {
   return 0;
 }
 
-// An agent's colour on Boop's own blue: every pixel keeps its light and its
-// shade, so the gel's shine stays white and its eyes dark, and only what
-// colour it has turns. `ink` is the lane's hue whole; `deep` how much of
-// the gel's own depth of colour it takes, `light` its brightness, in 256ths.
-struct Coat {
-  uint8_t r, g, b;
-  int16_t deep, light;
-};
-constexpr Coat kCoats[] = {
-    {0, 255, 239, 205, 230},   // teal
-    {255, 0, 178, 154, 266},   // rose
-    {94, 0, 255, 169, 276},    // lilac
-    {119, 255, 0, 174, 236},   // lime
-    {255, 214, 150, 30, 262},  // pearl
-};
-constexpr int kCoated = sizeof kCoats / sizeof kCoats[0];  // the lane after them is Boop's own blue
-static_assert(kCoated + 1 == Stream::kSlots, "a coat for every slot but the blue one");
-struct Coater {
-  int less[3], light;
-  explicit Coater(const Coat& c)
-      : less{(255 - c.r) * c.deep / 255, (255 - c.g) * c.deep / 255, (255 - c.b) * c.deep / 255}, light(c.light) {}
-  uint16_t operator()(uint16_t px) const {
-    const int r = (px >> 11) * 2, g = px >> 5 & 63, b = (px & 31) * 2;
-    const int most = std::max({r, g, b}), depth = most - std::min({r, g, b});
-    // Redder than green is only ever a cheek, over the gel's blue: its own
-    // pink, as over any coat.
-    if (r > g) return uint16_t((most >> 1) << 11 | (most * 9 / 16) << 5 | (most * 10 / 16) >> 1);
-    const auto part = [&](int k) { return std::clamp((most * 256 - depth * less[k]) / 256 * light / 256, 0, 63); };
-    return uint16_t((part(0) >> 1) << 11 | part(1) << 5 | part(2) >> 1);
-  }
-};
 }  // namespace
 
 void miniSize(const Surface& panel, int& w, int& h) {
@@ -472,11 +446,18 @@ int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t n
   Minis* m = setUp(panel);
   if (!m) return 0;
   if (!count) return 0;
+  // The buddy's colour changed: every picture is drawn again, one a frame,
+  // a slot keeping its old one until its new one is there.
+  if (m->color != bodyColorIndex()) {
+    m->color = bodyColorIndex();
+    for (int i = 0; m->pictures && i < kPictures; ++i) m->pictures[i].version = 0;
+    for (Slot& s : m->slots) s.stale = true;
+  }
   for (int i = 0; i < count; ++i) m->slots[i].pose = MiniPose(std::min<int>(uint8_t(poses[i]), kPoses - 1));
   return m->pictures ? tendKept(*m, count, now, seen) : tendOwn(*m, count, now, seen);
 }
 
-void paintMini(Surface& s, int slot, int x, int y, int alpha, int lane) {
+void paintMini(Surface& s, int slot, int x, int y, int alpha, int lane, uint16_t ground, const Box& clip) {
   if (!minis || slot < 0 || slot >= kMinis || !s.pixels || alpha <= 2) return;
   const Picture* sprite = minis->slots[slot].shows;
   if (!sprite) return;
@@ -488,15 +469,14 @@ void paintMini(Surface& s, int slot, int x, int y, int alpha, int lane) {
     if (x0 >= x1) continue;
     const uint16_t* from = sprite->pixels + row * w + (x0 - x);
     uint16_t* to = s.pixels + at * s.width + x0;
-    if (lane >= 0 && lane < kCoated) {
-      const Coater coat(kCoats[lane]);
-      for (int i = 0; i < x1 - x0; ++i) to[i] = mix565(0, coat(from[i]), alpha);
-    } else if (alpha >= 255)
+    if (alpha >= 255)
       std::memcpy(to, from, size_t(x1 - x0) * 2);
     else
       for (int i = 0; i < x1 - x0; ++i) to[i] = mix565(0, from[i], alpha);
     s.touch(x0, at, x1, at + 1);
   }
+  // A dim one's light keeps enough to say whose it is.
+  lightMini(s, x, y, w, h, sprite->pixels, lane, std::max(alpha, kLightLeast), ground, clip);
 }
 
 uint32_t miniVersion(int slot) {

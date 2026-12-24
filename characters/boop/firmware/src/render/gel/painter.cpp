@@ -7,6 +7,7 @@
 #include "render/gel/geometry.h"
 #include "render/gel/hands.h"
 #include "render/gel/layers.h"
+#include "render/gel/light.h"
 #include "render/gel/pastimes.h"
 #include "render/gel/profile.h"
 #include "render/helper.h"
@@ -321,6 +322,7 @@ struct Rows {
   Surface* s;
   const Surface::Erasing* erasing;
   int from, to, body;
+  bool lit;     // the light under it too (render/gel/light.h)
   uint32_t us;  // how long they took
 };
 GEL_HOT void draw(Rows& rows) {
@@ -328,6 +330,8 @@ GEL_HOT void draw(Rows& rows) {
     const int end = std::min(rows.to, y + kEraseBand);
     if (rows.erasing) rows.s->erase(*rows.erasing, y, end);
     if (y < rows.body) body(*rows.s, y, std::min(end, rows.body));
+    // A row's light asks for the body in the next, so it's a row behind.
+    if (rows.lit) lightRows(*rows.s, std::max(rows.from, y - 1), end - 1);
   }
 }
 // The rows the helper draws (render/helper.h).
@@ -340,7 +344,8 @@ void helped(void* job) {
 // The share of the body's rows this core keeps when the helper draws the
 // rest, in 1/1024: moved each frame toward both finishing together.
 int share = 512;
-void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase);
+void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase,
+              bool light = false);
 void project(const Surface& s, const PaintControls& c);
 void chooseSizes(const Surface& s);
 }  // namespace
@@ -568,7 +573,7 @@ void chooseSizes(const Surface& s) {
 }
 // The body over the surface; with `erase`, the last frame's pixels are
 // erased band by band just ahead of it (draw).
-void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase) {
+void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase, bool light) {
   if (!s.pixels) return;
   // Every vertex first, then which way each triangle faces, so a triangle
   // knows how to draw its edges: soft where they're the outline.
@@ -659,19 +664,21 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   // The body stops above the host's lane, the bottom fifth. With a helper,
   // it erases and draws the lower rows while this core does the upper ones.
   const int rows = s.height * 4 / 5;
-  Rows upper{&s, erase, 0, s.height, rows, 0};
+  const bool lit = light && !small && readyLight();
+  Rows upper{&s, erase, 0, s.height, rows, lit, 0};
   // A small body is too little work to share, and timing it would pull
   // the panel's body's share off its balance.
   if (!helper || small) return draw(upper);
   const int first = std::clamp(top / 16, 0, rows), last = std::clamp(low / 16 + 2, first, rows);
   static Rows lower;
   upper.to = first + (last - first) * share / 1024;
-  lower = {&s, erase, upper.to, s.height, rows, 0};
+  lower = {&s, erase, upper.to, s.height, rows, lit, 0};
   helper.start(helped, &lower);
   const uint32_t start = helper.micros();
   draw(upper);
   const uint32_t mine = helper.micros() - start;
   helper.join();
+  if (lit) lightRows(s, upper.to - 1, upper.to);  // the row above the helper's
   share = std::clamp(share + (lower.us > mine ? 8 : -8), 128, 896);
 }
 }  // namespace
@@ -821,7 +828,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
         paintFinishBehind(surface, finish.finish, finish.ageMs, finish.revealMs, hasTag(e.scenes.when, "night"));
       if (scene) paintScene(surface, *scene, lane, true);
     }
-    drawBody(surface, c, anchors, behind ? nullptr : &erasing);
+    drawBody(surface, c, anchors, behind ? nullptr : &erasing, !squeeze && !scene);
   }
   if (bodyAlone) return;
   paintPatch(surface, c, *anchors);

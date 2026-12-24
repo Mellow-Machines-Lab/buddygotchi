@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "render/gel/engine.h"
+#include "render/gel/light.h"
 #include "render/gel/mini.h"
 #include "render/gel/painter.h"
 #include "render/helper.h"
@@ -333,39 +334,139 @@ void test_working_ones_fidget_each_at_its_own_time() {
   }
 }
 
-// Each agent's colour is its own, near its lane's ink; the shape stays, and
-// so do the eyes' dark and Boop's own blue for the last slot and for none.
-void test_each_agent_colour_is_its_own() {
+// Every agent's small Boop is the buddy's own colour; its light, under it, is
+// its lane's, no two alike. No lane, no light. It stays in the box a kept
+// row draws again (kMiniLightSide, kMiniLightLow), leaves the body's top half
+// and the ground's other shapes alone, and never lifts the ground at its edge.
+void test_each_agents_light_is_its_own() {
   Panel p;
   showOne(p.s, MiniPose::kWorking, 0);
   int w = 0, h = 0;
   miniSize(p.s, w, h);
-  const auto wearing = [&](int lane) {
-    Blank b(w, h);
-    paintMini(b.s, 0, 0, 0, 255, lane);
-    return b.px;
-  };
-  const auto plain = wearing(-1);
-  TEST_ASSERT_TRUE(plain == wearing(Stream::kSlots - 1));
-  TEST_ASSERT_TRUE(plain == wearing(Stream::kSlots));
-  // A pixel of the body's middle, over the face.
-  const size_t middle = size_t(h * 2 / 5) * w + w / 2;
-  const auto apart = [](uint16_t a, uint16_t b) {
-    return std::abs((a >> 11) - (b >> 11)) * 2 + std::abs((a >> 5 & 63) - (b >> 5 & 63)) +
-           std::abs((a & 31) - (b & 31)) * 2;
-  };
-  for (int a = 0; a < Stream::kSlots; ++a) {
-    const auto coat = wearing(a);
-    for (size_t i = 0; i < coat.size(); ++i) TEST_ASSERT_TRUE(!coat[i] || plain[i]);
-    int nearest = 0;
-    for (int k = 0; k < Stream::kSlots; ++k) {
-      if (apart(coat[middle], kLaneInk[k]) < apart(coat[middle], kLaneInk[nearest])) nearest = k;
-      if (k != a) TEST_ASSERT_TRUE(apart(coat[middle], wearing(k)[middle]) > 20);
+  constexpr int kPad = 20;
+  const uint16_t kGround = rgb565(42, 35, 8), kRim = rgb565(200, 140, 0);
+  for (const uint16_t ground : {uint16_t(0), kGround}) {
+    const auto lit = [&](int lane, int alpha) {
+      Blank b(w + 2 * kPad, h + 2 * kPad);
+      std::fill(b.px.begin(), b.px.end(), ground);
+      // A rim close by, as a capsule's: never lit.
+      if (ground) std::fill(b.px.begin() + (kPad + h + 1) * b.w, b.px.begin() + (kPad + h + 2) * b.w, kRim);
+      paintMini(b.s, 0, kPad, kPad, alpha, lane, ground);
+      return b.px;
+    };
+    const auto plain = lit(-1, 255);
+    TEST_ASSERT_TRUE(plain == lit(Stream::kSlots, 255));
+    const int across = w + 2 * kPad;
+    std::vector<std::vector<uint16_t>> seen;
+    for (int a = 0; a < Stream::kSlots; ++a) {
+      const auto px = lit(a, 255);
+      int changed = 0;
+      for (int y = 0; y < h + 2 * kPad; ++y)
+        for (int x = 0; x < across; ++x) {
+          const uint16_t was = plain[y * across + x], now = px[y * across + x];
+          if (was == now) continue;
+          ++changed;
+          TEST_ASSERT_TRUE(x >= kPad - kMiniLightSide && x < kPad + w + kMiniLightSide);
+          TEST_ASSERT_TRUE(y >= kPad + h / 2 && y < kPad + h + kMiniLightLow);
+          TEST_ASSERT_TRUE(was != kRim);
+          // Light only adds.
+          TEST_ASSERT_TRUE((now >> 11) >= (was >> 11) && (now >> 5 & 63) >= (was >> 5 & 63) &&
+                           (now & 31) >= (was & 31));
+        }
+      TEST_ASSERT_TRUE(changed > w * 4);
+      for (const auto& other : seen) TEST_ASSERT_TRUE(other != px);
+      seen.push_back(px);
     }
-    char msg[48];
-    snprintf(msg, sizeof msg, "slot %d looks like %d (%04x)", a, nearest, coat[middle]);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(a, nearest, msg);
+    // The dim ones' is fainter, and still there.
+    TEST_ASSERT_TRUE(lit(0, 140) != lit(-1, 140));
   }
+}
+
+// Inside a clip only: there it's what a whole one is, and outside it the
+// small Boop has none.
+void test_a_clipped_light_keeps_to_its_clip() {
+  Panel p;
+  showOne(p.s, MiniPose::kIdle, 0);
+  Blank whole(120, 100), cut(120, 100), none(120, 100);
+  const Box clip{30, 50, 70, 70};
+  paintMini(whole.s, 0, 20, 20, 255, 1);
+  paintMini(cut.s, 0, 20, 20, 255, 1, 0, clip);
+  paintMini(none.s, 0, 20, 20, 255, -1);
+  int inside = 0;
+  for (int y = 0; y < 100; ++y)
+    for (int x = 0; x < 120; ++x) {
+      const bool in = x >= clip.x0 && x < clip.x1 && y >= clip.y0 && y < clip.y1;
+      TEST_ASSERT_EQUAL_UINT16((in ? whole : none).px[y * 120 + x], cut.px[y * 120 + x]);
+      inside += cut.px[y * 120 + x] != none.px[y * 120 + x];
+    }
+  TEST_ASSERT_TRUE(inside > 0);
+}
+
+// The buddy's colour changed: every small Boop is drawn again in it, one a
+// frame, each with a new version, and a slot is never bare meanwhile.
+void test_a_new_body_colour_reaches_the_small_ones() {
+  Panel p;
+  freshMinis(p.s);
+  const MiniPose poses[3] = {MiniPose::kWorking, MiniPose::kDone, MiniPose::kFailed};
+  for (int k = 0; k < 6; ++k) tendMinis(p.s, poses, 3, 0);
+  const auto blue = spriteOf(p.s);
+  uint32_t versions[3];
+  for (int i = 0; i < 3; ++i) versions[i] = miniVersion(i);
+  bodyColor(1);
+  for (int k = 0; k < 6; ++k) {
+    const uint32_t before = miniPicturesDrawn();
+    tendMinis(p.s, poses, 3, 0);
+    TEST_ASSERT_TRUE(miniPicturesDrawn() - before <= 1);
+    TEST_ASSERT_FALSE(inked(spriteOf(p.s).data(), 58, 44).empty());
+  }
+  const auto other = spriteOf(p.s);
+  for (int i = 0; i < 3; ++i) TEST_ASSERT_NOT_EQUAL_UINT32(versions[i], miniVersion(i));
+  bodyColor(0);
+  for (int k = 0; k < 6; ++k) tendMinis(p.s, poses, 3, 0);
+  TEST_ASSERT_TRUE(blue != other);
+  TEST_ASSERT_TRUE(blue == spriteOf(p.s));
+}
+
+// The big Boop's light: none for no slot; in for one, over kLightMs; from one
+// colour to the next with no jump and never dark between; all of it above the
+// lane's rows; and each row it lights recorded, so the next clear takes it.
+void test_the_big_light_comes_glides_and_goes() {
+  uint32_t t = 100000;
+  noteLight(-1, t), noteLight(-1, t += kLightMs);
+  const auto lit = [&](int slot, uint32_t at) {
+    noteLight(slot, at);
+    auto b = std::make_unique<Blank>(502, 410);
+    if (readyLight()) lightRows(b->s, 0, 410);
+    return b;
+  };
+  const auto sum = [](const Blank& b) {
+    long n = 0;
+    for (uint16_t v : b.px) n += (v >> 11) * 2 + (v >> 5 & 63) + (v & 31) * 2;
+    return n;
+  };
+  TEST_ASSERT_EQUAL_INT(0, sum(*lit(-1, t)));
+  long last = 0;
+  for (uint32_t k = 0; k <= kLightMs; k += 32) {
+    const long now = sum(*lit(1, t + k));
+    TEST_ASSERT_TRUE(now >= last);
+    last = now;
+  }
+  t += kLightMs;
+  const auto pink = lit(1, t);
+  TEST_ASSERT_TRUE(last > 0);
+  for (int y = 0; y < 410; ++y) {
+    const auto& row = pink->s.written[y];
+    for (int x = 0; x < 502; ++x)
+      if (pink->px[y * 502 + x]) {
+        TEST_ASSERT_TRUE(y < 328);
+        TEST_ASSERT_TRUE(x >= row.first && x < row.last);
+      }
+  }
+  TEST_ASSERT_TRUE(lit(0, t)->px == pink->px);  // the switch's first frame: no jump
+  const long teal = sum(*lit(0, t + kLightMs));
+  noteLight(1, t += 2 * kLightMs), noteLight(1, t += kLightMs), noteLight(0, t);
+  for (uint32_t k = 0; k <= kLightMs; k += 32) TEST_ASSERT_TRUE(sum(*lit(0, t + k)) * 10 >= std::min(teal, last) * 9);
+  TEST_ASSERT_EQUAL_INT(0, (noteLight(-1, t + 2 * kLightMs), sum(*lit(-1, t + 3 * kLightMs))));
 }
 
 // What it records is each row's span from its first inked pixel to its

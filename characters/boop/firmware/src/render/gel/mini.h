@@ -28,10 +28,13 @@ void miniSize(const Surface& panel, int& w, int& h);
 // changed.
 int tendMinis(const Surface& panel, const MiniPose* poses, int count, uint32_t now, bool seen = true);
 // Sprite `slot`, its top left at (x, y), at `alpha` (0 … 255) of its
-// brightness, in agent colour `lane` (render/stream.h's slots; Boop's own
-// blue for -1), onto a black part of the surface: each row from its first
-// pixel that isn't black to its last, which it records (Surface::touch).
-void paintMini(Surface& s, int slot, int x, int y, int alpha = 255, int lane = -1);
+// brightness, onto a part of the surface that's all `ground`: each row from
+// its first pixel that isn't black to its last, which it records
+// (Surface::touch). It's in the buddy's colour, as the big Boop is; under it,
+// inside `clip`, the light of agent colour `lane` (render/stream.h's slots,
+// render/gel/light.h; none for -1), which reaches a little past its box.
+void paintMini(Surface& s, int slot, int x, int y, int alpha = 255, int lane = -1, uint16_t ground = 0,
+               const Box& clip = {0, 0, 1 << 30, 1 << 30});
 // Changes exactly when sprite `slot`'s pixels or pose change: for the lane's
 // key. 0 for a slot never drawn.
 uint32_t miniVersion(int slot);
