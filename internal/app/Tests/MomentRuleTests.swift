@@ -195,7 +195,7 @@ final class MomentRuleTests: XCTestCase {
 
         // As it plays: small, in silence, no sign, no move.
         var queued: [Moment] = []
-        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, moodFace: { _ in "calm" }, moodID: { _ in "calm" })
+        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, manners: MomentRule.own, moodFace: { _ in "calm" }, moodID: { _ in "calm" })
         let log = Transcript.log().view(now: 0)
         let checkIn = Event(at: 0, source: .clock, type: .checkIn, specificType: "working")
         let ruled = try XCTUnwrap(react.ruled(checkIn, facts: ["check_in": 3, "topic": "tests"], log: log))
@@ -234,7 +234,7 @@ final class MomentRuleTests: XCTestCase {
             - [world cheer] we shipped!
             - [world] hi, world!
             """)
-        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, signs: signs, moodFace: { _ in "calm" }, moodID: { _ in "calm" })
+        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, signs: signs, manners: MomentRule.own, moodFace: { _ in "calm" }, moodID: { _ in "calm" })
         let log = Transcript.log().view(now: 0)
         let boop = Event(at: 0, source: .world, type: .world, specificType: "boop")
         let ruled = try XCTUnwrap(react.ruled(boop, facts: ["world": "boop", "count": 1], log: log))
@@ -244,6 +244,38 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(queued.last?.loops, 1)
         XCTAssertNil(queued.last?.reply)
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
+    }
+
+    /// Every row of Boop's manners can happen and says a way there is, each
+    /// moment ends in a plain row, and another file does otherwise.
+    func testTheMannersAreThePacks() {
+        let tags: [Manners.Moment: [String]] = [
+            .lock: ["hushed", "night", "resting", "working", "stopping", "while"], .greet: ["big"], .working: ["later"],
+            .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright"], .idle: ["waiting", "remembered", "musing"]]
+        let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)
+        let waves: Set = ["snub", "slight", "wave", "night", "nap"]
+        for row in MomentRule.own.rows {
+            guard let moment = row.tags.first.flatMap(Manners.Moment.init) else { XCTFail("\(row.tags)"); continue }
+            XCTAssertTrue(Set(row.tags.dropFirst()).isSubset(of: (tags[moment] ?? []) + moods + ["low"]), "\(row.tags)")
+            let ways: Set<String> = switch moment {
+            case .lock, .unlock: waves
+            case .hush: Set(moods + ["own"])
+            case .greet: ["slight", "hello", "big", "lonely"]
+            case .hello: ["small", "plain"]
+            case .working: faces.union(["own"])
+            case .world: Set(faces.flatMap { f in MomentOutput.sizes.map { f + " " + $0.name } })
+            case .thanks: ["lively", "gentle"]
+            case .idle: ["show", "nothing"]
+            }
+            XCTAssertTrue(ways.contains(row.text), "\(row.tags): \(row.text)")
+        }
+        for moment in Manners.Moment.allCases {
+            XCTAssertEqual(MomentRule.own.rows.last { $0.tags.first == moment.rawValue }?.tags, [moment.rawValue], "a plain row last")
+        }
+        let kind = Manners(TaggedLine.parse("- [lock sad] snub\n- [lock] wave"))
+        XCTAssertEqual(MomentRule.bye(sinceLastMs: 1, night: false, working: false, mood: "cross", manners: kind), .wave)
+        XCTAssertEqual(MomentRule.bye(sinceLastMs: 1, night: false, working: false, mood: "sad", manners: kind), .snub)
+        XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: true, working: false, mood: "calm", manners: Manners()), .slight, "no file: the plainest")
     }
 
     /// You back while Boop is cross or sad: a slight hello, never a hop or
@@ -395,4 +427,19 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertTrue(TranscriptView.isRuled(working))
         XCTAssertFalse(TranscriptView.isRuled(Event(at: 0, source: .clock, type: .checkIn, specificType: "check_in")))
     }
+}
+
+/// The rules by Boop's own manners, as the app plays them.
+@MainActor extension MomentRule {
+    static var own: Manners { RuntimeTests.steering.manners }
+    static func size(_ e: Event, facts: [String: JSONValue], mood: String?) -> Int { size(e, facts: facts, mood: mood, manners: own) }
+    static func hello(_ e: Event, facts: [String: JSONValue], mood: String?) -> Hello? { hello(e, facts: facts, mood: mood, manners: own) }
+    static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false, hushed: Bool = false) -> Wave {
+        bye(sinceLastMs: sinceLastMs, night: night, working: working, mood: mood, stopping: stopping, hushed: hushed, manners: own)
+    }
+    static func checkIn(rung: Int, mood: String?, face: String) -> String { checkIn(rung: rung, mood: mood, face: face, manners: own) }
+    static func world(kind: String, mood: String?) -> (face: String, size: Int) { world(kind: kind, mood: mood, manners: own) }
+}
+@MainActor extension MomentRule.Greeting {
+    static func hello(size: Int, mood: String?) -> Self { hello(size: size, mood: mood, manners: MomentRule.own) }
 }

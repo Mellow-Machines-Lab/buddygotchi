@@ -98,7 +98,7 @@ extension MomentOutput {
     /// (`MomentRule`), the reply, the beat, and whether it may speak.
     func draft(_ about: Event?, _ m: MomentReading, now: Event?, log: LogView, ruled: Ruled?, answers: Answers, face: String) -> Draft {
         let talk = Self.isTalk(about)
-        let base = ruled?.size ?? about.map { MomentRule.size($0, facts: m.facts, mood: moodID(log)) } ?? MomentRule.small
+        let base = ruled?.size ?? about.map { MomentRule.size($0, facts: m.facts, mood: moodID(log), manners: manners) } ?? MomentRule.small
         let replied: Reply?
         if talk {
             let word = Self.played(Self.reply(answers), words: about?["words"]?.string ?? "")
@@ -208,7 +208,7 @@ extension MomentOutput {
         // You back from an away, with no move of the hello's own: it
         // greets you one of its ways (`MomentRule.Greeting`).
         if let hello = d.hello, let about, about.type == .presence, d.reaction.anim == nil, d.reaction.reply == nil, d.reaction.clip == nil {
-            d.reflex.clip = greeting(.hello(size: hello.size, mood: moodID(log)), at: about)
+            d.reflex.clip = greeting(.hello(size: hello.size, mood: moodID(log), manners: manners), at: about)
         } else if turnMs(about) != nil, MomentRule.namesTurn(m.facts) {
             // A face for a finished turn names it too: the device marks
             // the turn it's about while it plays. A chat turn's doesn't.
@@ -264,8 +264,7 @@ extension MomentOutput {
         let m = d.m
         if m.acknowledge, let about = d.about, !d.silent, inviting?.onCall() != true {
             let brief = m.slot != .quick || fadedOut(about)
-            // A bright bounce only in a bright face, never in a low mood (`Fit`).
-            let bright = Fit.bright.contains(d.face) && d.face != "smug" && !Fit.low(moodID(d.log))
+            let bright = manners.way(.thanks, [Fit.bright.contains(d.face) && d.face != "smug" ? "bright" : nil], mood: moodID(d.log)) == "lively"
             var roll = SplitMix64(seed: UInt64(bitPattern: about.at) &+ UInt64(about.seq))
             let clip = MomentRule.acknowledgement(m.answerKind, bright: bright && !brief, avoiding: lastThanks, rng: &roll)
             lastThanks = clip

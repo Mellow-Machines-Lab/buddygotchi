@@ -96,7 +96,7 @@ characters/boop/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
     souls/classic.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  memory/nightly-instructions.md
-    sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
+    manners.md  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
   voice/voice.bin         its recordings, for the board's card        §8
   mac/takes.tsv           the table of those recordings               §8
   mac/passing.tsv         the Mac's words for what the face does
@@ -246,6 +246,7 @@ while the app runs.
 | `speech/voice-card.json` | no | The made voice: the service, the model, the voice, its pitch and pace | Live voice |
 | `recordings.jsonl` | no | A label for each recorded line (§8) | The search |
 | `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
+| `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, an answered agent, another Boop's wave and an idle sign, by mood and moment | The rules |
 | `sign-lines/everyday.md` | no | The captions it holds up, and what it says of a moment | The rules |
 | `sign-lines/replies.md` | no | What it holds up when you talk to it | The rules |
 | `sign-lines/dreams.md` | no | What it holds up as it tells a dream | The rules |
@@ -302,6 +303,14 @@ moods, the memory and the recorded voice stay the same.
 120 to 180 while the writer says the work lines, `Feelings.Speaking.companyPaceMs`)
 and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
 with no agent open).
+
+### `manners.md`
+
+One row is `- [moment tags] way`, such as `[lock cross] snub`. The first row
+whose tags all hold wins, so the order is the priority. The file's comment
+lists the moments, their tags and their ways. A mood's id, or `low`, may be a
+tag of any row: to have a sad Boop turn away at your lock too, add
+`- [lock sad] snub` above the plain rows.
 
 ### Lines with tags
 

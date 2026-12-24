@@ -827,7 +827,7 @@ extension InviteTests {
     lazy var react: MomentOutput = {
         let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked },
                                  who: { [unowned self] _ in who }, pack: pack,
-                                 signs: RuntimeTests.steering.signs, talk: { [unowned self] in talk },
+                                 signs: RuntimeTests.steering.signs, manners: RuntimeTests.steering.manners, talk: { [unowned self] in talk },
                                  line: { [unowned self] _ in Line("", facts: facts) })
         react.offered = { [unowned self] _ in card }
         return react

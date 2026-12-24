@@ -59,6 +59,10 @@ extension Steering {
     /// pack with no file, whose buddy holds up no signs.
     public var signs: [TaggedLine] { files["sign-lines/everyday"].map(TaggedLine.parse) ?? [] }
 
+    /// What Boop does at the small moments (`manners.md`, optional): with no
+    /// file, the plainest way of each.
+    public var manners: Manners { Manners(files["manners"].map(TaggedLine.parse) ?? []) }
+
     /// The MOOD part of a page (`PageFields.Mood.text`) for a mood, with
     /// `{name}` to fill in, or the resting mood's for one Boop
     /// doesn't know: `pack`'s, whose steering this is.

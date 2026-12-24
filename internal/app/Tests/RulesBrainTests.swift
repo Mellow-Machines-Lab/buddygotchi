@@ -664,14 +664,21 @@ final class RulesDecisionTests: XCTestCase {
         }
     }
 
-    /// The idle beat is held up, unless the mood is cross or low.
+    /// The idle beat is asked about and held up, but in the moods the pack's
+    /// manners say nothing in.
     func testTheIdleBeatWaitsOutCrossAndSad() async throws {
-        let beat = question(Signs.questionKey, ["none", "quiet day..."])
-        let checkIn = event(.checkIn, nil, "check_in")
-        let calm = try await answers(brain(mood: "calm", facts: [:]), checkIn, [beat])
-        XCTAssertEqual(calm[Signs.questionKey]?.choice, "quiet day...")
-        let cross = try await answers(brain(mood: "cross", facts: [:]), checkIn, [beat])
-        XCTAssertEqual(cross[Signs.questionKey]?.choice, "none")
+        let checkIn = event(.checkIn, nil, "check_in"), log = Transcript.log().view(now: 0)
+        func held(_ mood: String, _ manners: Manners) async throws -> String? {
+            let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, manners: manners,
+                                     idleBeat: { _, _, _ in [IdleBeat.Candidate(.musing, signs: ["quiet day..."])] }, moodID: { _ in mood })
+            guard let q = react.questions(now: checkIn, log: log).first(where: { $0.key == Signs.questionKey }) else { return nil }
+            return try await answers(brain(mood: mood, facts: [:]), checkIn, [q])[Signs.questionKey]?.choice
+        }
+        let own = MomentRule.own
+        for mood in ["calm", "lonely"] { let sign = try await held(mood, own); XCTAssertEqual(sign, "quiet day...", mood) }
+        for mood in ["cross", "sad"] { let sign = try await held(mood, own); XCTAssertNil(sign, mood) }
+        let other = try await held("cross", Manners(TaggedLine.parse("- [idle calm] nothing\n- [idle] show")))
+        XCTAssertEqual(other, "quiet day...", "another file, another Boop")
     }
 
     /// The meme faces, each at its one rare moment (`RulesDecision.meme`), and

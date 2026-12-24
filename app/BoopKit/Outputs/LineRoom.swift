@@ -185,7 +185,7 @@ extension MomentOutput {
     func room(_ at: Decision.Asking) -> LineRoom? {
         guard let about = at.about, !at.talk, !Self.isCheckIn(about) else { return nil }
         let m = reading(about, now: at.now, ruled: nil)
-        let size = Self.sizes[MomentRule.size(about, facts: m.facts, mood: moodID(at.log))]
+        let size = Self.sizes[MomentRule.size(about, facts: m.facts, mood: moodID(at.log), manners: manners)]
         guard speaks(), !unheard(about, m.facts), !silent(size, move: MomentRule.move(about, facts: m.facts)) else { return nil }
         return room(about, m, log: at.log)
     }

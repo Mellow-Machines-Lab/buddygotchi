@@ -153,7 +153,7 @@ final class LockTests: XCTestCase {
     func testTheWaveAsItPlays() throws {
         var queued: [Moment] = [], napped: [Int64] = []
         var tags = ["day"], moment: [String] = [], mood = "calm", sinceLast: Int64?
-        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, calendar: { _ in tags }, replies: lines,
+        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, manners: MomentRule.own, calendar: { _ in tags }, replies: lines,
                                  moment: { _ in moment }, nap: { napped.append($0) },
                                  moodFace: { _ in mood == "cross" ? "grumpy" : "calm" }, moodID: { _ in mood })
         let log = Transcript.log().view(now: t0)
@@ -240,7 +240,7 @@ final class LockTests: XCTestCase {
     /// end it, and the real wave is back.
     func testTheHushKeepsTheByeAndTheHelloSilent() throws {
         var queued: [Moment] = [], hushed = true
-        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, calendar: { _ in ["day"] },
+        let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, manners: MomentRule.own, calendar: { _ in ["day"] },
                                  replies: lines, hushed: { _ in hushed }, talk: { hushed ? .quiet : .normal }, moodFace: { _ in "happy" }, moodID: { _ in "happy" })
         let log = Transcript.log()
         let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0 - 2 * 3_600_000, at: t0)

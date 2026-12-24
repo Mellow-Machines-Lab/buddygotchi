@@ -279,7 +279,8 @@ place and size.
 | output | What the answers drive: `mood` and `react` | action | |
 | speeds | Reflex (the board), reactive (the rules), deliberative (the writer and the dream) | loops | |
 | personality | Who Boop is, temperament included ([CHARACTER.md](../characters/CHARACTER.md) §7) | nature | |
-| steering | The pack's text files that shape Boop's words | | |
+| steering | The pack's text files that shape Boop's words, and what it does at the small moments | | |
+| manners | What Boop does at the small moments no brain is asked about, one row for each case (`steering/manners.md`, `Manners`) | | |
 | tag | A fact that is true now, sent to the board | flag, label | `when` |
 | buddy | One board that runs one pack, with its own name and mood (`Buddy`) | body, creature | |
 | step | One row of a demo script or an eval scenario | line | |

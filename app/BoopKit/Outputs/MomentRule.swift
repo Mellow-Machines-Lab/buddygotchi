@@ -13,8 +13,8 @@ public enum MomentRule {
     public static let small = 0, medium = 1, big = 2
 
     /// The lasting moods the rules read by name, as `MoodOutput.missing`
-    /// is: cross snubs you and softens for the world, and either keeps a
-    /// win's finish small.
+    /// is: either keeps a win's finish small. What else a mood does is the
+    /// pack's (`Manners`).
     public static let cross = "cross", sad = "sad"
 
     /// You back after this long gets the wake-up, and a medium moment;
@@ -51,7 +51,7 @@ public enum MomentRule {
             case .stopped: return nil
             }
         }
-        if let move = hello(e, facts: facts, mood: nil)?.move { return move }
+        if let move = hello(e, facts: facts, mood: nil, manners: Manners())?.move { return move }
         if e.type == .prompt, PromptReading(facts: e.data)?.named.isEmpty == false { return "notice" }
         return nil
     }
@@ -146,7 +146,7 @@ public enum MomentRule {
     /// | A check failing | small; medium from the 2nd in a row |
     /// | A check passing after it failed, calls failing in a row, a push's result | medium |
     /// | Anything else (an idle check-in, an answered ask…) | small |
-    public static func size(_ e: Event, facts: [String: JSONValue], mood: String?) -> Int {
+    public static func size(_ e: Event, facts: [String: JSONValue], mood: String?, manners: Manners) -> Int {
         if let finish = finish(facts) {
             if finish == .stopped || finish == .reply || TurnMode.of(facts) == .chat || facts["reacted_to_fix"]?.bool == true {
                 return small
@@ -159,7 +159,7 @@ public enum MomentRule {
             let streak = finish == .success && (facts["wins_in_a_row"]?.int ?? 0) >= Int64(streakFrom)
             return finish == .failure || hardWon || streak ? min(big, tier + 1) : tier
         }
-        if let hello = hello(e, facts: facts, mood: mood) { return hello.size }
+        if let hello = hello(e, facts: facts, mood: mood, manners: manners) { return hello.size }
         switch e.type {
         case .said?: return medium
         case .prompt?:
@@ -177,7 +177,7 @@ public enum MomentRule {
     /// Whether `e` is a win Boop cheers at, medium or bigger, before a low
     /// mood makes it small: one the writer is steered to say a few words at.
     static func cheers(_ e: Event, facts: [String: JSONValue]) -> Bool {
-        finish(facts) == .success && size(e, facts: facts, mood: nil) >= medium
+        finish(facts) == .success && size(e, facts: facts, mood: nil, manners: Manners()) >= medium
     }
 
     /// A direct answer can stretch to a short phrase. A status question
@@ -237,29 +237,29 @@ public enum MomentRule {
     ///
     /// | You | The hello |
     /// | --- | --- |
-    /// | unlock the Mac, not away | a slight wave, small, by rule; a snub when cross |
+    /// | unlock the Mac, not away | small, its wave the pack's (`Manners`) |
     /// | come back from an away | the brain's face and word: small; medium with the wake-up after an hour; big after a day |
     /// | touch it, the first you show up on Boop's day or with a dream to tell | the touch's own Moment, as a hello |
     ///
     /// The first of Boop's day, and one that tells the dream, plays whole.
     /// The first of the day is a size bigger while Boop feels close to you
-    /// (`TranscriptView.closeFact`), and a lonely Boop's is always small.
+    /// (`TranscriptView.closeFact`), and the pack may keep a mood's small.
     /// At most one extra comes with it (`Extra`).
-    public static func hello(_ e: Event, facts: [String: JSONValue], mood: String?) -> Hello? {
+    public static func hello(_ e: Event, facts: [String: JSONValue], mood: String?, manners: Manners) -> Hello? {
         if e.type == .lock, e.phase == .end {
-            return Hello(size: small, move: nil, wave: mood == cross ? .snub : .slight, whole: false, extra: nil, asksBrain: false)
+            return Hello(size: small, move: nil, wave: manners.way(.unlock, mood: mood).flatMap(Wave.init) ?? .slight, whole: false, extra: nil, asksBrain: false)
         }
         let extra = Extra(facts: facts)
         var whole = facts[TranscriptView.firstTodayFact] != nil
         if case .telling? = extra { whole = true }
         // Closeness shows in the hello: a size bigger at the first of the
-        // day while Boop feels close to you, and always small while lonely.
-        let warmer = whole && facts[TranscriptView.closeFact] != nil ? 1 : 0, lonely = mood == MoodOutput.missing
+        // day while Boop feels close to you, unless the pack keeps it small.
+        let warmer = whole && facts[TranscriptView.closeFact] != nil ? 1 : 0, kept = manners.way(.hello, mood: mood) == "small"
         if e.type == .presence, e.phase == .end {
             let away = facts["away_ms"]?.int ?? 0
             let size = away >= daysMs ? big : away >= longAwayMs ? medium : small
             // After days its hello is its own, both hands up (`Greeting.bigHello`).
-            return Hello(size: lonely ? small : min(big, size + warmer), move: away >= longAwayMs && away < daysMs ? "wake up" : nil,
+            return Hello(size: kept ? small : min(big, size + warmer), move: away >= longAwayMs && away < daysMs ? "wake up" : nil,
                          wave: nil, whole: whole, extra: extra, asksBrain: true)
         }
         guard whole, Yours.touch(e) else { return nil }
@@ -270,23 +270,13 @@ public enum MomentRule {
     /// last lock (nil for the first), at `night` or not, with an agent
     /// `working` or not, in the lasting `mood`, you `stopping` for the day
     /// or not (`stopping(minutes:usual:)`), Boop `hushed` or not
-    /// (`Core.quietUntil`). Stepping away has none: nobody's there to see it.
-    ///
-    /// | When | The bye |
-    /// | --- | --- |
-    /// | The mood is cross | a snub |
-    /// | Told to hush, for as long as it lasts | a slight wave |
-    /// | At night, no agent working | good night, and the nap |
-    /// | You're stopping for the day | good night |
-    /// | An hour or more after the last lock, or the first | a real wave |
-    /// | Any other lock | a slight wave |
+    /// (`Core.quietUntil`). Which wave goes with what is the pack's
+    /// (`Manners`). Stepping away has none: nobody's there to see it.
     public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false,
-                           hushed: Bool = false) -> Wave {
-        if mood == cross { return .snub }
-        if hushed { return .slight }
-        if night, !working { return .nap }
-        if stopping { return .night }
-        return sinceLastMs.map { $0 >= lockWhileMs } ?? true ? .wave : .slight
+                           hushed: Bool = false, manners: Manners) -> Wave {
+        let long = sinceLastMs.map { $0 >= lockWhileMs } ?? true
+        return manners.way(.lock, [night ? "night" : nil, working ? "working" : "resting", stopping ? "stopping" : nil,
+                                   hushed ? "hushed" : nil, long ? "while" : nil], mood: mood).flatMap(Wave.init) ?? .slight
     }
 
     /// A lock from this many minutes before the hour you usually stop is
@@ -305,7 +295,7 @@ public enum MomentRule {
     }
 
     /// How a hello or a bye waves.
-    public enum Wave: Equatable, Sendable {
+    public enum Wave: String, Equatable, Sendable {
         /// Cross with you: its cross face, no wave, no word, no sign.
         case snub
         /// Routine: the slighter wave, small, in silence, no sign.
@@ -386,10 +376,14 @@ public enum MomentRule {
             return from[Int(roll % UInt64(from.count))]
         }
 
-        /// The hello of that `size` in the lasting `mood`: while cross or
-        /// sad only a slight one, no hop or bound (`Fit`).
-        public static func hello(size: Int, mood: String?) -> Greeting {
-            mood == MoodOutput.missing ? .lonelyHello : Fit.low(mood) ? .slightHello : size >= MomentRule.big ? .bigHello : .hello
+        /// The hello of that `size` in the lasting `mood`, as the pack has it.
+        public static func hello(size: Int, mood: String?, manners: Manners) -> Greeting {
+            switch manners.way(.greet, [size >= MomentRule.big ? "big" : nil], mood: mood) {
+            case "lonely": .lonelyHello
+            case "slight": .slightHello
+            case "big": .bigHello
+            default: .hello
+            }
         }
     }
 
@@ -403,27 +397,19 @@ public enum MomentRule {
 
     /// The face of a working check-in, the `rung`th of its round on the
     /// turn (from 1, of `EventLine.round`), with the mood's own resting
-    /// `face`: a small Moment in silence, never a sign. A sad, cross or
-    /// lonely mood keeps its own face; any other is focused for the round's
-    /// first half and determined for the rest.
-    public static func checkIn(rung: Int, mood: String?, face: String) -> String {
-        let own = mood == cross || mood == sad || mood == MoodOutput.missing
-        return own ? face : rung > EventLine.round / 2 ? "determined" : "focused"
+    /// `face`: a small Moment in silence, never a sign. The pack picks it.
+    public static func checkIn(rung: Int, mood: String?, face: String, manners: Manners) -> String {
+        let way = manners.way(.working, [rung > EventLine.round / 2 ? "later" : nil], mood: mood) ?? "focused"
+        return way == Manners.own ? face : way
     }
 
     // MARK: A boop from the world
 
-    /// The face and the size for another buddy's gesture of `kind`: warm
-    /// and small, proud and medium for a cheer; cross, it softens to a
-    /// curious look, small; in another low mood it's touched, not merry. A sign answers it either way (`Signs.world`),
-    /// in silence.
-    public static func world(kind: String, mood: String?) -> (face: String, size: Int) {
-        if mood == cross { return ("curious", small) }
-        switch kind {
-        case "cheer": return ("proud", medium)
-        case "heart": return ("affectionate", small)
-        default: return (mood == MoodOutput.missing ? "affectionate" : mood == sad ? "pleased" : "happy", small)
-        }
+    /// The face and the size for another buddy's gesture of `kind`, as the
+    /// pack has them. A sign answers it either way (`Signs.world`), in silence.
+    public static func world(kind: String, mood: String?, manners: Manners) -> (face: String, size: Int) {
+        let way = (manners.way(.world, [kind], mood: mood) ?? "happy").split(separator: " ").map(String.init)
+        return (way[0], way.count > 1 ? MomentOutput.sizes.firstIndex { $0.name == way[1] } ?? small : small)
     }
 
     // MARK: A touch's word

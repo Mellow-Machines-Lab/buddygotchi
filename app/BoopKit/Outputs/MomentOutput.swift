@@ -68,6 +68,8 @@ public final class MomentOutput: Output {
     /// The pack's sign captions (`sign-lines/everyday.md`), and the calendar's tags at an
     /// event: a prompt's reading may get a sign (`Signs`).
     let signs: [TaggedLine]
+    /// What it does at the small moments (`steering/manners.md`).
+    let manners: Manners
     let calendar: (Event) -> [String]
     /// Why it reacts to the event the brain answered, in plain words
     /// (`Narration`), or nil: its fact goes to the board's lane, and its
@@ -86,7 +88,7 @@ public final class MomentOutput: Output {
     let dreams: [TaggedLine]
     /// Your hello at an event, by its line (`MomentRule.hello`), or nil.
     func hello(_ e: Event, mood: String? = nil) -> MomentRule.Hello? {
-        MomentRule.hello(e, facts: line(e)?.facts ?? [:], mood: mood)
+        MomentRule.hello(e, facts: line(e)?.facts ?? [:], mood: mood, manners: manners)
     }
     /// The words of the special day an event's hello may greet, or nil on any other.
     func specialDay(_ e: Event) -> String? {
@@ -229,7 +231,7 @@ public final class MomentOutput: Output {
     public init(queue: @escaping (Moment, Pending) -> Void, blocked: @escaping () -> String?,
                 replyBlocked: (() -> String?)? = nil, who: @escaping (Event?) -> Moment.Who? = { _ in nil },
                 turnMs: @escaping (Event?) -> Int64? = { _ in nil }, speaks: @escaping () -> Bool = { true },
-                pack: CharacterPack = .active, signs: [TaggedLine] = [],
+                pack: CharacterPack = .active, signs: [TaggedLine] = [], manners: Manners = Manners(),
                 calendar: @escaping (Event) -> [String] = { _ in [] }, replies: [TaggedLine] = [],
                 status: @escaping (Event) -> StatusReply.Answer? = { _ in nil }, moment: @escaping (Event) -> [String] = { _ in [] },
                 quiet: @escaping (_ at: Int64) -> Void = { _ in }, hushed: @escaping (_ at: Int64) -> Bool = { _ in false },
@@ -260,6 +262,7 @@ public final class MomentOutput: Output {
         self.turnMs = turnMs
         self.speaks = speaks
         self.signs = signs
+        self.manners = manners
         self.calendar = calendar
         self.replies = replies
         self.status = status
@@ -889,16 +892,15 @@ public final class MomentOutput: Output {
         switch e.type {
         case .lock?:
             let lock = e.phase == .start
-            // Told to hush, Boop waves calmly, with no cheer, unless its
-            // mood is low: then as it is.
+            // Told to hush, Boop does it in the mood the pack says.
             let hushed = hushed(e.at)
-            if hushed, !Fit.low(mood) { mood = pack.defaultMood; face = pack.restingFace(mood) }
+            if hushed, let way = manners.way(.hush, mood: mood), way != Manners.own { mood = way; face = pack.restingFace(mood) }
             let usual = lock ? remarking.flatMap { r in r.normals().map { ($0.usual(before: e.seq, minutes: r.minutes), r.minutes(e.at)) } } : nil
             let wave = lock ? MomentRule.bye(sinceLastMs: facts["since_last_ms"]?.int, night: calendar(e).contains("night"),
                                              working: moment(e).contains("working"), mood: mood,
                                              stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false,
-                                             hushed: hushed)
-                : MomentRule.hello(e, facts: facts, mood: mood)?.wave ?? .slight
+                                             hushed: hushed, manners: manners)
+                : MomentRule.hello(e, facts: facts, mood: mood, manners: manners)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
             // You said bye and Boop answered: the lock that follows gets a
             // small wave, not a second goodbye (at night it still naps).
@@ -913,7 +915,7 @@ public final class MomentOutput: Output {
                 // An unlock after a while greets as a hello does, still small,
                 // but never with a hop while told to hush.
                 let back = !lock && !hushed && (facts["locked_ms"]?.int ?? 0) >= MomentRule.unlockWhileMs
-                let kind: MomentRule.Greeting = lock ? .slightBye : back ? .hello(size: MomentRule.small, mood: mood) : .slightHello
+                let kind: MomentRule.Greeting = lock ? .slightBye : back ? .hello(size: MomentRule.small, mood: mood, manners: manners) : .slightHello
                 return Ruled(face: face, size: MomentRule.small, wave: Reply(word: word, played: greeting(kind, at: e), did: ", waving"))
             case .wave, .nap, .night:
                 // Good night's signs are the night's own, whatever the hour
@@ -924,7 +926,7 @@ public final class MomentOutput: Output {
                                   turns: today()?.turns ?? 0, rng: &takes)
                     : Signs.reply(replies, word, calendar: replyTags(e, log), avoiding: lastSign, turns: today()?.turns ?? 0, rng: &takes)
                 return Ruled(face: face, size: MomentRule.medium, sign: sign,
-                             wave: Reply(word: word, played: greeting(night ? .night : lock ? .bye : .hello(size: MomentRule.medium, mood: mood), at: e),
+                             wave: Reply(word: word, played: greeting(night ? .night : lock ? .bye : .hello(size: MomentRule.medium, mood: mood, manners: manners), at: e),
                                          did: wave == .nap ? ", waving, and going to sleep" : ", waving",
                                          naps: wave == .nap), saysWave: true, night: night)
             }
@@ -935,7 +937,7 @@ public final class MomentOutput: Output {
             // A whim, when it has one: the check-in's face gives way to it.
             if let whim = whim?(e, log) { return ruled(whim, log: log) }
             let rung = EventLine.rung(Int(facts["check_in"]?.int ?? 1), of: EventLine.round)
-            return Ruled(face: MomentRule.checkIn(rung: rung, mood: mood, face: face), size: MomentRule.small)
+            return Ruled(face: MomentRule.checkIn(rung: rung, mood: mood, face: face, manners: manners), size: MomentRule.small)
         case .world? where e.specificType == World.leagueKind:
             // Last week's place, told once: a medal's cheer, or a small hello.
             guard let place = facts["place"]?.int.map(Int.init), let xp = facts["xp"]?.int.map(Int.init) else { return nil }
@@ -944,7 +946,7 @@ public final class MomentOutput: Output {
                          gold: World.leagueSign(place: place, xp: xp), mark: World.medal(place) ?? .star)
         case .world?:
             let kind = facts["world"]?.string ?? e.specificType
-            let pick = MomentRule.world(kind: kind, mood: mood)
+            let pick = MomentRule.world(kind: kind, mood: mood, manners: manners)
             let lines = Self.unrepeated(Signs.world(signs, kind: kind), last: lastSign)
             return Ruled(face: pick.face, size: pick.size,
                          sign: lines.isEmpty ? nil : lines[takes.int(in: 0...(lines.count - 1))])

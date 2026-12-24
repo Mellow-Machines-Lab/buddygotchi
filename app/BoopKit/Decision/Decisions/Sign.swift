@@ -27,7 +27,11 @@ extension Decision {
                            + captions.map { Option($0.text, fitsReplies($0.replies)) })
         }
         // An idle check-in: the one thing that's due, held up or not.
-        let beats = react.beats(at.about, at.log, forced: at.now == nil)
+        let forced = at.now == nil
+        // The pack's manners say which moods hold up nothing here.
+        let beats = react.beats(at.about, at.log, forced: forced).filter {
+            forced || react.manners.way(.idle, [$0.kind.rawValue], mood: react.moodID(at.log)) != "nothing"
+        }
         if !beats.isEmpty {
             return ask("Does \(name) hold this up now, or nothing? It's the one thing due, already timed for it (an hour apart at most), "
                            + "whatever face it makes or none: hold it up, unless the moment is wrong for it.",
@@ -69,8 +73,7 @@ extension Decision {
     }
 
     /// The rule: a reply's line for the reply it makes (the agents'
-    /// facts for a status), the idle beat held up unless the mood is
-    /// cross or low, and a prompt's sign only when it sounds like
+    /// facts for a status), the idle beat held up, and a prompt's sign only when it sounds like
     /// something or says the name.
     private static func signByRule(_ call: RulesDecision.Call, _ q: Question) -> String? {
         let captions = q.options.filter { $0.name != "none" && $0.name != "facts" }
@@ -85,7 +88,6 @@ extension Decision {
         }
         guard !captions.isEmpty else { return none }
         switch call.read.slot {
-        case .idle where call.mood == "cross" || call.mood == "sad": return none
         case .prompt: return none
         default: return captions[Int(call.roll % UInt64(captions.count))].name
         }
