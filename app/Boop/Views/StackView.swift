@@ -248,7 +248,6 @@ private struct StackCard: View {
     @ObservedObject var model: AppModel
     let session: SessionSummary
     let close: () -> Void
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let asks = session.needsYou, light = AgentLights.shared.light(session)

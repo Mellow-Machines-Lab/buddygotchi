@@ -100,7 +100,7 @@ public enum EventLine {
 
     /// `You asked claude on "api" for a fix, in a sentence, frustrated, and
     /// said Pip's name.`: your prompt's reading, never its words; with no
-    /// labeler, only its length and the names said (`Pip's and Bo's names`).
+    /// labels, only its length and the names said (`Pip's and Bo's names`).
     public static func asked(_ r: PromptReading, agent: String, thread: String?) -> String {
         let named = r.named.isEmpty ? nil : "and said " + listed(r.named.map { "\($0)'s" }) + (r.named.count > 1 ? " names" : " name")
         let parts = [r.kind?.words, r.length.words, r.tone?.words, named]

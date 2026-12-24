@@ -7,7 +7,8 @@ struct ElevenLabsSpeech: SpeechModel {
     let key: @Sendable () -> String?
     let session: URLSession
 
-    func id(as voice: VoiceCard) -> String { "\(voice.service)/\(voice.model)" }
+    /// The service and its model: `elevenlabs/eleven_v4`.
+    private func id(as voice: VoiceCard) -> String { "\(voice.service)/\(voice.model)" }
 
     func speak(_ line: SpokenLine, as voice: VoiceCard) async throws -> Sound {
         guard let key = key(), !key.isEmpty, let request = Self.request(line, as: voice, key: key) else { throw SpeechRefusal.noKey }

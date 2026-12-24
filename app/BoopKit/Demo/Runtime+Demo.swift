@@ -99,8 +99,6 @@ public final class DemoPlayer: @unchecked Sendable {
     var shoot = false
     /// What to do when your own finger comes, while a `real` touch waits.
     var onTouch: (() -> Void)?
-    /// The runtime's labeler before the script's went in front of it.
-    var labelerBefore: (any PromptLabeler)?
 
     init(script: DemoScript, live: Bool, cursor: URL?, runtime: Runtime,
          heardStep: @escaping @Sendable (DemoScript.Step, String) -> Void, done: @escaping @Sendable () -> Void) {
@@ -116,14 +114,11 @@ public final class DemoPlayer: @unchecked Sendable {
     public func start() {
         runtime.options.log("demo: \(script.steps.count) steps\(live ? ", with a live agent" : "")")
         // The script's prompts read as it says, on any Mac.
-        let readings = Dictionary(script.steps.compactMap { step -> (String, PromptReading.Labels)? in
+        runtime.demoReadings = Dictionary(script.steps.compactMap { step -> (String, PromptReading.Labels)? in
             guard case .agent(let a) = step.what, let text = a.text, let reading = a.reading else { return nil }
             return (Scrubber.scrub(text), reading)
         }, uniquingKeysWith: { first, _ in first })
-        // In front of the app's own labeler until the demo is over.
-        labelerBefore = runtime.labeler
         runtime.playingDemo = true
-        if !readings.isEmpty { runtime.labeler = ScriptLabeler(readings: readings, otherwise: labelerBefore) }
         if !live {
             send("SessionStart") { $0.source = "startup" }
         }
@@ -151,7 +146,7 @@ public final class DemoPlayer: @unchecked Sendable {
                 runtime.options.log("demo: over")
                 runtime.demoHeard = nil
                 runtime.demoFelt = nil
-                runtime.labeler = labelerBefore
+                runtime.demoReadings = [:]
                 runtime.playingDemo = false
                 runtime.playGrowthDue(at: runtime.options.clock())
                 done()
@@ -495,17 +490,4 @@ public final class DemoPlayer: @unchecked Sendable {
 
 private extension String {
     func ifEmpty(_ other: String) -> String { isEmpty ? other : self }
-}
-
-/// A demo's readings: each prompt step's own, by its scrubbed text, and
-/// the labeler it stands in front of for any other prompt and every
-/// message.
-struct ScriptLabeler: PromptLabeler {
-    let readings: [String: PromptReading.Labels]
-    let otherwise: (any PromptLabeler)?
-
-    func label<Of: ReadingText>(_ text: String, as: Of.Type) async -> Reading<Of>.Labels? {
-        if let reading = readings[text] as? Reading<Of>.Labels { return reading }
-        return await otherwise?.label(text, as: Of.self)
-    }
 }

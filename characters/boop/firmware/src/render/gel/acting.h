@@ -129,6 +129,5 @@ struct MoodBeat {
   // long the face takes to cross over.
   T retarget(int source, int target, Random& random);
   void advance(T dt);
-  F progress() const { return active ? elapsedMs / durationMs : F(1); }
 };
 }  // namespace render::gel

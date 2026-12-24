@@ -133,7 +133,6 @@ static void test_needs_you_alerts_once() {
   r.at(1000 + testface::loopMs(render::Mood::kHappy, SceneState::kNeedsYou) + 500);
   SceneShow first = r.b.show(r.t);
   TEST_ASSERT_TRUE(first.state == SceneState::kNeedsYou);
-  first.eyesShut = false;
   for (uint32_t t = 20000; t <= 300000; t += 10000) {
     r.at(t);
     r.state(attn());  // the same needs-you: the performance doesn't play again
@@ -209,7 +208,6 @@ static void test_answering_on_the_mac_goes_back() {
   TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
   TEST_ASSERT_TRUE(onFace(r.b, r.t));
   TEST_ASSERT_TRUE(r.b.show(r.t).state == SceneState::kWorking);
-  TEST_ASSERT_FALSE(r.b.show(r.t).eyesShut);
   TEST_ASSERT_EQUAL(0u, r.b.reactionSeq());
 }
 
@@ -259,7 +257,6 @@ static void test_changes_mid_motion_start_the_new_design() {
       r.state(attn());
       SceneShow s = r.b.show(r.t);
       TEST_ASSERT_TRUE(s.state == SceneState::kNeedsYou);
-      TEST_ASSERT_FALSE(s.eyesShut);
       TEST_ASSERT_EQUAL_UINT32(0, s.t);
     }
   }
@@ -321,7 +318,6 @@ static void test_no_app_holds_for_weeks() {
   SceneShow s = r.b.show(r.t);
   TEST_ASSERT_TRUE(s.state == SceneState::kAsleep);
   TEST_ASSERT_FALSE(s.mouthOpen);
-  TEST_ASSERT_FALSE(s.eyesShut);
   TEST_ASSERT_EQUAL_INT(0, s.dy);
   TEST_ASSERT_FALSE(r.b.strip(r.t).noApp);
   r.state(base("idle"));
@@ -354,7 +350,6 @@ static void test_push_to_talk_listens_then_waits() {
   TEST_ASSERT_EQUAL(seq, r.b.reactionSeq());  // the same reaction
   const SceneShow after = r.b.show(r.t);
   TEST_ASSERT_TRUE(after.state == held.state && after.variant == held.variant && after.t == held.t);
-  TEST_ASSERT_FALSE(after.eyesShut);  // no blend
 }
 
 // Listening holds until the reply. Another animation (a
@@ -1518,7 +1513,6 @@ static void test_taps_poke_and_a_run_spams() {
   TEST_ASSERT_TRUE(s.state == SceneState::kPoked);
   TEST_ASSERT_TRUE(s.mood == render::Mood::kHappy);
   TEST_ASSERT_EQUAL_UINT32(0, s.t);
-  TEST_ASSERT_FALSE(s.eyesShut);
   uint32_t left;
   r.b.reaction(r.t, left);
   TEST_ASSERT_EQUAL_UINT32(loopMs(render::Mood::kHappy, SceneState::kPoked), left);  // once
@@ -2080,7 +2074,7 @@ static void test_an_act_shows_in_workings_place() {
   m.act = SceneState::kAnalyzing;
   r.state(m);
   s = r.b.show(r.t);
-  TEST_ASSERT_TRUE(s.state == SceneState::kAnalyzing && s.t == 0 && !s.eyesShut);
+  TEST_ASSERT_TRUE(s.state == SceneState::kAnalyzing && s.t == 0);
   // None: working's.
   m.act = SceneState::kWorking;
   r.state(m);
@@ -2112,7 +2106,7 @@ static void test_a_rules_reaction_plays_once() {
       TEST_ASSERT_FALSE(onReaction(r.b, in, r.t));  // no `say`
       SceneShow s = r.b.show(r.t);
       TEST_ASSERT_TRUE(s.state == a && s.mood == mood && s.variant == in.variant);
-      TEST_ASSERT_TRUE(s.t == 0 && !s.eyesShut);
+      TEST_ASSERT_TRUE(s.t == 0);
       const uint32_t loop = loopMs(mood, a, in.variant);
       r.at(1000 + loop - 1);
       TEST_ASSERT_EQUAL(a, r.anim());
@@ -2120,7 +2114,7 @@ static void test_a_rules_reaction_plays_once() {
       r.at(1000 + loop);
       TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
       s = r.b.show(r.t);
-      TEST_ASSERT_TRUE(s.state == SceneState::kTerminal && !s.eyesShut);
+      TEST_ASSERT_TRUE(s.state == SceneState::kTerminal);
       app::PlayedOut e;
       TEST_ASSERT_FALSE(r.b.takePlayedOut(e));
     }

@@ -130,9 +130,9 @@ public final class Runtime: @unchecked Sendable {
         /// Every message sent to the device, as it's sent, for whoever
         /// records them (`DemoRecorder`). On whichever thread sends it.
         public var onDeviceLine: (@Sendable (String) -> Void)?
-        /// Boop full size whatever its XP, for a demo: from before the
-        /// first `state`, which goes out before a demo's first step.
-        public var fullSize = false
+        /// No growth on the board, for a demo: from before the first
+        /// `state`, which goes out before a demo's first step.
+        public var hidesGrowth = false
         /// The world's server (`WorldClient.url()`); nil for no world at all,
         /// as in tests, which never reach the live one.
         public var worldURL: URL?
@@ -141,10 +141,6 @@ public final class Runtime: @unchecked Sendable {
         public var open: @Sendable (ThreadLink.Target) -> Bool = ThreadLink.openOnMac
         /// Opens what a result card links to (`CardTool.open`).
         public var openLink: @Sendable (String) -> Bool = CardTool.open
-        /// Labels your prompts on the Mac: the menu-bar app's is Apple
-        /// Intelligence on macOS 26, which labels while it's on. None
-        /// (headless's unless it asks, and the tests') counts them only.
-        public var labeler: (any PromptLabeler)?
 
         public init(stateDir: URL, socketPath: String, link: Transport?, steering: Steering) {
             self.stateDir = stateDir
@@ -456,8 +452,9 @@ public final class Runtime: @unchecked Sendable {
     /// Hears each touch of yours the device reports, while a demo is
     /// played for a camera and waits for one (`DemoPlayer.felt`).
     var demoFelt: (() -> Void)?
-    /// Labels your prompts: the options', or a demo's script in front of it.
-    lazy var labeler: (any PromptLabeler)? = options.labeler
+    /// How a demo's script says its prompts read (`DemoPlayer.start`), by
+    /// each prompt scrubbed; empty outside one.
+    var demoReadings: [String: PromptReading.Labels] = [:]
 
     /// A clock that never steps and keeps counting while the Mac sleeps,
     /// starting at the wall clock's time: the keepalive and the link's
@@ -1116,17 +1113,9 @@ public final class Runtime: @unchecked Sendable {
         if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
         guard let text, let turn = step.recorded.first else { return }
         writerHeardText(text, session: turn.session)
-        // The hook's words don't wait with the reading: only its agent and
-        // session do, for the log.
-        let agent = line.agent, session = line.session
-        PromptIntake.read(text, names: [buddy.name], labeler: labeler, home: home) { [weak self] reading in
-            guard let self else { return }
-            guard let step = pipeline.read(reading, about: turn, at: options.clock()) else {
-                writerGistDropped(reading.kind, session: turn.session)
-                return options.log("\(reading.kind.rawValue): \(agent)'s session \(session) moved on before its reading; dropped it")
-            }
-            run(step)
-        }
+        var labels: PromptIntake.Labels?
+        if case .prompt(let prompt) = text { labels = demoReadings[Scrubber.scrub(prompt)].map(PromptIntake.Labels.prompt) }
+        run(pipeline.read(PromptIntake.heard(text, names: [buddy.name], labels: labels), about: turn, at: options.clock()))
     }
 
     /// How often your hands are read (`handsTick`).
@@ -1607,7 +1596,6 @@ extension Duration {
 }
 
 extension Runtime {
-    /// Whether the board shows Boop's real growth: a demo, or `fullSize`,
-    /// draws Boop full size, with no bar.
-    var showsGrowth: Bool { !options.fullSize && !playingDemo }
+    /// Whether the board shows Boop's real growth: a demo has no bar.
+    var showsGrowth: Bool { !options.hidesGrowth && !playingDemo }
 }

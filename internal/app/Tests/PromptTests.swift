@@ -81,10 +81,10 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(read("just quickly fix it").tone, .rushed)
         XCTAssertEqual(read("lol ok try again 🙃").tone, .playful)
         XCTAssertNil(read("fix the login redirect").tone)
-        XCTAssertNil(read("fix the login redirect").kind, "the kind needs a labeler")
+        XCTAssertNil(read("fix the login redirect").kind, "the kind needs labels")
     }
 
-    /// A labeler's phrases are kept only if they really are in the prompt,
+    /// Given phrases are kept only if they really are in the prompt,
     /// fit a sign and hold no secret, at most three; its shouting is
     /// dropped, and a counted tone stands over its calm.
     func testALabelIsCheckedAgainstThePrompt() {
@@ -94,17 +94,16 @@ final class PromptTests: XCTestCase {
                                                               "again", "please", "fix"]), in: text)
         XCTAssertEqual(reading.kind, .fix)
         XCTAssertEqual(reading.phrases, ["Still Broken", "again", "please"], "its own spelling, three at most")
-        XCTAssertEqual(reading.tone, .polite, "the counted tone over the labeler's calm")
+        XCTAssertEqual(reading.tone, .polite, "the counted tone over the labels' calm")
         reading.label(.init(tone: .frustrated), in: text)
         XCTAssertEqual(reading.tone, .frustrated, "more than calm wins over a counted cue")
         var plain = PromptReading(counting: "ship it to prod", names: [])
         plain.label(.init(kind: .deploy, tone: .shouting), in: "ship it to prod")
         XCTAssertNil(plain.tone, "shouting is counted, never heard")
-        XCTAssertEqual(PromptReading.maxPhrase, Signs.maxLength, "a phrase is what fits on a sign")
     }
 
     /// The counted cue is a phrase only while its tone is the reading's:
-    /// a "please" under a frustrated tone the labeler heard would put
+    /// a "please" under a frustrated tone given would put
     /// "please :(" on a sign.
     func testACueStaysOnlyWithItsTone() {
         let text = "please, it's still broken"
@@ -116,7 +115,7 @@ final class PromptTests: XCTestCase {
         }
         let frustrated = labelled(.init(tone: .frustrated, phrases: ["still broken"]))
         XCTAssertEqual(frustrated.tone, .frustrated)
-        XCTAssertEqual(frustrated.phrases, ["still broken"], "the labeler's tone won: no cue")
+        XCTAssertEqual(frustrated.phrases, ["still broken"], "the given tone won: no cue")
         XCTAssertEqual(labelled(.init(tone: .polite, phrases: ["still broken"])).phrases, ["still broken", "please"], "the same tone")
         XCTAssertEqual(labelled(.init(tone: .calm)).phrases, ["please"], "the counted tone stands over calm, and its cue")
         XCTAssertEqual(labelled(.init()).phrases, ["please"])
@@ -145,9 +144,9 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(PromptReading(counting: "🙃 try again", names: []).phrases, [], "a cue the board can't draw is no phrase")
     }
 
-    /// The reading round-trips through an event's facts, and the labeler's
+    /// The reading round-trips through an event's facts, and the labels'
     /// three lines parse, anything off a list dropped.
-    func testTheReadingAsFactsAndTheLabelersReply() {
+    func testTheReadingAsFactsAndTheLabels() {
         let reading = PromptReading(length: .sentence, named: ["Pip"], kind: .cleanup, tone: .playful, phrases: ["bye bye"])
         XCTAssertEqual(PromptReading(facts: reading.facts), reading)
         XCTAssertEqual(reading.facts["named"], .array(["Pip"]), "which names, as the buddies are called")
@@ -157,7 +156,7 @@ final class PromptTests: XCTestCase {
     /// Counted with no model, a message's stock lines and apologies are
     /// its tone, with the cue as a phrase, and what it plainly claims its
     /// kind: that it couldn't finish before that it's done, and a question
-    /// only when it ends with one. The rest needs a labeler.
+    /// only when it ends with one. The rest needs labels.
     func testCountingAMessageCatchesItsStockLinesAndClaims() {
         func read(_ text: String) -> MessageReading { MessageReading(counting: text) }
         let stock = read("You're absolutely right! I'll fix that.")
@@ -197,11 +196,11 @@ final class PromptTests: XCTestCase {
         var reading = MessageReading(counting: text)
         reading.label(.init(kind: .answer, tone: .calm, phrases: ["absolutely right", "made up", "fix that"]), in: text)
         XCTAssertEqual(reading.kind, .answer)
-        XCTAssertEqual(reading.tone, .fawning, "the counted stock line stands over the labeler's calm")
+        XCTAssertEqual(reading.tone, .fawning, "the counted stock line stands over the labels' calm")
         XCTAssertEqual(reading.phrases, ["absolutely right", "fix that"])
         var done = MessageReading(counting: "All done: the tests pass.")
         done.label(.init(tone: .upbeat), in: "All done: the tests pass.")
-        XCTAssertEqual(done.kind, .done, "a labeler with no kind keeps the counted one")
+        XCTAssertEqual(done.kind, .done, "labels with no kind keeps the counted one")
         XCTAssertEqual(done.tone, .upbeat)
     }
 
@@ -250,12 +249,10 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(woke(rig.send(.turnEnd)), [#"claude finished turn 2 on "landing": done, a very short turn, no tool calls."#], "chat: no quick win")
     }
 
-    /// Pins the drop: a message's reading that comes once the next turn
-    /// has started logs nothing and wakes nothing, as a prompt's that
-    /// comes once its turn is over, and the finish is still heard, once:
-    /// its plain line under the next turn's start. One that comes before
-    /// adds to the finish's line.
-    func testAMessagesReadingAfterTheNextTurnStartedIsDropped() throws {
+    /// A finish whose reading never came, the app having quit between the
+    /// two, is still heard, once: its plain line under the next turn's
+    /// start. One that has its reading says it in the finish's line.
+    func testAFinishIsHeardOnceWithItsReadingOrWithout() throws {
         let rig = CoreRig()
         rig.send(.turnStart)
         rig.wait(20_000)
@@ -265,20 +262,18 @@ final class PromptTests: XCTestCase {
             XCTAssertEqual(step.views.map(\.wakesBrain), [], "the finish waits for its reading, with no line")
             return (try XCTUnwrap(step.recorded.first), try XCTUnwrap(text))
         }
-        let late = try finish()
+        let unread = try finish()
         rig.wait(1000)
         XCTAssertEqual(lined(rig.send(.turnStart)), [#"claude started turn 2 on "landing"."#])
-        XCTAssertNil(rig.pipeline.read(PromptIntake.heard(late.text, names: []), about: late.end, at: rig.now), "dropped")
-        XCTAssertFalse(rig.pipeline.transcript.events.contains { $0.type == .lastMessage })
         let plain = #"claude finished turn 1 on "landing": done, a short turn, no tool calls."#
-        XCTAssertNil(rig.pipeline.harness.line(late.end.seq), "the finish waited with no line")
+        XCTAssertNil(rig.pipeline.harness.line(unread.end.seq), "the finish waited with no line")
         let start = try XCTUnwrap(rig.pipeline.transcript.events.last { $0.kind == "turn_start" })
         XCTAssertEqual(rig.pipeline.harness.prompt(for: start).components(separatedBy: "\n").filter { $0.contains("finished turn 1") },
                        ["  " + plain], "the next pass hears the finish once, under the start")
         rig.wait(20_000)
-        let inTime = try finish()
+        let read = try finish()
         rig.wait(1000)
-        let step = try XCTUnwrap(rig.pipeline.read(PromptIntake.heard(inTime.text, names: []), about: inTime.end, at: rig.now))
+        let step = rig.pipeline.read(PromptIntake.heard(read.text, names: []), about: read.end, at: rig.now)
         XCTAssertEqual(step.views.map(\.line), [#"claude finished turn 2 on "landing": done, a short turn, no tool calls, saying it's done."#], "chat: no quick win")
         XCTAssertEqual(step.views.map(\.wakesBrain), [true])
     }
@@ -308,29 +303,20 @@ final class PromptTests: XCTestCase {
         XCTAssertNil(EventLine.yourWords([]))
     }
 
-    /// The intake hands on the reading at once with no labeler, and on
-    /// `home` once one answers, the text scrubbed before it reads it: a
-    /// prompt as a prompt, and a message by its own lists.
-    func testTheIntakeReadsOnceAndHandsOn() {
-        let home = DispatchQueue(label: "test.home")
-        let got = Lines()
-        @Sendable func heard(_ h: PromptIntake.Heard) -> String {
+    /// The intake reads a prompt as a prompt, with the labels given with it
+    /// and its secrets out, and a message by its own lists.
+    func testTheIntakeReadsEachTextAsItsOwn() {
+        func heard(_ text: PromptIntake.Text, _ labels: PromptIntake.Labels? = nil) -> String {
+            let h = PromptIntake.heard(text, names: ["Pip"], labels: labels)
             let list = { (key: String) in h.facts[key]?.array?.compactMap(\.string) ?? [] }
             return "\(h.kind.rawValue) \(h.facts["length"]?.string ?? "") \(h.facts["kind"]?.string ?? "-") \(list("named")) \(list("phrases"))"
         }
-        PromptIntake.read(.prompt("hey pip"), names: ["Pip"], labeler: nil, home: home) { got.add(heard($0)) }
-        XCTAssertEqual(got.all, [#"prompt words - ["Pip"] []"#], "at once, with no labeler")
-        let seen = Seen()
-        PromptIntake.read(.prompt("still broken, key sk-proj-8f2aQz91kLmN0pQrStUv"), names: [], labeler: seen, home: home) { got.add(heard($0)) }
-        eventually("the labeler's reading") { got.all.count == 2 }
-        XCTAssertEqual(got.all.last, #"prompt sentence fix [] ["still broken"]"#)
-        XCTAssertEqual(seen.text, "still broken, key [secret]", "it reads the scrubbed prompt")
-        PromptIntake.read(.message("Pip, I'm stuck: sk-proj-8f2aQz91kLmN0pQrStUv is still broken"), names: ["Pip"], labeler: seen, home: home) {
-            got.add(heard($0))
-        }
-        eventually("the message's reading") { got.all.count == 3 }
-        XCTAssertEqual(got.all.last, #"last_message sentence stuck [] ["still broken"]"#, "no names: the agent's words aren't yours")
-        XCTAssertEqual(seen.message, "Pip, I'm stuck: [secret] is still broken")
+        XCTAssertEqual(heard(.prompt("hey pip")), #"prompt words - ["Pip"] []"#)
+        let key = "sk-proj-8f2aQz91kLmN0pQrStUv"
+        XCTAssertEqual(heard(.prompt("still broken, key \(key)"), .prompt(.init(kind: .fix, tone: .frustrated, phrases: ["still broken", key]))),
+                       #"prompt sentence fix [] ["still broken"]"#, "a secret is no phrase")
+        XCTAssertEqual(heard(.message("Pip, I'm stuck: \(key) is still broken"), .message(.init(kind: .stuck, phrases: ["still broken"]))),
+                       #"last_message sentence stuck [] ["still broken"]"#, "no names: the agent's words aren't yours")
     }
 
     /// The intake takes a turn end's last message, and only one with words
@@ -346,20 +332,5 @@ final class PromptTests: XCTestCase {
         XCTAssertNil(blank["message"], "a blank message isn't kept either")
         XCTAssertNil(blank[PromptIntake.readingFollows])
         XCTAssertNil(PromptIntake.split(rig.event(.turnEnd)).1)
-    }
-}
-
-/// A labeler that keeps the text it was given, and reads every prompt as
-/// a frustrated fix and every message as stuck, "still broken".
-private final class Seen: PromptLabeler, @unchecked Sendable {
-    var text: String?
-    var message: String?
-    func label<Of: ReadingText>(_ text: String, as: Of.Type) async -> Reading<Of>.Labels? {
-        if Of.self == MessageText.self {
-            message = text
-            return MessageReading.Labels(kind: .stuck, phrases: ["still broken"]) as? Reading<Of>.Labels
-        }
-        self.text = text
-        return PromptReading.Labels(kind: .fix, tone: .frustrated, phrases: ["still broken"]) as? Reading<Of>.Labels
     }
 }

@@ -369,8 +369,7 @@ extension Runtime {
     /// own agent tool, and nowhere else: never to the transcript, the brain
     /// or the memory. Your prompt starts its turn's digest, and its gist
     /// waits for its reading's line, the row it belongs to, as the last
-    /// message's digest does (`writerRow`). A reading dropped drops them
-    /// (`writerGistDropped`).
+    /// message's digest does (`writerRow`).
     func writerHeardText(_ text: PromptIntake.Text, session: String?) {
         guard lineWriter != nil else { return }
         switch text {
@@ -384,12 +383,6 @@ extension Runtime {
             turn.lastWords = message
             writerKeep(turn, session: session)
         }
-    }
-
-    /// A reading that came too late logs no line: its gist goes with it.
-    func writerGistDropped(_ kind: Event.Kind, session: String?) {
-        writerGists[Self.writerGistKey(kind, session: session)] = nil
-        if kind == .lastMessage { writerTurns[session ?? ""] = nil }
     }
 
     static func writerGistKey(_ kind: Event.Kind, session: String?) -> String { "\(kind.rawValue) \(session ?? "")" }

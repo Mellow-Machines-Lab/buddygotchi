@@ -118,7 +118,4 @@ inline PaletteTable& palette() {
   return p;
 }
 
-// The full 256-entry table as sent in a screenshot; unused entries are black.
-inline uint16_t paletteAt(int index) { return index >= 0 && index < 256 ? palette().c[index] : 0; }
-
 }  // namespace render

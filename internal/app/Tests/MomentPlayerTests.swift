@@ -19,13 +19,11 @@ final class MomentPlayerTests: XCTestCase {
             self.refusal = refusal
         }
 
-        func id(as voice: VoiceCard) -> String { "scripted/one" }
-
         func speak(_ line: SpokenLine, as voice: VoiceCard) async throws -> Sound {
             lock.withLock { asked.append(line) }
             try await Task.sleep(nanoseconds: UInt64(after * 1_000_000_000))
             if let refusal { throw refusal }
-            return Sound(audio: Data(line.words.utf8), by: id(as: voice))
+            return Sound(audio: Data(line.words.utf8), by: "scripted/one")
         }
     }
 

@@ -2,11 +2,11 @@
 #include "board/board_hal.h"
 
 #include <Arduino.h>
-#include <Preferences.h>
 #include <esp_system.h>
 #include <esp_heap_caps.h>
 #include <esp_random.h>
 
+#include "app/touch_map.h"
 #include "board/config.h"
 #include "board/display.h"
 #include "board/touch.h"
@@ -14,24 +14,6 @@
 #include "linkkit/ble.h"
 
 namespace board {
-
-namespace {
-constexpr const char* kNvsSpace = "boop";
-// The touch calibration with the screen it was fitted on (app::SavedTouchCal).
-constexpr const char* kNvsTouchCal = "touchcal2";
-}  // namespace
-
-void BoardHal::begin() {
-  beginBoard();
-  Preferences nvs;
-  if (nvs.begin(kNvsSpace, false)) {
-    app::SavedTouchCal saved;
-    size_t n = nvs.isKey(kNvsTouchCal) ? nvs.getBytes(kNvsTouchCal, &saved, sizeof(saved)) : 0;
-    app::TouchCal c;
-    if (app::loadTouchCal(&saved, n, kRotation, c)) cal_ = c;
-    nvs.end();
-  }
-}
 
 const char* BoardHal::fwVersion() { return BOOP_FW_VERSION; }
 
@@ -80,26 +62,13 @@ bool BoardHal::touch(int& x, int& y) {
   bool irq;
   board::touchRaw(rx, ry, rz, irq);
   if (!irq || rz <= 0) return false;
-  (cal_.valid ? cal_ : defaultCal_).map(rx, ry, x, y);
+  app::canvasPixelAt(rx, ry, kPanelWidth, kPanelHeight, kTopOnPanelLeft, x, y);
   return true;
 }
 
 void BoardHal::touchRaw(int& x, int& y, int& z, bool& irq) { board::touchRaw(x, y, z, irq); }
 bool BoardHal::touchLifted() { return board::touchLifted(); }
 uint32_t BoardHal::touchLifts() { return board::touchLifts(); }
-
-void BoardHal::setTouchCal(const app::TouchCal& c) {
-  cal_ = c;
-  Preferences nvs;
-  if (!nvs.begin(kNvsSpace, false)) return;
-  if (c.valid) {
-    app::SavedTouchCal saved = app::saveTouchCal(c, kRotation);
-    nvs.putBytes(kNvsTouchCal, &saved, sizeof(saved));
-  } else {
-    nvs.remove(kNvsTouchCal);
-  }
-  nvs.end();
-}
 
 void BoardHal::setBacklight(uint8_t level) { displayBacklight(level); }
 

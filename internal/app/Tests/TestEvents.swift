@@ -1,3 +1,4 @@
+import AgentHooks
 import Foundation
 import MellowHarness
 @testable import BoopDevKit
@@ -71,15 +72,23 @@ extension Pipeline {
     /// Whether you're away from the Mac, as the log has it.
     var away: Bool { view.away(transcript.view(now: inputTime.now)) }
 
-    /// The event `seq` with its line and what the rules did about it, as
-    /// it stands now; nil for one with no line.
+    /// The event `seq` with its line, as it stands now; nil for one with no line.
     func viewEvent(_ seq: Int) -> ViewEvent? {
         guard let e = transcript.event(seq), let line = harness.line(seq),
               var v = view.view(e, line, wakes: false, log: transcript.view(before: e)) else { return nil }
         v.wakesBrain = harness.wakes(e) && whyNotWake(e) == nil
-        v.did = shown(dids: seq, transcript.view(now: inputTime.now))
         return v
     }
+
+    /// What was done about the event `seq`, and who did it, as HISTORY
+    /// shows it now (`LogView.shown`).
+    func done(about seq: Int) -> [(message: String, by: String?)] {
+        let log = transcript.view(now: inputTime.now)
+        return log.dids(for: seq).compactMap { did in log.shown(did).map { ($0.message, did["by"]?.string) } }
+    }
+
+    /// The sessions as the view has them now.
+    var threads: [String: SessionTracker.Session] { view.sessions(transcript.view(now: inputTime.now)) }
 
     /// Every event with a line in the log, oldest first.
     var views: [ViewEvent] { transcript.events.compactMap { viewEvent($0.seq) } }

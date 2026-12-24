@@ -157,7 +157,7 @@ public struct DemoScript: Sendable {
             public var session: String?
             /// A prompt's reading, given by the script
             /// (`kind`, `tone`, `phrases`), so the demo reads the same on
-            /// any Mac (`ScriptLabeler`); nil for counted only.
+            /// any Mac (`Runtime.demoReadings`); nil for counted only.
             public var reading: PromptReading.Labels?
         }
 

@@ -33,8 +33,7 @@ public struct Scenario: Sendable {
         public var error: String?
         /// What you asked, on a turn start, and the agent's last message,
         /// on a finish. Each reaches the brain as its reading: counted, and
-        /// labelled with `labels` (`reading` in the file), which stand in
-        /// for a labeler's.
+        /// labelled with `labels` (`reading` in the file).
         public var prompt: String?
         public var message: String?
         public var labels: PromptIntake.Labels?
@@ -732,9 +731,6 @@ public struct Eval {
     /// Whether the whole-run checks on the brain's own choices (its variety, its
     /// mood's changes, what it says) are judged: not with a scripted brain.
     public var judgesChoices: Bool { !(brain is ScenarioBrain) || rules }
-    /// Reads each prompt and last message in place of its `reading`: Apple
-    /// Intelligence for `--labeler apple`, so a run checks it too.
-    public var labeler: (any PromptLabeler)?
     /// Hears each pass of a run with the step it came on (from 1), a
     /// check-in's on the way to the step included: `boopdev prompts`.
     public var onPass: ((_ step: Int, _ pass: Harness.Pass) -> Void)?
@@ -958,14 +954,7 @@ public struct Eval {
             }
             // Each input's view events get their passes before the next, as
             // the app's would once the brain answered.
-            var read = step
-            if let labeler, let prompt = step.prompt {
-                read.labels = await labeler.label(Scrubber.scrub(prompt), as: PromptText.self).map(PromptIntake.Labels.prompt)
-            }
-            if let labeler, let message = step.message {
-                read.labels = await labeler.label(Scrubber.scrub(message), as: MessageText.self).map(PromptIntake.Labels.message)
-            }
-            for input in Eval.inputs(read, at: clock.now) { await respond(home.sync { input(pipeline) }) }
+            for input in Eval.inputs(step, at: clock.now) { await respond(home.sync { input(pipeline) }) }
             // A signal, its condition kept open or closed as the runtime keeps it.
             if let report = step.signal, let r = home.sync(execute: { conditions.take(report, at: clock.now) }) {
                 await respond(home.sync { pipeline.signal(r, at: clock.now) })

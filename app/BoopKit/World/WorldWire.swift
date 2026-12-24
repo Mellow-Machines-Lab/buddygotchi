@@ -27,15 +27,6 @@ public enum World {
     public enum Region: String, Codable, Sendable, CaseIterable {
         case americas, europeAfrica = "europe_africa", asiaOceania = "asia_oceania"
 
-        /// The World tab's name for it.
-        public var name: String {
-            switch self {
-            case .americas: "Americas"
-            case .europeAfrica: "Europe and Africa"
-            case .asiaOceania: "Asia and Oceania"
-            }
-        }
-
         /// Where someone is, in a sentence: "in the Americas".
         public var within: String {
             switch self {

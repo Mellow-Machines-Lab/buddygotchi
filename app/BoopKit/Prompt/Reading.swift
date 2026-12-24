@@ -6,8 +6,8 @@ import MellowHarness
 public protocol ReadingText: Sendable {
     associatedtype Kind: RawRepresentable, CaseIterable, Hashable, Sendable where Kind.RawValue == String
     associatedtype Tone: RawRepresentable, CaseIterable, Hashable, Sendable where Tone.RawValue == String
-    /// The tone that says nothing: a counted tone stands over the
-    /// labeler's.
+    /// The tone that says nothing: a counted tone stands over
+    /// one given.
     static var calm: Tone { get }
     /// The tone capitals show, counted and never heard, if it has one.
     static var shouting: Tone? { get }
@@ -83,8 +83,8 @@ public enum ReadingLength: String, CaseIterable, Sendable {
 
 /// What Boop takes from a text, in place of the text: how long it is,
 /// which buddies' names a prompt says and the tone (and, for a message,
-/// the kind) its words plainly show, which are counted, and, when a labeler
-/// can, its kind from `Of`'s list, how it sounds, and up to three short
+/// the kind) its words plainly show, which are counted, and, when they're
+/// given (`Labels`), its kind from `Of`'s list, how it sounds, and up to three short
 /// phrases of it for a sign. Only this reaches the transcript and the
 /// brain.
 public struct Reading<Of: ReadingText>: Equatable, Sendable {
@@ -92,7 +92,7 @@ public struct Reading<Of: ReadingText>: Equatable, Sendable {
     public typealias Tone = Of.Tone
     public typealias Length = ReadingLength
 
-    /// A labeler's answer, before it's checked against the text.
+    /// Labels given with a text, before they're checked against it.
     public struct Labels: Equatable, Sendable {
         public var kind: Kind?
         public var tone: Tone?
@@ -125,10 +125,8 @@ public struct Reading<Of: ReadingText>: Equatable, Sendable {
         init(_ description: String) { self.description = description }
     }
 
-    /// The most phrases kept, and the longest, in characters: what fits
-    /// on a sign.
+    /// The most phrases kept.
     public static var maxPhrases: Int { 3 }
-    public static var maxPhrase: Int { Signs.maxLength }
     /// Capitals are shouting when most of the letters are, and at least
     /// this many.
     public static var shoutingLetters: Int { 8 }
@@ -153,17 +151,7 @@ public struct Reading<Of: ReadingText>: Equatable, Sendable {
     /// `text`'s reading: scrubbed before anything reads it, counted, and
     /// labelled with `labels` if given.
     public init(text: String, names: [String] = [], labels: Labels? = nil) {
-        self.init(scrubbed: Scrubber.scrub(text), names: names, labels: labels)
-    }
-
-    /// The same, labelled by `labeler`, if there is one, which reads it
-    /// scrubbed.
-    public init(text: String, names: [String] = [], labeler: (any PromptLabeler)?) async {
         let text = Scrubber.scrub(text)
-        self.init(scrubbed: text, names: names, labels: await labeler?.label(text, as: Of.self))
-    }
-
-    init(scrubbed text: String, names: [String], labels: Labels?) {
         self.init(counting: text, names: names)
         if let labels { label(labels, in: text) }
     }
@@ -186,13 +174,13 @@ public struct Reading<Of: ReadingText>: Equatable, Sendable {
                   kind: Of.kind(counting: counted), tone: shouting ?? cue?.0, phrases: said.map { [$0] } ?? [])
     }
 
-    /// Takes a labeler's kind, if it has one, and tone, and the phrases
+    /// Takes the labels' kind, if they have one, and tone, and the phrases
     /// that really are in `text` (in any case, its own spelling kept) and
     /// fit a sign, then the counted cue if there's room and its tone is
     /// still the reading's: at most `maxPhrases`, none a secret or a part
     /// of one already kept. Shouting is counted, never heard: the
-    /// labeler's is dropped, and a counted one stays. Any other counted
-    /// tone stands where the labeler hears nothing more than calm.
+    /// labels' is dropped, and a counted one stays. Any other counted
+    /// tone stands where the labels say nothing more than calm.
     public mutating func label(_ labels: Labels, in text: String) {
         kind = labels.kind ?? kind
         let counted = tone

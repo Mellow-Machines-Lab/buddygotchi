@@ -40,12 +40,6 @@ struct Fx: Equatable, ExpressibleByArrayLiteral {
     func contains(where predicate: (CoreEffect) -> Bool) -> Bool { effects.contains(where: predicate) }
 }
 
-extension ViewEvent {
-    /// What the rules did about it, as far as the view event has it when
-    /// it's made: a poke has its wiggle.
-    var reaction: String? { did.first { $0.by == "rule" }?.message }
-}
-
 /// Drives a pipeline (a core and a view) with a virtual clock. Starts
 /// 2026-10-14 14:00 UTC, a Wednesday afternoon, with today already started.
 final class CoreRig {
@@ -174,6 +168,11 @@ final class CoreRig {
 
     /// Every event sent, in order.
     var sent: [Event] = []
+
+    /// What the rules did about the first event of `fx`.
+    func ruled(_ fx: Fx) -> [String] {
+        fx.views.first.map { pipeline.done(about: $0.id).filter { $0.by == "rule" }.map(\.message) } ?? []
+    }
 
     /// A poke from the device.
     @discardableResult
@@ -341,7 +340,7 @@ final class CoreAgentWorkTests: XCTestCase {
         XCTAssertEqual(states(fx).last?.working, 1)
         XCTAssertEqual(lined(fx), [#"claude started turn 1 on "landing"."#])
         XCTAssertEqual(woke(fx), [], "a turn's start is a line, never a pass")
-        XCTAssertNil(events(fx).first?.reaction, "a turn start's reaction is in the log, not HISTORY")
+        XCTAssertEqual(rig.ruled(fx), [], "a turn start's reaction is in the log, not HISTORY")
     }
 
     /// No rule celebrates a finish, whatever its length.
@@ -357,7 +356,7 @@ final class CoreAgentWorkTests: XCTestCase {
         let fx = rig.turn(1_200_000)
         XCTAssertEqual(finished(fx), ["done"], "one size")
         XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": done, a very long turn, no tool calls."#])
-        XCTAssertNil(events(fx).first?.reaction, "no rule cheers")
+        XCTAssertEqual(rig.ruled(fx), [], "no rule cheers")
         XCTAssertEqual(events(fx).first?.facts["length_ms"], .int(1_200_000))
     }
 
@@ -737,7 +736,7 @@ final class CoreAgentWorkTests: XCTestCase {
         let fx = rig.send(.turnFailed)
         XCTAssertEqual(rig.state.doing, "idle")
         XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": failed, a long turn, no tool calls."#])
-        XCTAssertNil(events(fx).first?.reaction, "the rules did nothing")
+        XCTAssertEqual(rig.ruled(fx), [], "the rules did nothing")
     }
 
     /// A turn whose last test, build or deploy command
@@ -2195,15 +2194,6 @@ final class CorePersonalityTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(beats(reacting: false), 6, "10 minutes of other threads' events")
         XCTAssertEqual(beats(reacting: true), 0, "a reaction every 30 s")
-    }
-
-    /// A new personality applies from the next event, with no restart.
-    func testANewPersonalityAppliesAtOnce() {
-        let rig = CoreRig(rules: Personality.Rules(workCheckInMs: nil))
-        rig.send(.turnStart)
-        XCTAssertEqual(workCheckIns(rig.wait(300_000)), [], "no working check-in")
-        rig.view.setRules(Personality.Rules(workCheckInMs: 30_000...60_000))
-        XCTAssertFalse(workCheckIns(rig.wait(61_000)).isEmpty, "a working check-in within 60 s")
     }
 
     /// A personality file's front matter, and its

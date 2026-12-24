@@ -40,9 +40,6 @@ public struct WrittenMemory: Equatable, Sendable {
             self.pinned = pinned
             self.text = text
         }
-
-        /// The last day it cites, from which it ages.
-        public var last: String { days.max() ?? "" }
     }
 
     /// One of Recently's lines: a day and what happened in it.

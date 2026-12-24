@@ -41,10 +41,10 @@ static void test_ease_is_monotonic_from_0_to_1024() {
 }
 
 static void test_palette_ramps_run_from_black_to_the_ink() {
-  TEST_ASSERT_EQUAL_HEX16(rgb565(kEyeRgb), paletteAt(inkAt(kInkEye, kLevels)));
-  TEST_ASSERT_EQUAL_HEX16(rgb565(kAmberRgb), paletteAt(inkAt(kInkAmber, kLevels)));
+  TEST_ASSERT_EQUAL_HEX16(rgb565(kEyeRgb), palette().c[inkAt(kInkEye, kLevels)]);
+  TEST_ASSERT_EQUAL_HEX16(rgb565(kAmberRgb), palette().c[inkAt(kInkAmber, kLevels)]);
   TEST_ASSERT_EQUAL_INT(kBlack, inkAt(kInkEye, 0));
-  TEST_ASSERT_EQUAL_HEX16(rgb565(255, 0, 0), paletteAt(kRed));  // the bring-up pattern's colours stay
+  TEST_ASSERT_EQUAL_HEX16(rgb565(255, 0, 0), palette().c[kRed]);  // the bring-up pattern's colours stay
 }
 
 // The animations, each by its design's state's name: the brain's finish

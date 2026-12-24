@@ -208,8 +208,6 @@ final class AppModel: ObservableObject {
     /// Boop's body is the simulator: chosen, or about to be when the
     /// runtime starts.
     var onSimulator: Bool { devices.map { $0.choice == .simulator } ?? startOnSimulator }
-    /// Where the simulator is, in Boop's words.
-    let simulatorWhere = "on your screen"
     /// Keeps the choice of body for the next launch (`AppSettings.simulator`).
     var rememberBody: (DeviceChoice) -> Void = { _ in }
     var devices: DeviceChooser? {

@@ -2,8 +2,8 @@
 // backlight, sound, the amp, heap figures and Bluetooth's state.
 // What boards share is in
 // board/board_hal.cpp, the sound and the card's methods in board/audio.cpp
-// and board/card.cpp; the board's start-up and default touch map are in
-// its own hal.cpp (amoled206/).
+// and board/card.cpp; the board's start-up is in its own hal.cpp
+// (amoled206/).
 #pragma once
 #include "app/device.h"
 #include "board/config.h"
@@ -16,7 +16,8 @@ namespace board {
 
 class BoardHal : public app::Hal {
  public:
-  void begin();  // the board's own start-up, then the saved touch calibration
+  // The board's own start-up (its hal.cpp): its pins, buses, touch and card.
+  void begin();
   // Bluetooth, once it has started (or failed to): its state, name and the
   // device ID it took from the MAC.
   void setBle(const linkkit::Ble* ble) { ble_ = ble; }
@@ -30,8 +31,6 @@ class BoardHal : public app::Hal {
   void touchRaw(int& x, int& y, int& z, bool& irq) override;
   bool touchLifted() override;
   uint32_t touchLifts() override;
-  void setTouchCal(const app::TouchCal& c) override;
-  app::TouchCal touchCal() override { return cal_; }
   void setBacklight(uint8_t level) override;
   render::Size nativeSize() override;
   void* allocateSurface(size_t bytes) override;
@@ -59,12 +58,6 @@ class BoardHal : public app::Hal {
   const char* boardName() override { return kBoardName; }
 
  private:
-  // The board's own start-up (its hal.cpp): its pins, buses, touch and
-  // card, and the default touch map.
-  void beginBoard();
-
-  app::TouchCal cal_;         // from NVS; invalid until one is fitted (dbg.touchcal) on this rotation
-  app::TouchCal defaultCal_;  // used until then: the board's own (its hal.cpp)
   const linkkit::Ble* ble_ = nullptr;
 };
 

@@ -7,14 +7,6 @@ import MellowHarness
 /// tests. MellowHarness keeps the line itself; this
 /// adds what Boop worked out about it.
 public struct ViewEvent: Equatable, Sendable {
-    /// What the rules did about it by the end of the input that made it.
-    public struct Did: Equatable, Sendable {
-        public var message: String
-        /// `rule`, `brain` or `dashboard`.
-        public var by: String
-        public var seq: Int
-    }
-
     /// The `seq` of the event it is.
     public var id: Int
     public var type: Event.Kind
@@ -32,7 +24,6 @@ public struct ViewEvent: Equatable, Sendable {
     public var about: String?
     /// For logs, evals and tests; the brain never sees them.
     public var facts: [String: JSONValue] = [:]
-    public var did: [Did] = []
 
     /// The raw event that made it.
     public var seq: Int { from.last ?? 0 }
@@ -210,7 +201,7 @@ public final class TranscriptView {
 
     /// The personality's settings: how often the working check-in comes
     /// and which tool uses wake the brain.
-    public private(set) var rules: Personality.Rules
+    public let rules: Personality.Rules
     let place: (String) -> Place
     var fold: Fold
     /// How many times the fold started over, asked about an event it had
@@ -268,14 +259,6 @@ public final class TranscriptView {
     /// instead: an idle check-in, so Boop has something to fidget at
     /// while you're around.
     public static let idleWindowMs: Int64 = 2 * 60 * 60 * 1000
-    /// A new personality's settings, from the next event on. The working
-    /// check-in starts its wait again at the new pace.
-    public func setRules(_ rules: Personality.Rules) {
-        self.rules = rules
-        nextWorkBeatAt = nil
-        idleBeat = nil
-    }
-
     // MARK: - Registration
 
     /// Each kind's `wake`: what you said goes ahead

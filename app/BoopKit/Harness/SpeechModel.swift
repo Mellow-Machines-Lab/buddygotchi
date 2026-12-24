@@ -28,8 +28,6 @@ public struct Sound: Equatable, Sendable {
 ///
 /// Generic: nothing here is Boop's.
 public protocol SpeechModel: Sendable {
-    /// The service and its model: `elevenlabs/eleven_v4`.
-    func id(as voice: VoiceCard) -> String
     /// The line's sound. Throws a `SpeechRefusal` when the service says no.
     func speak(_ line: SpokenLine, as voice: VoiceCard) async throws -> Sound
 }

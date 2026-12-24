@@ -1,54 +1,7 @@
 # Boop: verification
 
-Updated 2026-12-20. How we check that Boop works, including what's on its
+How we check that Boop works, including what's on its
 screen, without a person watching, and every tool that does it.
-
-Codex attention regression: `SessionTrackerTests` in AgentHooks covers
-unverified permission hooks lasting two minutes, verified requests and an
-unverified parallel request. `CodexAttentionTests` in the app covers the raw
-hook through the pipeline, absence of an alert/answer trigger, event proof
-round trips, and replay of an older inferred alert. A doctor pass checks
-hook delivery only; it does not establish a human-facing approval source.
-AgentHooks' `PlaceTests` also pins a blocked Git lookup and the four-worker
-limit. The runtime uses background lookups during both live events and
-startup replay; optional folder metadata must not freeze the app.
-
-For Codex questions, run the AgentHooks suites `CodexInputWireTests`,
-`SessionTrackerTests`, `MappingTests` and `WireTests` plus the app's
-`CodexAttentionTests`. Check the acceptance receipt, stripped reply text,
-session and call identity, overlapping waits, continued tool use, replay,
-and cancellation without thanks. For a live Desktop check, observe the amber
-request through another tool call, answer the question, and verify one
-`needs_you_start` and one `needs_you_end` in that session with no extra turn.
-See G16 in `internal/TESTPASS.md` for the check with several threads.
-
-For the spectrum and personality changes run the Swift suites
-`SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
-`RulesDecisionTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
-`MomentRuleTests`, `RecordingSearchTests` and the watch, quiet and lock tests.
-The profile tests use scripted keys, a local writer and simulated answers. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
-
-For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
-`VoiceTests`, `AsidesTests`, `RecordingSearchTests`, `CrewTests`, `ViewTests`,
-`RulesDecisionTests` and `HarnessTests`. Rebuild the simulator and run
-`node --test simulator/tests/crew*.test.mjs` plus the native device and
-gel tests. Check the matching ID, the sound samples and the unchanged
-knock clock across a title update. A transcript record alone proves
-dispatch only. Also try G14 with a real speaker and "shh", a call,
-mute and a reply during speech. Verify the three-round limit, the
-same rounds with the screen locked, the display asleep and no input, and
-no catch-up burst. A version 1 board must never be sent a ring.
-
-Run `internal/app/tools/check-clients.sh` for the client boundary. It checks
-CLI vs desktop for Claude Code and Codex from synthetic hook input to
-routing, posture, approval semantics and finish. The reader suite creates
-private temporary SQLite and rollout fixtures. The display suite checks
-late launch, concurrent turns, helper-only activity, stale polls, opt-in,
-and the boundary between presentation and the native transcript. No real
-client, home folder history, network, simulator, or model key is required
-for these tests. For live verification, record each client and version,
-observe a fresh turn and a resumed turn, and compare Settings → Agents
-with work and stop on screen. Keep the two kinds of evidence separate.
 
 ## 1. The loop
 
@@ -131,7 +84,6 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 | `make -C internal check` | The tests that need no board or camera, one after another: `test`, `fw-test`, `tools-test`, `sim` and `mirror`, then the chosen pack staged again, as some stage Boop's. It's narrower than CI: it builds no board's firmware, which CI does and `boards` does. Run both to cover CI |
 | `make -C internal boards` | The board's firmware, as CI builds it: the AMOLED's with Boop |
 | `make -C internal test` | `make -C internal build`, then Boop's Swift tests through the XCTest shim, with Boop's pack (`internal/app/tools/run-tests.sh`: half the cores' runners side by side, six at most, each taking every Nth test, about a minute in all here; `BOOP_TEST_FILTER=Golden` runs only the tests whose `Class.method` contains `Golden`; the runner's generator fails on a `func test…()` outside a test case, and on finding fewer than its floor of tests, so a test file gone missing fails the build; a failing test stops the runner at once), then each package's own, one test at a time: `swift test --no-parallel --scratch-path .build/tests` in `agent-hooks/`, `mellowharness/` and `linkkit/`. That build now and then fails with "plugin for module 'TestingMacros' not found", a toolchain flake, even from a clean build folder, so the target retries that failure alone, up to eight tries in all |
-| `make -C internal fw` | The board's firmware, the AMOLED's |
 | `make -C internal fw-test` | The firmware's unit tests on the Mac (env `native`): in one `pio test -e native`, the engine's suites in `internal/firmware/test/`, on the stub face (`internal/firmware/stub_face.h`), and the chosen pack's `tests/firmware/`, which staging links beside them; then LinkKit's device library's own (`pio test -d linkkit/device -e native`). `pio.sh test` keeps each project's tests in its `.pio/test`, apart from `pio run`'s `.pio/build` |
 | `make -C internal sim` | Every scenario in the simulator, against the goldens (L1): the gel face's, with Boop's pack, its pinned shots only (§4) |
 | `make -C internal mirror` | The Boop the Mac app shows, on the screen and in its own windows, against the native simulator: the firmware's one WebAssembly build ([simulator/README.md](../simulator/README.md)). First that the simulator's README says what stands in for every part of the board's hardware (`simulator/tests/test_parity.py`); then it's built when it's stale (`app/tools/simulator.sh --need`: a build's output, not checked in), the tests of the Boop in the app's own windows (`node --test simulator/tests/live.test.mjs`), and five gel scenarios on it and on the native simulator, the same pixel for pixel (`internal/tools/boopctl mirror`; `--all` for every one). It needs Emscripten and Node |
@@ -432,6 +384,11 @@ Each suite says what it pins.
   parses them, and `BOOP_LIVE_WEATHER=1 BOOP_TEST_FILTER=testLiveWeather
   .build/debug/BoopTests` asks Open-Meteo for Singapore's weather now
   (the city's name, then its coordinates).
+- **The agents' clients:** after a change to the hooks, the adapter or
+  TurnMode, run `internal/app/tools/check-clients.sh`: Claude Code and
+  Codex, in the terminal and on the desktop, from a synthetic hook to
+  routing, a real approval and the finish. It proves hook delivery, not
+  that a person was asked: for that, watch a live request (TESTPASS G16).
 - **Display text:** Run `BOOP_TEST_FILTER=CJKDisplayTests. .build/debug/BoopTests`
   after the Swift build for thread names, card fields, signs and work
   labels. Include `PromptTests` and `DeviceLinkTests` for phrase selection
@@ -522,10 +479,9 @@ Each suite says what it pins.
   during a turn must leave the alert queue free, including during replay.
   Run NotificationVoiceTests and simulator/tests/crew-agenda.test.mjs to
   exercise title rotation, the two language switches, routing and interruption.
-  Run `sh internal/app/tools/check-calendar-review.sh` for late permission
-  replies and service isolation without real access or saved preferences.
-  Run `sh internal/app/tools/check-mail-signals.sh` for synthetic Inbox filters
-  and deduplication without permission requests. Use G25c and G25d with
+  `make -C internal tools-test` runs `internal/app/tools/check-calendar-review.sh`
+  (late permission replies, each service on its own) and `check-mail-signals.sh`
+  (inbox filters, deduplication), with no real access. Use G25c and G25d with
   real arrivals on a test account, both with zero and two workers.
   Run ShowBoardTests for bounded image reads on the app queue.
   For G25e run python -m unittest discover -s simulator/windows/tests -v.

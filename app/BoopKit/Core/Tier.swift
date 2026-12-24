@@ -13,9 +13,6 @@ import Foundation
 /// on without one.
 public enum Tier: String, CaseIterable, Codable, Sendable {
     case standard, lively
-
-    /// Its name in Settings.
-    public var title: String { rawValue.capitalized }
 }
 
 /// How Boop reacts when there's room for a choice: a soul's heart

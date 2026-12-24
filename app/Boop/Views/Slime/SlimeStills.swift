@@ -21,9 +21,6 @@ final class SlimeStills: ObservableObject {
     private var failures = 0
     private static let tries = 3
 
-    /// The largest tile's size, in points.
-    static let side: CGFloat = 84
-
     func image(_ snapshot: BoardState) -> NSImage? { images[snapshot.jsonLine] }
     func cut(_ look: SmallBoop, _ color: Int) -> NSImage? { cuts[line(look, color)] }
 

@@ -141,11 +141,6 @@ public final class WorldLink {
             self.plays = plays
             self.at = at
         }
-
-        /// "Someone in the Americas booped Mochi."
-        public func sentence(name: String) -> String {
-            World.sentence(counts.map { ($0.kind, $0.n) }, from: region, by: fromName, held: held, name: name)
-        }
     }
 
     let client: WorldClient

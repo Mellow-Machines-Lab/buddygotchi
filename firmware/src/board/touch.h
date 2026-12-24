@@ -7,7 +7,7 @@ namespace board {
 
 void touchBegin();
 // The controller's raw reading (no mapping) and whether it reports a touch;
-// z is 0 with no press. BoardHal maps it to screen pixels (app/touch_cal.h).
+// z is 0 with no press. BoardHal maps it to screen pixels (app/touch_map.h).
 void touchRaw(int& x, int& y, int& z, bool& irq);
 // True once after the controller itself reported the finger lifted (the
 // AMOLED's FT3168: no point, or the point's lift-up event), so the touch

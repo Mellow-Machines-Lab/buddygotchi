@@ -111,10 +111,6 @@ struct SceneShow {
   SceneState state = SceneState::kIdle;
   uint8_t variant = 0;  // from 0; one out of range draws the first
   uint32_t t = 0;       // ms since the scene started
-  // A blink, or the blink that hides a change of design: the first pack's
-  // closed eyes instead of its open ones, and a flip-book's own blink step
-  // in place of the step showing.
-  bool eyesShut = false;
   bool mouthOpen = false;  // talking: a small "o" on the mouth, instead of it
   int16_t dy = 0;          // the face pressed down
 };

@@ -102,7 +102,7 @@ class GelFace final : public Face {
   }
   bool blinking(uint32_t) const override { return engine_->motion.blink() > F(0); }
   SceneShow show(uint32_t t, bool mouth, int dy) const override {
-    return {source_.mood, source_.state(), uint8_t(engine_->scenes.variant), designMs(t), false, mouth, int16_t(dy)};
+    return {source_.mood, source_.state(), uint8_t(engine_->scenes.variant), designMs(t), mouth, int16_t(dy)};
   }
   // Its engine keeps its own clock: it ignores draw's t and dirty, and
   // cues' t and shown (its contact cues play under the pattern too).

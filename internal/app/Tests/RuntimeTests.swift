@@ -2536,7 +2536,7 @@ final class RuntimeTests: XCTestCase {
     /// own hook for it, however long that takes, and the person's and the
     /// brain's steps after it wait too. A hook the script doesn't have
     /// passes by. The step due is in the cursor file, then the step count.
-    /// The script's readings stand in front of the runtime's labeler
+    /// The script's prompts read as it says
     /// until it's over.
     func testALiveDemoKeepsToTheAgent() throws {
         let tail = Runtime.demoTail
@@ -2570,7 +2570,7 @@ final class RuntimeTests: XCTestCase {
         settle()
         XCTAssertEqual(due(), "0", "the prompt is due")
         XCTAssertEqual(forced(), [], "nothing before the agent's prompt")
-        XCTAssertTrue(runtime.home.sync { runtime.labeler is ScriptLabeler }, "the script's readings")
+        XCTAssertTrue(!runtime.home.sync { runtime.demoReadings }.isEmpty, "the script's readings")
         hook("SessionStart")  // not in the script: it passes by
         hook("UserPromptSubmit")
         XCTAssertEqual(forced(), ["curious"])
@@ -2584,7 +2584,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(due(), "5", "over: the step count")
         for _ in 0..<Int((Runtime.demoTail + 2) * 10) where over.all.isEmpty { Thread.sleep(forTimeInterval: 0.1) }
         XCTAssertEqual(over.all, ["over"], "it ends after its tail")
-        XCTAssertNil(runtime.home.sync { runtime.labeler }, "the runtime's own labeler again, none here")
+        XCTAssertTrue(runtime.home.sync { runtime.demoReadings }.isEmpty, "and gone with it")
     }
 
 
@@ -2823,49 +2823,21 @@ final class RuntimeTests: XCTestCase {
         }
     }
 
-    /// A reading that comes once its session moved on (a slow labeler takes
-    /// a few seconds) is dropped: a prompt's
-    /// once its turn ended, as the brain heard the turn end; a last
-    /// message's once the next turn started. One that comes in time is
-    /// logged.
-    func testAReadingAfterItsTurnIsDropped() throws {
-        struct Slow: PromptLabeler {
-            func label<Of: ReadingText>(_ text: String, as: Of.Type) async -> Reading<Of>.Labels? {
-                try? await Task.sleep(for: .milliseconds(200))
-                return try? .init(json: ["kind": Of.self == MessageText.self ? "answer" : "fix"])
-            }
-        }
-        var options = try options(nil)
-        let logged = Lines()
-        options.log = { logged.add($0) }
-        options.labeler = Slow()
-        let runtime = try Runtime(options)
+    /// Your prompt and the agent's last message are each read as their hook
+    /// comes, and neither's text is logged.
+    func testAReadingFollowsItsHook() throws {
+        let runtime = try Runtime(options(nil))
         func hook(_ name: String, prompt: String? = nil, message: String? = nil) {
-            runtime.home.sync {
-                var line = HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/jetpack", ts: 0)
-                line.prompt = prompt
-                line.message = message
-                runtime.hook(line, received: runtime.options.clock())
-            }
+            var line = HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/jetpack", ts: 0)
+            (line.prompt, line.message) = (prompt, message)
+            runtime.home.sync { runtime.hook(line, received: runtime.options.clock()) }
         }
-        func readings(_ kind: Event.Kind = .prompt) -> [Event] { runtime.home.sync { runtime.harness.log.events.filter { $0.type == kind } } }
-        hook("UserPromptSubmit", prompt: "fix the login")
-        hook("Stop")
-        eventually("the late reading came") { logged.all.contains { $0.hasPrefix("prompt: claude's session s1 moved on before its reading") } }
-        XCTAssertEqual(readings().count, 0, "dropped")
-        hook("UserPromptSubmit", prompt: "now the docs")
-        eventually("the reading in time") { readings().count == 1 }
-        XCTAssertEqual(readings().first?["kind"], "fix")
-        hook("Stop", message: "The docs are in.")
-        hook("UserPromptSubmit")
-        eventually("the late message's reading came") {
-            logged.all.contains { $0.hasPrefix("last_message: claude's session s1 moved on before its reading") }
-        }
-        XCTAssertEqual(readings(.lastMessage).count, 0, "dropped")
+        hook("UserPromptSubmit", prompt: "still broken, fix the login")
         hook("Stop", message: "It's in the README.")
-        eventually("the message's reading in time") { readings(.lastMessage).count == 1 }
-        XCTAssertEqual(readings(.lastMessage).first?["kind"], "answer")
-        XCTAssertFalse(runtime.home.sync { runtime.harness.log.events.contains { $0.agent != nil && $0["message"] != nil } }, "no message logged")
+        let events = runtime.home.sync { runtime.harness.log.events }
+        XCTAssertEqual(events.filter { $0.type == .prompt }.map { $0["length"] }, ["sentence"])
+        XCTAssertEqual(events.filter { $0.type == .lastMessage }.count, 1)
+        XCTAssertFalse(events.contains { $0.agent != nil && ($0["message"] != nil || $0["prompt"] != nil) }, "no text logged")
     }
 }
 

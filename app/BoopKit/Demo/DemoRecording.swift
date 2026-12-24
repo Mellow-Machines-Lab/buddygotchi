@@ -25,8 +25,7 @@ public struct DemoRecording: Codable, Sendable, Equatable {
         public var film: [String: String]?
     }
 
-    public static let version = 1
-    public var version = DemoRecording.version
+    public var version = 1
     /// The character pack it was played with, and what the creature is called.
     public var character: String
     public var name: String

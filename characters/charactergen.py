@@ -138,7 +138,6 @@ def whole(value, lo: int, hi: int | None = None) -> bool:
     return type(value) is int and lo <= value and (hi is None or value <= hi)
 
 
-A_NAME = Rule("isn't a name", lambda v: isinstance(v, str) and bool(NAME.fullmatch(v)))
 TEXT = Rule("is empty", lambda v: isinstance(v, str) and bool(v.strip()))
 TYPES = {bool: "true or false", str: "text", list: "a JSON list", dict: "a JSON object"}
 

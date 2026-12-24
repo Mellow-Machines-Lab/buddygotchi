@@ -14,7 +14,6 @@
 #include "app/motion_gesture.h"
 #include "app/touch_gesture.h"
 #include "app/latency.h"
-#include "app/touch_cal.h"
 #include "linkkit/kit.h"
 #include "render/types.h"
 #include "render/canvas.h"
@@ -66,9 +65,6 @@ struct Hal : linkkit::Platform {
   // such lifts it has said (dbg.state's touch.lifts).
   virtual bool touchLifted() { return false; }
   virtual uint32_t touchLifts() { return 0; }
-  // Touch calibration: the board applies it to touches and keeps it in NVS.
-  virtual void setTouchCal(const TouchCal& c) { (void)c; }
-  virtual TouchCal touchCal() { return {}; }
   virtual void setBacklight(uint8_t level) { (void)level; }
   // The motion sensor's reading in milli-g (z out of the screen), if the
   // board has one; false for none.
@@ -304,7 +300,6 @@ class Device : public linkkit::App {
     uint32_t restAt = 0;
     bool pattern = false;            // dbg.pattern until the next state
     int patternFill = -1;            // a solid dbg.pattern screen, or -1
-    int targetX = -1, targetY = -1;  // a calibration target on dbg.pattern, or -1
     uint32_t drawnT = 0;             // the time of the last frame
     // Injected input, held until the clock passes `until`.
     bool injPress = false;

@@ -205,8 +205,6 @@ extension Font {
     static let detailStrong = Font.system(size: 12, weight: .medium)
     /// Chips, day names, the device line.
     static let chip = Font.system(size: 11, weight: .medium)
-    /// A section's label.
-    static let section = Font.system(size: 12, weight: .semibold)
     /// A file's path; a system's raw words.
     static let mono = Font.system(size: 12, design: .monospaced)
 }

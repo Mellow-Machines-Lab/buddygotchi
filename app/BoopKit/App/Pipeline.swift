@@ -113,7 +113,6 @@ public final class Pipeline {
             let v = made.views[i]
             guard let e = transcript.event(v.seq) else { continue }
             made.views[i].wakesBrain = harness.wakes(e) && whyNotWake(e) == nil
-            made.views[i].did = shown(dids: e.seq, log)
             onView?(made.views[i])
         }
         if var outer {
@@ -152,16 +151,8 @@ public final class Pipeline {
     /// A reading, for the turn start or end `turn` that brought its text,
     /// as logged: logged, with the session and the buddy of that turn, and
     /// it wakes the brain in the turn event's place.
-    /// Nil, logging nothing, once the session moved on (a slow labeler):
-    /// your prompt's once its turn ended or another began, the agent's
-    /// last message's once the next turn began. The turn event's own line
-    /// stays, and the brain hears that in HISTORY instead.
-    @discardableResult
-    func read(_ heard: PromptIntake.Heard, about turn: Event, at now: Int64) -> Step? {
-        let over = transcript.view(now: now).events(after: turn.seq).contains {
-            $0.type == .turn && (heard.kind == .prompt || $0.phase == .start) && $0.agent == turn.agent && $0.session == turn.session
-        }
-        return over ? nil : input(at: now) { emit(heard, about: turn, at: now) }
+    func read(_ heard: PromptIntake.Heard, about turn: Event, at now: Int64) -> Step {
+        input(at: now) { emit(heard, about: turn, at: now) }
     }
 
     func emit(_ heard: PromptIntake.Heard, about turn: Event, at now: Int64) {
@@ -201,7 +192,7 @@ public final class Pipeline {
     /// board pressed on one.
     @discardableResult
     public func press(at now: Int64, finish: ThreadRef? = nil) -> Step {
-                guard !core.line(at: now).isEmpty else { return poke(at: now, finish: finish, touch: false) }
+        guard !core.line(at: now).isEmpty else { return poke(at: now, finish: finish, touch: false) }
         return input(at: now) {
             let e = harness.emit(Event(at: now, source: .device, type: .press, row: PressRow(specificType: .button)))
             core.touched(at: now)
@@ -466,18 +457,6 @@ public final class Pipeline {
         view.resumed(transcript.view(now: now))
         return read.count
     }
-
-    /// What was done about the event `seq` as HISTORY shows it
-    /// (`LogView.shown`): what's done or in
-    /// progress, not what failed or ended failed.
-    func shown(dids seq: Int, _ log: LogView) -> [ViewEvent.Did] {
-        log.dids(for: seq).compactMap { d in
-            log.shown(d).map { ViewEvent.Did(message: $0.message, by: d["by"]?.string ?? "brain", seq: d.seq) }
-        }
-    }
-
-    /// The sessions as the view has them now (tests).
-    var threads: [String: SessionTracker.Session] { view.sessions(transcript.view(now: inputTime.now)) }
 
     /// Why an event may not wake the brain now, or nil if it may: it needs
     /// a brain, and the view's holds.

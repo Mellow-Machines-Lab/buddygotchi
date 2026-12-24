@@ -1429,11 +1429,7 @@ void Device::render(uint32_t t) {
   // A native face draws into the surface not being sent.
   render::SurfacePair* native = frames();
   if (live_.pattern) {  // drawn only when dirty: it doesn't move
-    if (live_.targetX >= 0) {
-      canvas_.fill(render::kBlack);
-      canvas_.fillRect(live_.targetX - 10, live_.targetY - 1, 21, 3, render::kAmber);
-      canvas_.fillRect(live_.targetX - 1, live_.targetY - 10, 3, 21, render::kAmber);
-    } else if (live_.patternFill >= 0) {
+    if (live_.patternFill >= 0) {
       canvas_.fill(uint8_t(live_.patternFill));
     } else {
       render::drawPattern(canvas_);

@@ -82,11 +82,7 @@ bool Device::debug(const char* type, JsonObjectConst doc, Link from) {
       ownsCanvas_ = true;
     }
     // With "fill", a solid screen of that palette index (webcam framing).
-    // With "target": [x, y], a cross to tap on black, to fit a touch map by.
     live_.patternFill = doc["fill"] | -1;
-    JsonArrayConst target = doc["target"];
-    live_.targetX = target.size() == 2 ? render::clamp(target[0].as<int>(), 0, render::kWidth - 1) : -1;
-    live_.targetY = target.size() == 2 ? render::clamp(target[1].as<int>(), 0, render::kHeight - 1) : -1;
     live_.pattern = true;
     dirty_ = true;
     kit().reply(from, "{\"t\":\"dbg.pattern\"}", 19);
@@ -137,23 +133,6 @@ bool Device::debug(const char* type, JsonObjectConst doc, Link from) {
     live_.injTouchFrom = kit().now();
     live_.injTouchUntil = kit().now() + (doc["ms"] | kDefaultPressMs);
     kit().reply(from, "{\"t\":\"dbg.touch\"}", 17);
-  } else if (!std::strcmp(type, "dbg.touchcal")) {
-    // "set": [ax, bx, cx, ay, by, cy] in 1/65536 (TouchCal), or "clear".
-    JsonArrayConst set = doc["set"];
-    if (set.size() == 6) {
-      TouchCal c;
-      c.ax = set[0].as<int32_t>(), c.bx = set[1].as<int32_t>(), c.cx = set[2].as<int32_t>();
-      c.ay = set[3].as<int32_t>(), c.by = set[4].as<int32_t>(), c.cy = set[5].as<int32_t>();
-      c.valid = true;
-      hal_.setTouchCal(c);
-    } else if (doc["clear"] | false) {
-      hal_.setTouchCal(TouchCal{});
-    }
-    TouchCal c = hal_.touchCal();
-    int n = c.valid ? std::snprintf(buf, sizeof(buf), "{\"t\":\"dbg.touchcal\",\"cal\":[%ld,%ld,%ld,%ld,%ld,%ld]}",
-                                    long(c.ax), long(c.bx), long(c.cx), long(c.ay), long(c.by), long(c.cy))
-                    : std::snprintf(buf, sizeof(buf), "{\"t\":\"dbg.touchcal\",\"cal\":null}");
-    if (n > 0 && size_t(n) < sizeof(buf)) kit().reply(from, buf, size_t(n));
   } else if (!std::strcmp(type, "dbg.card")) {
     // Nothing reads the old voice file while `end` swaps it, and a waiting `say` is dropped.
     if (!std::strcmp(doc["op"] | "", "end")) hush(), live_.saidSeq = b_.reactionSeq();
@@ -199,8 +178,6 @@ void Device::ping(JsonObject d) {
   d["voice"] = voice::assetsVersion();
   d["card"] = hal_.cardState();
   d["fx"] = b_.face().clips().version();
-  d["w"] = render::kWidth;  // the screen as drawn, for a tool fitting a touch map
-  d["h"] = render::kHeight;
 }
 
 const char* Device::screenName(uint32_t t) const {

@@ -188,7 +188,7 @@ final class ViewTests: XCTestCase {
                        #"claude finished turn 1 on "fix-nav" (landing): done, a long turn, 5 tool calls, after 3 failed checks, saying it's done."#,
                        "the finish's line, saying what its message said: 4 min is long; failed calls count the same; it finally worked")
         XCTAssertEqual(end.notes, [], "a claim is no phrase")
-        XCTAssertTrue(end.did.isEmpty, "no rule cheers")
+        XCTAssertTrue(rig.pipeline.done(about: end.id).isEmpty, "no rule cheers")
         XCTAssertEqual(end.facts["comeback"], "tests", "the facts keep what the line leaves out")
         XCTAssertEqual(end.facts["tools_failed"], .int(3))
         XCTAssertEqual(end.facts["outcome"], "done")
@@ -460,8 +460,8 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(one.map(\.line), ["You poked \(creature)."])
         XCTAssertEqual(one.map(\.name), ["poke"])
         XCTAssertTrue(one[0].wakesBrain)
-        XCTAssertEqual(rig.pipeline.viewEvent(one[0].id)?.did.map(\.message), ["\(creature) wiggled on its own."])
-        XCTAssertEqual(rig.pipeline.viewEvent(one[0].id)?.did.map(\.by), ["rule"])
+        XCTAssertEqual(rig.pipeline.done(about: one[0].id).map(\.message), ["\(creature) wiggled on its own."])
+        XCTAssertEqual(rig.pipeline.done(about: one[0].id).map(\.by), ["rule"])
         var last: [ViewEvent] = []
         for _ in 0..<3 { rig.wait(1000); last = events(rig.poke()) }
         XCTAssertEqual(last.map(\.line), ["You poked \(creature), the 4th in a row."])
@@ -474,7 +474,7 @@ final class ViewTests: XCTestCase {
         hook(.turnStart)
         hook(.needsYou, tool: "Bash")
         let seen = events(rig.poke())
-        XCTAssertEqual(rig.pipeline.viewEvent(seen[0].id)?.did.map(\.message), ["\(creature) opened the thread that needs you on the Mac."])
+        XCTAssertEqual(rig.pipeline.done(about: seen[0].id).map(\.message), ["\(creature) opened the thread that needs you on the Mac."])
         XCTAssertFalse(seen[0].wakesBrain)
     }
 
@@ -887,7 +887,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(restarted.seq, 4, "seq goes on")
         XCTAssertEqual(second.transcript.lastSeq, 4)
         XCTAssertEqual(second.transcript.events.map(\.seq), [1, 2, 3, 4], "the last day stays in memory, the end included")
-        XCTAssertEqual(second.views.first?.did.map(\.by), [], "a reaction that can't end now isn't shown")
+        XCTAssertTrue(second.done(about: 1).isEmpty, "a reaction that can't end now isn't shown")
         rig.now += 5 * 60_000
         let next = second.agent(rig.event(.turnStart)).views
         XCTAssertEqual(next.map(\.line), [#"claude started turn 2 on "landing"."#])

@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw fw-test sim sim-test mirror body demos e2e tools-test
+.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body demos e2e tools-test
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -114,10 +114,6 @@ tools/.venv/.ok: tools/requirements.txt
 	cd $(ROOT) && internal/tools/.venv/bin/pip install --quiet -r internal/tools/requirements.txt
 	touch $@
 
-# The board's firmware, the AMOLED's.
-fw:
-	cd $(ROOT) && $(PIO) run -e amoled206
-
 # Firmware unit tests on the Mac: the engine's (internal/firmware/test/,
 # on the stub face in internal/firmware/stub_face.h, whatever the pack)
 # and the chosen pack's own (its tests/firmware/), which pio.sh stages
@@ -188,10 +184,13 @@ e2e:
 # takes they read from the voice pack), the webcam recorder on synthetic video, charactergen's
 # staging and studio rules (internal/characters/), the studio's own logic
 # and server (with Node), and that the gel slime's generated tables are
-# fresh.
+# fresh; then the Settings page's model and the mail source's rules, each
+# compiled alone, so nothing can ask for a permission.
 tools-test: tools
 	cd $(ROOT) && internal/tools/.venv/bin/python -m unittest discover -s internal/tools/boopctl_lib/tests
 	cd $(ROOT) && node --test characters/studio/tests/*.test.cjs
 	cd $(ROOT) && python3 -m unittest discover -s internal/tools/webcam/tests
 	cd $(ROOT) && python3 -m unittest discover -s internal/characters
 	cd $(ROOT)/characters/boop && node tools/slimegen/slimegen.mjs --check
+	cd $(ROOT) && sh internal/app/tools/check-calendar-review.sh
+	cd $(ROOT) && sh internal/app/tools/check-mail-signals.sh

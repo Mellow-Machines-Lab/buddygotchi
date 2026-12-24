@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "app/device.h"
+#include "app/touch_map.h"
 #include "linkkit/codec.h"
 #include "linkkit/kit.h"
 #include "linkkit/line_reader.h"
@@ -54,9 +55,6 @@ struct FakeHal : app::Hal {
   }
   bool lifted = false;  // the panel says the finger lifted, once
   bool touchLifted() override { return std::exchange(lifted, false); }
-  app::TouchCal cal;
-  void setTouchCal(const app::TouchCal& c) override { cal = c; }
-  app::TouchCal touchCal() override { return cal; }
   bool packOk = false;  // dbg.card's `end` swaps a voice file in
   bool copyEnd(uint32_t, uint32_t, const char*& why) override { return why = "no card", packOk; }
   voice::Stream* speech = nullptr;  // the board's ring for the Mac's speech; none in the simulator
@@ -201,103 +199,28 @@ static void test_ping_reports_version_and_link() {
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   r.usbLine("{\"t\":\"dbg.ping\"}");
   TEST_ASSERT_TRUE(has(r.usb.text, "\"link\":\"usb\""));
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"w\":320,\"h\":240"));  // the screen, for boopctl calibrate
 }
 
-static void test_touch_calibration_maps_raw_to_screen() {
-  // Raw y runs 250 → 3750 across the width, raw x 3800 → 300 down the height.
-  app::TouchCal c;
-  c.bx = int32_t(320.0 / 3500 * 65536), c.cx = int32_t(-250 * 320.0 / 3500 * 65536);
-  c.ay = int32_t(-240.0 / 3500 * 65536), c.cy = int32_t(3800 * 240.0 / 3500 * 65536);
-  int x, y;
-  c.map(3800, 250, x, y);
-  TEST_ASSERT_INT_WITHIN(1, 0, x);
-  TEST_ASSERT_INT_WITHIN(1, 0, y);
-  c.map(2050, 2000, x, y);
-  TEST_ASSERT_INT_WITHIN(1, 160, x);
-  TEST_ASSERT_INT_WITHIN(1, 120, y);
-  c.map(0, 4095, x, y);  // past the edge: clamped to the screen
-  TEST_ASSERT_EQUAL(319, x);
-  TEST_ASSERT_EQUAL(239, y);
-}
-
-// Pins the AMOLED's default map: a finger on the panel lands on the canvas
+// Pins the AMOLED's touch map: a finger on the panel lands on the canvas
 // pixel the face drew there. The gel draws canvas (x, y) at surface
 // (x · 502 / 320, y · 410 / 240), and the surface is turned onto the
 // 410 × 502 panel its top on the left: panel (sy, 501 - sx).
-static void test_the_default_touch_map_is_the_whole_panels() {
+static void test_the_touch_map_is_the_whole_panels() {
   for (const bool left : {true, false}) {
-    const app::TouchCal c = app::wholePanelTouchCal(410, 502, left);
-    TEST_ASSERT_TRUE(c.valid);
     const int points[][2] = {{0, 0}, {319, 239}, {160, 120}, {20, 200}, {300, 30}};
     for (const auto& p : points) {
       const int sx = p[0] * 502 / 320, sy = p[1] * 410 / 240;
       const int rx = left ? sy : 409 - sy, ry = left ? 501 - sx : sx;
       int x, y;
-      c.map(rx, ry, x, y);
+      app::canvasPixelAt(rx, ry, 410, 502, left, x, y);
       TEST_ASSERT_INT_WITHIN(1, p[0], x);
       TEST_ASSERT_INT_WITHIN(1, p[1], y);
     }
+    int x, y;
+    app::canvasPixelAt(5000, -5000, 410, 502, left, x, y);  // off the panel: kept on the canvas
+    TEST_ASSERT_EQUAL(left ? 319 : 0, x);
+    TEST_ASSERT_EQUAL(left ? 239 : 0, y);
   }
-}
-
-// A calibration is kept with the screen it was fitted on; one fitted on
-// another screen (the portrait build's) or another rotation is ignored.
-static void test_saved_touch_calibration_must_match_the_screen() {
-  app::TouchCal c;
-  c.ax = 11, c.bx = 22, c.cx = 33, c.ay = 44, c.by = 55, c.cy = 66, c.valid = true;
-  app::SavedTouchCal saved = app::saveTouchCal(c, 1);
-  TEST_ASSERT_EQUAL(320, saved.w);
-  TEST_ASSERT_EQUAL(240, saved.h);
-  app::TouchCal out;
-  TEST_ASSERT_TRUE(app::loadTouchCal(&saved, sizeof(saved), 1, out));
-  TEST_ASSERT_EQUAL(11, out.ax);
-  TEST_ASSERT_EQUAL(66, out.cy);
-  TEST_ASSERT_TRUE(out.valid);
-
-  app::TouchCal none;
-  TEST_ASSERT_FALSE(app::loadTouchCal(&saved, sizeof(saved), 3, none));  // kRotation flipped since
-  TEST_ASSERT_FALSE(none.valid);
-  app::SavedTouchCal portrait = saved;
-  portrait.w = 240, portrait.h = 320, portrait.rotation = 0;
-  TEST_ASSERT_FALSE(app::loadTouchCal(&portrait, sizeof(portrait), 1, none));
-  // The portrait build stored the bare map, with no screen: a different size.
-  TEST_ASSERT_FALSE(app::loadTouchCal(&c, sizeof(c), 1, none));
-  TEST_ASSERT_FALSE(app::loadTouchCal(&saved, 0, 1, none));
-  TEST_ASSERT_FALSE(app::loadTouchCal(nullptr, sizeof(saved), 1, none));
-  app::SavedTouchCal cleared = app::saveTouchCal(app::TouchCal{}, 1);
-  TEST_ASSERT_FALSE(app::loadTouchCal(&cleared, sizeof(cleared), 1, none));
-  TEST_ASSERT_FALSE(none.valid);
-}
-
-static void test_touchcal_sets_reads_and_clears() {
-  Rig r;
-  r.usbLine("{\"t\":\"dbg.touchcal\"}");
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"cal\":null"));
-  r.usbLine("{\"t\":\"dbg.touchcal\",\"set\":[-4494,0,15630336,0,5991,-1497965]}");
-  TEST_ASSERT_TRUE(r.hal.cal.valid);
-  TEST_ASSERT_EQUAL(-4494, r.hal.cal.ax);
-  TEST_ASSERT_EQUAL(-1497965, r.hal.cal.cy);
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"cal\":[-4494,0,15630336,0,5991,-1497965]"));
-  r.usbLine("{\"t\":\"dbg.touchcal\",\"clear\":true}");
-  TEST_ASSERT_FALSE(r.hal.cal.valid);
-}
-
-static void test_pattern_target_draws_a_cross() {
-  Rig r;
-  r.usbLine("{\"t\":\"dbg.pattern\",\"target\":[20,220]}");  // bottom left, as boopctl calibrate puts it
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(20, 220));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(29, 220));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(20, 211));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(20, 229));
-  TEST_ASSERT_EQUAL(render::kBlack, r.at(40, 200));
-  TEST_ASSERT_EQUAL(render::kBlack, r.at(160, 120));
-  r.usbLine("{\"t\":\"dbg.pattern\",\"target\":[300,20]}");  // top right
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(300, 20));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(310, 20));
-  TEST_ASSERT_EQUAL(render::kBlack, r.at(20, 220));
-  r.usbLine("{\"t\":\"dbg.pattern\",\"target\":[2147483647,-9]}");  // off the screen: kept on it
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(319, 0));
 }
 
 static void test_debug_is_ignored_over_ble() {
@@ -4524,11 +4447,7 @@ int main() {
   RUN_TEST(test_a_native_face_has_a_canvas_only_for_the_pattern);
   RUN_TEST(test_ping_reports_version_and_link);
   RUN_TEST(test_debug_is_ignored_over_ble);
-  RUN_TEST(test_touch_calibration_maps_raw_to_screen);
-  RUN_TEST(test_the_default_touch_map_is_the_whole_panels);
-  RUN_TEST(test_saved_touch_calibration_must_match_the_screen);
-  RUN_TEST(test_touchcal_sets_reads_and_clears);
-  RUN_TEST(test_pattern_target_draws_a_cross);
+  RUN_TEST(test_the_touch_map_is_the_whole_panels);
   RUN_TEST(test_hello_on_the_first_message_and_every_minute);
   RUN_TEST(test_hello_again_when_the_voice_file_changes);
   RUN_TEST(test_usb_hello_when_the_mac_first_speaks);

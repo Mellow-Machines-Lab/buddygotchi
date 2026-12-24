@@ -52,8 +52,6 @@ constexpr int kPanelWidth = 410, kPanelHeight = 502, kPanelOffsetX = 22;
 // Which way up: true puts the canvas's top on the panel's left edge, so
 // held sideways the USB-C port is on the left.
 constexpr bool kTopOnPanelLeft = true;
-// Only names the touch calibration's screen (app::SavedTouchCal).
-constexpr uint8_t kRotation = 0;
 // A face that draws natively (the gel) gets the whole panel, landscape:
 // 502 × 410, turned a quarter as it's pushed.
 constexpr int kNativeWidth = kPanelHeight, kNativeHeight = kPanelWidth;

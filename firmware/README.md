@@ -9,7 +9,7 @@ How it fits with the Mac is in
 ## Build and flash
 
 ```sh
-make -C internal fw          # build the firmware for the board (env amoled206)
+make -C internal boards      # build the firmware for the board (env amoled206)
 make flash                   # build and upload over USB, to the board plugged in
 make -C internal fw-test     # the firmware's unit tests on the Mac (env native)
 make -C internal sim         # every scenario in the simulator, against the goldens
@@ -135,7 +135,7 @@ board it's on. Its face is the gel slime, so it needs Boop's pack (above).
 | --- | --- | --- |
 | Chip | ESP32-S3, 8 MB PSRAM, 32 MB flash | Built as 16 MB flash (`default_16MB.csv`). The loop runs on core 1; core 0 sends each frame to the screen (`amoled206/display.cpp`) and draws the lower rows of the next one's body while the loop draws the upper (`amoled206/helper.cpp`, `render/helper.h`). The gel's material, 1 MB read a texel a pixel, is copied into PSRAM at start (`Hal::quickerCopy`): the cache fills from there faster than from flash |
 | Screen | 2.06" AMOLED, 410×502, CO5300 on quad SPI | Held sideways, USB-C on the left. Its corners are rounded, about 110 px in radius, and show nothing there (`kNativeCorner`, measured from a photo of the board): a native face keeps its lane clear of them (`render::Surface::inset`) |
-| Touch | FT3168 on I2C (SDA 15, SCL 14, INT 38) | Read only around a touch, since it naps when idle. A touch ends as soon as the chip reports the finger lifted (no point, or its lift-up event), not 50 ms after the last reading; `internal/tools/boopctl state`'s `touch.lifts` counts those reports. It reads in the panel's own pixels, x along its 410 side and y along its 502, as Waveshare's own example hands them to LVGL unturned; `amoled206/hal.cpp` turns them onto the canvas as the picture is turned. Not yet checked under a finger: held sideways, USB-C on the left, swipe down once, then run `internal/tools/boopctl state`: `touch.last` should go `from` a smaller y `to` a larger one with x about the same, and a swipe right should raise x. If not, the map in `hal.cpp` is the one to fix |
+| Touch | FT3168 on I2C (SDA 15, SCL 14, INT 38) | Read only around a touch, since it naps when idle. A touch ends as soon as the chip reports the finger lifted (no point, or its lift-up event), not 50 ms after the last reading; `internal/tools/boopctl state`'s `touch.lifts` counts those reports. It reads in the panel's own pixels, x along its 410 side and y along its 502, as Waveshare's own example hands them to LVGL unturned; `app/touch_map.h` turns them onto the canvas as the picture is turned. Not yet checked under a finger: held sideways, USB-C on the left, swipe down once, then run `internal/tools/boopctl state`: `touch.last` should go `from` a smaller y `to` a larger one with x about the same, and a swipe right should raise x. If not, `kTopOnPanelLeft` in `amoled206/config.h` is the one to fix |
 | Sound | ES8311 codec over I2S, NS4150B amp (enable on 46) | 16-bit mono at 22.05 kHz, the whole way from the mix (the recorded takes and effects are 8-bit, widened as they're mixed). The Mac's speech comes as LinkKit's `stream` on channel `voice` (`voice/stream.h`): IMA ADPCM blocks at 8–24 kHz into a ring of 256 blocks in PSRAM (about 100 KB, 10 s at 16 kHz), decoded, resampled through a 16-tap windowed-sinc filter and mixed in by the sound's task on core 0 at the board's volume, at 16 bits. It starts at 300 ms, sooner if all of it has come, later if the bytes come too slowly to keep up; it pauses on an underrun and goes on at 150 ms. A say and a stream: the newer plays. `dbg.state`'s `audio.stream` counts them |
 | microSD | SPI3 (SCK 2, MOSI 1, MISO 3, CS 17) | Boop's voice, every recorded take in one file. Use a FAT32 card |
 | USB | The S3's own USB-Serial/JTAG | `/dev/cu.usbmodem*`; flashing needs no BOOT press |
@@ -283,7 +283,7 @@ rule the face hasn't.
 
 - **Blank screen:** usually wrong panel settings or pins.
   Check inversion, colour order and the SPI pins first.
-- **Touch does nothing:** wrong pins, no calibration, or touch sharing the
+- **Touch does nothing:** wrong pins, or touch sharing the
   screen's bus.
 - **A tap or a stroke does nothing:** it started off the body, on the
   screen beside it (`render::Face::bodyAt`, a finger's width round the
