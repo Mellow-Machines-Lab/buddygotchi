@@ -135,9 +135,13 @@ offers and Settings keeps:
 opened. If it still says "nothing heard yet", start a fresh turn. Codex may
 ask you to review a changed hook in `/hooks`.
 
-- **Codex approvals are not shown.** Its permission event can come before its
-  automatic review, so Boop can't tell whether you are really needed. It does
-  show Codex's work, questions and finishes.
+- **Codex approvals are off until you turn them on.** Codex's permission event
+  can come before its automatic review, so Boop can't tell from it whether you
+  are really needed. In **Settings → Agents**, turn on **Codex approvals** and
+  allow Boop under Accessibility in System Settings. Boop then looks for
+  "Needs approval" in the Codex app's sidebar, so keep one Codex window open
+  with its sidebar showing. It never reads the chat or answers for you. A
+  hidden thread, two threads with one name, and the Codex CLI are not seen.
 - **Codex Desktop chats** that were already running when Boop opened show
   too, once Codex is connected. Boop reads recent
   turn IDs, times, status and tool types on your Mac, and skips message and

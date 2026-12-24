@@ -413,6 +413,180 @@ final class CodexAttentionTests: XCTestCase {
         }
     }
 
+    private func sample(_ rig: CoreRig, _ visible: [String: Bool], from targets: [Core.ApprovalTarget]? = nil) {
+        let current = targets ?? rig.core.approvalTargets(at: rig.now)
+        rig.core.displayApprovals(current, visible: visible, at: rig.now)
+        rig.core.stateChanged(at: rig.now)
+    }
+
+    func testDesktopApprovalUsesSameDeskAndNudgeWithoutAnInventedAnswer() throws {
+        let rig = CoreRig()
+        rig.core.nudgeTalk = { .normal }
+        rig.core.canRing = { true }
+        try hook(rig, "UserPromptSubmit")
+        let original = try XCTUnwrap(rig.core.crew(at: rig.now).rows.first?.id)
+        sample(rig, ["s1": true])
+        XCTAssertNil(rig.state.attn)
+        rig.wait(1000)
+        sample(rig, ["s1": true])
+        let card = try XCTUnwrap(rig.state.attn)
+        XCTAssertEqual(card.kind, .approve)
+        XCTAssertTrue(rig.core.needsYouShowing)
+        let desk = try XCTUnwrap(rig.core.crew(at: rig.now).rows.first)
+        XCTAssertEqual(desk.id, original)
+        XCTAssertEqual(desk.request, card.id)
+        XCTAssertEqual(desk.status, .waiting)
+        XCTAssertEqual(rig.core.crew(at: rig.now).working, 0)
+        XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.status, .waiting)
+        XCTAssertEqual(rig.core.status(at: rig.now, results: [:], forLocalReply: true).first?.needsYou, true)
+        XCTAssertEqual(rig.core.status(at: rig.now, results: [:]).first?.needsYou, false)
+        XCTAssertTrue(rig.core.tracker.grouped(at: rig.now).waiting.isEmpty)
+        rig.wait(1000)
+        try hook(rig, "PostCompact")
+        sample(rig, ["s1": true])
+        XCTAssertEqual(rig.state.attn?.id, card.id)
+        let speech = try XCTUnwrap(moments(rig.wait(1200)).first)
+        XCTAssertEqual(speech.request, card.id)
+        XCTAssertEqual(speech.say?.takes.count, 1)
+        sample(rig, ["s1": false])
+        XCTAssertNil(rig.state.attn)
+        XCTAssertFalse(rig.core.needsYouShowing)
+        XCTAssertEqual(rig.core.crew(at: rig.now).working, 1)
+        XCTAssertTrue(moments(rig.wait(30_000)).filter { $0.request != nil }.isEmpty)
+        XCTAssertFalse(rig.pipeline.transcript.events.contains { $0.type == .needsYou || $0["nudge"] != nil })
+        XCTAssertTrue(rig.views.compactMap { $0.facts["quick"] }.isEmpty)
+    }
+
+    func testVisibleBadgeOnlyForSameActiveDesktopTurnAndExpiresWithoutEvidence() throws {
+        let rig = CoreRig()
+        rig.send(.turnStart, .codex, session: "cli")
+        rig.send(.turnStart, .claude, session: "other")
+        try hook(rig, "UserPromptSubmit")
+        let first = rig.core.approvalTargets(at: rig.now)
+        XCTAssertEqual(first.map(\.thread), ["s1"])
+        sample(rig, ["s1": true])
+        rig.wait(1000)
+        sample(rig, ["s1": false])
+        XCTAssertNil(rig.state.attn, "a transient badge must not ring")
+        sample(rig, ["s1": true])
+        rig.wait(1000)
+        sample(rig, ["s1": true])
+        XCTAssertNotNil(rig.state.attn)
+        rig.wait(5000)
+        XCTAssertNil(rig.state.attn)
+        XCTAssertFalse(rig.core.needsYouShowing)
+        rig.send(.turnEnd, .codex)
+        rig.wait(1000)
+        try hook(rig, "UserPromptSubmit")
+        sample(rig, ["s1": true], from: first)
+        rig.wait(1000)
+        sample(rig, ["s1": true], from: first)
+        XCTAssertNil(rig.state.attn)
+        sample(rig, ["s1": true])
+        rig.wait(1000)
+        sample(rig, ["s1": true])
+        XCTAssertNotNil(rig.state.attn)
+        rig.send(.turnEnd, .codex)
+        XCTAssertNil(rig.state.attn)
+        XCTAssertTrue(rig.core.desktopApprovals.isEmpty)
+    }
+
+    func testApprovalDismissalSurvivesScrollAndOtherRequestsKeepTheirIDs() throws {
+        let rig = CoreRig()
+        try hook(rig, "UserPromptSubmit")
+        rig.send(.turnStart, .codex, session: "two", app: HostApp.codex)
+        for _ in 0..<2 {
+            rig.wait(1000)
+            sample(rig, ["s1": true, "two": true])
+        }
+        let first = try XCTUnwrap(rig.state.attn)
+        XCTAssertEqual(first.more, 1)
+        rig.core.dismiss(request: first.id, at: rig.now)
+        let second = try XCTUnwrap(rig.state.attn)
+        XCTAssertNotEqual(first.id, second.id)
+        sample(rig, ["two": true])
+        rig.wait(6000)
+        XCTAssertNil(rig.state.attn)
+        sample(rig, ["s1": true])
+        rig.wait(1000)
+        sample(rig, ["s1": true])
+        XCTAssertNil(rig.state.attn)
+        sample(rig, ["s1": false])
+        sample(rig, ["s1": true])
+        rig.wait(1000)
+        sample(rig, ["s1": true])
+        let third = try XCTUnwrap(rig.state.attn)
+        XCTAssertNotEqual(third.id, first.id)
+        rig.core.dismiss(request: first.id, at: rig.now)
+        XCTAssertEqual(rig.state.attn?.id, third.id)
+    }
+
+    func testApprovalDoesNotOverrideAnInputQuestionOrClaudePermission() throws {
+        let rig = CoreRig()
+        try ask(rig)
+        let question = try XCTUnwrap(rig.state.attn)
+        rig.wait(1000)
+        rig.send(.turnStart, session: "other")
+        rig.send(.needsYou, session: "other", tool: "Bash")
+        for _ in 0..<2 {
+            rig.wait(1000)
+            sample(rig, ["s1": true])
+        }
+        XCTAssertEqual(rig.state.attn?.id, question.id)
+        XCTAssertEqual(rig.state.attn?.kind, .question)
+        XCTAssertEqual(rig.state.attn?.more, 1)
+        try reply(rig, to: call)
+        let claude = try XCTUnwrap(rig.state.attn)
+        XCTAssertEqual(claude.kind, .approve)
+        for _ in 0..<2 {
+            rig.wait(1000)
+            sample(rig, ["s1": true])
+        }
+        XCTAssertEqual(rig.state.attn?.id, claude.id)
+        XCTAssertEqual(rig.state.attn?.more, 1)
+        rig.send(.turnEnd, session: "other")
+        XCTAssertEqual(rig.state.attn?.agent, "codex")
+        XCTAssertEqual(rig.state.attn?.kind, .approve)
+        sample(rig, ["s1": false])
+        XCTAssertNil(rig.state.attn)
+        XCTAssertEqual(rig.views.compactMap { $0.facts[TranscriptView.answerKindFact]?.string }, ["question"])
+    }
+
+    func testApprovalBadgeRequiresExactUniqueIndexedTitleAndDistinctStatus() throws {
+        typealias Row = CodexApprovalSidebar.Row
+        let index = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: index) }
+        let id = UUID().uuidString.lowercased(), other = UUID().uuidString.lowercased()
+        func line(_ id: String, _ name: String) -> String {
+            "{\"id\":\"\(id)\",\"thread_name\":\"\(name)\"}\n"
+        }
+        let title = "Desk 研究", badge = Row(title: title, status: "Needs approval")
+        let records = line(id, "Before rename") + line(id, title) + line(other, "Needs approval")
+        try Data(records.utf8).write(to: index)
+        func read(_ rows: [Row]) -> [String: Bool]? { CodexApprovalReader.statuses(rows, index: index) }
+        XCTAssertEqual(read([badge, Row(title: "Needs approval", status: "Working")]), [id: true, other: false])
+        XCTAssertEqual(read([Row(title: title, status: "Needs input")]), [id: false])
+        XCTAssertEqual(read([Row(title: title, status: "待审批")]), [id: true])
+        XCTAssertEqual(read([Row(title: title, status: nil)]), [:])
+        XCTAssertEqual(read([Row(title: "Before rename", status: "Needs approval")]), [:])
+        XCTAssertEqual(read([badge, badge]), [:])
+        try Data((records + line(other, title)).utf8).write(to: index)
+        XCTAssertEqual(read([badge]), [:])
+        for bad in [records + "{", records + "bad\n", String(repeating: "x", count: 8 * 1024 * 1024) + "\n"] {
+            try Data(bad.utf8).write(to: index)
+            XCTAssertNil(read([badge]))
+        }
+    }
+
+    func testApprovalReadingRequiresSeparateConsent() throws {
+        let decoder = JSONDecoder()
+        var settings = try decoder.decode(AppSettings.self, from: Data(#"{"codexDesktopRecovery":true}"#.utf8))
+        XCTAssertFalse(settings.codexApprovalAlerts)
+        settings.codexApprovalAlerts = true
+        let saved = try decoder.decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        XCTAssertTrue(saved.codexApprovalAlerts)
+    }
+
     func testRawCodexPermissionHookDoesNotAlertOrThankThePerson() throws {
         for delay: Int64 in [500, 5000, 120_000] {
             let rig = CoreRig()
@@ -455,6 +629,30 @@ final class CodexAttentionTests: XCTestCase {
         ended.data["outcome"] = "done"
         XCTAssertNil(rig.view.needs(old))
         XCTAssertNil(rig.view.needs(ended))
+    }
+
+    /// Only the test rig supplies a proven approval. A same-name tool
+    /// result from a sibling must not clear it or consume a queued question.
+    func testVerifiedPermissionAndQuestionKeepSeparateCallIDs() throws {
+        let rig = CoreRig()
+        rig.send(.turnStart, .codex)
+        rig.send(.activity, .codex, tool: "shell", id: "call_a")
+        rig.send(.activity, .codex, tool: "shell", id: "call_b")
+        rig.send(.needsYou, .codex, tool: "shell", id: "call_a")
+        rig.wait(SessionTracker.codexGraceMs + 500)
+        let approval = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertEqual(rig.state.attn?.kind, .approve)
+        try hook(rig, "PreToolUse", ["tool_name":"request_user_input_async", "tool_use_id":call])
+        try hook(rig, "PostToolUse", ["tool_name":"request_user_input_async", "tool_use_id":call,
+                                      "tool_response":#"{"accepted":true}"#])
+        rig.send(.activity, .codex, tool: "shell", id: "call_b", done: true)
+        XCTAssertEqual(rig.state.attn?.id, approval)
+        rig.send(.activity, .codex, tool: "shell", id: "call_a", done: true)
+        let question = try XCTUnwrap(rig.state.attn?.id)
+        XCTAssertNotEqual(question, approval)
+        XCTAssertEqual(rig.state.attn?.kind, .question)
+        try reply(rig, to: call)
+        XCTAssertNil(rig.state.attn)
     }
 
     func testVerifiedAttentionSurvivesEventRoundTrip() throws {

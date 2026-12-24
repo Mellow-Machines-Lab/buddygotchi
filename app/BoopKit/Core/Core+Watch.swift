@@ -282,6 +282,7 @@ extension Core {
             }
         }
         if let s = sessions[key], s.needsSince != nil, isDismissed(s) { return "l" }
+        if desktopApprovals[key]?.dismissedAt != nil { return "l" }
         if let news = unseen[key] { return news.kind }
         if key == front, let ending = endings[key], !busy.contains(key) { return ending.kind }
         // A card stays up a while after its turn: only one at work is working.

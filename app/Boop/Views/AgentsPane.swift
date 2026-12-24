@@ -6,14 +6,45 @@ import SwiftUI
 /// it's heard, and the button that connects, repairs or removes it.
 struct AgentsPane: View {
     @ObservedObject var model: AppModel
+    /// macOS lets Boop look at Codex's sidebar.
+    @ViewState private var mayLook = Runtime.canReadCodexApprovals
 
     var body: some View {
         SettingsPage(model: model, title: "Agents") {
-            DeskRows { ForEach(Agent.allCases, id: \.self, content: agentRow) }
+            DeskRows {
+                ForEach(Agent.allCases, id: \.self, content: agentRow)
+                if model.hooks[.codex] == .installed { approvalsRow }
+            }
             if model.restartAgents { note("Restart the agents you have open, so \(model.name) sees them") }
             note("\(model.name) only watches. You always answer in the agent.")
         }
     }
+
+    /// Codex's hooks can't say that it waits for your OK, so Boop looks at
+    /// its sidebar for that, only once you allow it here and in macOS.
+    private var approvalsRow: some View {
+        let on = model.codexApprovalAlerts
+        let sub = !on ? "Off. \(model.name) can’t see Codex wait for your OK"
+            : mayLook ? "Keep one Codex window open, with its sidebar showing"
+            : "Allow \(model.name) under Accessibility in System Settings"
+        return DeskRow(title: "Codex approvals", sub: sub, trouble: on && !mayLook,
+                       more: "\(model.name) looks for “Needs approval” beside a chat's name in the Codex app. It never reads the chat, and never answers for you.") {
+            HStack(spacing: Theme.gapSnug) {
+                if on, !mayLook {
+                    Button("Open") { NSWorkspace.shared.open(Self.accessibility) }.buttonStyle(.desk(.ink))
+                        .help("Open Accessibility in System Settings")
+                }
+                Toggle("Codex approvals", isOn: Binding(get: { on }, set: { value in model.change { $0.codexApprovalAlerts = value } }))
+                    .toggleStyle(.boop).labelsHidden()
+            }
+        }
+        .onAppear { mayLook = Runtime.canReadCodexApprovals }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            mayLook = Runtime.canReadCodexApprovals
+        }
+    }
+
+    private static let accessibility = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 
     private func note(_ words: String) -> some View {
         Text(words).font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -38,12 +69,11 @@ struct AgentsPane: View {
             switch health {
             case .installed?:
                 if let last = model.lastHook[agent] {
-                    ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", false,
-                     agent == .codex ? "\(model.name) hears Codex's questions. It can't see Codex ask for your OK yet." : nil)
+                    ("Last heard \(last.formatted(date: .abbreviated, time: .shortened))", false, nil)
                 } else {
                     ("Connected, nothing heard yet", false,
                      agent == .codex
-                        ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change. \(model.name) can't see Codex ask for your OK yet."
+                        ? "Start a new Codex turn. Nothing? Run /hooks in the Codex CLI and review the change."
                         : "\(model.name) hasn't heard from Claude Code since it opened. Start a new turn.")
                 }
             case .outdated?: ("Needs a repair", true, nil)

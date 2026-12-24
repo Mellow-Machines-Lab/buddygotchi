@@ -27,6 +27,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var learnedFeelings = false
     /// Where your agents show on the Mac.
     public var stack = Stack()
+    /// Boop may look at Codex Desktop's sidebar for "Needs approval"
+    /// (`CodexApprovalSidebar`): off until you turn it on, and off again
+    /// once Codex is disconnected.
+    public var codexApprovalAlerts = false
 
     /// The stack: your agents' small Boops down one side of the screen.
     /// Off, the menu bar alone tells of them.
@@ -165,6 +169,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         onboarding = try? c.decodeIfPresent(Onboarding.Act.self, forKey: .onboarding)
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
         stack = (try? c.decodeIfPresent(Stack.self, forKey: .stack)) ?? Stack()
+        codexApprovalAlerts = (try? c.decodeIfPresent(Bool.self, forKey: .codexApprovalAlerts)) ?? false
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         worldOff = (try? c.decodeIfPresent(Bool.self, forKey: .worldOff)) ?? false
@@ -188,7 +193,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case writer = "mind"
-        case temperament, soul, dreams
+        case temperament, soul, dreams, codexApprovalAlerts
         case renamed, volume, board, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
         case learnedFeelings
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
@@ -202,6 +207,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(onboarding, forKey: .onboarding)
         try c.encodeIfPresent(anchor, forKey: .anchor)
         if stack != Stack() { try c.encode(stack, forKey: .stack) }
+        if codexApprovalAlerts { try c.encode(true, forKey: .codexApprovalAlerts) }
         if simulator { try c.encode(simulator, forKey: .simulator) }
         if learnedFeelings { try c.encode(learnedFeelings, forKey: .learnedFeelings) }
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }

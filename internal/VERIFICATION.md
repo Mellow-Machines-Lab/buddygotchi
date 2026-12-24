@@ -388,7 +388,8 @@ Each suite says what it pins.
   TurnMode, run `internal/app/tools/check-clients.sh`: Claude Code and
   Codex, in the terminal and on the desktop, from a synthetic hook to
   routing, a real approval and the finish. It proves hook delivery, not
-  that a person was asked: for that, watch a live request (TESTPASS G16).
+  that a person was asked: for that, watch a live request (TESTPASS G16,
+  and G16a for an approval in the Codex app's sidebar).
 - **Display text:** Run `BOOP_TEST_FILTER=CJKDisplayTests. .build/debug/BoopTests`
   after the Swift build for thread names, card fields, signs and work
   labels. Include `PromptTests` and `DeviceLinkTests` for phrase selection

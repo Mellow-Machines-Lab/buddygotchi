@@ -302,6 +302,7 @@ public final class Runtime: @unchecked Sendable {
     var handsTimer: DispatchSourceTimer?
     /// Sends a stream's parts while one goes to the board (`BoardSound`).
     var streamTimer: DispatchSourceTimer?
+    var approvalReader: CodexApprovalReader?
     var desktopReader: CodexDesktopActivity?
     var desktopHooks: (home: URL, hookPath: String)?
     var desktopPollPending = false
@@ -872,7 +873,7 @@ public final class Runtime: @unchecked Sendable {
 
     public func start() throws {
         let home = self.home
-        options.log("attention: Codex permission hooks are unverified; approval alerts unavailable")
+        options.log("attention: raw Codex permission hooks cannot confirm a user prompt")
         if uncleanExit { options.log("boop: the last run didn't stop cleanly (crashed, or was killed)") }
         // Hooks are timed on the runtime's clock, which headless mode can move.
         let clock = options.clock
@@ -1204,6 +1205,7 @@ public final class Runtime: @unchecked Sendable {
         core.setWallClock(wall, at: now)
         player.tick()
         pollCodexDesktop(at: now, wall: wall)
+        pollCodexApprovals(at: now)
         // When you last touched the Mac, for Doing with no agent open.
         let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil)
         if let idle {
@@ -1478,6 +1480,7 @@ public final class Runtime: @unchecked Sendable {
             writeBrief()
         }
         if settings.weatherCity != before.weatherCity { tellWeather() }
+        if settings.codexApprovalAlerts != before.codexApprovalAlerts { updateCodexApprovals() }
     }
 
     /// Settings' "Show Boop where it sits": Boop asks you to point at the

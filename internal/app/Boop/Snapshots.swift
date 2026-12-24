@@ -276,6 +276,7 @@ enum Snapshots {
                 menace.status?.writerSignedOut = true
                 shot("settings-lively-signed-out", menace, pane: .settings)
                 shot("agents", settings, pane: .agents)
+                try checkCodexApprovals(installer) { shot("agents-codex-\($0)", $1, pane: .agents) }
                 shot("more", settings, pane: .more)
                 // The page behind Mail and calendar, as this Mac's access has it.
                 shot("mail", settings, pane: .alerts)
@@ -703,6 +704,26 @@ enum Snapshots {
             // After "I don't have my Boop yet": the Mac's way of each tip.
             ("10-finale-no-board", at(.finale, status: status(connected: false))),
         ]
+    }
+
+    /// Reading Codex's sidebar has a yes of its own: a repair keeps it, and
+    /// disconnecting forgets it.
+    static func checkCodexApprovals(_ installer: HookInstaller, _ shot: (String, AppModel) -> Void) throws {
+        try FileManager.default.createDirectory(at: installer.home.appendingPathComponent(".codex"), withIntermediateDirectories: true)
+        let model = model(installer, status: status(sessions: [["codex", "landing", "work"]]))
+        model.install(.codex)
+        guard model.hooks[.codex] == .installed, !model.codexApprovalAlerts else { fail("agents: connecting Codex turned its approvals on") }
+        shot("off", model)
+        model.change { $0.codexApprovalAlerts = true }
+        model.install(.codex)
+        guard model.codexApprovalAlerts else { fail("agents: a repair forgot the approvals' yes") }
+        shot("on", model)
+        model.remove(.codex)
+        guard !model.codexApprovalAlerts else { fail("agents: disconnecting Codex kept its approvals on") }
+        model.install(.codex)
+        guard !model.codexApprovalAlerts else { fail("agents: connecting again turned Codex's approvals on") }
+        model.remove(.codex)
+        print("agents: Codex's approvals kept their own yes")
     }
 
     /// The views' status changes only while the popover or onboarding

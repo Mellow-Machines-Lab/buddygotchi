@@ -81,6 +81,7 @@ public final class Core {
     /// Every agent session, what it's doing and who needs you.
     let tracker: SessionTracker
     var sessions: [String: Session] { tracker.sessions }
+    var desktopApprovals: [String: DesktopApproval] = [:]
     var desktopDisplay: [String: CodexDisplay] = [:]
     var desktopFinished: Set<String> = []
     // A native SessionEnd removes its tracker row before an in-flight poll can land.
@@ -507,6 +508,10 @@ public final class Core {
             notes[key, default: Note(agent: event.agent, id: event.session)].why = .questionClosed
         }
         noteCrew(event, change: change)
+        // Native questions, turn changes and session ends win immediately.
+        if let badge = desktopApprovals[key], approvalTarget(key, at: event.at) != badge.target {
+            desktopApprovals[key] = nil
+        }
         desktopDisplay[key] = nil
         desktopFinished.remove(key)
         if change == .sessionEnded && event.agent == .codex {
@@ -1032,9 +1037,13 @@ public final class Core {
     /// you; one that shows holds every reaction back, the screen answering
     /// for it.
     public func status(at now: Int64, results: [String: StatusReply.Result],
-                       asked: [String: PromptReading.Kind] = [:]) -> [StatusReply.Agent] {
+                       asked: [String: PromptReading.Kind] = [:], forLocalReply: Bool = false) -> [StatusReply.Agent] {
         let (shown, dismissed, working, idle) = nativeGroups(at: now)
-        let needs = Set((shown + dismissed).map(\.key)), works = Set(working.map(\.key))
+        // Only the local answer to "what are you doing?" includes visible
+        // approvals. The model's status and history remain hook-only.
+        var needs = Set((shown + dismissed).map(\.key))
+        if forLocalReply { needs.formUnion(desktopApprovals.compactMap { $0.value.display == nil ? nil : $0.key }) }
+        let works = Set(working.map(\.key)).subtracting(needs)
         return (shown + working + dismissed + idle).map { s in
             StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
                          needsYou: needs.contains(s.key), workingSince: works.contains(s.key) ? s.turn.startedAt ?? now : nil,
@@ -1173,7 +1182,9 @@ public final class Core {
     /// was last heard from, and one waiting on a request you dismissed when
     /// you dismissed it, since it waits on you as an idle session does.
     func resting(idle: [Session], dismissed: [Session]) -> [Int64] {
-        idle.map { $0.turn.lastEndedAt ?? $0.lastEventAt } + dismissed.compactMap { notes[$0.key]?.dismissed?.at }
+        idle.map { $0.turn.lastEndedAt ?? $0.lastEventAt } + dismissed.compactMap {
+            desktopApprovals[$0.key]?.dismissedAt ?? notes[$0.key]?.dismissed?.at
+        }
     }
 
     /// The tags on at `now`: the calendar's, then the tier reached, from the start
@@ -1278,7 +1289,10 @@ public final class Core {
     func wall(_ now: Int64) -> Int64 { now + wallOffsetMs }
 
     /// Whether "needs you" shows: then no event's pass starts.
-    public var needsYouShowing: Bool { sessions.values.contains { $0.needsSince != nil && !isDismissed($0) } }
+    public var needsYouShowing: Bool {
+        sessions.values.contains { $0.needsSince != nil && !isDismissed($0) }
+            || desktopApprovals.values.contains { $0.display != nil && $0.dismissedAt == nil }
+    }
 
     /// The agent that has waited on you longest, `codex on "api"`, as a line
     /// names it; nil for none.
@@ -1294,11 +1308,25 @@ public final class Core {
     /// order: those whose request shows (oldest first), those waiting on a
     /// request you dismissed, then working, then idle.
     func groups(at now: Int64) -> (shown: [Session], dismissed: [Session], working: [Session], idle: [Session]) {
-        let native = nativeGroups(at: now)
-        guard !desktopDisplay.isEmpty else { return native }
-        let extra = desktopDisplay.values.map(\.session).sorted { $0.order < $1.order }
-        return (native.shown, native.dismissed, native.working.filter { desktopDisplay[$0.key] == nil } + extra,
-                native.idle.filter { desktopDisplay[$0.key] == nil })
+        var groups = nativeGroups(at: now)
+        if !desktopDisplay.isEmpty {
+            groups.working.removeAll { desktopDisplay[$0.key] != nil }
+            groups.working += desktopDisplay.values.map(\.session).sorted { $0.order < $1.order }
+            groups.idle.removeAll { desktopDisplay[$0.key] != nil }
+        }
+        if !desktopApprovals.isEmpty {
+            groups.working.removeAll { desktopApprovals[$0.key]?.display != nil }
+            for badge in desktopApprovals.values {
+                guard let display = badge.display else { continue }
+                if badge.dismissedAt != nil { groups.dismissed.append(display) } else { groups.shown.append(display) }
+            }
+            func older(_ a: Session, _ b: Session) -> Bool {
+                (a.needsSince ?? .max, a.request) < (b.needsSince ?? .max, b.request)
+            }
+            groups.shown.sort(by: older)
+            groups.dismissed.sort(by: older)
+        }
+        return groups
     }
 
     /// The only source of agents for status prompts and card/show ownership.
@@ -1321,7 +1349,11 @@ public final class Core {
         var fx: [CoreEffect] = []
         advance(to: now)
         if let s = groups(at: now).shown.first(where: { $0.request == request && (key == nil || $0.key == key) }) {
-            notes[s.key, default: Note(agent: s.agent, id: s.id)].dismissed = (s.request, now)
+            if desktopApprovals[s.key]?.display?.request == request {
+                desktopApprovals[s.key]?.dismissedAt = now
+            } else {
+                notes[s.key, default: Note(agent: s.agent, id: s.id)].dismissed = (s.request, now)
+            }
         }
         publish(now, &fx)
         return fx
@@ -1462,6 +1494,7 @@ public final class Core {
     func advance(to now: Int64, sparing: String? = nil) {
         let before = sessions
         let changes = tracker.advance(to: now, sparing: sparing)
+        expireDesktopApprovals(at: now)
         for (key, s) in before {
             let why: Why
             switch changes[key] {

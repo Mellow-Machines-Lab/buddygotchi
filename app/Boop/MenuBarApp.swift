@@ -471,6 +471,8 @@ final class AppModel: ObservableObject {
         changeHooks(agent) {
             try installer.remove(agent)
             changeCards(agent) { _ = try cards.remove(agent) }
+            // Connecting again asks for it again.
+            if agent == .codex { change { $0.codexApprovalAlerts = false } }
         }
     }
 
@@ -722,6 +724,8 @@ final class AppModel: ObservableObject {
     /// tool: setup's two settings.
     var volume: Int { kept.volume }
     var dreams: Bool { kept.dreams }
+    /// Whether Boop may look for Codex approvals in its sidebar.
+    var codexApprovalAlerts: Bool { kept.codexApprovalAlerts }
 
     /// Changes Settings (`Runtime.change`), the one way in for the
     /// popover and onboarding. The views show it at once; the runtime's

@@ -68,6 +68,7 @@ extension Core {
                                      toolAt: t.toolAt.map { $0 - wallOffsetMs } ?? previous?.toolAt)
         }
         desktopDisplay = next
+        expireDesktopApprovals(at: now)
     }
 
     var visibleSessions: [String: Session] {

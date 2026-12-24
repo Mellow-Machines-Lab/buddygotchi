@@ -155,7 +155,8 @@ final class LockTests: XCTestCase {
         var tags = ["day"], moment: [String] = [], mood = "calm", sinceLast: Int64?
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, manners: MomentRule.own, calendar: { _ in tags }, replies: lines,
                                  moment: { _ in moment }, nap: { napped.append($0) },
-                                 moodFace: { _ in mood == "cross" ? "grumpy" : "calm" }, moodID: { _ in mood })
+                                 moodFace: { _ in mood == "cross" ? "grumpy" : "calm" }, moodID: { _ in mood },
+                                 moodLevel: { _ in mood == "cross" ? 2 : 1 })
         let log = Transcript.log().view(now: t0)
         let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0, at: t0 + 1)
         func play(_ e: Event) throws -> String {

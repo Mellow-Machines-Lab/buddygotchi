@@ -200,7 +200,9 @@ the writer, the hooks or the link.
 - Codex's pre-routing permission hook is not human attention: only a
   verified human-facing source may set `requiresUserInput`. Codex Desktop
   recovery is display-only: it never makes transcript entries, approvals,
-  finishes or XP.
+  finishes or XP. An approval seen in Codex's sidebar (opt-in, through
+  Accessibility) is display-only too: no click, no chat text, no inferred
+  answer, nothing to the transcript or a model.
 - The four client paths share AgentHooks, the adapter and TurnMode. After a
   change there, run `internal/app/tools/check-clients.sh`.
 - The device renders, reports and decides when a Moment plays, never what
