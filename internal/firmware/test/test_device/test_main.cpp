@@ -4406,19 +4406,22 @@ struct MessageRig {
     const app::ReactionIn m = app::ReactionReader::read(dev, c);
     const app::InviteIn& v = m.invite;
     char out[900];
-    std::snprintf(out, sizeof(out),
-                  "face %d %d x%d outcome %d wanted %d turn %d said %d %d %d attn %u sign '%s' low %d gold '%s' %d xp %d "
-                  "greeting %d reason '%s' reply '%s' clip '%s' drawer %d who '%s' '%s' invite '%s' %d %d %d x%d '%s' %u xp %d %d",
-                  m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, face->turn, m.said, m.take >= 0, m.then >= 0, unsigned(m.attnId),
-                  m.sign, m.low, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip, m.showDrawer,
-                  m.whoAgent ? m.whoAgent : "", m.whoThread ? m.whoThread : "", v.skit, int(v.pose), int(v.touch), int(v.payoff),
-                  v.times, v.label, unsigned(v.waitMs), v.xp, v.say >= 0);
+    std::snprintf(
+        out, sizeof(out),
+        "face %d %d x%d outcome %d wanted %d turn %d said %d %d %d attn %u sign '%s' low %d gold '%s' %d xp %d "
+        "greeting %d reason '%s' reply '%s' clip '%s' drawer %d who '%s' '%s' invite '%s' %d %d %d x%d '%s' %u xp %d "
+        "%d",
+        m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, face->turn, m.said, m.take >= 0, m.then >= 0,
+        unsigned(m.attnId), m.sign, m.low, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip,
+        m.showDrawer, m.whoAgent ? m.whoAgent : "", m.whoThread ? m.whoThread : "", v.skit, int(v.pose), int(v.touch),
+        int(v.payoff), v.times, v.label, unsigned(v.waitMs), v.xp, v.say >= 0);
     return out;
   }
 };
 
 // Leaves out each field of `o`, a part of `args`, in turn.
-int leaveOutEach(MessageRig& r, const char* name, JsonObject args, JsonObject o, const std::string& whole, const std::string& at) {
+int leaveOutEach(MessageRig& r, const char* name, JsonObject args, JsonObject o, const std::string& whole,
+                 const std::string& at) {
   std::vector<std::string> keys;
   for (JsonPair p : o) keys.push_back(p.key().c_str());
   int fields = 0;
@@ -4443,7 +4446,8 @@ int leaveOutEach(MessageRig& r, const char* name, JsonObject args, JsonObject o,
 
 static void test_the_board_reads_every_field_the_mac_sends() {
   std::string here = __FILE__;  // staged under <repo>/.character-build/
-  std::ifstream file(here.substr(0, here.rfind("/.character-build/")) + "/internal/app/Tests/examples/board-messages.jsonl");
+  std::ifstream file(here.substr(0, here.rfind("/.character-build/")) +
+                     "/internal/app/Tests/examples/board-messages.jsonl");
   TEST_ASSERT_TRUE_MESSAGE(file.good(), "no board-messages.jsonl");
   MessageRig r;
   int messages = 0, fields = 0;
