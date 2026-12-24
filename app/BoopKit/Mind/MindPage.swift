@@ -415,7 +415,7 @@ extension MindPage {
         var answer = false
         if let touch = Touch(e) {
             let done: String = switch touch {
-            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name)"
+            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once"
             case .stroke, .hold: "the person is stroking \(name)"
             case .shake: "the person is shaking \(name)"
             case .pickup: "the person just picked \(name) up"

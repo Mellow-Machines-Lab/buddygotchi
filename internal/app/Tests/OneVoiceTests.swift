@@ -196,7 +196,7 @@ final class OneVoiceTests: XCTestCase {
         on.run(Self.poke(5000), [:], face: "curious")
         XCTAssertEqual(on.left.count, 1, "a run of pokes is one moment")
         let wake = MindPage.voiced(Self.poke(1000), facts: [:], name: "Pip", routine: false)
-        XCTAssertEqual(wake, "the person poked Pip. " + MindPage.reflex)
+        XCTAssertEqual(wake, "the person poked Pip, once. " + MindPage.reflex)
     }
 
     /// A status sign isn't Boop's words: a fix's "fixed" with its XP stays.

@@ -177,7 +177,7 @@ SAY? FACE?
 [10:20] You poked {name}.
     {name} reacted: {name} had a surprised moment (small).
 
-NOW: the person poked {name}. A reflex: a sound or a few words at most. {name} is calm.
+NOW: the person poked {name}, once. A reflex: a sound or a few words at most. {name} is calm.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
 {"say": "oof! rude", "face": "surprised"}
