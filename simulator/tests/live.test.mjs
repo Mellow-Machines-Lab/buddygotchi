@@ -19,15 +19,17 @@ const turn = () => new Promise(r => setImmediate(r));
 let clock = 1000;
 globalThis.ImageData ??= class { constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); } };
 let frames = [];
+/// The last picture handed over.
+let last;
 globalThis.requestAnimationFrame = fn => frames.push(fn);
 
-async function quiet(first = WORKING) {
+async function quiet(first = WORKING, free = false) {
   Object.defineProperty(globalThis, 'performance', { configurable: true, writable: true, value: { now: () => clock } });
   frames = [];
   const { Board } = await import(path.join(dist, 'boop-simulator.js'));
   const { QuietBoard } = await import(path.join(dist, 'live.js'));
   const posted = [], board = await Board.make();
-  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); } });
+  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free });
   if (first) boop.send(first);
   await turn();
   return {
@@ -163,4 +165,37 @@ test('a quiet page makes no sound and reaches nothing but the app', () => {
   const html = readFileSync(path.join(repo, 'simulator/web/quiet.html'), 'utf8'), script = readFileSync(path.join(repo, 'simulator/web/live.js'), 'utf8');
   for (const rule of ["default-src 'none'", "connect-src 'self'"]) assert.ok(html.includes(rule), rule);
   assert.ok(!/unmute|AudioContext|XMLHttpRequest|https?:/.test((html + script).replace(/^\s*\/\/.*$|<!--[\s\S]*?-->/gm, '')));
+});
+
+// The menu bar's window stands Boop on its own ground. A dark box, a comb
+// of an edge or half a small Boop there is the board's glass left behind.
+test('cuts Boop free of the glass whole, with none of the board\'s own words and lights', { skip }, async () => {
+  const p = await quiet('{"t":"state","base":"working","act":"code","mood":"happy","busy":3,"pips":"w0w1w2","pipn":3,"vol":0}', true);
+  p.boop.shown(true);
+  await p.run(2);
+  const { data, width: w, height: h } = last, alpha = (x, y) => data[(y * w + x) * 4 + 3];
+  let solid = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, a = data[i + 3];
+    assert.ok(Math.max(data[i], data[i + 1], data[i + 2]) <= a, `more light than its alpha at ${x},${y}`);
+    if (a > 200) solid++;
+    if (y >= 328) assert.ok(a < 40, `something in the lane, at ${x},${y}`);
+  }
+  assert.ok(solid > 40000, `Boop and its desk are there: ${solid} pixels`);
+  for (const [x, y] of [[2, 2], [w - 3, 2], [w / 2, 8], [2, 200], [w - 3, 200]]) assert.ok(alpha(x, y) < 40, `glass left at ${x},${y}`);
+});
+
+test('a cut goes round corners, and keeps the dark inside', { skip }, async () => {
+  const { cutFree } = await import(path.join(dist, 'live.js'));
+  // A lit ring with a gap low on its right, a post before the gap, and an
+  // eye, closed in, in a lit block.
+  const w = 40, data = new Uint8ClampedArray(w * w * 4);
+  const lit = (x0, y0, x1, y1, v) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set([v, v, v, 255], (y * w + x) * 4); };
+  lit(0, 0, w, w, 0);
+  lit(5, 5, 30, 30, 200), lit(9, 9, 26, 26, 0), lit(26, 20, 30, 24, 0), lit(33, 15, 36, 28, 200);
+  lit(12, 12, 22, 22, 200), lit(16, 16, 18, 18, 0);
+  const cut = cutFree({ data, width: w, height: w }), alpha = (x, y) => cut.data[(y * w + x) * 4 + 3];
+  assert.equal(alpha(10, 10), 0, 'the dark behind the gap is glass');
+  assert.equal(alpha(17, 17), 255, 'the eye stays');
+  assert.equal(alpha(7, 15), 255, 'the ring stays');
 });

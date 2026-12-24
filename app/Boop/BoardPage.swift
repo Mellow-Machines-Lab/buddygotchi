@@ -14,17 +14,25 @@ import WebKit
 /// file may not fetch its WebAssembly. It reaches nothing else.
 @MainActor
 final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKNavigationDelegate {
-    enum Kind: String {
+    enum Kind {
         /// Boop's body on the screen: heard, touched and plugged into the app.
-        case body = "desk.html"
+        case body
         /// Boop with no body: silent, and off every screen.
-        case quiet = "quiet.html"
+        case quiet
+        /// The same with Boop and what it's at alone: no words, no agents.
+        case free
+
+        var page: String { self == .body ? "desk.html" : "quiet.html" }
+        var address: String { self == .free ? page + "?free" : page }
     }
 
     /// The board's screen as it last drew it.
     struct Picture {
+        /// Boop cut free of the glass (`cutFree` in simulator/web/live.js),
+        /// or, of a `quiet` board or with more than Boop on it, the whole
+        /// screen. On black the two are the same.
         let image: CGImage
-        /// Its bytes: RGBA, row by row.
+        /// Its bytes: RGBA, row by row, colours multiplied by their alpha.
         let pixels: Data
         /// Boop is all there is on it: no card in its hands, no list over it.
         let alone: Bool
@@ -33,7 +41,7 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
     /// The pages' folder, if the build has one.
     nonisolated static let folder: URL? = {
         guard let folder = Bundle.main.url(forResource: "simulator", withExtension: nil),
-              FileManager.default.fileExists(atPath: folder.appendingPathComponent(Kind.body.rawValue).path) else { return nil }
+              FileManager.default.fileExists(atPath: folder.appendingPathComponent(Kind.body.page).path) else { return nil }
         return folder
     }()
     private static let scheme = "boop-board"
@@ -66,7 +74,7 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
         // Clear, as the board's picture is in its panel's round corners: the glass shows there.
         web.setValue(false, forKey: "drawsBackground")
         webView = web
-        if kind == .quiet {
+        if kind != .body {
             let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 2, height: 2), styleMask: .borderless,
                                   backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
@@ -114,7 +122,7 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
     }
 
     private func load() {
-        guard let webView, let url = URL(string: "\(Self.scheme)://board/\(kind.rawValue)") else { return }
+        guard let webView, let url = URL(string: "\(Self.scheme)://board/\(kind.address)") else { return }
         webView.load(URLRequest(url: url))
     }
 
@@ -130,7 +138,7 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
         let about = (request.value(forHTTPHeaderField: "X-Frame") ?? "").split(separator: " ").compactMap { Int($0) }
         guard about.count == 3, let pixels = request.httpBody, (1...4096).contains(about[0]), (1...4096).contains(about[1]),
               pixels.count == about[0] * about[1] * 4,
-              let image = CGImage.rgba(pixels, width: about[0], height: about[1], alpha: .last) else { return nil }
+              let image = CGImage.rgba(pixels, width: about[0], height: about[1]) else { return nil }
         return Picture(image: image, pixels: pixels, alone: about[2] != 0)
     }
 

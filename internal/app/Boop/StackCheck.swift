@@ -2,9 +2,9 @@ import AppKit
 import BoopKit
 
 /// The stack in its real window, worked as a hand would (`Boop
-/// --body-check`): with another app in front, a pointer over a place says
-/// who it is, a click opens its card, and a drag lands it on the other
-/// side. No runtime: the agents are fixtures. It borrows the pointer for a
+/// --body-check`): with another app in front, a pointer along the bar
+/// says who each is and moves nothing, a click goes to it, and a drag lands
+/// it on the other side. No runtime: the agents are fixtures. It borrows the pointer for a
 /// few seconds, and puts it back.
 @MainActor
 enum StackCheck {
@@ -12,8 +12,11 @@ enum StackCheck {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("boop-stack-check-\(getpid())")
         defer { try? FileManager.default.removeItem(at: home) }
         let model = Snapshots.model(.boop(home: home, hookPath: home.appendingPathComponent("agent-hook").path), status: nil)
-        let stack = StackWindow(model: model, openSettings: {}), state = stack.state
+        var opened = 0
+        let stack = StackWindow(model: model, openSettings: {}, openWindow: { opened += 1 }), state = stack.state
         var status = Snapshots.status(sessions: [["claude", "boop-website", "work", "Login page"], ["codex", "api", "work", "Checkout"], ["claude", "notes", "idle", "Docs"]])
+        // With no thread, a click can only go to Boop's own window.
+        for i in status.sessions.indices { status.sessions[i].thread = nil }
         func take() {
             model.take(status)
             stack.update()
@@ -48,18 +51,41 @@ enum StackCheck {
                                                  pressure: type == .leftMouseUp ? 0 : 1) else { fail("stack: no event") }
             NSApp.sendEvent(event)
         }
-        point(place(1))
-        wait("the place pointed at to say who it is") { state.pointed == state.places.shown[1].key }
-        guard panel.frame.maxX == screen.frame.maxX, panel.frame.width > 300 else { fail("stack: no room for a label: \(panel.frame)") }
+        /// The pointer goes down the bar, point by point, and back up, as
+        /// its own events: the names follow it with none missing, and the
+        /// bar's window keeps still under it.
+        guard let watcher = find(panel.contentView) else { fail("stack: nothing watches the pointer") }
+        func over(_ y: CGFloat, _ type: NSEvent.EventType = .mouseMoved) {
+            let at = watcher.convert(NSPoint(x: StackView.bar / 2, y: y), to: nil)
+            guard let event = NSEvent.mouseEvent(with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                 windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
+            watcher.mouseMoved(with: event)
+        }
+        let still = panel.frame, tall = StackView.barHeight(state.places)
+        var names: [String] = []
+        for y in Array(stride(from: 1, to: tall, by: 2)) + Array(stride(from: tall - 1, to: 0, by: -2)) {
+            over(y)
+            pause(0.008)
+            guard let key = state.pointed, stack.side?.panel.isVisible == true else { fail("stack: no name at \(y) pt down the bar") }
+            guard panel.frame == still else { fail("stack: its window went from \(still) to \(panel.frame) under the pointer") }
+            if names.last != key { names.append(key) }
+        }
+        let shown = state.places.shown.map(\.key)
+        guard names == shown + shown.reversed().dropFirst() else { fail("stack: down the bar and back the names were \(names)") }
+        // Out past the edge and back is no blink; out for good, it goes.
+        stack.point(nil)
+        pause(0.05)
+        over(tall / 2)
+        pause(0.2)
+        guard stack.side?.panel.isVisible == true else { fail("stack: the name went though the pointer came back") }
+        stack.point(nil)
+        wait("the name to go once the pointer has left") { stack.side?.panel.isVisible == false }
+
+        // A click goes to the agent: or, with none to go to, to the window.
         mouse(.leftMouseDown, place(1))
         pause(0.05)
         mouse(.leftMouseUp, place(1))
-        wait("a click to open its card") { state.open == .card(state.places.shown[1].key) }
-        pause(0.5)
-        mouse(.leftMouseDown, place(1))
-        pause(0.05)
-        mouse(.leftMouseUp, place(1))
-        wait("a second click to close it") { state.open == nil }
+        wait("a click to go to its agent") { opened == 1 }
 
         // Dragged to the other side, it lands there and stays.
         pause(0.4)
@@ -89,6 +115,10 @@ enum StackCheck {
         take()
         guard !panel.isVisible else { fail("stack: switched off, it still shows") }
         print("stack: points, clicks, drags, lands, asks and goes, with another app in front")
+    }
+
+    private static func find(_ view: NSView?) -> PointedAt.Watcher? {
+        view as? PointedAt.Watcher ?? view?.subviews.lazy.compactMap { find($0) }.first
     }
 
     private static func wait(_ what: String, until done: () -> Bool) {

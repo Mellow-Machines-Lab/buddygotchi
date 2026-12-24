@@ -144,6 +144,8 @@ enum Theme {
     static let gap: CGFloat = 16
     /// The popover's sides.
     static let gutter: CGFloat = 24
+    /// The desk window's sides.
+    static let deskGutter: CGFloat = 20
     /// Between sections.
     static let gapSection: CGFloat = 24
     /// The icon column in rows and notices.
@@ -162,10 +164,10 @@ enum Theme {
     static let wellRadius: CGFloat = 8
     /// Segments, and the wash under a quiet button.
     static let chipRadius: CGFloat = 6
-    static let width: CGFloat = 420
+    static let width: CGFloat = 360
     /// The popover's one height, whatever it shows: the tabs and Settings
     /// change inside it, and it never resizes under the pointer.
-    static let height: CGFloat = 720
+    static let height: CGFloat = 600
 }
 
 extension Font {
@@ -189,13 +191,13 @@ extension Font {
     /// The desk window's words: what Boop says large, its sheet's headings,
     /// buttons and tabs, a row's title, its line, and the soft line under a
     /// headline.
-    static let deskTitle = boop(22, .bold)
-    static let deskHeading = boop(17, .bold)
-    static let deskButton = boop(15)
-    static let deskRow = Font.system(size: 16)
-    static let deskRowStrong = Font.system(size: 16, weight: .semibold)
-    static let deskLine = Font.system(size: 14)
-    static let deskSub = Font.system(size: 15)
+    static let deskTitle = boop(18, .bold)
+    static let deskHeading = boop(14, .bold)
+    static let deskButton = boop(13)
+    static let deskRow = Font.system(size: 13)
+    static let deskRowStrong = Font.system(size: 13, weight: .semibold)
+    static let deskLine = Font.system(size: 12)
+    static let deskSub = Font.system(size: 12)
     /// Text. A row's title is medium; a card's title is semibold.
     static let body = Font.system(size: 13)
     static let bodyMedium = Font.system(size: 13, weight: .medium)

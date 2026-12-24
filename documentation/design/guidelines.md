@@ -86,8 +86,8 @@ You can also talk or type to Boop from here, hush it for half an hour, or read w
 | Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
 | Rests | "Resting for 2 hours" | Asleep |
 
-The stack has six places, then "+N". Point at a Boop for its name, click it for its card, and drag
-the bar to either side. It goes when every agent rests and you have seen each finish. In a
+The stack has six places, then "+N". Point at a Boop for its name, click it to go to its agent, and
+drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
 full-screen app it hides, and one that needs you peeks in.
 
 </details>

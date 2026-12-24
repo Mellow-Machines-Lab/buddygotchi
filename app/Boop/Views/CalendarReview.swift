@@ -155,7 +155,7 @@ struct CalendarReviewView: View {
 
     @ViewBuilder private var schedule: some View {
         if agenda.today.isEmpty {
-            Text("Nothing more today").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 44)
+            Text("Nothing more today").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 38)
         } else {
             DeskRows {
                 ForEach(Array(agenda.today.enumerated()), id: \.offset) { _, row in
@@ -178,7 +178,7 @@ struct CalendarReviewView: View {
                 if mail.enabled { Button("Disconnect") { agenda.stopMail() } }
                 if !mail.enabled || mail.needsAccess { Button(mail.enabled ? "Reconnect" : "Connect") { mail.enable() } }
             }
-            .buttonStyle(.desk(.soft, height: 36))
+            .buttonStyle(.desk(.soft, height: 31))
         }
         .help("Mail that comes in from now on, while Apple Mail is open")
     }
@@ -191,7 +191,7 @@ struct CalendarReviewView: View {
         let open = expanded.contains(type), unasked = section.status == .notDetermined || section.status == .writeOnly
         return DeskRow(title: section.title, sub: ids.isEmpty && (!unasked || section.failed) ? section.summary : nil, trouble: section.failed) {
             if unasked {
-                Button("Connect") { review.ask(type, selectAll: true) }.buttonStyle(.desk(.soft, height: 36))
+                Button("Connect") { review.ask(type, selectAll: true) }.buttonStyle(.desk(.soft, height: 31))
             } else if !ids.isEmpty {
                 Button {
                     withAnimation(.boopSettle) { if open { expanded.remove(type) } else { expanded.insert(type) } }
@@ -210,7 +210,7 @@ struct CalendarReviewView: View {
                     Button(count == ids.count ? "None of them" : "All of them") {
                         agenda.select(count == ids.count ? [] : selected.union(ids), for: type)
                     }
-                    .buttonStyle(.desk(.soft, height: 32))
+                    .buttonStyle(.desk(.soft, height: 27))
                 }
                 .padding(.bottom, Theme.gapMid)
             }

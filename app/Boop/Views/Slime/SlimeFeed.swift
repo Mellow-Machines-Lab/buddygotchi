@@ -31,8 +31,6 @@ final class SlimeFeed: NSObject, ObservableObject {
     private(set) weak var holder: SlimeFaceView?
     /// What it last drew, for a new view to start with.
     private(set) var picture: BoardPage.Picture?
-    /// The same with its glass clear, cut once for every view that's free.
-    private var clear: CGImage?
     private var crop = SlimeCrop()
     private var ready = false
     private var visible = false
@@ -71,7 +69,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     /// Starts Boop before any view shows it, so the first one shows it at once.
     func preload() {
         guard body == nil, quiet == nil, Self.canShow else { return }
-        let page = BoardPage(.quiet)
+        let page = BoardPage(mirrorsBoard ? .free : .quiet)
         quiet = page
         ready = false
         page.onPicture = { [weak self] in self?.show($0) }
@@ -125,8 +123,7 @@ final class SlimeFeed: NSObject, ObservableObject {
         views.add(view)
         holder = view
         if let picture {
-            if view.free, clear == nil { clear = picture.clear(noTopLine: picture.alone) }
-            view.show(picture, clear: clear, crop, fades: false)
+            view.show(picture, crop, fades: false)
         }
     }
 
@@ -142,14 +139,14 @@ final class SlimeFeed: NSObject, ObservableObject {
     private func show(_ picture: BoardPage.Picture) {
         let first = self.picture == nil
         self.picture = picture
-        if picture.alone {
+        let views = views.allObjects
+        // Only a small tile looks for the slime in it.
+        if picture.alone, views.contains(where: \.zoomed) {
             picture.pixels.withUnsafeBytes {
                 crop.follow($0, width: picture.image.width, height: picture.image.height, jump: first || !visible)
             }
         }
-        let views = views.allObjects
-        clear = views.contains(where: \.free) ? picture.clear(noTopLine: picture.alone) : nil
-        for view in views { view.show(picture, clear: clear, crop, fades: first) }
+        for view in views { view.show(picture, crop, fades: first) }
     }
 
     /// Stops for good.

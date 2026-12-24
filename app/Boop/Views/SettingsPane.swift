@@ -44,7 +44,7 @@ struct SettingsPane: View {
                 HStack(spacing: Theme.gapMid) {
                     if settings.volume == 0 { Text("Off").font(.deskRow).foregroundStyle(Theme.inkSoft) }
                     StepSlider(value: Binding(get: { settings.volume }, set: { vol in model.change { $0.volume = vol } }), most: 10)
-                        .frame(width: 140)
+                        .frame(width: 120)
                         .accessibilityLabel("Volume")
                 }
             }
@@ -109,12 +109,12 @@ private struct ShowMyAgents: View {
         let on = model.status?.settings.stack.on == stack
         return Button { model.change { $0.stack.on = stack } } label: {
             VStack(spacing: Theme.gapSnug) {
-                TinyDesktop(stack: stack, color: model.color).frame(height: fold == 0 ? 66 : 46)
+                TinyDesktop(stack: stack, color: model.color).frame(height: fold == 0 ? 57 : 36)
                 Text(title).font(.deskButton).foregroundStyle(Theme.ink)
             }
             .padding(9)
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: 2.5))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(on ? Theme.ink : Theme.hairline, lineWidth: 2.5))
+            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         }
         .buttonStyle(.plain)
         .explains(tip)
@@ -133,7 +133,7 @@ private struct TinyDesktop: View {
             Color(hex: "#FBF0E6").frame(height: 12)
             RoundedRectangle(cornerRadius: 4).fill(Color(hex: "#20242F"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.leading, 14).padding(.trailing, 70).padding(.top, 21).padding(.bottom, 11)
+                .padding(.leading, 12).padding(.trailing, 60).padding(.top, 18).padding(.bottom, 11)
             if stack {
                 VStack(spacing: 2) { ForEach(0..<3) { _ in CutBoop(look: .awake, color: color, width: 13) } }
                     .padding(.vertical, 4).padding(.horizontal, 4)
@@ -143,7 +143,7 @@ private struct TinyDesktop: View {
             } else {
                 Image(nsImage: MenuBarIcon.image(.open)).renderingMode(.template).resizable().scaledToFit()
                     .foregroundStyle(Theme.night).frame(height: 9)
-                    .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 26).padding(.top, 1.5)
+                    .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 22).padding(.top, 1.5)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -161,13 +161,13 @@ struct ColourPane: View {
 
     var body: some View {
         SettingsPage(model: model, title: "Colour",
-                     look: DeskLook(height: 422, boop: 266, foot: 286, light: model.ownLight, glow: 306, strength: 0.6)) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 18) {
+                     look: DeskLook(height: 362, boop: 228, foot: 245, light: model.ownLight, glow: 262, strength: 0.6)) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 15) {
                 ForEach(Self.colors) { c in
                     let on = c.id == model.color
                     Button { model.change { $0.color = c.id } } label: {
                         VStack(spacing: 9) {
-                            Circle().fill(Color(hex: c.hex)).frame(width: 48, height: 48)
+                            Circle().fill(Color(hex: c.hex)).frame(width: 41, height: 41)
                                 .overlay { if on { Circle().strokeBorder(Theme.ink, lineWidth: 2.5).padding(-6) } }
                             Text(c.name).font(on ? .deskLine.weight(.bold) : .deskLine)
                         }

@@ -30,7 +30,7 @@ struct MorePane: View {
             DeskRow(title: "\(model.name) on this Mac", tip: .mac) {
                 HStack(spacing: Theme.gapMid) {
                     if model.usingSimulator {
-                        Button("Show", action: model.showSimulator).buttonStyle(.desk(.soft, height: 36))
+                        Button("Show", action: model.showSimulator).buttonStyle(.desk(.soft, height: 31))
                             .help("Bring \(model.name) back onto your screen")
                     }
                     Toggle("\(model.name) on this Mac", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
@@ -98,7 +98,7 @@ struct MorePane: View {
                     model.renameError = nil
                     nameFocused = true
                 }
-                .buttonStyle(.desk(.soft, height: 36))
+                .buttonStyle(.desk(.soft, height: 31))
                 .disabled(model.status?.nextRename != nil)
                 .help(model.status?.nextRename.map { "You can change it on \($0.formatted(.dateTime.day().month(.wide)))" } ?? "Give \(model.name) a new name")
                 .accessibilityLabel("Change its name, \(model.name)")
@@ -110,13 +110,13 @@ struct MorePane: View {
                         model.renameDraft = BuddyName.edited($0)
                         model.renameError = nil
                     }), focus: $nameFocused, submit: saveName)
-                    Button("Save", action: saveName).buttonStyle(.desk(.ink, height: 36))
+                    Button("Save", action: saveName).buttonStyle(.desk(.ink, height: 31))
                         .disabled(!BuddyName.valid(draft) || BuddyName.trimmed(draft) == model.name)
                     Button("Cancel") {
                         model.renameDraft = nil
                         model.renameError = nil
                     }
-                    .buttonStyle(.desk(.soft, height: 36))
+                    .buttonStyle(.desk(.soft, height: 31))
                 }
             }
         }
@@ -142,7 +142,7 @@ struct MorePane: View {
         return DeskRow(title: "Where \(model.name) sits",
                        sub: status.placing ? "Move your pointer to the edge of your screen nearest \(model.name), then tap \(model.name)"
                            : status.anchorGone ? "Your screens changed, so show it again" : nil, trouble: status.anchorGone, tip: .sits) {
-            Button(status.placing ? "Cancel" : known ? "Show again" : "Show", action: model.showWhereBoopSits).buttonStyle(.desk(.soft, height: 36))
+            Button(status.placing ? "Cancel" : known ? "Show again" : "Show", action: model.showWhereBoopSits).buttonStyle(.desk(.soft, height: 31))
         }
     }
 
@@ -157,7 +157,7 @@ struct MorePane: View {
         }
         return DeskRow(title: "Open at login", sub: sub, trouble: state != .unavailable && sub != nil, tip: .login) {
             if state == .needsApproval {
-                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.desk(.soft, height: 36))
+                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.desk(.soft, height: 31))
             } else {
                 Toggle("Open at login", isOn: Binding(get: { state == .on }, set: { model.setOpenAtLogin($0) }))
                     .toggleStyle(.boop).labelsHidden()
@@ -175,8 +175,8 @@ struct AreYouSure: View {
 
     var body: some View {
         HStack(spacing: Theme.gapSnug) {
-            Button(yes, action: act).buttonStyle(.desk(.danger, height: 36))
-            Button(no, action: keep).buttonStyle(.desk(.soft, height: 36))
+            Button(yes, action: act).buttonStyle(.desk(.danger, height: 31))
+            Button(no, action: keep).buttonStyle(.desk(.soft, height: 31))
         }
         .padding(.bottom, Theme.gapTight)
     }
@@ -196,12 +196,12 @@ struct BoardPane: View {
                         trouble: device.trouble != nil, more: device.more) {
                     // Reconnecting can't help while Boop isn't running or Bluetooth is off.
                     if model.link != .none, let status = model.status, status.linkTrouble == nil {
-                        Button("Reconnect") { model.runtime?.reconnectDevice() }.buttonStyle(.desk(.soft, height: 36))
+                        Button("Reconnect") { model.runtime?.reconnectDevice() }.buttonStyle(.desk(.soft, height: 31))
                     }
                 }
                 if let paired {
                     DeskRow(title: BoopDevice.advertised(paired) ?? paired, sub: "\(model.name) only talks to this one") {
-                        Button("Unpair") { model.runtime?.forgetBoard() }.buttonStyle(.desk(.soft, height: 36))
+                        Button("Unpair") { model.runtime?.forgetBoard() }.buttonStyle(.desk(.soft, height: 31))
                             .help("Take any board, and keep to the next one tapped")
                     }
                 }
@@ -221,8 +221,8 @@ struct BoardPane: View {
         }
         return DeskRow(title: title, sub: sub, trouble: trouble) {
             switch model.firmwareWrite {
-            case .idle: Button("Update", action: model.updateFirmware).buttonStyle(.desk(.ink, height: 36))
-            case .failed: Button("Try again", action: model.updateFirmware).buttonStyle(.desk(.ink, height: 36))
+            case .idle: Button("Update", action: model.updateFirmware).buttonStyle(.desk(.ink, height: 31))
+            case .failed: Button("Try again", action: model.updateFirmware).buttonStyle(.desk(.ink, height: 31))
             case .writing, .done: EmptyView()
             }
         } below: {

@@ -8,14 +8,14 @@ struct BoopScene: View {
 
     /// Boop beside its words, on a light no wider than it is.
     @MainActor static func look(_ model: AppModel) -> DeskLook {
-        DeskLook(height: 272, boop: 140, foot: 208, middle: 106, light: model.ownLight, glow: 218, glowWidth: 200)
+        DeskLook(height: 233, boop: 120, foot: 178, middle: 91, light: model.ownLight, glow: 187, glowWidth: 171)
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             DeskHeader(title: model.name) { if model.status != nil { DeskControls(model: model) } }
             if let status = model.status {
-                feeling(status).frame(width: 196, height: 160, alignment: .leading).offset(x: 206, y: 66)
+                feeling(status).frame(width: 168, height: 137, alignment: .leading).offset(x: 177, y: 57)
             }
         }
     }
@@ -25,7 +25,7 @@ struct BoopScene: View {
         let tip = tip(status)
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(status.moodTitle).font(.boop(24, .bold))
+                Text(status.moodTitle).font(.boop(20, .bold))
                 if let why {
                     let words = why.withoutFullStop
                     Text(words).font(words.count > 60 ? .deskLine : .deskRow).foregroundStyle(Theme.nightSoft)
@@ -34,8 +34,8 @@ struct BoopScene: View {
                 }
             }
             if let tip {
-                Text(tip).font(.boop(tip.count > 34 ? 13 : 15))
-                    .padding(.horizontal, 14).padding(.vertical, 8)
+                Text(tip).font(.boop(tip.count > 34 ? 12 : 13))
+                    .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Theme.nightButton, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
@@ -134,7 +134,7 @@ private struct BoopSheet: View {
 
     var body: some View {
         if let status = model.status {
-            VStack(alignment: .leading, spacing: fold == 0 ? 20 : 14) {
+            VStack(alignment: .leading, spacing: fold == 0 ? 17 : 12) {
                 facts(status)
                 if let growth = status.growth {
                     level(growth, medals: status.world?.link.medals)
@@ -148,7 +148,7 @@ private struct BoopSheet: View {
                             Spacer(minLength: 0)
                             Opens()
                         }
-                        .frame(minHeight: 48)
+                        .frame(minHeight: 41)
                     }
                     .contentShape(Rectangle())
                 }
@@ -184,8 +184,8 @@ private struct BoopSheet: View {
     /// The level and its medals, and the bar to the next.
     private func level(_ growth: Growth, medals: World.Profile.Medals?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text("Level \(growth.level.formatted())").font(.boop(20, .bold))
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("Level \(growth.level.formatted())").font(.boop(17, .bold))
                 if let medals, medals.any { MedalsRow(medals: medals) }
                 Spacer(minLength: 0)
                 Text("\(growth.toNextLevel) XP to level \(growth.level + 1)").font(.deskSub).foregroundStyle(Theme.inkSoft)
@@ -200,16 +200,16 @@ private struct BoopSheet: View {
         let rows = BoopPane.rows(status.todayBy, bonus: status.bonusXP, name: model.name)
         return VStack(alignment: .leading, spacing: Theme.gapMid) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(growth.today) XP today").font(.boop(20, .bold))
+                Text("\(growth.today) XP today").font(.boop(17, .bold))
                     .help(growth.ringClosed ? "Today’s ring is full" : "\(Growth.perDay - growth.today) more fills today’s ring")
                 Spacer(minLength: 0)
                 if let days = BoopPane.inARow(status.daysInARow) { Text(days).font(.deskSub).foregroundStyle(Theme.inkSoft) }
             }
             if !rows.isEmpty {
-                HStack(alignment: .top, spacing: rows.count > 3 ? Theme.gap : 40) {
+                HStack(alignment: .top, spacing: rows.count > 3 ? Theme.gap : 34) {
                     ForEach(rows, id: \.words) { row in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("+\(row.xp)").font(.boop(18, .bold)).monospacedDigit()
+                            Text("+\(row.xp)").font(.boop(15, .bold)).monospacedDigit()
                             Text(row.words).font(rows.count > 4 ? .detail : .deskLine).foregroundStyle(Theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -234,8 +234,8 @@ private struct BoopSheet: View {
                             Circle().strokeBorder(Theme.hairlineStrong, style: StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
                         }
                     }
-                    .frame(width: 30, height: 30)
-                    Text(isToday ? "Today" : slot.name).font(.system(size: 13)).fixedSize()
+                    .frame(width: 26, height: 26)
+                    Text(isToday ? "Today" : slot.name).font(.system(size: 12)).fixedSize()
                         .foregroundStyle(isToday ? Theme.ink : Theme.inkSoft)
                 }
                 .frame(maxWidth: .infinity)

@@ -49,6 +49,11 @@ the moods show this same build too. There is no second one.
 | On the screen | That very Boop. Its page (`web/desk.html`) hands each picture it draws to the app, which draws it in both places |
 | A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and it never answers the Mac |
 
+In the menu bar's window Boop stands on that window's own ground, so the
+page cuts it free of the board's black glass (`cutFree` in `web/live.js`),
+and a quiet board there is `bare`: the scene alone, with no top line, lane
+or agents' lights.
+
 - `web/live.js` hands the pictures over: two on their way at most, never
   dropping the last, and none while no window of the app shows Boop.
 - `BoardPage` (`app/Boop/`) runs either page. `SlimeFeed` picks which one

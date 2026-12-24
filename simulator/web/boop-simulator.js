@@ -56,6 +56,8 @@ export class Board extends EventTarget {
   /// The picture the board last drew, for whoever shows it.
   frame = null;
   on = false;
+  /// It draws Boop alone (`power`).
+  bare = false;
   /// A hidden page's timers run once a second, and its board's loop with
   /// them: right for a tab nobody looks at. A board that's awake keeps its
   /// pace whether or not its page shows, on a worker's timer, which doesn't
@@ -93,18 +95,21 @@ export class Board extends EventTarget {
   /// its hello's, so boards side by side differ (`b00p-0000` without one).
   /// `frozen` starts its clock at 0, moved only by dbg.clock lines until
   /// one lets it run, for this power-on and every one after; `say` is the
-  /// lines its first pass finds on its USB.
-  power(on, { id, manual = false, frozen = false, say = '' } = {}) {
+  /// lines its first pass finds on its USB. `bare` draws Boop and what
+  /// it's at alone, with no words, no agents and no light of theirs.
+  power(on, { id, manual = false, frozen = false, bare = false, say = '' } = {}) {
     clearInterval(this.#timer);
     this.#ticker?.terminate();
     this.#ticker = null;
     this.#waits = [];
     if (on && id) this.#env('BOOP_SIM_ID', id);
     if (on && frozen) this.#env('BOOP_SIM_FROZEN', '1');
+    if (on && bare) this.#env('BOOP_SIM_BARE', '1');
     this.#core._sim_power(on ? 1 : 0);
     if (on && say) this.#usb(say);
     this.on = !!on;
     this.manual = manual;
+    this.bare = bare;
     this.frame = null;
     this.dispatchEvent(new CustomEvent('power', { detail: this.on }));
     if (!on) return;

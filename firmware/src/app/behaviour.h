@@ -443,6 +443,7 @@ class Behaviour {
   // showing what it last showed, so how often frames are drawn doesn't
   // change one. While it shows, what it shows changes at once.
   render::Strip strip(uint32_t t) const;
+  void bare(bool on) { bare_ = on; }
   // The card to hold at t: the Mac's, while nothing above Doing has the
   // screen (needs you, listening, a Moment or its sign, face down, no Mac).
   render::CardShow cardShow(uint32_t t) const;
@@ -718,6 +719,7 @@ class Behaviour {
   Model model_;
   uint32_t lastState_ = 0;
   bool faceDown_ = false;
+  bool bare_ = false;  // Device::bare
   // When the look (or needs you) last changed: the face's variations may
   // wait for it to have shown a while (`after`).
   uint32_t lookAt_ = 0;

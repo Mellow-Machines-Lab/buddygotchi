@@ -1332,26 +1332,34 @@ enum Snapshots {
         func one(_ name: String, _ status: Runtime.Status, left: Bool = false, _ set: (StackState, [SessionSummary]) -> Void = { _, _ in }) {
             let model = model(installer, status: status)
             model.take(status)
-            let stack = StackWindow(model: model, openSettings: {}), state = stack.state
+            let stack = StackWindow(model: model, openSettings: {}, openWindow: {}), state = stack.state
             state.places = StackPlaces(status.sessions, finished: model.news.unseen)
             state.left = left
             set(state, state.places.shown)
-            let size = StackView.size(state)
-            render(StackView(model: model, state: state, stack: stack).frame(width: size.width, height: size.height)
+            // Its two windows as they stand on the screen.
+            let size = CGSize(width: 360, height: max(StackView.size(state).height, 250)), bar = StackView.barHeight(state.places)
+            let i = state.beside.map { says in state.places.shown.firstIndex { $0.key == says.key } ?? state.places.shown.count }
+            let asks = i.map { $0 < state.places.shown.count && state.places.shown[$0].needsYou } ?? false
+            render(ZStack(alignment: left ? .leading : .trailing) {
+                StackView(model: model, state: state, stack: stack).frame(width: size.width, height: size.height)
+                if let says = state.beside, let i {
+                    StackBeside(model: model, says: says, stack: stack)
+                        .offset(x: (left ? 1 : -1) * (StackView.bar + 8 + (asks ? StackView.out + 4 : 0)), y: StackView.middle(of: i, in: state.places) - bar / 2)
+                }
+            }.frame(width: size.width, height: size.height)
                 .background(LinearGradient(colors: [Color(hex: "#D9CBD6"), Color(hex: "#7C74A0")], startPoint: .top, endPoint: .bottom)),
                    "stack-\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
         }
         one("working", status(sessions: working))
         one("left", status(sessions: working), left: true)
         one("pointed", status(sessions: working)) { $0.pointed = $1[0].key }
-        one("card", status(sessions: working)) { $0.open = .card($1[0].key) }
         one("asks", status(sessions: asking)) { $0.saying = $1[0].key }
         one("asks-left", status(sessions: asking), left: true) { $0.saying = $1[0].key }
-        one("asks-card", status(sessions: asking)) { $0.open = .card($1[0].key) }
+        one("asks-pointed", status(sessions: asking)) { $0.pointed = $1[0].key }
         one("two-ask", status(sessions: [["claude", "jetpack", "wait", "Prices"]] + asking)) { $0.saying = $1[0].key }
         one("done", finishes()) { $0.saying = $1.first { $0.finish != nil }?.key }
         one("many", status(sessions: many))
-        one("many-open", status(sessions: many)) { state, _ in state.open = .more }
+        one("many-open", status(sessions: many)) { state, _ in state.moreOpen = true }
         one("full-screen", status(sessions: asking)) { state, _ in state.peeking = true }
         one("dragging", status(sessions: working)) { state, _ in state.dragging = true }
         one("long", status(sessions: [["claude", Long.project, "wait", Long.thread, Long.workspace], ["codex", Long.project, "work", Long.thread]])) { $0.saying = $1[0].key }

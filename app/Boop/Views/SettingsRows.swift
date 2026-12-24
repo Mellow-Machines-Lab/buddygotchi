@@ -76,7 +76,7 @@ struct KeyRow: View {
                 } else {
                     // A blank field takes the key out, and says so.
                     Button(Keychain.cleaned(apiKey).isEmpty && savedKey?.isEmpty == false ? "Remove" : "Save", action: saveKey)
-                        .buttonStyle(.desk(.ink, height: 36))
+                        .buttonStyle(.desk(.ink, height: 31))
                         .disabled(!canSaveKey)
                 }
             }
@@ -104,7 +104,7 @@ struct RowField: View {
         }
         .font(.deskRow)
         .padding(.horizontal, Theme.gapMid)
-        .frame(height: 36)
+        .frame(height: 31)
         .fieldBox(Theme.tabs, radius: 13, focus: focus)
         .onSubmit(submit)
     }

@@ -16,19 +16,19 @@ struct LivelyPane: View {
 
     var body: some View {
         let found = model.status?.writerTools ?? [], picked = picked
-        DeskPage(model: model, look: DeskLook(height: 262, boop: 120, foot: 156, light: model.ownLight, glow: 162, strength: 0.6,
+        DeskPage(model: model, look: DeskLook(height: 205, boop: 90, foot: 119, light: model.ownLight, glow: 124, strength: 0.6,
                                               still: picked.map { SmallBoop(mood: $0.face) }, lift: -8)) {
             ZStack(alignment: .top) {
                 DeskHeader(title: "Lively", back: model.goBack)
                 if let picked, !found.isEmpty {
                     Text("“\(picked.sample)”").font(.deskButton).foregroundStyle(.white)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 30).frame(height: 40).padding(.top, 178)
+                        .padding(.horizontal, 26).frame(height: 34).padding(.top, 135)
                 }
             }
         } paper: {
             FittedScroll {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     if let status = model.status, let picked, !found.isEmpty { choice(status, picked, found) } else { NoTool() }
                 }
                 .padding(.bottom, Theme.gapMid)
@@ -48,12 +48,12 @@ struct LivelyPane: View {
         if on, !status.writerSignedOut, let trouble = status.writerTrouble {
             Text(trouble).font(.deskLine).foregroundStyle(Theme.clayInk).fixedSize(horizontal: false, vertical: true)
         }
-        SoulPicker(souls: status.souls, picked: picked.id) { soul = $0 }
+        SoulPicker(souls: status.souls, picked: picked.id, face: 32) { soul = $0 }
         Text(picked.about).font(.deskRow).fixedSize(horizontal: false, vertical: true)
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
             ThinksWith(found: found, picked: with, ready: status.writerReady[with], signIn: { model.signIn(to: with) }, narrow: true) { tool = $0 }
             Text("Only a little: its small, fast model for a few words\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
-                .font(.detail).foregroundStyle(Theme.inkSoft)
+                .font(.system(size: 11)).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
         if leaving {
@@ -67,12 +67,12 @@ struct LivelyPane: View {
             }
         } else {
             HStack(spacing: Theme.gapSnug) {
-                if on { Button("Turn off") { leaving = true }.buttonStyle(.desk(.soft, height: 44, wide: true)).frame(width: 134) }
+                if on { Button("Turn off") { leaving = true }.buttonStyle(.desk(.soft, height: 38, wide: true)).frame(width: 115) }
                 Button(on ? "Save" : "Turn on") {
                     model.makeLively(with: with, soul: picked.id)
                     model.goBack()
                 }
-                .buttonStyle(.desk(.ink, height: 44, wide: true))
+                .buttonStyle(.desk(.ink, height: 38, wide: true))
                 .disabled(on && picked.id == status.soul?.id && with == saved)
             }
         }
@@ -85,6 +85,8 @@ struct LivelyPane: View {
 struct SoulPicker: View {
     let souls: [Soul.Choice]
     let picked: String
+    /// How wide a face is: smaller in the window than in onboarding.
+    var face: CGFloat = 46
     let pick: (String) -> Void
     private static let across = 4
 
@@ -106,12 +108,12 @@ struct SoulPicker: View {
         let on = soul.id == picked
         return Button { pick(soul.id) } label: {
             VStack(spacing: Theme.gapTight) {
-                MoodTile(mood: soul.face, size: 46)
-                Text(soul.name).font(on ? .detailStrong : .detail)
+                MoodTile(mood: soul.face, size: face)
+                Text(soul.name).font(.system(size: face < 40 ? 11 : 12, weight: on ? .medium : .regular))
                     .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                     .fixedSize()
             }
-            .padding(.vertical, Theme.gapSnug)
+            .padding(.vertical, face < 40 ? 6 : Theme.gapSnug)
             .frame(maxWidth: .infinity)
             .background(Theme.raised.opacity(on ? 1 : 0.5), in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)

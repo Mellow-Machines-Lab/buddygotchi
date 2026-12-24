@@ -428,7 +428,7 @@ Each suite says what it pins.
   nothing clipped, no debug data, text readable, the Warm Terminal
   look, and nothing blurred or seamed: the panes and acts are drawn at
   2 pixels a point, as a Retina Mac shows them. The run fails by itself on
-  low contrast, on a page of the window that isn't 420×720 pt or scrolls
+  low contrast, on a page of the window that isn't 360×600 pt or scrolls
   where it should open whole (it names each, and by how much), on a small
   Boop that doesn't draw, and if any onboarding picture has its footprints
   or its main button at another height than the rest: onboarding's frame

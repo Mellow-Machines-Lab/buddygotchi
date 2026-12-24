@@ -8,7 +8,7 @@ import SwiftUI
 /// one says nothing. Clear on its glass until the first picture.
 final class SlimeFaceView: NSView {
     var zoomed = false { didSet { if zoomed != oldValue { lay() } } }
-    /// On nothing: the glass is clear, and Boop stands on whatever is behind.
+    /// Boop stands on whatever is behind, with no lane under it.
     var free = false
     private var picture: BoardPage.Picture?
     private var crop = SlimeCrop()
@@ -34,13 +34,13 @@ final class SlimeFaceView: NSView {
     var shows: CGRect { layer?.contentsRect ?? .zero }
 
     /// `fades`: the first picture there is, which comes in over the glass.
-    func show(_ picture: BoardPage.Picture, clear: CGImage?, _ crop: SlimeCrop, fades: Bool) {
+    func show(_ picture: BoardPage.Picture, _ crop: SlimeCrop, fades: Bool) {
         let first = self.picture == nil
         self.picture = picture
         self.crop = crop
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer?.contents = free ? clear ?? picture.image : picture.image
+        layer?.contents = picture.image
         lay()
         if first {
             layer?.opacity = 1
@@ -60,17 +60,14 @@ final class SlimeFaceView: NSView {
 
     private func lay() {
         guard let picture else { return }
-        layer?.contentsRect = free && picture.alone ? Self.stage(of: picture, crop) : Self.part(of: picture, crop, zoomed: zoomed)
+        layer?.contentsRect = free && picture.alone ? Self.stage(of: picture) : Self.part(of: picture, crop, zoomed: zoomed)
     }
 
-    /// The panel's pixels a free Boop's view shows: as wide as the board's
-    /// screen, about the slime wherever it stands, so what's beside it at
-    /// its desk is there too. Past the picture's edge there's nothing.
-    static let stage = (width: 502.0, top: 48.0, height: 300.0)
-    static func stage(of picture: BoardPage.Picture, _ crop: SlimeCrop) -> CGRect {
-        let w = Double(max(picture.image.width, 1)), h = Double(max(picture.image.height, 1))
-        let left = crop.x + SlimeCrop.size.width / 2 - stage.width / 2
-        return CGRect(x: left / w, y: stage.top / h, width: stage.width / w, height: stage.height / h)
+    /// The panel's pixels a free Boop's view shows: all the rows over the
+    /// board's lane, from side to side, so a hop and what's at its desk are whole.
+    static let stage = CGSize(width: 502, height: 328)
+    private static func stage(of picture: BoardPage.Picture) -> CGRect {
+        CGRect(x: 0, y: 0, width: 1, height: stage.height / Double(max(picture.image.height, 1)))
     }
 
     static func part(of picture: BoardPage.Picture, _ crop: SlimeCrop, zoomed: Bool) -> CGRect {

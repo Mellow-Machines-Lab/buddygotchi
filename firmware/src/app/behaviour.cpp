@@ -933,6 +933,8 @@ void Behaviour::followLane(uint32_t t) {
 
 render::Strip Behaviour::strip(uint32_t t) const {
   render::Strip s;
+  s.bare = bare_;
+  if (bare_) return s;
   if (lane_.target())
     s = stripAt(t);
   else if (lane_.value(t))

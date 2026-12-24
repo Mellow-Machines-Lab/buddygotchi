@@ -10,7 +10,7 @@
   addEventListener('error', e => say({ failed: `${e.message} (${e.filename}:${e.lineno})` }));
   addEventListener('unhandledrejection', e => say({ failed: String(e.reason) }));
   const { Board } = await import('./boop-simulator.js'), { QuietBoard } = await import('./live.js');
-  window.boop = new QuietBoard(await Board.make());
+  window.boop = new QuietBoard(await Board.make(), { free: location.search === '?free' });
   window.passing = () => window.boop.passing;
   say({ ready: true });
 </script>

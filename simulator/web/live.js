@@ -9,15 +9,78 @@ const toApp = (frame, alone) => fetch('frame', {
   method: 'POST', body: frame.data, headers: { 'X-Frame': `${frame.width} ${frame.height} ${alone ? 1 : 0}` },
 });
 
+/// A pixel dimmer than this is glass; how far in from the glass an edge is
+/// soft, in pixels, and how far round it the thing itself is looked for.
+const LIT = 34, SOFT = 3, ROUND = 2;
+/// The rows Boop itself is drawn in: under the top line, over the lane.
+const ROWS = [52, 328];
+// What a cut works in, kept from one picture to the next: each pixel's
+// light, whether it has been reached, and the ones reached, in order.
+let light = new Uint8Array(0), mark = new Uint8Array(0), queue = new Int32Array(0);
+
+/// Boop cut free of the board's black glass, so it can stand on anything:
+/// a copy of `frame`, its colours multiplied by their alpha, with nothing
+/// outside `rows`. The glass is all the dark that can be reached from the
+/// picture's edges, round corners too, so the dark of an eye or a mouth
+/// stays. A lit edge fades to black on the glass; here it fades to clear, so
+/// nothing carries a dark rim onto light paper. On black it's the picture itself.
+export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
+  const data = new Uint8ClampedArray(from), n = w * h;
+  data.fill(0, 0, rows[0] * w * 4).fill(0, rows[1] * w * 4);
+  if (mark.length !== n) light = new Uint8Array(n), mark = new Uint8Array(n), queue = new Int32Array(n);
+  for (let i = 0, at = 0; i < n; i++, at += 4) {
+    const r = data[at], g = data[at + 1], b = data[at + 2];
+    light[i] = r > g ? (r > b ? r : b) : g > b ? g : b;
+  }
+  mark.fill(0);
+  let end = 0;
+  // Reaches the pixels beside `i` that are dimmer than `under`.
+  const reach = (i, under) => { if (!mark[i] && light[i] < under) mark[i] = 1, queue[end++] = i; };
+  const beside = (i, under) => {
+    const x = i % w;
+    if (x > 0) reach(i - 1, under);
+    if (x < w - 1) reach(i + 1, under);
+    if (i >= w) reach(i - w, under);
+    if (i < n - w) reach(i + w, under);
+  };
+  // Most glass is in a straight line from a side. The rest is round a corner.
+  for (let row = 0; row < n; row += w) {
+    let a = row, b = row + w - 1;
+    while (a <= b && light[a] < LIT) mark[a++] = 1;
+    while (b > a && light[b] < LIT) mark[b--] = 1;
+  }
+  const touches = i => mark[i - 1] || mark[i + 1] || mark[i - w] || mark[i + w];
+  for (let i = 0; i < n; i++) if (!mark[i] && light[i] < LIT && (touches(i) || i < w || i >= n - w)) reach(i, LIT);
+  for (let at = 0; at < end; at++) beside(queue[at], LIT);
+  // The glass keeps its own faint light, over nothing.
+  end = 0;
+  for (let i = 0; i < n; i++) {
+    if (mark[i] === 1) data[i * 4 + 3] = light[i];
+    else if (!mark[i] && (mark[i - 1] === 1 || mark[i + 1] === 1 || mark[i - w] === 1 || mark[i + w] === 1)) mark[i] = 2, queue[end++] = i;
+  }
+  // An edge is as strong as its light is beside the brightest round it.
+  for (let step = 1, at = 0; step < SOFT; step++) for (const to = end; at < to; at++) beside(queue[at], 256);
+  for (let at = 0; at < end; at++) {
+    const i = queue[at], x = i % w, y = (i - x) / w;
+    let peak = 1;
+    for (let v = Math.max(0, y - ROUND); v <= Math.min(h - 1, y + ROUND); v++)
+      for (let u = Math.max(0, x - ROUND); u <= Math.min(w - 1, x + ROUND); u++) if (light[v * w + u] > peak) peak = light[v * w + u];
+    data[i * 4 + 3] = Math.ceil(light[i] * 255 / peak);
+  }
+  return { data, width: w, height: h };
+}
+
 /// A board's picture, handed to the app while it's shared: the one it has
 /// now at once, then each it draws. While two are on their way the next
-/// ones are skipped, but never the last.
+/// ones are skipped, but never the last. With `free`, Boop is cut free of
+/// the glass (`cutFree`) while it's all there is on the screen.
 export class Picture {
-  #board; #post; #on = false; #sending = 0; #late = false;
+  #board; #post; #free; #on = false; #sending = 0; #late = false;
 
-  constructor(board, post = toApp) {
+  constructor(board, post = toApp, free = false) {
     this.#board = board;
     this.#post = post;
+    this.#free = free;
     board.addEventListener('frame', () => { if (this.#on) this.send(); });
   }
 
@@ -31,7 +94,9 @@ export class Picture {
     if (!this.#board.frame) return;
     if (this.#sending > 1) return void (this.#late = true);
     this.#sending++;
-    try { await this.#post(this.#board.frame, this.#board.alone); } catch { /* the next one goes */ }
+    const { frame, alone, bare } = this.#board;
+    const picture = this.#free && alone ? cutFree(frame, bare ? undefined : ROWS) : frame;
+    try { await this.#post(picture, alone); } catch { /* the next one goes */ }
     this.#sending--;
     if (this.#late) {
       this.#late = false;
@@ -81,11 +146,14 @@ const FINGER = '{"t":"dbg.touch","x":160,"y":100,"ms":100}', BOOT = '{"t":"dbg.p
 /// is never heard: it has no card, its page is never unmuted, and nothing
 /// it says leaves the page.
 export class QuietBoard {
-  #board; #picture; #clock; #said = []; #state = ''; #shown = false; #still = false; #loop = 0;
+  #board; #picture; #clock; #free; #said = []; #state = ''; #shown = false; #still = false; #loop = 0;
 
-  constructor(board, { post, clock = refreshClock() } = {}) {
+  /// `free`: Boop and what it's at alone, cut free of the glass, for a
+  /// window that stands it on a scene of its own.
+  constructor(board, { post, clock = refreshClock(), free = false } = {}) {
     this.#board = board;
-    this.#picture = new Picture(board, post);
+    this.#free = free;
+    this.#picture = new Picture(board, post, free);
     this.#clock = clock;
     board.addEventListener('line', e => { this.#said = [...this.#said.slice(-20), e.detail]; });
   }
@@ -141,7 +209,7 @@ export class QuietBoard {
 
   #power() {
     const say = `${this.#state && this.#state + '\n'}{"t":"dbg.clock","freeze":${SETTLE_MS}}\n`;
-    this.#board.power(true, { manual: true, frozen: true, say });
+    this.#board.power(true, { manual: true, frozen: true, bare: this.#free, say });
     if (this.#still) return;
     this.#debug('{"t":"dbg.clock","run":true}');
     if (!this.#shown) this.#picture.send();  // its first picture, there before it's shown

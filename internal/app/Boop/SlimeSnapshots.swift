@@ -9,8 +9,8 @@ import Foundation
 @MainActor
 enum SlimeSnapshots {
     static let timeout: TimeInterval = 15
-    /// One page draws them all, as `SlimeStills`' does.
-    private static var page: BoardPage?
+    /// One page draws them all, and one the free ones, as `SlimeStills`' does.
+    private static var pages: [Bool: BoardPage] = [:]
 
     /// Runs the app's loop until `done`, or until the bounded wait is over.
     static func wait(until done: () -> Bool) {
@@ -22,14 +22,14 @@ enum SlimeSnapshots {
     /// tile shows it; or, `free`, on nothing, as the window's scene shows it.
     static func image(_ snapshot: BoardState, to output: URL, zoomed: Bool = false, free: Bool = false) throws -> NSImage {
         var failure: String?, image: NSImage?
-        if page == nil {
+        if pages[free] == nil {
             var ready = false
-            let made = BoardPage(.quiet)
+            let made = BoardPage(free ? .free : .quiet)
             made.onMessage = { if $0["ready"] != nil { ready = true } else if let why = $0["failed"] as? String { failure = why } }
             wait { ready || failure != nil }
-            page = made
+            pages[free] = made
         }
-        page?.still(snapshot) { result in
+        pages[free]?.still(snapshot) { result in
             switch result {
             case .failure(let error): failure = error.localizedDescription
             case .success((let picture, let says)):
@@ -49,15 +49,7 @@ enum SlimeSnapshots {
 
     /// What the window's live Boop shows of `picture` (`SlimeFaceView.stage`).
     private static func stage(of picture: BoardPage.Picture) -> NSImage? {
-        guard let clear = picture.clear(noTopLine: true) else { return nil }
-        var crop = SlimeCrop()
-        picture.pixels.withUnsafeBytes { crop.follow($0, width: clear.width, height: clear.height, jump: true) }
-        let part = SlimeFaceView.stage(of: picture, crop), size = CGSize(width: clear.width, height: clear.height)
-        return NSImage(size: CGSize(width: part.width * size.width, height: part.height * size.height), flipped: true) { _ in
-            let whole = NSRect(x: -part.minX * size.width, y: -part.minY * size.height, width: size.width, height: size.height)
-            NSImage(cgImage: clear, size: size).draw(in: whole, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            return true
-        }
+        picture.image.cropping(to: CGRect(origin: .zero, size: SlimeFaceView.stage)).map { NSImage(cgImage: $0, size: SlimeFaceView.stage) }
     }
 
     /// Whether the board's dbg.state says it shows the snapshot: its base,

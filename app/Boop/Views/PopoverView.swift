@@ -149,7 +149,7 @@ struct FittedScroll<Content: View>: View {
                             // While more is below: a fade into the footer,
                             // so the last row isn't cut through its words.
                             LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper], startPoint: .top, endPoint: .bottom)
-                                .frame(height: Theme.gutter)
+                                .frame(height: Theme.deskGutter)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                                 .opacity(bottom > g.size.height + 1 ? 1 : 0)
                                 .animation(.boopSettle, value: bottom > g.size.height + 1)

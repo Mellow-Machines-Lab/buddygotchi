@@ -46,7 +46,7 @@ struct OverviewPane: View {
         switch model.tab {
         case .now: now.look
         case .boop: BoopScene.look(model)
-        case .world: DeskLook(height: 320, boop: 0, light: model.ownLight)
+        case .world: DeskLook(height: 274, boop: 0, light: model.ownLight)
         }
     }
 }
@@ -77,21 +77,21 @@ struct Now {
         switch kind {
         case .needsYou(let asker):
             let headline = asker.callsYou.count
-            look = DeskLook(height: headline > 40 ? 444 : headline > 18 ? 420 : 400, foot: 270, light: Theme.amber, glow: 268, desk: 262, still: .asking)
+            look = DeskLook(height: headline > 40 ? 380 : headline > 18 ? 360 : 343, foot: 231, light: Theme.amber, glow: 230, desk: 225, still: .asking)
         case .agents where listed.count > 5 || listed.count + 2 * notices.count > 5:
-            look = DeskLook(height: 258, boop: 127, foot: 176, light: Self.light(sessions) ?? own, glow: 180, desk: atDesk ? nil : 178)
+            look = DeskLook(height: 221, boop: 109, foot: 151, light: Self.light(sessions) ?? own, glow: 154, desk: atDesk ? nil : 153)
         case .agents where !notices.isEmpty:
-            look = DeskLook(height: 294, boop: 154, foot: 206, light: Self.light(sessions) ?? own, glow: 212, desk: atDesk ? nil : 208)
+            look = DeskLook(height: 252, boop: 132, foot: 177, light: Self.light(sessions) ?? own, glow: 182, desk: atDesk ? nil : 178)
         case .agents:
-            look = DeskLook(foot: atDesk ? 242 : 264, light: Self.light(sessions) ?? own, desk: atDesk ? nil : 262)
+            look = DeskLook(foot: atDesk ? 207 : 226, light: Self.light(sessions) ?? own, desk: atDesk ? nil : 225)
         case .starting, .empty:
-            look = notices.isEmpty ? DeskLook(height: 456, boop: 238, foot: 340, light: own, glow: 330, strength: 0.35)
-                : DeskLook(foot: 264, light: own, strength: 0.35, desk: 262)
+            look = notices.isEmpty ? DeskLook(height: 391, boop: 204, foot: 291, light: own, glow: 283, strength: 0.35)
+                : DeskLook(foot: 226, light: own, strength: 0.35, desk: 225)
         case .connect:
-            look = notices.isEmpty ? DeskLook(height: 456, boop: 228, foot: 306, light: own, glow: 330, strength: 0.6, still: .asking)
-                : DeskLook(foot: 264, light: own, desk: 262, still: .asking)
+            look = notices.isEmpty ? DeskLook(height: 391, boop: 195, foot: 262, light: own, glow: 283, strength: 0.6, still: .asking)
+                : DeskLook(foot: 226, light: own, desk: 225, still: .asking)
         case .stopped:
-            look = DeskLook(height: 456, boop: 250, foot: 306, light: own, glow: 330, strength: 0.35)
+            look = DeskLook(height: 391, boop: 214, foot: 262, light: own, glow: 283, strength: 0.35)
         }
     }
 
@@ -134,21 +134,21 @@ private struct NowScene: View {
                       needsYou: true) {
                 if let opens {
                     HStack(spacing: Theme.gapSnug) {
-                        DeskIconButton(symbol: "xmark", label: "Stop showing this. It still waits for you where it runs.", size: 44) {
+                        DeskIconButton(symbol: "xmark", label: "Stop showing this. It still waits for you where it runs.", size: 38) {
                             model.dismiss(asker)
                         }
-                        Button("Open") { model.open(asker) }.buttonStyle(.desk(.amber, height: 44))
+                        Button("Open") { model.open(asker) }.buttonStyle(.desk(.amber, height: 38))
                             .help(openVerb(opens).capitalisedFirst)
                     }
                 } else {
-                    Button("Dismiss") { model.dismiss(asker) }.buttonStyle(.desk(.amber, height: 44))
+                    Button("Dismiss") { model.dismiss(asker) }.buttonStyle(.desk(.amber, height: 38))
                         .help("Stop showing this. It still waits for you where it runs.")
                 }
             }
         case .connect: DeskWords(headline: "Connect your agents") { EmptyView() }
         case .stopped:
             DeskWords(headline: "Boop couldn’t start") {
-                Button("Try again", action: model.start).buttonStyle(.desk(.white, height: 44))
+                Button("Try again", action: model.start).buttonStyle(.desk(.white, height: 38))
             }
         case .starting, .empty, .agents: EmptyView()
         }
@@ -215,7 +215,7 @@ private struct NowSheet: View {
 
     var body: some View {
         FittedScroll(folds: AgentList.steps.count - 1) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 if !now.notices.isEmpty { NoticeStrip(notices: now.notices, foldKey: NoticeStrip.foldKey(model)) }
                 switch now.kind {
                 case .connect: connect
@@ -299,7 +299,7 @@ struct MoreButton: View {
     var body: some View {
         Button { withAnimation(.boopSettle) { act() } } label: {
             Text(words).font(.deskButton).foregroundStyle(Theme.inkSoft)
-                .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 33, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -321,7 +321,7 @@ struct AgentRow: View {
                 HStack(spacing: Theme.gapMid) {
                     LitBoop(look: earlier ? .asleep : SmallBoop(session, finished: model.news.unseen.contains(session.key), now: date),
                             color: model.color, light: AgentLights.shared.light(session))
-                        .frame(width: 58, height: 43)
+                        .frame(width: 50, height: 37)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(session.title).font(.deskRowStrong).foregroundStyle(Theme.ink)
                             .lineLimit(1).truncationMode(.tail)  // cut: whole in .help
@@ -332,7 +332,7 @@ struct AgentRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if pointed {
                         Text("Open").font(.deskButton).foregroundStyle(Theme.fillLabel)
-                            .padding(.horizontal, Theme.gap).frame(height: 36)
+                            .padding(.horizontal, Theme.gap).frame(height: 31)
                             .background(Theme.fill, in: Capsule())
                             .padding(.vertical, -4)
                     } else {
@@ -484,7 +484,7 @@ struct NoticeBox: View {
             Text(notice.title).font(.deskRowStrong).fixedSize(horizontal: false, vertical: true)
             Text(notice.detail).font(.deskLine).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
             if let progress = notice.progress {
-                LevelBar(part: progress).padding(.top, 14)
+                LevelBar(part: progress).padding(.top, 12)
             }
             if let more = notice.more { MoreDetails(more) }
             if notice.action != nil || notice.dismiss != nil {

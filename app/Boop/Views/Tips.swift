@@ -101,7 +101,7 @@ struct SettingsPage<Content: View>: View {
             }
         } paper: {
             FittedScroll(folds: folds) {
-                VStack(alignment: .leading, spacing: 14) { content }
+                VStack(alignment: .leading, spacing: 12) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, Theme.gapMid)
             }
@@ -111,9 +111,9 @@ struct SettingsPage<Content: View>: View {
     private var scene: DeskLook {
         let tip = pointed.tip
         if let look { return look }
-        if tight { return DeskLook(height: 172, boop: 100, foot: 124, middle: 330, light: model.ownLight, glow: 132, glowWidth: 180, still: tip?.look, lift: tip?.lift ?? 0) }
-        return tip == nil ? DeskLook(height: 220, boop: 120, foot: 166, light: model.ownLight, glow: 180)
-            : DeskLook(height: 220, boop: 108, foot: 166, middle: 88, light: model.ownLight, glow: 180, still: tip?.look, lift: tip?.lift ?? 0)
+        if tight { return DeskLook(height: 147, boop: 86, foot: 106, middle: 283, light: model.ownLight, glow: 113, glowWidth: 154, still: tip?.look, lift: tip?.lift ?? 0) }
+        return tip == nil ? DeskLook(height: 189, boop: 103, foot: 142, light: model.ownLight, glow: 154)
+            : DeskLook(height: 189, boop: 93, foot: 142, middle: 75, light: model.ownLight, glow: 154, still: tip?.look, lift: tip?.lift ?? 0)
     }
 }
 
@@ -126,10 +126,10 @@ private struct Explanation: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Text(tip.words(model.name, tool: model.status?.settings.writer?.title ?? "Claude Code"))
-                .font(.boop(tight ? 14 : 16)).foregroundStyle(.white)
+                .font(.boop(tight ? 12 : 14)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: tight ? 228 : 226, height: tight ? 68 : 104, alignment: .leading)
-                .offset(x: tight ? Theme.gutter : 172, y: tight ? 62 : 66)
+                .frame(width: tight ? 195 : 194, height: tight ? 58 : 89, alignment: .leading)
+                .offset(x: tight ? Theme.deskGutter : 147, y: tight ? 53 : 57)
             if !tight { extra }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -139,17 +139,17 @@ private struct Explanation: View {
 
     @ViewBuilder private var extra: some View {
         switch tip {
-        case .volume, .voice: SoundBars().offset(x: 146, y: 100)
+        case .volume, .voice: SoundBars().offset(x: 125, y: 86)
         case .world:
-            CutBoop(look: .happy, color: 5, width: 34).offset(x: 20, y: 140)
-            CutBoop(look: .happy, color: 6, width: 34).offset(x: 122, y: 142)
+            CutBoop(look: .happy, color: 5, width: 29).offset(x: 17, y: 120)
+            CutBoop(look: .happy, color: 6, width: 29).offset(x: 105, y: 122)
         case .name:
-            Text(model.name).font(.boop(13, .bold)).foregroundStyle(Theme.night)
-                .padding(.horizontal, 10).frame(height: 24).background(.white, in: Capsule())
-                .frame(width: 128).offset(x: 24, y: 160)
+            Text(model.name).font(.boop(12, .bold)).foregroundStyle(Theme.night)
+                .padding(.horizontal, 10).frame(height: 21).background(.white, in: Capsule())
+                .frame(width: 110).offset(x: 21, y: 137)
         case .board:
-            RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.controlOff, lineWidth: 5)
-                .frame(width: 134, height: 118).offset(x: 21, y: 60)
+            RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(Theme.controlOff, lineWidth: 5)
+                .frame(width: 115, height: 101).offset(x: 18, y: 51)
         default: EmptyView()
         }
     }
@@ -168,7 +168,7 @@ private struct SoundBars: View {
                     Capsule().fill(.white).frame(width: 4, height: 14 + 9 * sin(t * 8 + Double(i) * 1.4))
                 }
             }
-            .frame(width: 22, height: 26)
+            .frame(width: 19, height: 22)
         }
     }
 }

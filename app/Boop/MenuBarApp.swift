@@ -1008,7 +1008,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             model.pane = .overview
             model.startTalking()
         }, openSettings: settings)
-        stack = StackWindow(model: model, openSettings: settings)
+        stack = StackWindow(model: model, openSettings: settings) { [weak self] in
+            self?.model.pane = .overview
+            self?.model.tab = .now
+            if self?.popover.isShown == false { self?.showPopover() }
+        }
         updateOutside()
         warmPopover()
     }

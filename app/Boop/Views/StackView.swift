@@ -2,10 +2,11 @@ import AgentHooks
 import BoopKit
 import SwiftUI
 
-/// The stack: a black bar at the screen's edge with a small Boop for each
-/// agent, on that agent's light. One that needs you comes out of the bar,
-/// larger, and says so; pointing at one says who it is, and a click opens
-/// its card. Over six agents, the last place counts the rest.
+/// The stack: a slim black bar at the screen's edge with a small Boop for
+/// each agent, on that agent's light. One that needs you comes out of the
+/// bar, larger. Pointing at one says who it is, and a click takes you to
+/// it. Over six agents, the last place counts the rest. What's said beside
+/// the bar is `StackBeside`, in a window of its own.
 struct StackView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var state: StackState
@@ -13,28 +14,43 @@ struct StackView: View {
 
     /// The bar's width, and a place's height in it: its Boop's own, or a
     /// larger one's that needs you.
-    static let bar: CGFloat = 74
-    private static let boop: CGFloat = 52, asker: CGFloat = 84
-    private static let place: CGFloat = 43, askerPlace: CGFloat = 68, gap: CGFloat = 14, pad: CGFloat = 14
+    static let bar: CGFloat = 50
+    private static let boop: CGFloat = 34, asker: CGFloat = 54
+    private static let place: CGFloat = 28, askerPlace: CGFloat = 44, more: CGFloat = 24, gap: CGFloat = 10, pad: CGFloat = 12
+    /// How far one that needs you comes out of the bar.
+    static let out: CGFloat = 14
+    /// The window's room round the bar: for that one, the bar's shadow and
+    /// its lean as it's dragged. It never changes, whatever you point at.
+    private static let room = CGSize(width: 30, height: 40)
+    private static let peekSize = CGSize(width: 340, height: 130)
 
     static func barHeight(_ places: StackPlaces) -> CGFloat {
-        let asks = places.shown.filter(\.needsYou).count, rest = places.shown.count - asks
-        let count = places.shown.count + (places.more.isEmpty ? 0 : 1)
-        return pad * 2 + CGFloat(asks) * askerPlace + CGFloat(rest) * place + (places.more.isEmpty ? 0 : 38) + CGFloat(max(0, count - 1)) * gap
+        let tall = heights(places)
+        return pad * 2 + tall.reduce(0, +) + CGFloat(max(0, tall.count - 1)) * gap
     }
 
-    /// The middle of the place `i`, down from the bar's top.
+    /// Each place's height, "+N"'s last.
+    private static func heights(_ places: StackPlaces) -> [CGFloat] {
+        places.shown.map { $0.needsYou ? askerPlace : place } + (places.more.isEmpty ? [] : [more])
+    }
+
+    /// The middle of the place `i`, down from the bar's top. "+N"'s is after them.
     static func middle(of i: Int, in places: StackPlaces) -> CGFloat {
-        let tall = places.shown.map { $0.needsYou ? askerPlace : place }
+        let tall = heights(places)
         return pad + tall.prefix(i).reduce(0) { $0 + $1 + gap } + tall[i] / 2
     }
 
-    /// The window it needs: the bar and what comes out of it, and beside
-    /// that whatever's open. The bar is in the middle of its height.
+    /// The place at `y`, down from the bar's top: the nearest one, so on the
+    /// way from one to the next there's always one.
+    static func place(at y: CGFloat, in places: StackPlaces) -> Int? {
+        let count = places.shown.count + (places.more.isEmpty ? 0 : 1)
+        guard y >= 0, y <= barHeight(places) else { return nil }
+        return (0..<count).min { abs(middle(of: $0, in: places) - y) < abs(middle(of: $1, in: places) - y) }
+    }
+
+    /// The window: the bar in the middle of its height, or who peeks in.
     static func size(_ state: StackState) -> CGSize {
-        let height = barHeight(state.places)
-        guard state.isWide else { return CGSize(width: bar + 44, height: height + 48) }
-        return CGSize(width: bar + 370, height: height + (state.open == nil ? 160 : 620))
+        state.peeking ? peekSize : CGSize(width: bar + room.width, height: barHeight(state.places) + room.height)
     }
 
     private var edge: Alignment { state.left ? .leading : .trailing }
@@ -61,20 +77,23 @@ struct StackView: View {
         .frame(width: Self.bar)
         .background {
             Self.shape(left: state.left, free: state.dragging).fill(Theme.night)
-                .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
+                .shadow(color: .black.opacity(0.25), radius: 7, y: 3)
         }
         .rotationEffect(.degrees(state.dragging ? -4 : 0))
-        .offset(x: state.dragging ? (state.left ? 14 : -14) : 0)
+        .offset(x: state.dragging ? (state.left ? 10 : -10) : 0)
         .contentShape(Rectangle())
         // Before its buttons, which would keep a drag that starts on one.
         .highPriorityGesture(DragGesture(minimumDistance: 6, coordinateSpace: .global).onChanged { _ in stack.drag() }.onEnded { _ in stack.drop() })
+        // One watcher for the whole bar: with one for each place, the
+        // pointer left one and came to the next, with nothing between.
+        .overlay(PointedAt { stack.point($0) })
         .overlay(RightClick { stack.showMenu() })
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Your agents")
     }
 
     static func shape(left: Bool, free: Bool = false) -> UnevenRoundedRectangle {
-        let inner: CGFloat = 26, outer: CGFloat = free ? 26 : 0
+        let inner: CGFloat = 18, outer: CGFloat = free ? 18 : 0
         return UnevenRoundedRectangle(topLeadingRadius: left ? outer : inner, bottomLeadingRadius: left ? outer : inner,
                                       bottomTrailingRadius: left ? inner : outer, topTrailingRadius: left ? inner : outer, style: .continuous)
     }
@@ -82,12 +101,14 @@ struct StackView: View {
     private func placeOf(_ session: SessionSummary) -> some View {
         let asks = session.needsYou, pointed = state.pointed == session.key
         let finished = model.news.unseen.contains(session.key), popping = state.saying == session.key
-        let width = asks ? Self.asker : popping ? 76 : pointed ? 60 : Self.boop
         // The larger ones come out of the bar, away from the edge.
-        let out: CGFloat = (asks ? 22 : popping ? 14 : 0) * (state.left ? 1 : -1)
-        return Button { pressed(session) } label: {
-            LitBoop(look: SmallBoop(session, finished: finished), color: model.color, light: AgentLights.shared.light(session), width: width)
-                .overlay(alignment: .bottomTrailing) { if finished, !asks { DoneTick().offset(x: -4, y: 4) } }
+        let out: CGFloat = (asks ? Self.out : popping ? 6 : 0) * (state.left ? 1 : -1)
+        return Button { stack.press(session) } label: {
+            LitBoop(look: SmallBoop(session, finished: finished), color: model.color, light: AgentLights.shared.light(session),
+                    width: asks ? Self.asker : Self.boop)
+                .overlay(alignment: .bottomTrailing) { if finished, !asks { DoneTick().offset(x: 0, y: 3) } }
+                // A scale and not a size: nothing is laid out again as the pointer goes by.
+                .scaleEffect(popping && !asks ? 1.2 : pointed ? 1.1 : 1)
                 .frame(width: Self.boop, height: asks ? Self.askerPlace : Self.place)
                 .offset(x: out)
                 // Resting, or while another needs you, it's in the dark.
@@ -95,64 +116,19 @@ struct StackView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(PointedAt { over in
-            withAnimation(.boopSettle) {
-                if over { state.pointed = session.key } else if state.pointed == session.key { state.pointed = nil }
-            }
-        })
-        .overlay(alignment: Alignment(horizontal: state.left ? .leading : .trailing, vertical: beside(session))) { besideOf(session) }
-        .animation(.boopPop, value: width)
+        .animation(.boopSettle, value: pointed)
+        .animation(.boopPop, value: popping)
         .accessibilityLabel("\(session.title), \(session.doing())")
     }
 
-    /// Something open lines up with its place's top, or its foot low down
-    /// the screen; a bubble or a label with its middle.
-    private func beside(_ session: SessionSummary) -> VerticalAlignment {
-        guard state.open == .card(session.key) else { return .center }
-        return state.low ? .bottom : .top
-    }
-
-    /// Its card if it's open, else what it says, else its name.
-    @ViewBuilder private func besideOf(_ session: SessionSummary) -> some View {
-        let away = Self.bar + (session.needsYou ? 34 : 16)
-        Group {
-            if state.open == .card(session.key) {
-                StackCard(model: model, session: session) { withAnimation(.boopSettle) { state.open = nil } }
-            } else if state.saying == session.key, state.open == nil {
-                StackBubble(model: model, session: session) { model.open(session) }
-            } else if state.pointed == session.key, state.open == nil {
-                StackLabel(title: session.needsYou ? session.callsYou : session.title, line: session.needsYou ? session.askLine : session.doing(), needsYou: session.needsYou)
-            }
-        }
-        .fixedSize()
-        .transition(.opacity.combined(with: .offset(x: state.left ? -10 : 10)))
-        .offset(x: (state.left ? 1 : -1) * (away - (Self.bar - Self.boop) / 2))
-    }
-
-    private func pressed(_ session: SessionSummary) {
-        withAnimation(.boopPop) { state.open = state.open == .card(session.key) ? nil : .card(session.key) }
-        model.saw(session)
-    }
-
     private var moreButton: some View {
-        let on = state.open == .more
-        return Button { withAnimation(.boopPop) { state.open = on ? nil : .more } } label: {
-            Text("+\(state.places.more.count)").font(.boop(17, .bold)).foregroundStyle(.white)
-                .frame(width: Self.boop, height: 38)
-                .background(Color(hex: on ? "#454B5C" : "#2A2E39"), in: Capsule())
+        Button { stack.pressMore() } label: {
+            Text("+\(state.places.more.count)").font(.boop(12, .bold)).foregroundStyle(.white)
+                .frame(width: Self.boop, height: Self.more)
+                .background(Color(hex: state.moreOpen ? "#454B5C" : "#2A2E39"), in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: Alignment(horizontal: state.left ? .leading : .trailing, vertical: .bottom)) {
-            if on {
-                StackMore(model: model, sessions: state.places.more) { session in
-                    withAnimation(.boopSettle) { state.open = nil }
-                    model.open(session)
-                }
-                .fixedSize()
-                .offset(x: (state.left ? 1 : -1) * (Self.bar + 5))
-                .transition(.opacity)
-            }
-        }
         .accessibilityLabel("\(state.places.more.count) more")
     }
 
@@ -163,7 +139,7 @@ struct StackView: View {
         if let session = sessions.first(where: \.needsYou) {
             // With nowhere to take you, a click puts it off.
             Button { if session.target == nil { model.dismiss(session) } else { model.open(session) } } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     if state.left { peeker(session) }
                     StackLabel(title: session.callsYou, line: session.askLine, needsYou: true)
                     if !state.left { peeker(session) }
@@ -175,18 +151,49 @@ struct StackView: View {
     }
 
     private func peeker(_ session: SessionSummary) -> some View {
-        LitBoop(look: .asking, color: model.color, light: Theme.amber, width: 130)
-            .frame(width: 75, alignment: state.left ? .trailing : .leading)
+        LitBoop(look: .asking, color: model.color, light: Theme.amber, width: 96)
+            .frame(width: 56, alignment: state.left ? .trailing : .leading)
     }
 }
 
 /// A finish you haven't looked at yet.
 private struct DoneTick: View {
     var body: some View {
-        Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
-            .frame(width: 20, height: 20).background(Theme.sageSignal, in: Circle())
-            .overlay(Circle().strokeBorder(Theme.night, lineWidth: 2).padding(-1))
+        Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white)
+            .frame(width: 14, height: 14).background(Theme.sageSignal, in: Circle())
+            .overlay(Circle().strokeBorder(Theme.night, lineWidth: 1.5).padding(-1))
             .accessibilityLabel("Done")
+    }
+}
+
+/// What the stack says beside its bar, one thing at a time: the ones under
+/// "+5", who you point at, or an agent that needs you or has just finished.
+struct StackBeside: View {
+    enum Says: Equatable {
+        case label(SessionSummary), bubble(SessionSummary), more([SessionSummary])
+
+        /// The place it's about: a session's, or nil for "+N"'s.
+        var key: String? {
+            switch self {
+            case .label(let s), .bubble(let s): s.key
+            case .more: nil
+            }
+        }
+        /// There's something to click on it.
+        var isClicked: Bool { if case .label = self { false } else { true } }
+    }
+
+    @ObservedObject var model: AppModel
+    let says: Says
+    let stack: StackWindow
+
+    var body: some View {
+        switch says {
+        case .label(let s):
+            StackLabel(title: s.needsYou ? s.callsYou : s.title, line: s.needsYou ? s.askLine : s.doing(), needsYou: s.needsYou)
+        case .bubble(let s): StackBubble(model: model, session: s) { stack.press(s) }
+        case .more(let sessions): StackMore(model: model, sessions: sessions) { stack.press($0) }
+        }
     }
 }
 
@@ -197,14 +204,14 @@ private struct StackLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.boop(16, .bold)).foregroundStyle(needsYou ? Theme.amber : .white)
-            Text(line).font(.deskLine).foregroundStyle(Theme.nightSoft)
+            Text(title).font(.boop(13, .bold)).foregroundStyle(needsYou ? Theme.amber : .white)
+            Text(line).font(.detail).foregroundStyle(Theme.nightSoft)
         }
-        .lineLimit(1)  // cut: a label is a glance; its card has it whole
-        .frame(maxWidth: 260, alignment: .leading)
+        .lineLimit(1)  // cut: a label is a glance; the window has it whole
+        .frame(maxWidth: 220, alignment: .leading)
         .fixedSize()
-        .padding(.horizontal, Theme.gap).padding(.vertical, 9)
-        .background(Theme.night, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, Theme.gapMid).padding(.vertical, 6)
+        .background(Theme.night, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 }
 
@@ -216,78 +223,29 @@ private struct StackBubble: View {
 
     var body: some View {
         let asks = session.needsYou, opens = session.target != nil
-        VStack(alignment: .leading, spacing: Theme.hair) {
-            Text(asks ? session.callsYou : session.news ?? session.title).font(.boop(21, .bold)).foregroundStyle(asks ? Theme.amber : .white)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(asks ? session.callsYou : session.news ?? session.title).font(.boop(14, .bold)).foregroundStyle(asks ? Theme.amber : .white)
                 .lineLimit(2)  // cut: a thread's long name; whole in .help
                 .help(session.title)
             if let line = asks ? session.askLine : session.finish?.said {
-                Text(line).font(.deskSub).foregroundStyle(Theme.nightSoft)
+                Text(line).font(.detail).foregroundStyle(Theme.nightSoft)
                     .lineLimit(2)  // cut: whole in .help
                     .help(line)
             }
             if asks {
-                HStack(spacing: Theme.gapSnug) {
-                    if opens { Button("Open", action: open).buttonStyle(.desk(.amber)) }
-                    Button(opens ? "Not now" : "Dismiss") { model.dismiss(session) }.buttonStyle(.desk(opens ? .glass : .amber))
-                }
-                .padding(.top, Theme.gapMid)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 20).padding(.vertical, 16)
-        .frame(width: 292, alignment: .leading)
-        .background(Theme.night, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .contentShape(Rectangle())
-        .onTapGesture { if opens { open() } }
-    }
-}
-
-/// An agent's card: its Boop on its light, what it's at and for how long,
-/// and the way there.
-private struct StackCard: View {
-    @ObservedObject var model: AppModel
-    let session: SessionSummary
-    let close: () -> Void
-
-    var body: some View {
-        let asks = session.needsYou, light = AgentLights.shared.light(session)
-        VStack(spacing: -26) {
-            ZStack(alignment: .bottom) {
-                Theme.night
-                Glow(color: light).frame(width: 290, height: 104).opacity(0.75).offset(y: 4)
-                Capsule().fill(Theme.desk).frame(width: 208, height: 6).offset(y: -38)
-                CutBoop(look: SmallBoop(session), color: model.color, width: 104).offset(y: -44)
-            }
-            .frame(height: 150)
-            .overlay(alignment: .topTrailing) {
-                DeskIconButton(symbol: "xmark", label: "Close", size: 34, act: close).padding(10)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(session.title).font(.boop(20, .bold)).foregroundStyle(Theme.ink)
-                    Text(session.standing()).font(.deskLine).foregroundStyle(asks ? Theme.amberInk : Theme.inkSoft)
-                }
-                if session.status != .idle || session.finish != nil {
-                    Text(session.doing()).font(.deskSub).foregroundStyle(Theme.ink)
-                }
-                Text(session.place).font(.deskLine).foregroundStyle(Theme.inkSoft)
-                HStack(spacing: Theme.gapSnug) {
-                    if session.target != nil {
-                        Button("Open") { close(); model.open(session) }.buttonStyle(.desk(asks ? .amber : .ink))
-                    }
-                    if asks { Button("Not now") { close(); model.dismiss(session) }.buttonStyle(.desk(.soft)) }
+                HStack(spacing: 6) {
+                    if opens { Button("Open", action: open).buttonStyle(.desk(.amber, height: 26)) }
+                    Button(opens ? "Not now" : "Dismiss") { model.dismiss(session) }.buttonStyle(.desk(opens ? .glass : .amber, height: 26))
                 }
                 .padding(.top, Theme.gapSnug)
             }
-            .lineLimit(3)  // cut: a card's lines are short; the window has them whole
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.paper, in: UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous))
         }
-        .frame(width: 300)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .frame(width: 216, alignment: .leading)
+        .background(Theme.night, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
     }
 }
 
@@ -300,27 +258,41 @@ private struct StackMore: View {
     private static let most = 8
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(sessions.prefix(Self.most), id: \.key) { session in
-                Button { open(session) } label: {
-                    HStack(spacing: Theme.gapMid) {
-                        LitBoop(look: SmallBoop(session, finished: model.news.unseen.contains(session.key)), color: model.color,
-                                light: AgentLights.shared.light(session), width: 36)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(session.title).font(.boop(15, .bold)).foregroundStyle(.white)
-                            Text(session.doing()).font(.deskLine).foregroundStyle(Theme.nightSoft)
-                        }
-                        .lineLimit(1)  // cut: a list of glances; the window has them whole
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                StackRow(model: model, session: session) { open(session) }
             }
         }
-        .padding(18)
-        .frame(width: 236)
-        .background(Theme.night, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .padding(6)
+        .frame(width: 204)
+        .background(Theme.night, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+private struct StackRow: View {
+    @ObservedObject var model: AppModel
+    let session: SessionSummary
+    let open: () -> Void
+    @ViewState private var pointed = false
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: Theme.gapSnug) {
+                LitBoop(look: SmallBoop(session, finished: model.news.unseen.contains(session.key)), color: model.color,
+                        light: AgentLights.shared.light(session), width: 26)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(session.title).font(.boop(12, .bold)).foregroundStyle(.white)
+                    Text(session.doing()).font(.system(size: 11)).foregroundStyle(Theme.nightSoft)
+                }
+                .lineLimit(1)  // cut: a list of glances; the window has them whole
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 6).padding(.vertical, 5)
+            .background(.white.opacity(pointed ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(PointedAt { pointed = $0 != nil })
     }
 }
 
@@ -334,26 +306,32 @@ struct StackLanding: View {
     }
 }
 
-/// Whether the pointer is over it, with any app in front: SwiftUI's own
-/// `onHover` waits for the window to be the one in use, which this never is.
+/// Where the pointer is over it, down from its top, and nil once it has
+/// left, with any app in front: SwiftUI's own `onHover` waits for the
+/// window to be the one in use, which the stack's never is.
 struct PointedAt: NSViewRepresentable {
-    let tell: @MainActor (Bool) -> Void
+    let tell: @MainActor (CGPoint?) -> Void
 
     func makeNSView(context: Context) -> Watcher { Watcher() }
     func updateNSView(_ view: Watcher, context: Context) { view.tell = tell }
 
     final class Watcher: NSView {
-        var tell: @MainActor (Bool) -> Void = { _ in }
+        var tell: @MainActor (CGPoint?) -> Void = { _ in }
+        override var isFlipped: Bool { true }
 
-        override func updateTrackingAreas() {
-            super.updateTrackingAreas()
-            trackingAreas.forEach(removeTrackingArea)
-            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        // Kept through every change of size (`inVisibleRect`): one made
+        // anew under the pointer says it has left and come back.
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect], owner: self))
         }
 
+        required init?(coder: NSCoder) { fatalError("not from a nib") }
+
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
-        override func mouseEntered(with event: NSEvent) { tell(true) }
-        override func mouseExited(with event: NSEvent) { tell(false) }
+        override func mouseEntered(with event: NSEvent) { tell(convert(event.locationInWindow, from: nil)) }
+        override func mouseMoved(with event: NSEvent) { tell(convert(event.locationInWindow, from: nil)) }
+        override func mouseExited(with event: NSEvent) { tell(nil) }
     }
 }
 

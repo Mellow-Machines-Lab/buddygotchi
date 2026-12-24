@@ -104,10 +104,10 @@ private struct VoiceBars: View {
         let newest = Array(voice.latest.reversed()), middle = newest.count / 2
         HStack(spacing: 6) {
             ForEach(newest.indices, id: \.self) { i in
-                Capsule().fill(color).frame(width: 6, height: 8 + 52 * CGFloat(newest[abs(i - middle)]))
+                Capsule().fill(color).frame(width: 6, height: 8 + 43 * CGFloat(newest[abs(i - middle)]))
             }
         }
-        .frame(height: 60)
+        .frame(height: 51)
         .animation(.linear(duration: 0.08), value: voice.latest)
         .accessibilityHidden(true)
     }
@@ -129,7 +129,7 @@ struct TalkPage: View {
         DeskPage(model: model, look: look) {
             VStack(spacing: 0) {
                 DeskHeader(title: model.name) {
-                    if let doing { Text(doing).font(.boop(16)).foregroundStyle(Theme.nightSoft) }
+                    if let doing { Text(doing).font(.boop(14)).foregroundStyle(Theme.nightSoft) }
                 }
                 Spacer(minLength: 0)
             }
@@ -153,10 +153,10 @@ struct TalkPage: View {
 
     /// The scene's height over the field and the buttons, and where the
     /// words under Boop start: six lines of them fit above the sheet.
-    private static let scene = Theme.height - 166
-    private static let words = scene - DeskLook.overlap - 132
+    private static let scene = Theme.height - 144
+    private static let words = scene - DeskLook.overlap - 114
     /// The field's and the buttons' height, and the light button's width.
-    private static let control: CGFloat = 44, leave: CGFloat = 134
+    private static let control: CGFloat = 38, leave: CGFloat = 115
 
     private var doing: String? {
         if trouble != nil { return nil }
@@ -184,12 +184,12 @@ struct TalkPage: View {
     }
 
     private func line(_ words: String) -> some View {
-        Text(words).font(words.count > 90 ? .boop(17, .bold) : .deskTitle)
+        Text(words).font(words.count > 90 ? .boop(14, .bold) : .deskTitle)
             .multilineTextAlignment(.center)
             .lineLimit(6).truncationMode(.head)  // cut: only while you say it, its latest words shown
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, Theme.gutter)
+            .padding(.horizontal, Theme.deskGutter)
     }
 
     /// Has the focus as the page opens, so you can just start to type: the
@@ -203,7 +203,7 @@ struct TalkPage: View {
         .font(.deskRow)
         .padding(.horizontal, 14)
         .frame(height: Self.control)
-        .fieldBox(Theme.tabs, radius: 15, focus: $writing)
+        .fieldBox(Theme.tabs, radius: 13, focus: $writing)
         .onSubmit { if typed { model.sendTyped() } }
         .accessibilityLabel("Type to \(model.name)")
     }

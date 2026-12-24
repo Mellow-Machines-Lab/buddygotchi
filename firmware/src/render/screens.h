@@ -63,6 +63,10 @@ struct Strip {
   // (hidden with no list).
   int todoDone = 0, todoTotal = 0;
   bool noApp = false;
+  // Boop and what it's at alone, with nothing said over or under it: no
+  // top line, no lane, no agent's light. For a window that says all that
+  // itself (Device::bare); a board never is.
+  bool bare = false;
   // How strongly the lane draws it, 0 … 1000: it fades in as it comes and
   // out as it goes (Behaviour::strip).
   int opacity = 1000;

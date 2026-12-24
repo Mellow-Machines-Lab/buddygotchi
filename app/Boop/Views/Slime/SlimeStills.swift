@@ -13,7 +13,7 @@ final class SlimeStills: ObservableObject {
 
     /// By the state's message.
     @Published private(set) var images: [String: NSImage] = [:]
-    /// The same pictures cut free of the glass (`SlimeCut`), props and all.
+    /// The same pictures cut free of the glass (`BoardPage.Kind.free`), props and all.
     @Published private(set) var cuts: [String: NSImage] = [:]
     private var waiting: [BoardState] = []
     private var page: BoardPage?
@@ -39,7 +39,7 @@ final class SlimeStills: ObservableObject {
         let lines = Set(images.keys).union(waiting.map(\.jsonLine))
         waiting += snapshots.filter { !lines.contains($0.jsonLine) }
         guard page == nil, !waiting.isEmpty else { return }
-        let page = BoardPage(.quiet)
+        let page = BoardPage(.free)
         self.page = page
         page.onLost = { [weak self] in self?.close() }
         page.onMessage = { [weak self] message in
@@ -90,28 +90,23 @@ extension BoardPage {
 }
 
 extension BoardPage.Picture {
-    /// The panel's rows Boop itself is drawn in: under the top line's words.
-    static let boopFrom = 52
-
-    /// The picture with its glass clear, as it's drawn, or without
-    /// the board's top line. Its bytes are the picture's own size.
-    func clear(noTopLine: Bool) -> CGImage? {
-        let width = image.width, height = image.height
-        var bytes = pixels
-        let from = noTopLine ? min(Self.boopFrom, height) : 0
-        bytes.withUnsafeMutableBytes { raw in
-            if from > 0 { raw.baseAddress?.initializeMemory(as: UInt8.self, repeating: 0, count: from * width * 4) }
-            SlimeCut.clear(UnsafeMutableRawBufferPointer(rebasing: raw[(from * width * 4)...]), width: width, height: height - from)
-        }
-        return CGImage.rgba(bytes, width: width, height: height)
-    }
-
     /// Boop and what it holds, on nothing, no larger than they are.
     func cutOut() -> NSImage? {
-        guard let clear = clear(noTopLine: true), let data = clear.dataProvider?.data as Data?,
-              let box = data.withUnsafeBytes({ SlimeCut.bounds($0, width: clear.width, height: clear.height) }),
-              let cut = clear.cropping(to: CGRect(x: box.x, y: box.y, width: box.width, height: box.height)) else { return nil }
+        guard let box = pixels.withUnsafeBytes({ Self.bounds($0, width: image.width, height: image.height) }),
+              let cut = image.cropping(to: box) else { return nil }
         return NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height))
+    }
+
+    /// The part of a cut picture with anything in it, in pixels.
+    private static func bounds(_ rgba: UnsafeRawBufferPointer, width: Int, height: Int) -> CGRect? {
+        var (left, top, right, bottom) = (width, height, -1, -1)
+        for y in 0..<height {
+            for x in 0..<width where rgba[(y * width + x) * 4 + 3] >= 34 {
+                left = min(left, x); right = max(right, x)
+                top = min(top, y); bottom = max(bottom, y)
+            }
+        }
+        return right < 0 ? nil : CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)
     }
 
     /// The picture as an image: the whole screen, or the slime alone.

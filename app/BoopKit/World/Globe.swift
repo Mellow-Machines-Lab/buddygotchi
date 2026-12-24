@@ -199,10 +199,10 @@ public enum Globe {
 
 extension CGImage {
     /// A picture from its bytes, four a pixel, row after row.
-    public static func rgba(_ bytes: Data, width: Int, height: Int, alpha: CGImageAlphaInfo = .premultipliedLast) -> CGImage? {
+    public static func rgba(_ bytes: Data, width: Int, height: Int) -> CGImage? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB), let provider = CGDataProvider(data: bytes as CFData) else { return nil }
         return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
-                       bitmapInfo: CGBitmapInfo(rawValue: alpha.rawValue), provider: provider,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
                        decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }

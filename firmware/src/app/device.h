@@ -217,6 +217,9 @@ class Device : public linkkit::App {
   const char* passing() { return b_.face().passing(kit().now()); }
   // Boop is all there is on the screen: no card in its hands, no list
   // over it. For a window that shows Boop close up, and all of it then.
+  // It draws Boop and what it's at alone (render::Strip::bare): the Mac's
+  // own window says the rest in words of its own.
+  void bare(bool on) { b_.bare(on); }
   bool alone() const { return !cardShow(kit().now()).on && drawerOpen(kit().now()) <= 0; }
   // The face, for tests and tools that read what it's drawing.
   render::Face& face() { return b_.face(); }

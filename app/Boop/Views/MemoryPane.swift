@@ -65,8 +65,8 @@ struct MemoryPane: View {
             if let draft = cityDraft {
                 HStack(spacing: Theme.gapSnug) {
                     RowField(title: "City", text: Binding(get: { draft }, set: { cityDraft = $0 }), focus: $cityFocused, submit: saveCity)
-                    Button("Save", action: saveCity).buttonStyle(.desk(.ink, height: 36))
-                    Button("Cancel") { cityDraft = nil }.buttonStyle(.desk(.soft, height: 36))
+                    Button("Save", action: saveCity).buttonStyle(.desk(.ink, height: 31))
+                    Button("Cancel") { cityDraft = nil }.buttonStyle(.desk(.soft, height: 31))
                 }
                 .padding(.bottom, Theme.gapSnug)
             }
@@ -105,7 +105,7 @@ struct MemoryPane: View {
     @ViewBuilder private func row(_ note: WrittenMemory.Note) -> some View {
         if forgets.pending.contains(note.id) {
             DeskRow(title: "Forgotten") {
-                Button("Undo") { forgets.undo(note.id) }.buttonStyle(.desk(.soft, height: 36))
+                Button("Undo") { forgets.undo(note.id) }.buttonStyle(.desk(.soft, height: 31))
             }
         } else {
             DeskRow(title: note.text) {

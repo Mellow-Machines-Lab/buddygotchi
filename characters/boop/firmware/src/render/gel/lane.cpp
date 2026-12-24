@@ -919,6 +919,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // An invite's payoff that earns says so, "+3 XP", over all of them.
   const LowSign earned = inviteSign(e.invite);
   if (earned.shows()) low = earned;
+  if (s.bare) low = LowSign{}, line = note = nullptr;
   const int watched = s.watch >= 0 && s.watch < s.pipCount ? s.watch : -1;
   const Term term = stream ? termFor(*stream, now, watched >= 0 ? s.pipSlot[watched] : -1) : Term{};
   noteSwitch(s, now);
@@ -937,7 +938,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   tend(rowUp);
   // A lane that shows what this surface's already shows is kept, not
   // erased and drawn again (Surface::clear): the glow over it too.
-  const int glow = gold.glow;
+  const int glow = s.bare ? 0 : gold.glow;
   uint32_t key = laneAtRest ? 1 : laneKey(line, s, note, rowAlpha);
   if (low.shows()) key = ((key ^ lowSignKey(low)) * 16777619u) | 1;
   if (glow) key = ((key ^ uint32_t(glow << 8 | 0x80)) * 16777619u) | 1;
@@ -1049,7 +1050,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const bool finishing = facts.finish || (done.shows() && done.whole);
   // A card that comes up this high has whose it is on its own title bar.
   const bool covered = held && !acts && cardBox(surface, *card).y0 < head.capsule.y1;
-  if (head.shows && !acts && !covered && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
+  if (head.shows && !s.bare && !acts && !covered && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
     // Over a picture held up or a show, or the body lifted into it, on a
     // dark capsule; sliding, faded by how far off it is.
     const bool dark = held || at.crown.y / 16 < head.capsule.y1;

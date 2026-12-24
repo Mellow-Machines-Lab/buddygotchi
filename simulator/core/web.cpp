@@ -57,7 +57,8 @@ const hosted::Board::Picture& picture() { return board ? board->hosted().picture
 
 extern "C" {
 
-// Before power-on: BOOP_SIM_ID (sim_hal.h), and BOOP_SIM_FROZEN for a board
+// Before power-on: BOOP_SIM_ID (sim_hal.h), BOOP_SIM_BARE for one that
+// draws Boop alone (Device::bare), and BOOP_SIM_FROZEN for a board
 // as the Mac's own simulator starts one (main.cpp): its clock at 0, moved
 // only by dbg.* lines, its boot ID 0, so a scenario plays on it the same
 // every run (`boopctl mirror` checks its shots against the Mac's).
@@ -79,6 +80,7 @@ EMSCRIPTEN_KEEPALIVE void sim_power(int on) {
                                   frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
   speaker = std::make_unique<PullSpeaker>(board->hal());
   board->hal().speaker = speaker.get();
+  board->hosted().device().bare(std::getenv("BOOP_SIM_BARE") != nullptr);
   board->setCard(card.bytes.empty() ? nullptr : &card, out);
 }
 

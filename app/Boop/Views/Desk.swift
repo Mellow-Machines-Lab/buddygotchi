@@ -8,16 +8,16 @@ import SwiftUI
 /// page's to the next's, so Boop itself moves and nothing is swapped.
 struct DeskLook: Equatable {
     /// Down to the scene's foot, `overlap` of it under the sheet.
-    var height: CGFloat = 336
+    var height: CGFloat = 288
     /// The slime's own width, none for a page with no Boop on it, and where
     /// its foot and its middle are.
-    var boop: CGFloat = 213
-    var foot: CGFloat = 242
+    var boop: CGFloat = 183
+    var foot: CGFloat = 207
     var middle: CGFloat = Theme.width / 2
     var light: Color
     /// The light's middle, and how strong it is.
-    var glow: CGFloat = 250
-    var glowWidth: CGFloat = 360
+    var glow: CGFloat = 214
+    var glowWidth: CGFloat = 309
     var strength = 0.75
     /// The desk's top, on a page where Boop has none of its own.
     var desk: CGFloat?
@@ -28,7 +28,7 @@ struct DeskLook: Equatable {
     var lift: CGFloat = 0
 
     /// How far the sheet comes up over the scene.
-    static let overlap: CGFloat = 36
+    static let overlap: CGFloat = 31
 }
 
 /// Soft light on the ground, brightest in its middle: a gradient and not a
@@ -51,11 +51,11 @@ struct DeskScene: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.night
-            Glow(color: look.light).frame(width: look.glowWidth + 50, height: 124)
+            Glow(color: look.light).frame(width: look.glowWidth + 50, height: 106)
                 .opacity(look.boop > 0 ? look.strength : 0)
                 .position(x: look.middle, y: look.glow)
             if let desk = look.desk {
-                Capsule().fill(Theme.desk).frame(width: 300, height: 8)
+                Capsule().fill(Theme.desk).frame(width: 257, height: 8)
                     .position(x: Theme.width / 2, y: desk + 4)
                     .transition(.opacity)
             }
@@ -110,9 +110,9 @@ struct LiveBoop: View {
     @Environment(\.stillMotion) private var still
 
     /// The slime's width in the panel's pixels, and where its foot is down
-    /// the part of the panel that shows.
+    /// the part of the panel that shows (`SlimeFaceView.stage`).
     private static let slime: CGFloat = 293
-    static let foot: CGFloat = 257 / SlimeFaceView.stage.height
+    static let foot: CGFloat = 305 / SlimeFaceView.stage.height
 
     /// The slime while the runtime starts, before its first status.
     static let waking = BoardState(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
@@ -144,9 +144,9 @@ struct DeskPage<OnGlass: View, OnPaper: View>: View {
             DeskScene(model: model, look: look)
             glass.frame(width: Theme.width, height: look.height, alignment: .top)
                 .foregroundStyle(.white)
-            VStack(alignment: .leading, spacing: 14) { paper }
-                .padding(.top, 16)
-                .padding(.horizontal, Theme.gutter)
+            VStack(alignment: .leading, spacing: 12) { paper }
+                .padding(.top, 14)
+                .padding(.horizontal, Theme.deskGutter)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(Theme.paper, in: Self.sheet)
                 .padding(.top, look.height - DeskLook.overlap)
@@ -173,7 +173,7 @@ struct DeskHeader<Trailing: View>: View {
                 if let back {
                     Button(action: back) {
                         HStack(spacing: Theme.gapSnug) {
-                            Image(systemName: "chevron.left").font(.system(size: 15, weight: .bold))
+                            Image(systemName: "chevron.left").font(.system(size: 13, weight: .bold))
                             Text(title)
                         }
                         .contentShape(Rectangle())
@@ -192,12 +192,12 @@ struct DeskHeader<Trailing: View>: View {
             }
             .font(.deskTitle)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-            trailing.fixedSize().frame(minHeight: 40)
+            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+            trailing.fixedSize().frame(minHeight: 34)
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, Theme.gutter)
-        .padding(.top, 20)
+        .padding(.horizontal, Theme.deskGutter)
+        .padding(.top, 17)
     }
 }
 
@@ -226,7 +226,7 @@ struct DeskWords<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: Theme.gapMid) {
             VStack(alignment: .leading, spacing: Theme.hair) {
-                Text(headline).font(headline.count > 18 ? .boop(20, .bold) : .deskTitle)
+                Text(headline).font(headline.count > 18 ? .boop(16, .bold) : .deskTitle)
                     .foregroundStyle(needsYou ? Theme.amber : .white)
                     .lineLimit(2)  // cut: a thread's long name; whole in .help and on its row
                     .help(headline)
@@ -240,7 +240,7 @@ struct DeskWords<Trailing: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing.fixedSize()
         }
-        .padding(.horizontal, Theme.gutter)
+        .padding(.horizontal, Theme.deskGutter)
     }
 }
 
@@ -259,7 +259,7 @@ struct DeskButtonStyle: ButtonStyle {
         case danger
     }
     var kind: Kind
-    var height: CGFloat = 40
+    var height: CGFloat = 34
     var wide = false
     @ViewState private var hovering = false
     @Environment(\.isEnabled) private var enabled
@@ -267,7 +267,7 @@ struct DeskButtonStyle: ButtonStyle {
     @Environment(\.paneFold) private var fold
 
     func makeBody(configuration: Configuration) -> some View {
-        let height = fold > 0 && self.height == 36 ? 30 : self.height
+        let height = fold > 0 && self.height == 31 ? 25 : self.height
         let (fill, label): (Color, Color) = switch kind {
         case .glass: (Theme.nightButton, .white)
         case .white: (.white, Color(hex: Palette.inkLight))
@@ -278,10 +278,10 @@ struct DeskButtonStyle: ButtonStyle {
         case .danger: (Theme.tabs, Theme.clayInk)
         }
         return configuration.label
-            .font(kind == .amber || wide ? .boop(16) : .deskButton)
+            .font(kind == .amber || wide ? .boop(14) : .deskButton)
             .foregroundStyle(label)
             .fixedSize()
-            .padding(.horizontal, kind == .amber || kind == .white ? 20 : 16)
+            .padding(.horizontal, kind == .amber || kind == .white ? 17 : 14)
             .frame(maxWidth: wide ? .infinity : nil)
             .frame(height: height)
             .background(fill, in: Capsule())
@@ -296,7 +296,7 @@ struct DeskButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == DeskButtonStyle {
-    static func desk(_ kind: DeskButtonStyle.Kind, height: CGFloat = 40, wide: Bool = false) -> DeskButtonStyle {
+    static func desk(_ kind: DeskButtonStyle.Kind, height: CGFloat = 34, wide: Bool = false) -> DeskButtonStyle {
         DeskButtonStyle(kind: kind, height: height, wide: wide)
     }
 }
@@ -305,13 +305,13 @@ extension ButtonStyle where Self == DeskButtonStyle {
 struct DeskIconButton: View {
     let symbol: String
     let label: String
-    var size: CGFloat = 40
+    var size: CGFloat = 34
     let act: () -> Void
 
     var body: some View {
         Button(action: act) {
             Image(systemName: symbol).font(.system(size: size * 0.38, weight: .semibold))
-                .frame(width: size - 32)
+                .frame(width: size - 28)
         }
         .buttonStyle(.desk(.glass, height: size))
         .help(label)
@@ -352,7 +352,7 @@ struct DeskRow<Trailing: View, Below: View>: View {
             below
         }
         .padding(.vertical, sub == nil ? 0 : fold == 0 ? 7 : 4)
-        .frame(minHeight: (sub == nil ? 44 : 58) - (fold == 0 ? 0 : 6))
+        .frame(minHeight: (sub == nil ? 38 : 50) - (fold == 0 ? 0 : 8))
         .background { if lit { Theme.tabs.opacity(0.55).padding(.horizontal, -Theme.gapMid) } }
         .overlay(alignment: .top) { Hairline() }
         .contentShape(Rectangle())
@@ -415,7 +415,7 @@ struct DeskRows<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
             .padding(.top, -1)
-            .mask { Rectangle().padding(.horizontal, -Theme.gutter).padding(.bottom, -Theme.gapMid) }
+            .mask { Rectangle().padding(.horizontal, -Theme.deskGutter).padding(.bottom, -Theme.gapMid) }
     }
 }
 
@@ -439,7 +439,7 @@ struct DeskPart<Rows: View>: View {
 
 extension View {
     /// The one box on the paper: a trouble, or an offer.
-    func deskCard() -> some View { background(Theme.tabs, in: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+    func deskCard() -> some View { background(Theme.tabs, in: RoundedRectangle(cornerRadius: 15, style: .continuous)) }
 }
 
 extension FormatStyle where Self == Date.FormatStyle {
@@ -461,7 +461,7 @@ struct TabBar: View {
                         .font(.deskButton)
                         .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 38)
+                        .frame(height: 33)
                         .background { if on { Capsule().fill(Theme.tabOn) } }
                         .contentShape(Capsule())
                 }
@@ -505,7 +505,7 @@ struct LitBoop: View {
     let look: SmallBoop
     let color: Int
     let light: Color
-    var width: CGFloat = 44
+    var width: CGFloat = 38
     /// Brighter on black than on paper.
     var strength = 0.95
 

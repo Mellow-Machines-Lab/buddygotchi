@@ -107,7 +107,7 @@ struct GlobeView: View {
     let open: (String) -> Void
     @ViewState private var held: Globe.Spot?
 
-    static let frame = Globe.Frame(middle: CGPoint(x: 210, y: 238), radius: 156)
+    static let frame = Globe.Frame(middle: CGPoint(x: 180, y: 204), radius: 134)
 
     init(globe: GlobeState, boops: [GlobeBoop], me: String?, size: CGSize, offline: Bool, wave: String?, open: @escaping (String) -> Void) {
         (self.globe, pointing, self.boops, self.me, self.size) = (globe, globe.pointing, boops, me, size)
@@ -130,7 +130,7 @@ struct GlobeView: View {
                     .scaleEffect(0.72 + 0.28 * max(0, facing))
                     .rotationEffect(.degrees((at.x - Self.frame.middle.x) / Self.frame.radius * 16))
                     .overlay(alignment: .top) {
-                        if picked, seen > 0.5 { GlobeLabel(name: boop.name, sub: boop.time).offset(y: 46) }
+                        if picked, seen > 0.5 { GlobeLabel(name: boop.name, sub: boop.time).offset(y: 39) }
                     }
                     .position(at)
                     .opacity(seen * (offline ? 0.75 : 1))
@@ -165,7 +165,7 @@ private struct GlobeFace: View {
     let picked: Bool
 
     var body: some View {
-        LitBoop(look: boop.asleep ? .asleep : .happy, color: boop.color, light: AppModel.ownLight(boop.color), width: picked ? 56 : 34, strength: 0.8)
+        LitBoop(look: boop.asleep ? .asleep : .happy, color: boop.color, light: AppModel.ownLight(boop.color), width: picked ? 48 : 29, strength: 0.8)
     }
 }
 
@@ -178,7 +178,7 @@ struct GlobeLabel: View {
         (Text(name).fontWeight(.bold) + Text(sub.map { "  \($0)" } ?? "").fontWeight(.regular).foregroundStyle(Theme.nightSoft))
             .font(.deskSub).foregroundStyle(.white)
             .fixedSize()
-            .padding(.horizontal, 12).frame(height: 30)
+            .padding(.horizontal, 12).frame(height: 26)
             .background(Theme.night.opacity(0.94), in: Capsule())
     }
 }
