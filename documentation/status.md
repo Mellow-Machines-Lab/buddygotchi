@@ -31,7 +31,7 @@ As of 2026-12-22, on main. This part goes stale first: update it when a feature 
 | The board's UI review | built, check on the board | Merged 2026-12-05: Boop keeps its oval, a trophy stays whole on the screen. |
 | Boop on your screen (debug) | built, to be removed later | In every build of the app, offered in debug mode only. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second. |
 | Film demos | built, shoot untested | Animatic and stills work. The shoot mode has not run on a board. |
-| Boop notices you (signals) | built, check in the app | Six sources and their noticings, with recorded lines; the alerts report as signals. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alert cards in the running app, and a day of noticings beside real work. |
+| Boop notices you (signals) | built, check in the app | Six sources and their noticings, with recorded lines; the alerts report as signals, and with a board Boop tells of them itself. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alerts in the running app and on the board, and a day of noticings beside real work. |
 | Face and shape passes | built, check on the board | The lean keeps the oval; clearer determined, cheeky and miffed faces. |
 
 ## Not built yet

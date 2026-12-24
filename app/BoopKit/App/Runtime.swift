@@ -252,6 +252,9 @@ public final class Runtime: @unchecked Sendable {
     /// with why, said once (`Runtime.alert`).
     var alertShownKey: String?
     var alertHeld: String?
+    /// Set while an alert with no card is logged, whose Moment is Boop's
+    /// own (`Runtime.tellAlert`).
+    var tellsAlert: NoticingRules.Telling?
     /// Your alert whose line the writer owes, in one voice (`writerAlert(_:_:)`),
     /// or your question of what is going on (`writerStatus`): its event's
     /// seq, when it showed, what plays the card's recorded take, or shows

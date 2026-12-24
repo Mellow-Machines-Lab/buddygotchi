@@ -869,7 +869,8 @@ public final class MomentOutput: Output {
         let face = pack.isFace(n.face) ? n.face : moodFace(log) ?? pack.restingFace(moodNow(log))
         let says = n.small ? routineRoom(at: about) : !fadedOut(about)
         let sentence = n.speaks && says ? n.line.take : nil
-        return Ruled(face: face, size: MomentRule.small, sign: n.speaks ? n.line.text : nil, sentence: sentence, noticing: n)
+        // Your alert stays up longer: you asked to see it.
+        return Ruled(face: face, size: n.asked ? MomentRule.medium : MomentRule.small, sign: n.speaks ? n.line.text : nil, sentence: sentence, noticing: n)
     }
 
     /// Whether Boop answered your bye within `byeSaidMs` of `at`.

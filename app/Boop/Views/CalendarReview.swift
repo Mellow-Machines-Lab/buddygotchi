@@ -218,17 +218,6 @@ struct CalendarReviewView: View {
     }
 
     @ViewBuilder private var preferences: some View {
-        if !model.usingSimulator || !BoardWindow.shared.isShown, AppModel.offersSimulator {
-            // The board has no room for a mail or a meeting: its body on the
-            // screen shows them.
-            HStack(spacing: Theme.gapMid) {
-                Text("Only while \(model.name) is on your screen").font(.deskRow).frame(maxWidth: .infinity, alignment: .leading)
-                Button(model.usingSimulator ? "Show it" : "Put it there") { if model.usingSimulator { model.showSimulator() } else { model.useSimulator() } }
-                    .buttonStyle(.desk(.raised))
-            }
-            .padding(.leading, Theme.gap).padding(.trailing, Theme.gapMid).padding(.vertical, 10)
-            .deskCard()
-        }
         DeskPart("Read from") {
             ForEach(review.sections, id: \.type) { sources($0) }
             appleMail
@@ -239,7 +228,7 @@ struct CalendarReviewView: View {
                     .help(kind.help)
             }
             SwitchRow(title: "Say them out loud", on: Binding(get: { agenda.alerts.spoken }, set: { agenda.setSpoken($0) }))
-                .help("Off, each one is a ding alone")
+                .help("Off, each one is only shown")
         }
     }
 }

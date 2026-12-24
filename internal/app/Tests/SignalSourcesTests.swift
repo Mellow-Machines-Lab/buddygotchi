@@ -402,6 +402,14 @@ final class SignalSourcesTests: XCTestCase {
                        ["com.apple.mail": 3, "com.apple.MobileSMS": 0], "Discord isn't running")
     }
 
+    /// Lark counts as Messages does, badge and category both.
+    func testLarkIsAMessageApp() {
+        let lark = "com.larksuite.larkApp"
+        XCTAssertTrue(BadgesSource.apps.contains(lark))
+        XCTAssertEqual(BadgesSource.badges("\"BundleIdentifierLowerCase\"=\"com.larksuite.larkapp\"\n\"StatusLabel\"={ \"label\"=\"3\" }", of: [lark]), [lark: 3])
+        XCTAssertEqual(FrontAppSource.category(bundle: lark), "chat")
+    }
+
     /// A rise is new messages, summed across apps; a fall is you reading;
     /// the badge an app shows at its first two looks, or opens with, or
     /// loads late, is nothing new; nor is a jump of more than 30 at once.

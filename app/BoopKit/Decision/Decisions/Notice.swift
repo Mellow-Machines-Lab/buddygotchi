@@ -33,6 +33,7 @@ extension NoticingRules {
     static let faceByPattern: [Pattern: String] = [.late: "affectionate", .long: "affectionate", .longer: "determined", .quiet: "calm"]
     static let faceBySort: [Signal.Sort: String] = [
         .arrived: "surprised", .wentWell: "happy", .wentBadly: "sad", .distraction: "mischievous", .started: "curious", .ended: "pleased",
+        .alert: "curious",
     ]
 
     // MARK: The line

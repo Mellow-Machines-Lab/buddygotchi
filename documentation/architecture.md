@@ -254,8 +254,9 @@ its labels and counts alone.
    ```
 
 3. **A meeting in 5 minutes: your alert.** The alerts ask to show a card. The rules answer at once:
-   yes, unless an agent waits on you, you are on a call or you are speaking. The card shows in the
-   Mac window with a ding. Only its facts are logged.
+   yes, unless an agent waits on you, you are on a call or you are speaking. With a board, there is no
+   card: Boop makes one Moment of it, "meeting in 5 min. ready?", from the pack's `asked` rows. With
+   Boop in the Mac window, a card shows with a ding. Either way only its facts are logged.
 
    ```json
    {"source":"mac","kind":"signal","data":{"specific_type":"calendar_alert","by":"calendar",
@@ -263,7 +264,7 @@ its labels and counts alone.
    Your alert showed: a meeting soon.
    ```
 
-   The meeting's title is on the card and nowhere else. In live speech the writer is told "a
+   The meeting's title is on the Mac window's card and nowhere else. In live speech the writer is told "a
    meeting in 5 minutes" and always says a line.
 
 ## <a id="speeds"></a>Three speeds
@@ -288,8 +289,8 @@ and counts alone, never from a source's name.
 | along | The camera, sound and the mic, as "going with you" reads them | `on_call`, `music`, `speaking`, each a condition with a start and an end | Nothing |
 | front_app | Which app is in front, as a category only, once it has been in front 30 s | `app`: your work (code, terminal, writing, design, numbers), a distraction (video, social, game) or neither. `focus`: your work kept up, short looks elsewhere included | Nothing |
 | stretch | The Mac's idle time, lock and sleep | `stretch`: from your first key to a real break (5 minutes idle, a lock, sleep). `break`: only after a stretch of an hour or more | Nothing |
-| badges | Every 30 s, the Dock badges of the mail and message apps that run | `mail` with `new`, how many arrived. Never which app. Also `mail_alert`, your new-mail alert's card | Nothing |
-| calendar | Every minute, the start and end times of today's timed events in the calendars you picked | `meeting`, a condition while one runs. `free`, an afternoon with none left. `calendar_alert`, an alert's card with its kind and minutes | The alerts' calendar access |
+| badges | Every 30 s, the Dock badges of the mail and message apps that run | `mail` with `new`, how many arrived. Never which app. Also `mail_alert`, your new-mail alert | Nothing |
+| calendar | Every minute, the start and end times of today's timed events in the calendars you picked | `meeting`, a condition while one runs. `free`, an afternoon with none left. `calendar_alert`, an alert with its kind and minutes | The alerts' calendar access |
 | weather | Every 15 minutes, the weather now at your city, from Open-Meteo | `rain`, `snow`, `hot` (from 30 °C), `cold` (from 0 °C) | The world's guess at your city, or one you type |
 
 - **Two parts each.** A source's **entries** are in `app/BoopKit/Signals/`: the report names, their
@@ -303,8 +304,10 @@ and counts alone, never from a source's name.
 - **No signal wakes the brain.** Signals are read at the next check-in. One marked `prompt` (rain
   starting, you back from a break) is looked at right away.
 - **Your alerts are signals too.** A card about to show is first an `alert` report, facts only. The
-  rules answer at once; only a card that really shows is logged. A card spends none of the
-  noticings' budget, but holds them for 5 minutes so no remark lands on top of it.
+  rules answer at once; only one that really shows is logged. It spends none of the
+  noticings' budget, but holds them for 5 minutes so no remark lands on top of it. With a board as
+  Boop's body, `Runtime.tellAlert` makes its Moment, a noticing's in all but the limits
+  (`NoticingRules.asked`). In the Mac window, `AgendaController` shows its card.
   ([Your alerts](behaviour.md#alerts).)
 - **The feelings read them too.** Your work open an hour makes a pet or a pick-up a little
   likelier.

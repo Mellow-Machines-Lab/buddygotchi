@@ -343,18 +343,13 @@ extension WriterAnswer {
     /// the rest, which the writer never sees. It always gets a line: with
     /// none, the card's recorded take plays (`Runtime.writerAlertLate`).
     /// Nil for a report that is no alert.
-    public static func yourAlert(_ r: Signal.Report, name: String) -> String? {
-        guard r.labels.sort == .alert else { return nil }
-        let minutes = r.facts["minutes"]?.int, items = max(1, r.facts["items"]?.int ?? 1)
-        let soon = minutes.map { $0 <= 0 ? " starting now" : $0 == 1 ? " in 1 minute" : " in \($0) minutes" } ?? ""
-        let what: String = switch r.name == "mail_alert" ? "mail" : r.facts["kind"]?.string ?? "" {
-        case "mail": "new mail"
-        case "meeting": (items > 1 ? "\(items) meetings" : "a meeting") + soon
-        case "reminder": (items > 1 ? "\(items) reminders due" : "a reminder due") + soon
-        case "invitation": items > 1 ? "\(items) new invitations" : "a new invitation"
-        case "cancelled": items > 1 ? "\(items) events cancelled" : "an event cancelled"
-        case "briefing": "the day ahead"
-        default: "something the person asked to hear about"
+    /// `carded`: a card on the Mac shows it; else Boop's own body tells of
+    /// it, and there is no card.
+    public static func yourAlert(_ r: Signal.Report, name: String, carded: Bool = true) -> String? {
+        guard let what = Signal.Alert.what(r) else { return nil }
+        guard carded else {
+            return "the person's own notice, which \(name) tells them of now: \(what). Their own notice: always a short line "
+                + "that says what it is; \(name) knows no more of it than that"
         }
         return "the person's own notice just showed on the Mac: \(what). Their own notice: always a short line; "
             + "its card has the rest, which \(name) doesn't know"

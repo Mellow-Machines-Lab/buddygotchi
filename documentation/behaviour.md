@@ -37,7 +37,7 @@ the Mac, which are never an event.
 | Your voice | Hold BOOT and say "how many agents?" | A reply: a face, a word, a sign | [What you can do](#you) |
 | Your hands at the Mac | That you type, scroll, move the pointer, play music, dictate, take a call | Goes with you: types along, jams, keeps still | [Going with you](#with-you) |
 | Your day (signals) | The kind of app in front, an hour with no break, mail arriving, a meeting ending, rain starting | Now and then a noticing: a small Moment with a line that says why | [Noticings](#own), [Signals](architecture.md#signals) |
-| Your alerts | A meeting in 5 minutes, a reminder due, an invitation, new mail in Apple Mail, the morning briefing | A card with a ding, and a short spoken line | [Your alerts](#alerts) |
+| Your alerts | A meeting in 5 minutes, a reminder due, an invitation, new mail in Apple Mail, the morning briefing | A hop and a sign on the board; on your screen, a card with a ding and a short spoken line | [Your alerts](#alerts) |
 | You, coming and going | Unlock, lock, a break, back after days | A hello or a bye, sleep, a dream | [Moments](#moments) |
 | The clock | A quiet check-in, night, the first hour of your day | An idle beat, a whim, energy | [What Boop starts](#own) |
 | The world | Another buddy sends a boop or a cheer | A warm face and who it was from | [The world](#growth) |
@@ -455,7 +455,7 @@ The rules that keep it rare:
 | Rule | Number |
 | --- | --- |
 | A day's limit | 6 noticings, and 3 pieces of small talk on top. Each line once a day. |
-| Space between | 20 minutes apart, and none in the 5 minutes after Boop spoke or an alert's card showed. |
+| Space between | 20 minutes apart, and none in the 5 minutes after Boop spoke or an alert showed. |
 | Only news | A thing is noticed once, and only while it is news: up to 15 minutes for a start that is still on, 10 for the rest. What Boop did not see happen is no news. |
 | Never | On a call, while you speak, on Quiet, face down, or while something needs you. |
 | Small talk | The plain firsts and arrivals ("what are we watching?"). Boop's feelings decide to say one or keep it: playful and happy lean to saying; tired, cross, focused and an agent at work lean to keeping. |
@@ -469,10 +469,14 @@ weather needs your city: the world's guess, or the one you type.
 
 ## <a id="alerts"></a>Your alerts: mail, calendar, reminders
 
-An alert is your own notice, shown by Boop: a card on Boop's body on your screen (debug mode
-only) with a ding and a short spoken line. It is separate from the agents, and it works with no
+An alert is your own notice, told by Boop. It is separate from the agents, and it works with no
 agent at all. Everything starts off; you connect each source in **Settings → Mail and
-calendar**, which shows in debug mode, or while a source is on.
+calendar**.
+
+| Where Boop is | What you get |
+| --- | --- |
+| On the board | A small Moment: a hop, a sign ("meeting in 5 min. ready?") and a caption ("a meeting in 5 min"). It says what kind it is, never a title or a sender. A meeting still shows while you are away; the briefing waits for you |
+| On your screen (debug mode) | A card with the title and time, a ding and a short spoken line |
 
 | Alert | When | A tap opens |
 | --- | --- | --- |
@@ -484,8 +488,13 @@ calendar**, which shows in debug mode, or while a source is on.
 | New mail | Apple Mail's unread Inbox, checked every 30 s. A burst gets one alert, then 90 s of rest. The first check is silent | Mail |
 
 - **What wins.** A request from an agent, a call, your voice, a lock, a greeting or a Moment in
-  front comes first. The card waits up to 20 seconds, then goes.
-- **Sound.** One ding, then an optional recorded line (**Speak short alerts**). Quiet and mute
+  front comes first, and so does Boop lying face down. Then it is asked again each second while it
+  is still news. A card on the screen goes after about 20 seconds.
+- **The board's lines** are the `[noticing calendar_alert asked …]` and `[noticing mail_alert asked]`
+  rows of `sign-lines/everyday.md`. Take a kind's rows out, and Boop does not tell of it there. They
+  have no recordings: with recorded takes they are only shown. In live speech the writer says a line
+  from the facts alone, and with none in 8 seconds the row shows.
+- **The card's sound.** One ding, then an optional recorded line (**Say them out loud**). Quiet and mute
   silence both. In live speech the line is the writer's, from the facts alone ("a meeting in 5
   minutes"); if it has no line in 8 seconds, the recorded one plays. Otherwise the alert's own
   recorded line plays at once.
@@ -494,7 +503,7 @@ calendar**, which shows in debug mode, or while a source is on.
 - **Left out on purpose.** All-day events, declined or free meetings, birthdays, subscribed
   calendars, date-only and completed reminders.
 - **Mail has two paths.** This alert reads Apple Mail. Apart from it, the `badges` source counts
-  Dock badges of mail and message apps for noticings ("so much mail!"). A burst of mail within 10
+  Dock badges of mail and message apps (Messages, Slack, Lark and the like) for noticings ("so much mail!"). A burst of mail within 10
   minutes of a mail alert is no news.
 
 **Windows trial.** The separate [Outlook companion](../simulator/windows/README.md) shows the

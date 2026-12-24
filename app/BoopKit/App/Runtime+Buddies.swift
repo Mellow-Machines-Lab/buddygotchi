@@ -95,6 +95,9 @@ extension Runtime {
         /// when: a quiet day is only news from one that has read a while
         /// today (`NoticingRules`).
         public var running: () -> [String: Int64] = { [:] }
+        /// Whether the alert being logged has no card on the Mac, so Boop
+        /// tells you of it itself (`Runtime.tellAlert`), and how.
+        public var tellsAlert: () -> NoticingRules.Telling? = { nil }
         /// Writes a line to the app's log.
         public var log: (String) -> Void = { _ in }
         /// What it notices from, or nil for a buddy that doesn't: the days

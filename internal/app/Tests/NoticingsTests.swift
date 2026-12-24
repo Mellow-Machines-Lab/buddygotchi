@@ -199,6 +199,11 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             let filled = row.text.replacingOccurrences(of: "{n}", with: "100")
             XCTAssertTrue(Asides.fits(filled), row.text)
             XCTAssertEqual(Signs.drawn(filled), filled, row.text)
+            // Your alerts' board lines aren't recorded: the sign has them.
+            if row.tags[2] == NoticingRules.Pattern.asked.rawValue {
+                XCTAssertNil(row.take, row.text)
+                continue
+            }
             let take = try XCTUnwrap(row.take, row.text)
             XCTAssertTrue(take.hasPrefix("noticing."), take)
             XCTAssertTrue(takes.insert(take).inserted, "one take per row: \(take)")
@@ -1216,6 +1221,65 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             XCTAssertFalse(all.contains(secret), secret)
             XCTAssertFalse(lines.all.joined(separator: "\n").contains(secret), secret)
         }
+    }
+
+    /// With a board, no card shows your alert, so Boop tells of it: one
+    /// Moment with the pack's line and the minutes, the lane's record on
+    /// it, and nothing of the calendar's. It plays past a spent budget and
+    /// on Quiet; the alerts' hush and lying face down hold it.
+    func testWithNoCardBoopTellsOfYourAlert() throws {
+        let clock = VirtualClock(afternoon)
+        let lines = Lines()
+        let runtime = try makeRuntime(clock: clock, log: lines)
+        dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#)
+        let report = try XCTUnwrap(Signal.Report("calendar_alert", facts: [
+            "kind": "meeting", "minutes": 5, "items": 1, "addressed": "no", "title": "1:1 with Ann",
+        ]))
+        func ask() -> Bool? {
+            let box = Lines()
+            runtime.alert(report, key: "a", carded: false) { ok, _ in box.add(ok ? "yes" : "held") }
+            eventually("the answer") { !box.all.isEmpty }
+            return box.all.first.map { $0 == "yes" }
+        }
+        XCTAssertEqual(ask(), true)
+        runtime.alertTold(report, key: "a")
+        runtime.alertTold(report, key: "a")
+        _ = runtime.home.sync { 0 }
+        let told = logged(runtime, clock) { $0.kind == Event.did && NoticingRules.said($0) }
+        XCTAssertEqual(told.count, 1, "once, one Moment: \(lines.all)")
+        let did = try XCTUnwrap(told.first)
+        XCTAssertEqual(did.action, MomentOutput.outputName)
+        XCTAssertEqual(did["noticing"], "calendar_alert asked")
+        XCTAssertEqual(did[NoticingRules.askedFact], true)
+        XCTAssertTrue(["a meeting's coming up", "meeting in 5 min. ready?", "5 min till your meeting"].contains(did["sign"]?.string ?? ""), "\(did.data)")
+        XCTAssertFalse(did.jsonLine.contains("Ann"))
+        XCTAssertTrue(lines.all.contains("alert: calendar_alert told"), "\(lines.all)")
+        clock.now += 60_000
+        runtime.home.sync { _ = runtime.harness.emit(Event(at: clock.now, source: .device, type: .gesture, specificType: "facedown")) }
+        XCTAssertEqual(ask(), false, "face down")
+        XCTAssertTrue(lines.all.contains("alert: calendar_alert held back, Pip lies face down"), "\(lines.all)")
+    }
+
+    /// Each kind of alert has a line whatever its minutes, that fits the
+    /// sign, in the pack's own rows; one with no row is told not at all.
+    func testEveryAlertHasALineOnTheBoard() throws {
+        let rows = RuntimeTests.steering.signs
+        for kind in AgendaEntry.Kind.allCases.map(\.rawValue) {
+            for minutes: Int64? in [nil, 0, 1, 5, 1440] {
+                var facts: [String: JSONValue] = ["kind": .string(kind)]
+                if let minutes { facts["minutes"] = .int(minutes) }
+                for roll in 0..<8 as Range<UInt64> {
+                    let n = try XCTUnwrap(NoticingRules.asked(signal("calendar_alert", facts: facts), now: now(), rows: rows, roll: roll), kind)
+                    XCTAssertFalse(n.line.text.contains("{n}") || n.line.text.contains("1440"), n.line.text)
+                    XCTAssertNotNil(n.short, "\(kind) \(minutes ?? -1): a caption for the board")
+                }
+            }
+        }
+        XCTAssertEqual(NoticingRules.asked(signal("mail_alert"), now: now(), rows: rows, roll: 0)?.short, "new mail")
+        let soon = signal("calendar_alert", facts: ["kind": "meeting", "minutes": 5])
+        XCTAssertEqual(NoticingRules.asked(soon, now: now(), rows: rows, roll: 0)?.short, "a meeting in 5 min")
+        XCTAssertNil(NoticingRules.asked(signal("mail_alert"), now: now(), rows: [], roll: 0), "no row, not told")
+        XCTAssertNil(NoticingRules.asked(signal("mail"), now: now(), rows: rows, roll: 0), "only an alert")
     }
 
     /// An alert asked about and never shown spends nothing: a noticing

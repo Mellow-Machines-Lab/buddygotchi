@@ -28,6 +28,7 @@ extension Runtime {
         var writerSpeaks: (Feelings.Speaking.Kind, LogView) -> Bool = { _, _ in true }
         var open: () -> [String: OpenConditions.Open] = { [:] }
         var running: () -> [String: Int64] = { [:] }
+        var tellsAlert: () -> NoticingRules.Telling? = { nil }
         var whim: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
         var speak: (NoticingRules.Noticing, Event, LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
         var step: (Event, String) -> Feelings.Step? = { _, _ in nil }
@@ -113,6 +114,7 @@ extension Runtime {
         // runtime is whole.
         writer.open = { wires.open() }
         writer.running = { wires.running() }
+        writer.tellsAlert = { wires.tellsAlert() }
         writer.log = log
         // Whims: the feelings brain's, once the rules brain is in.
         writer.whim = { wires.whim($0, $1, $2) }
@@ -137,6 +139,7 @@ extension Runtime {
         }
         wires.open = { [weak self] in self?.openConditions.open ?? [:] }
         wires.running = { [weak self] in self?.sourcesRunning ?? [:] }
+        wires.tellsAlert = { [weak self] in self?.tellsAlert }
         wires.whim = { [weak self] log, ids, working in self?.rules?.whim(log, among: ids, working: working) }
         wires.speak = { [weak self] n, at, log in self?.rules?.speaks(n, at: at.seq, log: log) }
         wires.step = { [weak self] e, ask in self?.rules?.askStep(at: e.seq, ask: ask) }

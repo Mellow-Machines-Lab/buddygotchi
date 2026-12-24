@@ -77,7 +77,8 @@ public enum NoticingRules {
         case burst, again, late
         case endedLong = "ended_long"
         case many, ended, first, started, arrived, longer, long, quiet
-        /// Your alert, which you asked for: its card shows at once (`asked`).
+        /// Your alert, which you asked for: its card shows at once, or
+        /// with no card Boop tells you of it itself (`asked(_:now:rows:roll:)`).
         case asked
 
         /// The patterns about the day as a whole: once a Boop day for a report.
@@ -342,6 +343,31 @@ public enum NoticingRules {
         return [fact: .string("\(r.name) \(Pattern.asked.rawValue)"), askedFact: true]
     }
 
+    /// How Boop tells of your alert: with a voice, or on its sign alone
+    /// (the alerts' own switch, "Say them out loud").
+    public enum Telling: Sendable { case aloud, shown }
+
+    /// Your alert `s` where no card shows it: Boop's own Moment on the
+    /// board. It's a noticing in all but its limits: the pack's
+    /// `[noticing <report> asked …]` rows have its lines, one with no row
+    /// shows nothing, and the same tables have its face and clip. You asked
+    /// for it, so no budget, no `everyMs` and no Quiet holds it, a line
+    /// may come again the same day, and only the alerts' own hush does
+    /// (`Core.agendaHeld`). Nil for what is no alert.
+    public static func asked(_ s: Seen, _ how: Telling = .aloud, now: Now, rows: [TaggedLine], roll: UInt64) -> Noticing? {
+        let report = Signal.Report(name: s.name, phase: s.phase, labels: s.labels, facts: s.facts, by: "")
+        guard let what = Signal.Alert.what(report),
+              let thought = thought(.asked, s, now: now, rows: rows, used: [], voiced: { _, _ in false }, roll: roll) else { return nil }
+        // The board's caption: with the minutes where they fit.
+        var plain = report
+        plain.facts["minutes"] = nil
+        let short = Narration.fit([report, plain].compactMap { Signal.Alert.what($0, short: true) }, name: "")
+        var told = Noticing(report: s.name, pattern: .asked, face: thought.face, clip: clip(.asked, s), line: thought.line,
+                        what: "Your alert: \(what).", short: short)
+        told.telling = how
+        return told
+    }
+
     /// Whether a report's end is a rest (`Override.rest`).
     public static func rests(_ name: String) -> Bool { overrides[name]?.rest == true }
 
@@ -354,6 +380,8 @@ public enum NoticingRules {
         case .burst: return s.derived.recent
         case .again: return s.derived.hour
         case .many: return s.derived.today
+        // Far off or right now, no row counts minutes.
+        case .asked: return s.facts["minutes"]?.int.flatMap { (1...90).contains($0) ? $0 : nil }
         default:
             let numbers = (Signal.catalog[s.name]?.entry.facts ?? [:]).filter { $0.value == .number }.keys.sorted()
             return numbers.lazy.compactMap { s.facts[$0]?.int }.first
@@ -367,6 +395,7 @@ public enum NoticingRules {
     static let clipByPattern: [Pattern: String] = [.late: "hopeful", .long: "stretch", .longer: "think-twiddle", .quiet: "think-rock"]
     static let clipBySort: [Signal.Sort: String] = [
         .arrived: "look-around", .wentWell: "hop", .wentBadly: "think-sink", .distraction: "think-peek", .started: "look-around", .ended: "melt",
+        .alert: "hop",
     ]
 
     // MARK: The limits
@@ -495,6 +524,8 @@ public enum NoticingRules {
         /// The same, short enough for the board's lane, which shows it
         /// by the line: "mail: 3 in 10 min". Nil when none fits.
         public var short: String? = nil
+        /// How your alert is told (`asked`).
+        public var telling = Telling.aloud
         /// What the brain weighs it by, for small talk; nil for what's
         /// always said.
         public var weigh: Weigh? = nil
@@ -519,9 +550,13 @@ public enum NoticingRules {
         /// Small talk, which the brain weighs (`NoticingRules.small`).
         public var small: Bool { weigh != nil }
 
+        /// Your alert, told by Boop itself (`NoticingRules.asked`).
+        public var asked: Bool { pattern == .asked }
+
         /// The kind of moment its words are for the speaking head, in one
-        /// voice: news is a musing's worth, small talk the routine's.
-        public var wordsKind: Feelings.Speaking.Kind { small ? .routine : .muse }
+        /// voice: news is a musing's worth, small talk the routine's, and
+        /// your own alert is always worth them.
+        public var wordsKind: Feelings.Speaking.Kind { asked ? .always : small ? .routine : .muse }
 
         /// The facts its record carries, which the limits read.
         public var facts: [String: JSONValue] {
@@ -529,6 +564,7 @@ public enum NoticingRules {
             // A line it didn't say isn't spent.
             if speaks { out[lineFact] = .string(line.row) }
             if small { out[smallFact] = .bool(true) }
+            if asked { out[askedFact] = .bool(true) }
             return out
         }
     }

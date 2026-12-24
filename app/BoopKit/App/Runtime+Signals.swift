@@ -10,10 +10,10 @@ extension Runtime {
     /// isn't, is dropped.
     func signal(_ report: Signal.Report) {
         let now = options.clock()
-        // A dev line's alert has no card: it shows as soon as it may.
+        // A dev line's alert has no card: Boop tells of it as soon as it may.
         if report.labels.sort == .alert {
             let key = "\(report.name) \(now)"
-            if askedAlert(report, key: key, at: now) { shownAlert(report, key: key, writerWords: alertWriterWords, at: now) }
+            if askedAlert(report, key: key, carded: false, at: now) { tellAlert(report, key: key, at: now) }
             return
         }
         let before = openConditions
@@ -29,9 +29,18 @@ extension Runtime {
     /// card's own hush (`Core.agendaHeld`) holds it, and nothing is
     /// logged: a card that never shows leaves no trace. Held, why is said
     /// once for the card (`key`, its own, which says nothing of it), and
-    /// the card asks again. From any thread; `answer` on `home`.
-    public func alert(_ report: Signal.Report, key: String, answer: @escaping @Sendable (_ shows: Bool, _ writerWords: Bool) -> Void) {
-        onHome { run, now in answer(run.askedAlert(report, key: key, at: now), run.alertWriterWords) }
+    /// the card asks again. Not `carded`: no card shows it, and Boop tells
+    /// of it itself (`alertTold`), which its lying face down holds too.
+    /// From any thread; `answer` on `home`.
+    public func alert(_ report: Signal.Report, key: String, carded: Bool = true, answer: @escaping @Sendable (_ shows: Bool, _ writerWords: Bool) -> Void) {
+        onHome { run, now in answer(run.askedAlert(report, key: key, carded: carded, at: now), run.alertWriterWords) }
+    }
+
+    /// Your alert `report` where no card shows it (Boop's body is the
+    /// board): Boop tells of it in a Moment of its own (`tellAlert`).
+    /// `spoken`: the alerts' own voice switch. From any thread.
+    public func alertTold(_ report: Signal.Report, key: String, spoken: Bool = true) {
+        onHome { $0.tellAlert(report, key: key, spoken: spoken, at: $1) }
     }
 
     /// The card of your alert `report` showed (`key`, the card's): its
@@ -64,14 +73,33 @@ extension Runtime {
     /// card's own take is the line, at once: it says what the alert is.
     var alertWriterWords: Bool { oneVoice && speaksLive }
 
-    func askedAlert(_ report: Signal.Report, key: String, at now: Int64) -> Bool {
+    func askedAlert(_ report: Signal.Report, key: String, carded: Bool = true, at now: Int64) -> Bool {
         guard NoticingRules.askedFacts(report) != nil else { return false }
-        guard let why = core.agendaHeld(waiting: core.crewWaits(at: now), at: now) else { return true }
+        let faceDown = !carded && view.isFaceDown ? "\(name) lies face down" : nil
+        guard let why = core.agendaHeld(waiting: core.crewWaits(at: now), at: now)?.description ?? faceDown else { return true }
         if alertHeld != "\(key) \(why)" {
             alertHeld = "\(key) \(why)"
             options.log("alert: \(report.name) held back, \(why)")
         }
         return false
+    }
+
+    /// Logs your alert, facts only, and its Moment with it: the rules make
+    /// it as they do a noticing's (`NoticingRules.asked`), from the pack's
+    /// `asked` rows, so the board gets a face, a line and the minutes, and
+    /// never a word of the calendar's or the mail's.
+    func tellAlert(_ report: Signal.Report, key: String, spoken: Bool = true, at now: Int64) {
+        guard NoticingRules.askedFacts(report) != nil, alertShownKey != key else { return }
+        alertShownKey = key
+        tellsAlert = spoken ? .aloud : .shown
+        let step = pipeline.signal(report, at: now)
+        tellsAlert = nil
+        run(step)
+        // A Moment the rules make whole names no event: it's the one since.
+        let told = step.recorded.first { $0.type == .signal }.map { e in
+            harness.log.events.reversed().prefix { $0.seq > e.seq }.contains(where: NoticingRules.said)
+        } ?? false
+        options.log("alert: \(report.name) " + (told ? "told" : "not told: no line for it, or the board can't show it now"))
     }
 
     func shownAlert(_ report: Signal.Report, key: String, writerWords: Bool = false, spoken: Bool = true,

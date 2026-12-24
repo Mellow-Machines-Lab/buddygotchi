@@ -26,7 +26,7 @@ public enum BadgesSource: SignalSource {
         "com.microsoft.teams2", "ru.keepcoder.Telegram", "org.telegram.desktop", "net.whatsapp.WhatsApp",
         "desktop.WhatsApp", "com.hnc.Discord", "com.readdle.SparkDesktop", "com.readdle.smartemail-Mac",
         "com.mimestream.Mimestream", "org.whispersystems.signal-desktop", "it.bloop.airmail2",
-        "com.superhuman.electron", "io.canarymail.mac",
+        "com.superhuman.electron", "io.canarymail.mac", "com.larksuite.larkApp",
     ]
 
     /// Each app's badge in what one `lsappinfo info -long -app <id> -app

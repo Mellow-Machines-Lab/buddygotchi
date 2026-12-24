@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: e868729aed9d7d22 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: af0dd4a236f2c34b -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -322,7 +322,7 @@ the Mac, which are never an event.</p>
 <tr>
 <td>Your alerts</td>
 <td>A meeting in 5 minutes, a reminder due, an invitation, new mail in Apple Mail, the morning briefing</td>
-<td>A card with a ding, and a short spoken line</td>
+<td>A hop and a sign on the board; on your screen, a card with a ding and a short spoken line</td>
 <td><a href="#alerts">Your alerts</a></td>
 </tr>
 <tr>
@@ -1140,7 +1140,7 @@ title or a word of a message.</p>
 </tr>
 <tr>
 <td>Space between</td>
-<td>20 minutes apart, and none in the 5 minutes after Boop spoke or an alert's card showed.</td>
+<td>20 minutes apart, and none in the 5 minutes after Boop spoke or an alert showed.</td>
 </tr>
 <tr>
 <td>Only news</td>
@@ -1163,10 +1163,27 @@ its clip and its caption, 20 minutes apart; small talk waits. The exact rules ar
 <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the
 weather needs your city: the world's guess, or the one you type.</p>
 <h3 id="alerts">Your alerts: mail, calendar, reminders</h3>
-<p>An alert is your own notice, shown by Boop: a card on Boop's body on your screen (debug mode
-only) with a ding and a short spoken line. It is separate from the agents, and it works with no
+<p>An alert is your own notice, told by Boop. It is separate from the agents, and it works with no
 agent at all. Everything starts off; you connect each source in <strong>Settings → Mail and
-calendar</strong>, which shows in debug mode, or while a source is on.</p>
+calendar</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Where Boop is</th>
+<th>What you get</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>On the board</td>
+<td>A small Moment: a hop, a sign (&quot;meeting in 5 min. ready?&quot;) and a caption (&quot;a meeting in 5 min&quot;). It says what kind it is, never a title or a sender. A meeting still shows while you are away; the briefing waits for you</td>
+</tr>
+<tr>
+<td>On your screen (debug mode)</td>
+<td>A card with the title and time, a ding and a short spoken line</td>
+</tr>
+</tbody>
+</table>
 <table>
 <thead>
 <tr>
@@ -1210,8 +1227,13 @@ calendar</strong>, which shows in debug mode, or while a source is on.</p>
 </table>
 <ul>
 <li><strong>What wins.</strong> A request from an agent, a call, your voice, a lock, a greeting or a Moment in
-front comes first. The card waits up to 20 seconds, then goes.</li>
-<li><strong>Sound.</strong> One ding, then an optional recorded line (<strong>Speak short alerts</strong>). Quiet and mute
+front comes first, and so does Boop lying face down. Then it is asked again each second while it
+is still news. A card on the screen goes after about 20 seconds.</li>
+<li><strong>The board's lines</strong> are the <code>[noticing calendar_alert asked …]</code> and <code>[noticing mail_alert asked]</code>
+rows of <code>sign-lines/everyday.md</code>. Take a kind's rows out, and Boop does not tell of it there. They
+have no recordings: with recorded takes they are only shown. In live speech the writer says a line
+from the facts alone, and with none in 8 seconds the row shows.</li>
+<li><strong>The card's sound.</strong> One ding, then an optional recorded line (<strong>Say them out loud</strong>). Quiet and mute
 silence both. In live speech the line is the writer's, from the facts alone (&quot;a meeting in 5
 minutes&quot;); if it has no line in 8 seconds, the recorded one plays. Otherwise the alert's own
 recorded line plays at once.</li>
@@ -1220,7 +1242,7 @@ never spoken, and never reaches the transcript, the brain, the writer, the board
 <li><strong>Left out on purpose.</strong> All-day events, declined or free meetings, birthdays, subscribed
 calendars, date-only and completed reminders.</li>
 <li><strong>Mail has two paths.</strong> This alert reads Apple Mail. Apart from it, the <code>badges</code> source counts
-Dock badges of mail and message apps for noticings (&quot;so much mail!&quot;). A burst of mail within 10
+Dock badges of mail and message apps (Messages, Slack, Lark and the like) for noticings (&quot;so much mail!&quot;). A burst of mail within 10
 minutes of a mail alert is no news.</li>
 </ul>
 <p><strong>Windows trial.</strong> The separate <a href="../simulator/windows/README.md">Outlook companion</a> shows the
@@ -2055,13 +2077,14 @@ Boop had a curious moment (small): it noticed it started raining,
 </li>
 <li>
 <p><strong>A meeting in 5 minutes: your alert.</strong> The alerts ask to show a card. The rules answer at once:
-yes, unless an agent waits on you, you are on a call or you are speaking. The card shows in the
-Mac window with a ding. Only its facts are logged.</p>
+yes, unless an agent waits on you, you are on a call or you are speaking. With a board, there is no
+card: Boop makes one Moment of it, &quot;meeting in 5 min. ready?&quot;, from the pack's <code>asked</code> rows. With
+Boop in the Mac window, a card shows with a ding. Either way only its facts are logged.</p>
 <pre><code class="language-json">{&quot;source&quot;:&quot;mac&quot;,&quot;kind&quot;:&quot;signal&quot;,&quot;data&quot;:{&quot;specific_type&quot;:&quot;calendar_alert&quot;,&quot;by&quot;:&quot;calendar&quot;,
                                          &quot;kind&quot;:&quot;meeting&quot;,&quot;minutes&quot;:5,&quot;items&quot;:1,&quot;sort&quot;:&quot;alert&quot;}}
 Your alert showed: a meeting soon.
 </code></pre>
-<p>The meeting's title is on the card and nowhere else. In live speech the writer is told &quot;a
+<p>The meeting's title is on the Mac window's card and nowhere else. In live speech the writer is told &quot;a
 meeting in 5 minutes&quot; and always says a line.</p>
 </li>
 </ol>
@@ -2133,13 +2156,13 @@ and counts alone, never from a source's name.</p>
 <tr>
 <td>badges</td>
 <td>Every 30 s, the Dock badges of the mail and message apps that run</td>
-<td><code>mail</code> with <code>new</code>, how many arrived. Never which app. Also <code>mail_alert</code>, your new-mail alert's card</td>
+<td><code>mail</code> with <code>new</code>, how many arrived. Never which app. Also <code>mail_alert</code>, your new-mail alert</td>
 <td>Nothing</td>
 </tr>
 <tr>
 <td>calendar</td>
 <td>Every minute, the start and end times of today's timed events in the calendars you picked</td>
-<td><code>meeting</code>, a condition while one runs. <code>free</code>, an afternoon with none left. <code>calendar_alert</code>, an alert's card with its kind and minutes</td>
+<td><code>meeting</code>, a condition while one runs. <code>free</code>, an afternoon with none left. <code>calendar_alert</code>, an alert with its kind and minutes</td>
 <td>The alerts' calendar access</td>
 </tr>
 <tr>
@@ -2162,8 +2185,10 @@ ended while the Mac was locked or asleep, carries <code>unseen</code>. Nothing n
 <li><strong>No signal wakes the brain.</strong> Signals are read at the next check-in. One marked <code>prompt</code> (rain
 starting, you back from a break) is looked at right away.</li>
 <li><strong>Your alerts are signals too.</strong> A card about to show is first an <code>alert</code> report, facts only. The
-rules answer at once; only a card that really shows is logged. A card spends none of the
-noticings' budget, but holds them for 5 minutes so no remark lands on top of it.
+rules answer at once; only one that really shows is logged. It spends none of the
+noticings' budget, but holds them for 5 minutes so no remark lands on top of it. With a board as
+Boop's body, <code>Runtime.tellAlert</code> makes its Moment, a noticing's in all but the limits
+(<code>NoticingRules.asked</code>). In the Mac window, <code>AgendaController</code> shows its card.
 (<a href="#alerts">Your alerts</a>.)</li>
 <li><strong>The feelings read them too.</strong> Your work open an hour makes a pet or a pick-up a little
 likelier.</li>
@@ -3197,7 +3222,7 @@ belong to one of them.</p>
 <tbody>
 <tr>
 <td>your alert</td>
-<td>A card about your day in the Mac window: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail</td>
+<td>A notice of your day, a card in the Mac window or a Moment on the board: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail</td>
 <td>notification, noticing</td>
 <td><code>calendar_alert</code>, <code>mail_alert</code></td>
 </tr>
@@ -4331,7 +4356,7 @@ place and size.</p>
 <tr>
 <td class="wrap">Boop notices you (signals)</td>
 <td><span class="tag">built, check in the app</span></td>
-<td>Six sources and their noticings, with recorded lines; the alerts report as signals. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alert cards in the running app, and a day of noticings beside real work.</td>
+<td>Six sources and their noticings, with recorded lines; the alerts report as signals, and with a board Boop tells of them itself. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alerts in the running app and on the board, and a day of noticings beside real work.</td>
 </tr>
 <tr>
 <td class="wrap">Face and shape passes</td>

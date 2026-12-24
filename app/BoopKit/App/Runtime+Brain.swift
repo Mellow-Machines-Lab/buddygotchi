@@ -382,9 +382,20 @@ final class NoticingGate {
                              voiced: { react?.namedLine($0, face: $1, mood: stands.mood) != nil }, roll: UInt64(about.seq), speak: speak)
     }
 
+    /// Your alert `about`, for Boop to tell you of itself.
+    private func asked(_ about: Event, _ how: NoticingRules.Telling, _ log: LogView) -> NoticingRules.Noticing? {
+        guard let seen = NoticingRules.Seen(about, derived: Derived.Facts()) else { return nil }
+        var stands = NoticingRules.Now(at: about.at, time: parts.core.config.time, wall: parts.core.wall)
+        stands.mood = MoodOutput.value(mood, log, pack: parts.pack)
+        stands.level = MoodOutput.level(mood, log)
+        return NoticingRules.asked(seen, how, now: stands, rows: parts.m.steering.signs, roll: UInt64(about.seq))
+    }
+
     /// The noticing to play at `about`, or nil.
     func noticing(_ about: Event, _ log: LogView) -> NoticingRules.Noticing? {
         let m = parts.m
+        // Your alert with no card on the Mac is Boop's own to tell.
+        if about.type == .signal, let how = m.tellsAlert() { return asked(about, how, log) }
         // Where nothing of its own may start, small talk isn't weighed:
         // it's held as it is, and a keep isn't spent on what couldn't play.
         let why = parts.blocked(about, log)

@@ -110,7 +110,7 @@ belong to one of them.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| your alert | A card about your day in the Mac window: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail | notification, noticing | `calendar_alert`, `mail_alert` |
+| your alert | A notice of your day, a card in the Mac window or a Moment on the board: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail | notification, noticing | `calendar_alert`, `mail_alert` |
 | alert voice | The short recorded line an alert may play. It never says a title or a sender | spoken message contents | |
 | morning briefing | The first alert of a morning: what is left of today, as counts and the first item | an agent request | |
 

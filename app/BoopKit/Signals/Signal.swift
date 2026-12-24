@@ -307,5 +307,25 @@ public enum Signal {
         public static func report(_ name: String, addressed called: Bool, _ more: [String: JSONValue] = [:]) -> Report? {
             Report(name, facts: more.merging(["addressed": .string(called ? "yes" : "no")]) { a, _ in a })
         }
+
+        /// What an alert is, in words made of its facts alone: "a meeting
+        /// in 5 minutes", "new mail". The writer reads it, and the board
+        /// captions an alert with it (`short`: "a meeting in 5 min"). Nil for
+        /// a report that is no alert.
+        public static func what(_ r: Report, short: Bool = false) -> String? {
+            guard r.labels.sort == .alert else { return nil }
+            let minutes = r.facts["minutes"]?.int, items = max(1, r.facts["items"]?.int ?? 1)
+            let soon = minutes.map { $0 <= 0 ? (short ? " now" : " starting now") : short && $0 < 120 ? " in \($0) min" : $0 == 1 ? " in 1 minute"
+                : $0 < 120 ? " in \($0) minutes" : " in \(($0 + 30) / 60) hours" } ?? ""
+            return switch r.name == "mail_alert" ? "mail" : r.facts["kind"]?.string ?? "" {
+            case "mail": "new mail"
+            case "meeting": (items > 1 ? "\(items) meetings" : "a meeting") + soon
+            case "reminder": (items > 1 ? "\(items) reminders due" : "a reminder due") + (minutes == 0 ? "" : soon)
+            case "invitation": items > 1 ? "\(items) new invitations" : "a new invitation"
+            case "cancelled": items > 1 ? "\(items) events cancelled" : "an event cancelled"
+            case "briefing": "the day ahead"
+            default: "something the person asked to hear about"
+            }
+        }
     }
 }

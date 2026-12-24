@@ -149,7 +149,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   with `degrees`, and your alerts, `calendar_alert` with `kind` (meeting,
   reminder, invitation, cancelled, briefing), `minutes`, `items` and
   `addressed`, and `mail_alert` with `addressed`, each answered at once
-  in the asked lane and, with no card headless, logged as shown; and `{"dev":"anchor",…}`, where Boop sits: `place`
+  and, with no card headless, told by Boop in a Moment of its own; and `{"dev":"anchor",…}`, where Boop sits: `place`
   (Settings' "Show Boop where it sits"; the next `{"dev":"tap"}` is the
   spot), `at` [x, y] with its `display`, or `clear`.
 - `internal/tools/boopctl audio-test [--seconds 5] [--state-dir DIR]`: the

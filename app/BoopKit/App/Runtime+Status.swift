@@ -14,6 +14,10 @@ extension Runtime {
         /// The last turns that ended, newest first, for when none is open.
         public var earlier: [SessionSummary] = []
         public var connected: Bool
+        /// The body it's connected to is the Mac's own window, not a board.
+        public var onTheMac = false
+        /// You're at the Mac, not away or locked.
+        public var here = true
         /// What the device said of itself in its `hello`.
         public var device: DeviceInfo?
         /// Why the link can't look for the device (Bluetooth off): the
@@ -196,6 +200,8 @@ extension Runtime {
                             listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
         if status.sessions.isEmpty { status.earlier = core.earlier }
+        status.onTheMac = rig.transport?.name == "simulator"
+        status.here = !core.awayFromMac && !core.screenLocked
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)
         status.speechTrouble = speechTrouble

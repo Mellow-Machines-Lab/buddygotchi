@@ -1254,6 +1254,42 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(stub.texts.count, before, "no wake with the alerts' voice off")
     }
 
+    /// Told by Boop on the board, in one voice: the writer is asked once,
+    /// from the facts, with no card spoken of; and with no line of its, the
+    /// pack's own shows after all.
+    func testInOneVoiceAnAlertToldOnTheBoardIsNeverLost() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = LineWriterTests.Stub([.success(#"{"say": "five minutes, go go"}"#), .success(#"{"say": ""}"#)])
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        let report = try XCTUnwrap(Signal.Alert.report("calendar_alert", addressed: false, ["kind": "meeting", "minutes": 5, "items": 1]))
+        let woken = stub.texts.count
+        run.alertTold(report, key: "k1")
+        settle(run)
+        XCTAssertEqual(stub.texts.count, woken + 1)
+        let wake = stub.texts.last ?? ""
+        XCTAssertTrue(wake.contains("tells them of now: a meeting in 5 minutes."), wake)
+        XCTAssertFalse(wake.contains("its card has the rest"), wake)
+        let signs = { run.home.sync { run.harness.log.events.filter { $0.action == MomentOutput.outputName && $0.kind == Event.did }.compactMap { $0["sign"]?.string } } }
+        XCTAssertEqual(signs(), [], "the words are the writer's")
+        clock.now += 20 * 60_000
+        run.alertTold(report, key: "k2")
+        settle(run)
+        ticks(run, clock, Int(Runtime.writerRemindMs / 1000) + 1)
+        let own = ["a meeting's coming up", "meeting in 5 min. ready?", "5 min till your meeting"]
+        XCTAssertEqual(signs().count, 1, "the pack's line, with none of the writer's: \(signs())")
+        XCTAssertTrue(signs().allSatisfy(own.contains), "\(signs())")
+        // Not out loud: the sign alone, and the writer isn't asked.
+        clock.now += 20 * 60_000
+        let before = stub.texts.count
+        run.alertTold(report, key: "k3", spoken: false)
+        settle(run)
+        XCTAssertEqual(stub.texts.count, before)
+        XCTAssertEqual(signs().count, 2, "\(signs())")
+        XCTAssertTrue(signs().allSatisfy(own.contains), "\(signs())")
+    }
+
     /// Your alert's words in one voice are the writer's, but never lost:
     /// where the writer fails them (no line, no answer, none in time) the
     /// card's recorded take plays instead, once, and a line that comes

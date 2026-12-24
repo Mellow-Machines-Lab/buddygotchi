@@ -3,6 +3,9 @@ import BoopKit
 import EventKit
 import MellowHarness
 
+/// Your alerts: when each is due, and where it shows. With Boop's body in
+/// the Mac's window, a card there. With a board, Boop tells of it itself
+/// (`Runtime.alertTold`), with no card.
 /// The window owns personal signs. It never gives an event, title or
 /// other private field to a hook, the brain, a log or the board link.
 /// Each card about to show is your alert, a signal of a few facts
@@ -51,6 +54,9 @@ final class AgendaController: NSObject, ObservableObject {
     private var mailDue: Date?
     private var nextMail = Date.distantPast
     private var send: (([String: Any]?) -> Void)?
+    /// A board is Boop's body, so there's no card and Boop tells of each
+    /// alert itself. Never while the window's body is there.
+    private var onBoard = false
     @Published private(set) var today = [AgendaEntry]()
 
     private struct Pending {
@@ -134,9 +140,23 @@ final class AgendaController: NSObject, ObservableObject {
     /// What the alerts' lines go by: what the soul calls you, and whether
     /// it swears.
     func use(_ status: Runtime.Status) {
+        useBoard(status.connected && !status.onTheMac, here: status.here)
         guard swears != status.swears || address != status.calls else { return }
         (swears, address) = (status.swears, status.calls)
         stopLine()
+    }
+
+    /// A board came (`linked`) or went. What holds an alert there is the
+    /// rules' to say as each is asked about, so it's always allowed to ask.
+    private func useBoard(_ linked: Bool, here: Bool) {
+        if onBoard || (linked && send == nil) { self.here = here }
+        if linked, send == nil {
+            connect { _ in }
+            onBoard = true
+            allow(true)
+        } else if !linked, onBoard {
+            disconnect()
+        }
     }
 
     /// Whether you're at the Mac, from the window's own snapshot.
@@ -176,7 +196,7 @@ final class AgendaController: NSObject, ObservableObject {
         startTimer()
         let token = card.token
         guard let rules, let report = card.alert else { return answered(token, true, writerWords: false) }
-        rules.alert(report, key: card.key, answer: { [weak self] ok, writerWords in
+        rules.alert(report, key: card.key, carded: !onBoard, answer: { [weak self] ok, writerWords in
             DispatchQueue.main.async { self?.answered(token, ok, writerWords: writerWords) }
         })
     }
@@ -190,6 +210,16 @@ final class AgendaController: NSObject, ObservableObject {
             pending = nil
             nextAt = Date()
             return
+        }
+        if onBoard, let report = card.alert {
+            card.shown = true
+            pending = card
+            if card.kind == "mail" {
+                mailDue = nil
+                nextMail = Date().addingTimeInterval(90)
+            }
+            rules?.alertTold(report, key: card.key, spoken: alerts.spoken)
+            return seen(token, open: false)
         }
         // The line picked at the offer, now the rotation's: nothing else
         // moved it meanwhile. In one voice, no line: no title said either.
@@ -289,6 +319,7 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     func connect(_ send: @escaping ([String: Any]?) -> Void) {
+        onBoard = false
         self.send = send
         mail.observe(allowed)
         configure()
@@ -296,6 +327,7 @@ final class AgendaController: NSObject, ObservableObject {
 
     func disconnect() {
         allowed = false
+        onBoard = false
         mail.observe(false)
         mailDue = nil
         send = nil

@@ -371,8 +371,9 @@ check). More tags narrow a row: `long`, `hard`, `glum`, `check`, `stuck`,
 `better`. `still_cross`, `still_sad` and `made_up` are for making up.
 
 **A noticing** names a signal, then a pattern: `again`, `late`, `ended_long`,
-`many`, `burst`, `ended`, `first`, `started`, `arrived`, `longer`, `long` or
-`quiet`. More tags must match the report's facts, as in
+`many`, `burst`, `ended`, `first`, `started`, `arrived`, `longer`, `long`,
+`quiet`, or `asked`, your own alert told on the board (`{n}` is the minutes
+left, and a row has no take). More tags must match the report's facts, as in
 `[noticing focus long code] deep in the code today`. **A pattern with no row
 never plays, so these rows decide what Boop notices at all.**
 

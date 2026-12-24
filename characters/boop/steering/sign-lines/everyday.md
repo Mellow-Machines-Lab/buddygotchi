@@ -263,6 +263,22 @@
 - [noticing snow started take=noticing.snow-started-1] it's snowing!
 - [noticing snow started take=noticing.snow-started-2] first snow!
 - [noticing snow started take=noticing.snow-started-3] snow! look outside
+
+<!-- Your own alerts, told on the board: `{n}` is the minutes left. They say what kind it is, never a title or a name. Give each kind a row without `{n}`: a kind with none is not told. -->
+- [noticing mail_alert asked] you've got mail
+- [noticing mail_alert asked] psst. new mail
+- [noticing mail_alert asked] something landed in your inbox
+- [noticing calendar_alert asked meeting] a meeting's coming up
+- [noticing calendar_alert asked meeting] meeting in {n} min. ready?
+- [noticing calendar_alert asked meeting] {n} min till your meeting
+- [noticing calendar_alert asked reminder] you asked me to remind you
+- [noticing calendar_alert asked reminder] psst. your reminder's due
+- [noticing calendar_alert asked invitation] ooh, you're invited
+- [noticing calendar_alert asked invitation] an invitation came for you
+- [noticing calendar_alert asked cancelled] something got cancelled
+- [noticing calendar_alert asked cancelled] one less thing on the calendar
+- [noticing calendar_alert asked briefing] you've got plans today
+- [noticing calendar_alert asked briefing] want to see what's on today?
 - [noticing rain ended take=noticing.rain-ended-1] rain stopped. sun's out
 - [noticing rain ended take=noticing.rain-ended-2] it cleared up out there
 - [noticing rain ended take=noticing.rain-ended-3] sun's back!

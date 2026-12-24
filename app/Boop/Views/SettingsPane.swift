@@ -50,13 +50,9 @@ struct SettingsPane: View {
             }
             OpensRow(title: "Colour", value: BuddyColor.of(settings.color).name, tip: .colour) { model.pane = .colour }
         }
-        // Only its body on the screen shows an alert. With something picked
-        // already, the page stays, so that it can be switched off.
-        if model.showsSimulatorSwitch || AgendaController.shared.alerts.picked {
-            OpensRow(title: "Mail and calendar", tip: .mail) {
-                CalendarReview.shared.schedule = false
-                model.pane = .alerts
-            }
+        OpensRow(title: "Mail and calendar", tip: .mail) {
+            CalendarReview.shared.schedule = false
+            model.pane = .alerts
         }
         if model.status != nil { OpensRow(title: "What \(model.name) knows", tip: .knows) { model.pane = .memory } }
         OpensRow(title: "Agents", value: agents.words, trouble: agents.trouble, tip: .agents) { model.pane = .agents }

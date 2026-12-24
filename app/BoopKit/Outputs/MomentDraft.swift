@@ -405,7 +405,8 @@ extension MomentOutput {
         // One voice: the decision above stands, and only its words leave.
         // Every word and sound of Boop's own voice is the writer's; this
         // Moment keeps the rest. The writer is woken where these words were.
-        if oneVoice, let about = d.about {
+        // An alert of yours told on the sign alone keeps the pack's line.
+        if oneVoice, d.ruled?.noticing?.telling != .shown, let about = d.about {
             let status: String? = if d.reply == "status" || d.remarked == nil && specialDay(about) != nil {
                 d.reaction.sign
             } else {
@@ -433,10 +434,17 @@ extension MomentOutput {
                 if voiced, room { d.routineSaid = routineLike && writerSpeaks(noticing?.wordsKind ?? .routine, d.log) }
                 let context = d.notice.map { "\(pack.name) noticed: \($0.fact)" }
                     ?? d.remembering.map { "\(pack.name) remembers: \($0.note)" }
-                toWriter?(Withheld(about: about, routine: routineLike && !highFive, context: context,
+                var left = Withheld(about: about, routine: routineLike && !highFive, context: context,
                                  brings: d.brings.merging(d.beat.map { [IdleBeat.fact: .string($0.kind.rawValue)] } ?? [:]) { a, _ in a }, highFive: highFive,
                                  noticed: noticing.map { WriterAnswer.noticed($0, name: pack.name) },
-                                 kind: noticing?.wordsKind, takes: d.said, wish: d.wish))
+                                 kind: noticing?.wordsKind, takes: d.said, wish: d.wish)
+                // Your alert is never lost: with no line of the writer's in
+                // time, the pack's own shows after all.
+                if let noticing, noticing.asked {
+                    left.noticed = Signal.Report(about).flatMap { WriterAnswer.yourAlert($0, name: pack.name, carded: false) }
+                    left.reserve = noticing.line.text
+                }
+                toWriter?(left)
             } else if Self.faceAlone(d.ruled, at: d.now), let work = workLine?(d.log) {
                 toWriter?(Withheld(about: about, routine: false, noticed: work, kind: .work))
             }
