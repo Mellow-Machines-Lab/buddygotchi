@@ -18,10 +18,9 @@ extension Core {
         guard let session = owner(of: process, working: working) else { return fx }
         queueBoardShow(show, key: session.key, agent: session.agent.rawValue,
                        working: working.contains(where: { $0.key == session.key }), at: now)
-        let data: [String: JSONValue] = ["agent": .string(session.agent.rawValue), "text": .string(show.headline),
-                                         "picture": .bool(true), "link": .bool(show.link != nil)]
-        fx.append(.record(Event(at: now, source: Event.Source(session.agent), type: .card, phase: .end,
-                                specificType: "show", session: session.id, data: data)))
+        let row = CardRow(specificType: .show, session: session.id, agent: session.agent.rawValue, text: show.headline,
+                          link: show.link != nil, picture: true)
+        fx.append(.record(Event(at: now, source: Event.Source(session.agent), type: .card, phase: .end, row: row)))
         publish(now, &fx)
         return fx
     }

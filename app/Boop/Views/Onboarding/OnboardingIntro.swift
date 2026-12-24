@@ -104,8 +104,8 @@ struct WhatIDoAct: View {
         }
 
         /// Boop's look, with `drops` words fallen so far.
-        func look(drops: Int) -> StateSnapshot {
-            var look: StateSnapshot = switch self {
+        func look(drops: Int) -> BoardState {
+            var look: BoardState = switch self {
             case .typing: .onboarding(doing: "working", activity: Act.typing.rawValue, mood: "curious")
             case .reading: .onboarding(doing: "working", activity: Act.looking.rawValue, mood: "focused")
             case .testing: .onboarding(doing: "working", activity: Act.running.rawValue, mood: "determined")
@@ -247,7 +247,7 @@ struct WhatIDoAct: View {
                 switch beat {
                 case .failing: model.feed.call(BoopDevice.call("fail", style: "hail", slot: 0))
                 case .asking: OnboardingSound.play(.step)
-                case .finished: model.feed.reaction(Moment(anim: "task_complete", outcome: "success"))
+                case .finished: model.feed.reaction(Moment(anim: "task_complete", outcome: .success))
                 default: break
                 }
                 // The beat's words, spread over it; the rest of it held.

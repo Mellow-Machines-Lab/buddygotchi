@@ -407,9 +407,8 @@ public final class WorldLink {
         guard let place, !quiet, identity?.toldWeek != place.week else { return }
         identity?.toldWeek = place.week
         save()
-        onEvents([Event(at: now, source: .world, type: .world, specificType: World.leagueKind,
-                        data: ["place": .int(Int64(place.place)), "xp": .int(Int64(place.xp)), "of": .int(Int64(place.of)),
-                               "week": .string(place.week)])])
+        onEvents([Event(at: now, source: .world, type: .world,
+                        row: LeagueRow(place: place.place, xp: place.xp, of: place.of, week: place.week))])
     }
 
     func record(_ events: [Event]) {

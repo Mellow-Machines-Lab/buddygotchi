@@ -55,9 +55,13 @@ final class StudioMomentTests: XCTestCase {
             let m = try XCTUnwrap(sent.last, skit)
             var args = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(m.args.json.utf8)) as? [String: Any])
             XCTAssertNotNil(args.removeValue(forKey: "say"), "\(skit) speaks")
+            if var invite = args["invite"] as? [String: Any] {
+                invite.removeValue(forKey: "say")  // the payoff's word (`InviteTests`)
+                args["invite"] = invite
+            }
             XCTAssertEqual(m.name, expected["name"] as? String, skit)
             let want = try XCTUnwrap(expected["args"] as? [String: Any])
-            XCTAssertEqual(args as NSDictionary, want as NSDictionary, skit)
+            XCTAssertEqual(args as NSDictionary, want as NSDictionary, "\(skit): \(args) want \(want)")
         }
     }
 }

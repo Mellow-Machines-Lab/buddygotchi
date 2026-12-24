@@ -15,16 +15,14 @@ public enum StatusReply {
     /// of it: one of its own screens, or nil for the sign alone.
     public struct Answer: Equatable, Sendable {
         public var sign: String
-        public var show: String?
+        public var show: Moment.Screen?
 
-        public init(sign: String, show: String? = nil) {
+        public init(sign: String, show: Moment.Screen? = nil) {
             self.sign = sign
             self.show = show
         }
     }
 
-    /// The board's agents' drawer, as a reaction's `show`.
-    public static let drawer = "drawer"
 
     /// One session as status reads it.
     public struct Agent: Equatable, Sendable {
@@ -39,14 +37,14 @@ public enum StatusReply {
         public var workingSince: Int64?
         /// While it rests, since when: its last turn's end, or its last event.
         public var restingSince: Int64?
-        public var todo: StateSnapshot.Todo?
+        public var todo: BoardState.Todo?
         /// The latest thing of its that came out one way or another.
         public var result: Result?
         /// What your latest prompt to it asked for, its reading's kind.
         public var asked: PromptReading.Kind?
 
         public init(agent: String, places: [String], needsYou: Bool = false, workingSince: Int64? = nil,
-                    restingSince: Int64? = nil, todo: StateSnapshot.Todo? = nil, result: Result? = nil,
+                    restingSince: Int64? = nil, todo: BoardState.Todo? = nil, result: Result? = nil,
                     asked: PromptReading.Kind? = nil, desk: Int? = nil) {
             self.desk = desk
             self.agent = agent
@@ -194,7 +192,7 @@ public enum StatusReply {
             return Answer(sign: about(s, r.words))
         }
         if named.isEmpty, asked.isEmpty, sessions.count > 1 || (asksCount(said) && !sessions.isEmpty) {
-            return Answer(sign: count(sessions), show: sessions.count > 1 ? drawer : nil)
+            return Answer(sign: count(sessions), show: sessions.count > 1 ? .drawer : nil)
         }
         return Answer(sign: sign(asked.isEmpty ? sessions : asked, said: said, named: named, asked: !asked.isEmpty, at: now))
     }

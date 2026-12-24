@@ -6,7 +6,7 @@ import MellowHarness
 /// that has something due, under one cap. Only while Boop may start
 /// something of its own (`Core.mayBeOwnBeat`); dozed off, nothing. The brain is
 /// only asked whether to hold it up, or nothing
-/// (`MomentOutput.questions`). A remembered line goes on the low sign.
+/// (`Decision.sign`). A remembered line goes on the low sign.
 ///
 /// In a long working stretch a working check-in may deal one too, under
 /// the same cap and in the same order, but no musing (`atWork`): the
@@ -19,7 +19,7 @@ public enum IdleBeat {
     /// | --- | --- | --- | --- |
     /// | waiting | The notice that an agent has sat idle a while | a Boop day for each agent | yes |
     /// | remembered | A remembered line (`Memory.Felt`) | 14 days for each line | no |
-    /// | musing | An `[idle]` line of `signs.md` | not the sign shown last | no |
+    /// | musing | An `[idle]` line of `sign-lines/everyday.md` | not the sign shown last | no |
     public enum Kind: String, CaseIterable, Sendable {
         case waiting, remembered, musing
 

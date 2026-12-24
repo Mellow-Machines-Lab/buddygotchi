@@ -67,7 +67,7 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `hush` | The app's Hush button: Boop is quiet for half an hour (`Core.quietForMs`); no line and no pass |
 | `press` | BOOT, the board having handed you an agent: the core opens the next one in line (no pass; check it with `expect.opens`) |
 | `gesture` | A touch on the board, its `kind`, one of the touches (`Touch`: `stroke`, `hold`, a finger kept still, `shake`, `pickup`, `swipe`, a quick stroke, `facedown`), which it already reacted to: a line, as a poke. `dismiss` is a finger held on the needs-you screen: the request that shows stops showing (`Core.dismiss`, named by its number, as the board does), though its agent still waits |
-| `signal` | A source's report: the step's `name` (one the catalog knows: `app`, `mail`, `rain`…), `phase` (`start` or `end` for a condition, none for a one-off) and `facts` (`{"category": "video"}`), as `{"dev":"signal"}` takes them. No pass: a noticing plays at a check-in or, news only right away, at once; small talk is said or kept by the rules' feelings (`RulesBrain.speaks`), as in the app (`195-small-talk`). An `alert` (`calendar_alert`, `mail_alert`) is answered at once in the asked lane, with no card in an eval |
+| `signal` | A source's report: the step's `name` (one the catalog knows: `app`, `mail`, `rain`…), `phase` (`start` or `end` for a condition, none for a one-off) and `facts` (`{"category": "video"}`), as `{"dev":"signal"}` takes them. No pass: a noticing plays at a check-in or, news only right away, at once; small talk is said or kept by the rules' feelings (`RulesDecision.speaks`), as in the app (`195-small-talk`). An `alert` (`calendar_alert`, `mail_alert`) is answered at once in the asked lane, with no card in an eval |
 | `to-do list` | The agent writes its to-do list, the step's `todos` (`3/7`: done, of all): a `TodoWrite` call's start with the counts, then its end |
 | `edit` | An edit that removes the step's `count` lines (100 unless it says) and adds none, as the hooks count them: a turn's finish says `, 1,200 lines gone` once its edits removed 500 or more net |
 | `helper started`, `helper returned` | The agent sends a helper off (`SubagentStart`), and it comes back (`SubagentStop`), the step's `helper` (`h1` unless it says) |
@@ -100,7 +100,7 @@ long list that checks little:
 | `react` | the brain's pick for the `react.face` question: `none` or an emotion |
 | `move` | The move the Moment played. At an event the rule's pick (`MomentRule.move`): a finish (`success`, `failure` or `reply`), `wake up`, or `notice`, when your prompt says its name. To what you said the reply, the brain's `react.reply` pick (`huh` below the floor, and for the shrug a question gets); with the expect brain, the first reply listed is its answer. At your lock or unlock the wave: `wave` for the slight one, `bye` or `hello` for a real one. Or `none` when it played none or Boop didn't react |
 | `intensity` | The Moment's size, the rule's pick (`MomentRule.size`; `small` to `big`: how long the emotion held and how big what it said), or `none` when Boop didn't react |
-| `sign` | The sign the Moment held up: for a prompt's reading the brain's `react.sign` pick, from the pack's `signs.md`; for what you said, the brain's `react.sign` pick among the reply's lines in the pack's `replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
+| `sign` | The sign the Moment held up: for a prompt's reading the brain's `react.sign` pick, from the pack's `sign-lines/everyday.md`; for what you said, the brain's `react.sign` pick among the reply's lines in the pack's `sign-lines/replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
 | `said` | A take Boop said, by its text as the bubble shows it (`Tsk...`): the step passes when any of the `say`'s takes is one listed; `some` when it said anything, `none` when it said nothing. When it speaks is never the brain's: a skit (`Skits`), a reply's own words, a lock's wave; which take is Voice's pick. A scenario that names a text no take has doesn't load |
 | `mood` | Boop's mood after the pass |
 | `action` | The action picked at a decision point (`react.action`, `Actions`): `high five`, `pet`, `back turned`, `nose`, `pick me up`, `grumpy`, `none` for asking nothing, or `unasked` when the pass was no decision point. Only in a scenario with `"invites": true`, whose board plays every ask; with none, no pass asks it. The rules answer `none` only while you are in the middle of work (`Actions.busy`) |
@@ -108,9 +108,9 @@ long list that checks little:
 
 A step fails if its pass was dropped (late, or an error), or if any
 expectation doesn't hold. A step with `expect` that wakes no pass stops
-the whole eval as broken. The evals ask the rules brain (`RulesBrain`), as
-the app does: no key and no network. The mind (`LiveMind`) is no part of
-them: its checks are `LiveMindTests`.
+the whole eval as broken. The evals ask the rules brain (`RulesDecision`), as
+the app does: no key and no network. The writer (`LineWriter`) is no part of
+them: its checks are `LineWriterTests`.
 
 **The whole-run checks.** A scenario's `checks` are judged over every
 pass of a run, checked or not, for how lively Boop stays: an animated
@@ -215,7 +215,7 @@ file-name order:
   "name": "Pokes make Boop curious, then miffed, then fed up",
   "case": "The person pokes Boop once, again a second later, and a third time a second after that. A poke is no skit: Boop says nothing. The first poke makes Boop curious or glad: a curious or happy face, and its mood stays calm or turns happy. The second, two in a row, leaves it a little miffed: an annoyed face, and its mood turns cross. The third, three in a row, makes it fed up: a grumpy face, and it stays cross, a level up, which the app counts. Four minutes later, when the agent starts a new turn, it has cooled by itself, a level or to calm, and doesn't react to the start with anything but a calm or annoyed face.",
   "always": true,
-  "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. MoodMap: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
+  "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. MoodRules: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
   "steps": [
     {"event": "session started", "at": "0s"},
     {"event": "poke", "at": "0s", "expect": {"react": "curious|happy|excited|mischievous|amused", "move": "none", "offered": "calm|happy|focused|proud|cross|sad", "mood": "calm|happy", "said": "none"}},

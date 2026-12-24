@@ -9,7 +9,7 @@ import Foundation
 /// Calendar and Reminders): a new message in your mail app's inbox, the
 /// moment it lands, asked about as its card is about to show and logged
 /// as it shows (`mail_alert`), with no sender, subject or count. A burst of badges
-/// just after it says nothing new (`Noticings.afterAlertMs`).
+/// just after it says nothing new (`NoticingRules.afterAlertMs`).
 public enum BadgesSource: SignalSource {
     public static let name = "badges"
 

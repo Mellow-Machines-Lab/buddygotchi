@@ -35,7 +35,7 @@ struct MemoryPane: View {
             // Pinned at the pane's foot, over the popover's footer, and only
             // while there's a memory it's true of.
             if let status = model.status {
-                Text(WrittenMemory.readers(name: model.name, found: status.mindTools, mind: status.settings.mind,
+                Text(WrittenMemory.readers(name: model.name, found: status.writerTools, writer: status.settings.writer,
                                            dreams: status.settings.dreams))
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
@@ -51,7 +51,7 @@ struct MemoryPane: View {
             Card(padding: Card<EmptyView>.rows) {
                 VStack(alignment: .leading, spacing: 0) {
                     cityRow(status.settings)
-                    if let tool = status.settings.mind ?? status.mindTools.first {
+                    if let tool = status.settings.writer ?? status.writerTools.first {
                         Hairline()
                         dreamRow(status.settings, asks: tool)
                     }
@@ -78,7 +78,7 @@ struct MemoryPane: View {
 
     /// Whether a dream may use your plan: the one thing Boop asks of your
     /// agent tool in Standard.
-    private func dreamRow(_ settings: AppSettings, asks tool: MindTool) -> some View {
+    private func dreamRow(_ settings: AppSettings, asks tool: WriterTool) -> some View {
         SettingRow(icon: "moon.zzz", title: "Learns at night",
                    detail: settings.dreams ? "While \(model.name) sleeps, it asks your \(tool.title) one question, on your plan, and writes these notes."
                        : "Off. \(model.name) asks \(tool.title) nothing at night, and learns nothing new.") {

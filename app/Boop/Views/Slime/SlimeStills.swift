@@ -14,17 +14,17 @@ final class SlimeStills: ObservableObject {
 
     /// By the state's message.
     @Published private(set) var images: [String: NSImage] = [:]
-    private var waiting: [StateSnapshot] = []
+    private var waiting: [BoardState] = []
     private var feed: SlimeFeed?
     private var window: NSWindow?
 
     /// The largest tile's size, in points: a picture is drawn at twice that.
     static let side: CGFloat = 84
 
-    func image(_ snapshot: StateSnapshot) -> NSImage? { images[snapshot.jsonLine] }
+    func image(_ snapshot: BoardState) -> NSImage? { images[snapshot.jsonLine] }
 
     /// Draws `snapshots` that aren't drawn or waiting, for a pack with a mirror.
-    func want(_ snapshots: [StateSnapshot]) {
+    func want(_ snapshots: [BoardState]) {
         guard SlimeFeed.folder != nil else { return }
         let lines = Set(images.keys).union(waiting.map(\.jsonLine))
         waiting += snapshots.filter { !lines.contains($0.jsonLine) }
@@ -81,8 +81,8 @@ struct MoodTile: View {
     var size: CGFloat
     @ObservedObject private var stills = SlimeStills.shared
 
-    static func snapshot(_ mood: String) -> StateSnapshot {
-        StateSnapshot(doing: "idle", mood: mood, attn: nil, working: 0, vol: 0)
+    static func snapshot(_ mood: String) -> BoardState {
+        BoardState(doing: "idle", mood: mood, attn: nil, working: 0, vol: 0)
     }
 
     var body: some View {

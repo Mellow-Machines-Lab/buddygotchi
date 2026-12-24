@@ -1,52 +1,24 @@
 import Foundation
 import MellowHarness
 
-/// An aside: the one short sentence Boop says about what just happened,
+/// An aside: the one short sentence Boop shows about what just happened,
 /// with the context in it ("Yay, writing the report, done!", "Oh man, the
 /// tests failed again."), in its own voice. It's the agent's offered line
 /// when it gave one that fits (`MomentRule.offeredLine`), else one of the
-/// pack's (`signs.md`'s `[aside …]` rows), picked here by plain rules,
+/// pack's (`sign-lines/everyday.md`'s `[aside …]` rows), picked here by plain rules,
 /// never by the brain, and it never goes to the brain. It shows as text,
-/// low, and the board says it whole when its voice has the recorded
-/// sentence its row names (`TaggedLine.take`). The table here and nowhere
-/// else (`AsidesTests` pins it).
+/// low, where Boop doesn't say a sentence aloud (`MomentOutput.run`).
 public enum Asides {
     /// The longest an aside is: what the low sign holds, in two rows of
     /// `rowLength` at most.
     public static let maxLength = NoteRules.signMax, rowLength = 26, rows = 2
     /// The longest `{what}` is: a status card's `doing` whole.
     public static let whatLength = 24
-    /// The moment a failed check has its aside at before its skit plays,
-    /// and the two moments that have only a recorded sentence, never an
-    /// aside of their own to show: you back (its sign stays the remark's
-    /// or the dream's) and a push that went out (its sign, once said,
-    /// the sentence's).
-    public static let oops = "oops", back = "back", ship = "ship"
-    /// Good night at your lock of the Mac (`MomentRule.Wave.nap`, `night`):
-    /// a sentence only, in its bye's word's place; its sign stays the bye's.
-    public static let night = "goodnight"
-    /// What Boop says for itself, a sentence only, with no sign: as it
-    /// leans in for a pet in a quiet stretch (`Skits.quiet`), at a poke
-    /// that wakes it, as you pick it up (`MomentRule.touchWord`), and when
-    /// you answer an agent that needed you within `MomentRule.quickMs`.
-    public static let pet = "pet", woken = "woken", lifted = "lifted", quick = "quick"
-    /// What an invite's payoff says as your touch lands, in its sound's
-    /// place: the high five's, and the stroke's after a failure. The purr
-    /// has no word.
-    public static let boom = "boom", better = "better"
-    /// The payoff's moment and the face its word is said in, the payoff's
-    /// own on the board; nil for a payoff with no word.
-    public static func payoff(_ payoff: Skit.Invite.Payoff) -> (moment: String, face: String)? {
-        switch payoff {
-        case .highfive: (boom, "excited")
-        case .sigh: (better, "calm")
-        case .purr, .giggle, .wiggle: nil
-        }
-    }
+    /// The moment a failed check has its aside at before its skit plays.
+    public static let oops = "oops"
     /// Your making up with an upset, cross or sad: what Boop says when
     /// your stroke or your words took a step off it and it holds
-    /// (`MoodOutput.eased`), and when they ended it. Shown low as text,
-    /// and said whole where the row's sentence is recorded.
+    /// (`MoodOutput.eased`), and when they ended it.
     public static let stillCross = "still_cross", stillSad = "still_sad", madeUp = "made_up"
     /// The facts `tags` reads for those: whether it's the first step of
     /// this upset (the row with the tip), and what you did.
@@ -56,16 +28,9 @@ public enum Asides {
         let moment = eased.left == 0 ? madeUp : eased.mood == MomentRule.sad ? stillSad : stillCross
         return (moment, [firstFact: .bool(eased.first), byFact: .string(eased.cue == .stroke ? "touch" : "words"), moodFact: .string(eased.mood)])
     }
-    /// The moments whose rows are only for their recorded sentence.
-    static let voiceOnly: Set<String> = [back, ship, night, pet, woken, lifted, quick, boom, better]
-    /// The small moments: as the day's speech fades (`Remarks.speaks`)
-    /// they speak less often and show their text; a routine one
-    /// (`routine`) has a rule of its own, `routineSays`.
-    public static let small: Set<String> = [oops, ship, quick]
-
     /// Whether the skit playing is a routine win: the `win` skit at a turn
     /// that wasn't very long and failed no check on the way.
-    public static func routineWin(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
+    public static func routineWin(skit: Skits.Play?, slot: RulesDecision.Slot, facts: [String: JSONValue]) -> Bool {
         skit?.skit.id == "win" && slot != .doneVeryLong && (facts["checks_failed"]?.int ?? 0) == 0
     }
 
@@ -78,13 +43,13 @@ public enum Asides {
     /// routine always may speak: a very long or hard-won win, a third
     /// failure in a row, an agent that gave up, a very long turn failing,
     /// a fix, a long away. Of the rules' own Moments (`ruled`), small talk
-    /// is routine (`Noticings.small`).
-    public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue],
+    /// is routine (`NoticingRules.small`).
+    public static func routine(skit: Skits.Play?, slot: RulesDecision.Slot, facts: [String: JSONValue],
                                ruled: MomentOutput.Ruled? = nil) -> Bool {
         ruled?.noticing?.small == true || routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
             || (slot == .failed && failsInARow(facts) < failsWorthWords)
             || (slot == .checkFailing && skit == nil)
-            || (moment(skit: skit, slot: slot) == back && !MomentRule.backSpeaks(facts))
+            || (skit?.skit.id == "back" && !MomentRule.backSpeaks(facts))
     }
 
     /// A thread's failed turns in a row from which a failure isn't
@@ -142,26 +107,21 @@ public enum Asides {
     /// face), only those are the pool, so what it says and what it shows
     /// are one choice; where none, the rows as if no take were named, and
     /// `back` and `ship` none. None on Quiet.
-    public static func moment(skit: Skits.Play?, slot: RulesBrain.Slot, pushed: Bool = false) -> String? {
-        if let skit { return ["win", "upset", "fix", back].contains(skit.skit.id) ? skit.skit.id : nil }
-        if pushed { return ship }
+    public static func moment(skit: Skits.Play?, slot: RulesDecision.Slot) -> String? {
+        if let skit { return ["win", "upset", "fix"].contains(skit.skit.id) ? skit.skit.id : nil }
         return slot == .checkFailed || slot == .checkFailing ? oops : nil
     }
 
     /// The tags that only say where a row fits, never counted toward the
-    /// most: a check's name, the calendar's and the length of a break.
-    /// A timed hello shares the pool with the everyday ones.
+    /// most: a check's name and the calendar's.
     static func filters(_ tags: [String]) -> Int {
-        tags.filter { TranscriptView.checks.contains($0) || Days.calendarTags.contains($0)
-            || (tags.prefix(2).elementsEqual(["aside", back]) && ["soon", "hour", "days"].contains($0)) }.count
+        tags.filter { TranscriptView.checks.contains($0) || Days.calendarTags.contains($0) }.count
     }
 
-    /// An aside as picked: the row as written, filled in, and the sentence
-    /// that says it whole, if the row names one.
+    /// An aside as picked: the row as written, and filled in.
     public struct Pick: Equatable, Sendable {
         public var row: String
         public var text: String
-        public var take: String?
     }
 
     /// What a finished turn was, in plain words, as the agent itself put
@@ -192,7 +152,7 @@ public enum Asides {
 
     /// The tags true of the moment `moment` at `slot`, its event's line
     /// having `facts`, in the lasting `mood`.
-    static func tags(_ moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], mood: String, swears: Bool) -> Set<String> {
+    static func tags(_ moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], mood: String, swears: Bool) -> Set<String> {
         let checksFailed = facts["checks_failed"]?.int ?? 0, before = facts["failed_before"]?.int ?? 0
         var on: Set<String> = []
         switch moment {
@@ -215,15 +175,6 @@ public enum Asides {
             if let by = facts[byFact]?.string { on.insert(by) }
         case madeUp:
             if let mood = facts[moodFact]?.string { on.insert(mood) }
-        case back:
-            let away = facts["away_ms"]?.int ?? 0
-            if slot == .backDays || away >= MomentRule.daysMs {
-                on.insert("days")
-            } else if away >= MomentRule.longAwayMs {
-                on.insert("hour")
-            } else if away > 0, Band.away(ms: away) == "short" {
-                on.insert("soon")
-            }
         default: break
         }
         if let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) { on.insert(topic) }
@@ -260,7 +211,7 @@ public enum Asides {
         guard text.utf8.count <= maxLength else { return false }
         var rows = 0, row = 0
         for word in text.split(separator: " ") {
-            let width = StateSnapshot.width(String(word))
+            let width = BoardState.width(String(word))
             if row > 0, row + 1 + width <= rowLength {
                 row += 1 + width
             } else {
@@ -289,60 +240,29 @@ public enum Asides {
     }
 
     /// The pack's aside at `moment`, or nil for none: one of `pool`'s, not
-    /// `avoiding` (the last row said) while another fits, by `rng`. Where
-    /// recorded sentences rotate, prefer one unheard, then the oldest.
-    public static func pick(_ rows: [TaggedLine], moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], work: String? = nil,
-                            calendar: [String] = [], mood: String, swears: Bool, quiet: Bool, voiced: (String) -> Bool = { _ in false },
-                            avoiding: String? = nil, recent: [String] = [], preferred: (String) -> Bool = { _ in true },
+    /// `avoiding` (the last row shown) while another fits, by `rng`.
+    public static func pick(_ rows: [TaggedLine], moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], work: String? = nil,
+                            calendar: [String] = [], mood: String, swears: Bool, quiet: Bool, avoiding: String? = nil,
                             rng: inout SplitMix64) -> Pick? {
-        let matches = self.pool(rows, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood, swears: swears,
-                                quiet: quiet, voiced: voiced)
-        // The choice comes after the tags and the face. A rest for one
-        // kind of delivery never leaves a moment with nothing to say.
-        let eligible = matches.filter { $0.take.map(preferred) ?? true }
-        let pool = eligible.isEmpty ? matches : eligible
-        let fresh: [Pick]
-        if !recent.isEmpty, pool.count > 1, pool.allSatisfy({ $0.take.map(voiced) == true }) {
-            func age(_ pick: Pick) -> Int { pick.take.flatMap { recent.firstIndex(of: $0) } ?? recent.count }
-            let oldest = pool.map(age).max()
-            fresh = pool.filter { age($0) == oldest }
-        } else {
-            fresh = pool.count > 1 ? pool.filter { $0.row != avoiding } : pool
-        }
-        if fresh.count < 2 { return fresh.first }
-        return fresh[rng.int(in: 0...(fresh.count - 1))]
+        let pool = pool(rows, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood, swears: swears, quiet: quiet)
+        let fresh = pool.count > 1 ? pool.filter { $0.row != avoiding } : pool
+        return fresh.count < 2 ? fresh.first : fresh[rng.int(in: 0...(fresh.count - 1))]
     }
 
-    /// Every aside `pick` may say at `moment`, filled in: those the board
-    /// can say whole (`voiced`) when there are any, else every row as if
-    /// none named a take.
-    public static func pool(_ rows: [TaggedLine], moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], work: String? = nil,
-                            calendar: [String] = [], mood: String, swears: Bool, quiet: Bool,
-                            voiced: (String) -> Bool = { _ in false }) -> [Pick] {
+    /// Every aside `pick` may show at `moment`, filled in.
+    public static func pool(_ rows: [TaggedLine], moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], work: String? = nil,
+                            calendar: [String] = [], mood: String, swears: Bool, quiet: Bool) -> [Pick] {
         guard !quiet else { return [] }
         let on = tags(moment, slot: slot, facts: facts, mood: mood, swears: swears).union(["aside", moment]).union(calendar)
         let what = what(facts, work: work), n = number(moment, facts: facts)
-        // A low mood's win has only its glum rows, voiced or not: never a
-        // recorded cheer that ignores the mood (`Fit`).
+        // A low mood's win has only its glum rows (`Fit`).
         let glum = on.contains("glum")
         let fit = rows.filter { $0.tags.count >= 2 && $0.tags[0] == "aside" && $0.tags[1] == moment && $0.fits(on)
             && (!glum || $0.tags.contains("glum")) }
             .compactMap { row in
-                filled(row.text, what: what, n: n).map { (pick: Pick(row: row.text, text: $0, take: row.take), tags: row.tags.count - filters(row.tags)) }
+                filled(row.text, what: what, n: n).map { (pick: Pick(row: row.text, text: $0), tags: row.tags.count - filters(row.tags)) }
             }
-        func most(_ rows: [(pick: Pick, tags: Int)]) -> [Pick] {
-            guard let most = rows.map(\.tags).max() else { return [] }
-            return rows.filter { $0.tags == most }.map(\.pick)
-        }
-        let said = fit.filter { $0.pick.take.map(voiced) ?? false }
-        if !said.isEmpty { return most(said) }
-        guard !voiceOnly.contains(moment) else { return [] }
-        // The extra voice takes often share the same short sign. Without
-        // a matching recording, keep the original distribution of signs.
-        let signs = fit.filter { row in
-            guard let take = row.pick.take else { return true }
-            return !take.hasPrefix("mix.") && !take.hasPrefix("globe.")
-        }
-        return most(signs.isEmpty ? fit : signs)
+        guard let most = fit.map(\.tags).max() else { return [] }
+        return fit.filter { $0.tags == most }.map(\.pick)
     }
 }

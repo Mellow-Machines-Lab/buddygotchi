@@ -6,7 +6,7 @@ import Foundation
 public enum BuddyName {
     /// The most characters a name has, here and in the world (the server's
     /// `NAME_MAX`, internal/world/src/names.ts). The memory file counts
-    /// characters; the board's field counts bytes, and `StateSnapshot.clip`
+    /// characters; the board's field counts bytes, and `BoardState.clip`
     /// cuts it.
     public static let maxLength = 23
     /// A rename waits this long after the last one: a name is who the
@@ -16,7 +16,7 @@ public enum BuddyName {
     /// What a name field keeps of `text` as it's typed: precomposed, control
     /// characters as spaces, and at most `maxLength` characters.
     public static func edited(_ text: String) -> String {
-        String(StateSnapshot.clip(text, max: Int.max).prefix(maxLength))
+        String(BoardState.clip(text, max: Int.max).prefix(maxLength))
     }
 
     /// The name as it's kept: without spaces at either end.

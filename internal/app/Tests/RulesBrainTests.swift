@@ -4,23 +4,23 @@ import XCTest
 @testable import BoopDevKit
 @testable import BoopKit
 
-/// The mood map as rules (`MoodMap`): each move one of the pack's mood
+/// The mood map as rules (`MoodRules`): each move one of the pack's mood
 /// files names, one test a mood, so a change to the map shows here.
 final class MoodMapTests: XCTestCase {
-    typealias Cue = MoodMap.Cue
+    typealias Cue = MoodRules.Cue
 
-    func move(_ from: String, _ cues: Cue..., level: Int = 1) -> String? { MoodMap.moves(from: from, cues: Set(cues), level: level).first }
+    func move(_ from: String, _ cues: Cue..., level: Int = 1) -> String? { MoodRules.moves(from: from, cues: Set(cues), level: level).first }
 
     /// Every mood the map moves from or to is one of the pack's seven, and
     /// each of the seven has its moves.
     func testTheMapIsThePacksSevenMoods() {
         let moods = Set(CharacterPack.active.lasting.map(\.id))
         XCTAssertEqual(moods, ["calm", "happy", "focused", "proud", "cross", "sad", "lonely"])
-        for m in MoodMap.moves {
+        for m in MoodRules.moves {
             XCTAssertTrue(moods.contains(m.from), m.from)
             XCTAssertTrue(moods.contains(m.to), m.to)
         }
-        XCTAssertEqual(Set(MoodMap.moves.map(\.from)), moods)
+        XCTAssertEqual(Set(MoodRules.moves.map(\.from)), moods)
     }
 
     /// An event no row names leaves the mood where it is.
@@ -90,20 +90,20 @@ final class MoodMapTests: XCTestCase {
         for c: Cue in [.stroke, .kindWords, .thanks, .checkFixed, .turnDone] {
             XCTAssertEqual(move("cross", c, level: 1), "calm", "annoyed: \(c.rawValue) ends it")
             XCTAssertNil(move("cross", c, level: 2), "grumpy: \(c.rawValue) only takes a step off, code's")
-            XCTAssertEqual(MoodMap.eased(from: "cross", cues: [c], level: 3)?.to, 2, c.rawValue)
-            XCTAssertNil(MoodMap.eased(from: "cross", cues: [c], level: 1), "it ends it there")
+            XCTAssertEqual(MoodRules.eased(from: "cross", cues: [c], level: 3)?.to, 2, c.rawValue)
+            XCTAssertNil(MoodRules.eased(from: "cross", cues: [c], level: 1), "it ends it there")
         }
         XCTAssertEqual(move("cross", .sorry, level: 2), "calm", "sorry is worth two steps")
         XCTAssertNil(move("cross", .sorry, level: 3), "and at angry it isn't enough")
-        XCTAssertEqual(MoodMap.eased(from: "cross", cues: [.sorry], level: 3)?.to, 1)
-        XCTAssertEqual(MoodMap.eased(from: "cross", cues: [.sorry, .stroke], level: 3)?.cue, .sorry, "the cue worth the most")
+        XCTAssertEqual(MoodRules.eased(from: "cross", cues: [.sorry], level: 3)?.to, 1)
+        XCTAssertEqual(MoodRules.eased(from: "cross", cues: [.sorry, .stroke], level: 3)?.cue, .sorry, "the cue worth the most")
         XCTAssertEqual(move("cross", .frustrated, level: 3), "focused")
         for level in 1...2 { XCTAssertEqual(move("cross", .checkFailed, level: level), "focused", "it digs in") }
         XCTAssertNil(move("cross", .checkFailed, level: 3), "a very cross Boop isn't calmed by a failure")
         for c: Cue in [.gaveUp, .veryLongFailed, .sadNews, .rudeWords] { XCTAssertEqual(move("cross", c, level: 3), "sad", c.rawValue) }
         XCTAssertNil(move("cross", .twoPokes, .threePokes), "stays cross through more pokes")
-        XCTAssertNil(MoodMap.eased(from: "cross", cues: [.twoPokes], level: 3), "a poke makes nothing up")
-        XCTAssertNil(MoodMap.eased(from: "calm", cues: [.stroke], level: 1), "only an upset is made up with")
+        XCTAssertNil(MoodRules.eased(from: "cross", cues: [.twoPokes], level: 3), "a poke makes nothing up")
+        XCTAssertNil(MoodRules.eased(from: "calm", cues: [.stroke], level: 1), "only an upset is made up with")
     }
 
     /// sad.md: making up ends it in calm, never straight in happy, and
@@ -114,14 +114,14 @@ final class MoodMapTests: XCTestCase {
         for c: Cue in [.kindWords, .thanks, .stroke, .checkFixed, .longDone, .veryLongDone] {
             XCTAssertEqual(move("sad", c, level: 1), "calm", c.rawValue)
             XCTAssertNil(move("sad", c, level: 2), c.rawValue)
-            XCTAssertEqual(MoodMap.eased(from: "sad", cues: [c], level: 2)?.to, 1, c.rawValue)
+            XCTAssertEqual(MoodRules.eased(from: "sad", cues: [c], level: 2)?.to, 1, c.rawValue)
         }
         XCTAssertNil(move("sad", .turnDone), "a plain win doesn't")
         XCTAssertEqual(move("sad", .sorry, level: 2), "calm")
-        XCTAssertEqual(MoodMap.eased(from: "sad", cues: [.sorry], level: 3)?.to, 1)
+        XCTAssertEqual(MoodRules.eased(from: "sad", cues: [.sorry], level: 3)?.to, 1)
         XCTAssertEqual(move("sad", .twoPokes, .threePokes, level: 3), "cross")
-        XCTAssertEqual(MoodMap.madeUp(from: "sad"), ["calm"])
-        XCTAssertEqual(MoodMap.madeUp(from: "cross"), ["calm"])
+        XCTAssertEqual(MoodRules.madeUp(from: "sad"), ["calm"])
+        XCTAssertEqual(MoodRules.madeUp(from: "cross"), ["calm"])
     }
 
     /// The faces the rules show as an upset eases are the pack's levels.
@@ -129,7 +129,7 @@ final class MoodMapTests: XCTestCase {
         for id in ["cross", "sad"] {
             let faces = CharacterPack.active.lasting(id)?.faces ?? []
             XCTAssertEqual(faces.count, 3, id)
-            XCTAssertEqual((1...3).map { RulesBrain.resting(id, level: $0) }, faces, id)
+            XCTAssertEqual((1...3).map { RulesDecision.resting(id, level: $0) }, faces, id)
         }
     }
 
@@ -142,9 +142,9 @@ final class MoodMapTests: XCTestCase {
     }
 }
 
-/// The brain in the box (`RulesBrain`): what it reads of an event, and how
+/// The brain in the box (`RulesDecision`): what it reads of an event, and how
 /// it answers the questions the brain is asked.
-final class RulesBrainTests: XCTestCase {
+final class RulesDecisionTests: XCTestCase {
     typealias Facts = [String: JSONValue]
 
     func event(_ type: Event.Kind, _ phase: Event.Phase? = nil, _ specific: String = "", data: Facts = [:], seq: Int = 1) -> Event {
@@ -160,18 +160,18 @@ final class RulesBrainTests: XCTestCase {
         return f
     }
 
-    func read(_ e: Event, _ f: Facts = [:]) -> RulesBrain.Read { RulesBrain.read(e, facts: f) }
+    func read(_ e: Event, _ f: Facts = [:]) -> RulesDecision.Read { RulesDecision.read(e, facts: f) }
 
-    /// The faces a low mood allows (`RulesBrain.colour`), as the mood files
+    /// The faces a low mood allows (`RulesDecision.colour`), as the mood files
     /// say: cross.md and sad.md, a win pleased or proud, never excited or
     /// happy, a touch or a failure never cheered; lonely.md, faces lean
     /// lonely, a fond one at your touch or a word.
     func testAFaceFitsTheMood() {
-        let all = Array(Set(RulesBrain.faces.values.flatMap { $0 } + RulesBrain.variations.values.flatMap { $0 }))
-        for slot in RulesBrain.Slot.allCases {
+        let all = Array(Set(RulesDecision.faces.values.flatMap { $0 } + RulesDecision.variations.values.flatMap { $0 }))
+        for slot in RulesDecision.Slot.allCases {
             for mood in ["cross", "sad", "lonely"] {
                 for level in 1...3 {
-                    for face in RulesBrain.colour(all, mood: mood, level: level, slot: slot) where Fit.bright.contains(face) {
+                    for face in RulesDecision.colour(all, mood: mood, level: level, slot: slot) where Fit.bright.contains(face) {
                         let win = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo].contains(slot)
                         let yours = mood == "lonely" && face == "affectionate"
                         XCTAssertTrue(win && ["pleased", "proud"].contains(face) || win && face == "smug" && mood == "cross" || yours, "\(mood) \(level), \(slot): \(face)")
@@ -179,28 +179,28 @@ final class RulesBrainTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(RulesBrain.colour(["happy", "pleased"], mood: "sad", level: 1, slot: .poke), ["sad", "sad"], "no touch cheers it")
-        XCTAssertEqual(RulesBrain.colour(["happy"], mood: "sad", level: 3, slot: .doneShort), ["pleased"])
-        XCTAssertEqual(RulesBrain.colour(["amused"], mood: "lonely", level: 3, slot: .doneShort), ["pleased"])
-        XCTAssertEqual(RulesBrain.colour(["happy"], mood: "lonely", level: 1, slot: .stroke), ["affectionate"])
-        XCTAssertEqual(RulesBrain.colour(["happy"], mood: "lonely", level: 1, slot: .idle), ["lonely"])
-        XCTAssertEqual(RulesBrain.colour(["happy", "excited"], mood: "calm", level: 1, slot: .doneShort), ["happy", "excited"])
+        XCTAssertEqual(RulesDecision.colour(["happy", "pleased"], mood: "sad", level: 1, slot: .poke), ["sad", "sad"], "no touch cheers it")
+        XCTAssertEqual(RulesDecision.colour(["happy"], mood: "sad", level: 3, slot: .doneShort), ["pleased"])
+        XCTAssertEqual(RulesDecision.colour(["amused"], mood: "lonely", level: 3, slot: .doneShort), ["pleased"])
+        XCTAssertEqual(RulesDecision.colour(["happy"], mood: "lonely", level: 1, slot: .stroke), ["affectionate"])
+        XCTAssertEqual(RulesDecision.colour(["happy"], mood: "lonely", level: 1, slot: .idle), ["lonely"])
+        XCTAssertEqual(RulesDecision.colour(["happy", "excited"], mood: "calm", level: 1, slot: .doneShort), ["happy", "excited"])
         // An upset never shows the other upset's face at a moment that
         // isn't yours (R2C-1: a failed turn while angry cried, sad).
         let other = ["cross": ["sad", "wounded"], "sad": ["annoyed", "grumpy", "angry"]]
-        for slot in RulesBrain.Slot.allCases where !RulesBrain.touchesAndWords.contains(slot) {
+        for slot in RulesDecision.Slot.allCases where !RulesDecision.touchesAndWords.contains(slot) {
             for (mood, faces) in other {
                 for level in 1...3 {
-                    let shown = RulesBrain.colour(all, mood: mood, level: level, slot: slot)
+                    let shown = RulesDecision.colour(all, mood: mood, level: level, slot: slot)
                     XCTAssertTrue(Set(shown).isDisjoint(with: faces), "\(mood) \(level), \(slot): \(shown)")
                 }
             }
         }
         // Nor a milder cross face than the one it rests in.
-        XCTAssertEqual(RulesBrain.colour(["grumpy", "annoyed", "sad"], mood: "cross", level: 3, slot: .failed), ["angry", "angry", "angry"])
-        XCTAssertEqual(RulesBrain.colour(["annoyed", "angry"], mood: "cross", level: 2, slot: .pokes), ["grumpy", "angry"])
-        XCTAssertEqual(RulesBrain.colour(["annoyed", "grumpy"], mood: "calm", level: 1, slot: .pokes), ["annoyed", "grumpy"])
-        XCTAssertEqual(RulesBrain.colour(["wounded"], mood: "cross", level: 2, slot: .wordsRude), ["wounded"], "rude words may wound it")
+        XCTAssertEqual(RulesDecision.colour(["grumpy", "annoyed", "sad"], mood: "cross", level: 3, slot: .failed), ["angry", "angry", "angry"])
+        XCTAssertEqual(RulesDecision.colour(["annoyed", "angry"], mood: "cross", level: 2, slot: .pokes), ["grumpy", "angry"])
+        XCTAssertEqual(RulesDecision.colour(["annoyed", "grumpy"], mood: "calm", level: 1, slot: .pokes), ["annoyed", "grumpy"])
+        XCTAssertEqual(RulesDecision.colour(["wounded"], mood: "cross", level: 2, slot: .wordsRude), ["wounded"], "rude words may wound it")
     }
 
     /// Pins R2C-4: you back while Boop misses you is met lonely, however
@@ -212,7 +212,7 @@ final class RulesBrainTests: XCTestCase {
             for (mood, level) in [("calm", 1), ("lonely", 1), ("lonely", 3)] {
                 for seed in UInt64(1)...8 {
                     let f: Facts = ["away_ms": .int(away)]
-                    let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, missesYou: { true },
+                    let b = RulesDecision(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, missesYou: { true },
                                        standing: { _ in Feelings.Standing() })
                     let a = try await answers(b, back, [question(MomentOutput.emotionKey, ["none"] + CharacterPack.active.faces.map(\.name))])
                     let face = a[MomentOutput.emotionKey]?.choice ?? "none"
@@ -228,7 +228,7 @@ final class RulesBrainTests: XCTestCase {
         let faces = ["none", "smug"] + CharacterPack.active.faces.map(\.name)
         let fix: Facts = ["topic": "tests", "result": "passed", "failed_before": 1]
         let facts: [Int: Facts] = [1: fix, 2: ["in_a_row": 1], 3: finish().merging(["reacted_to_fix": true]) { a, _ in a }]
-        let b = RulesBrain(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
+        let b = RulesDecision(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
         func face(_ e: Event) async throws -> String? {
             try await answers(b, e, [question(MomentOutput.emotionKey, faces)])[MomentOutput.emotionKey]?.choice
         }
@@ -246,7 +246,7 @@ final class RulesBrainTests: XCTestCase {
             for seed in UInt64(1)...12 {
                 // The mood climbs with them, as `Runtime.moodRules` has it.
                 let moods: [Int: (String, Int)] = [1: ("calm", 1), 2: ("calm", 1), 3: ("cross", 2), 4: ("cross", 3), 5: ("cross", 3)]
-                let b = RulesBrain(seed: seed, facts: { ["in_a_row": .int(Int64($0))] }, mood: { _, e in moods[e?.seq ?? 1] ?? ("calm", 1) },
+                let b = RulesDecision(seed: seed, facts: { ["in_a_row": .int(Int64($0))] }, mood: { _, e in moods[e?.seq ?? 1] ?? ("calm", 1) },
                                    standing: { _ in Feelings.Standing() })
                 var last = 0
                 for n in 1...5 {
@@ -268,10 +268,10 @@ final class RulesBrainTests: XCTestCase {
     func testAFinishAfterAFixPlaysAFace() async throws {
         let fix: Facts = ["topic": "tests", "result": "passed", "failed_before": 1]
         let won = finish().merging(["reacted_to_fix": true]) { a, _ in a }
-        XCTAssertEqual(RulesBrain.meme(read(event(.turn, .end, "Stop"), won), facts: won), "smug")
+        XCTAssertEqual(RulesDecision.meme(read(event(.turn, .end, "Stop"), won), facts: won), "smug")
         let pack = ["none"] + CharacterPack.active.faces.map(\.name)
         let facts: [Int: Facts] = [1: fix, 2: ["in_a_row": 1], 3: won]
-        let b = RulesBrain(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
+        let b = RulesDecision(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
         func face(_ e: Event, _ offered: [String]) async throws -> String? {
             try await answers(b, e, [question(MomentOutput.emotionKey, offered)])[MomentOutput.emotionKey]?.choice
         }
@@ -280,7 +280,7 @@ final class RulesBrainTests: XCTestCase {
         let echo = try await face(event(.turn, .end, "Stop", seq: 3), pack + ["smug"])
         XCTAssertEqual(echo, "smug")
         // Its face not offered: pleased, not nothing.
-        let b2 = RulesBrain(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
+        let b2 = RulesDecision(seed: 3, facts: { facts[$0] }, mood: { _, _ in ("proud", 1) }, standing: { _ in Feelings.Standing() })
         _ = try await answers(b2, event(.tool, .end, "PostToolUse", seq: 1), [question(MomentOutput.emotionKey, pack + ["smug"])])
         let echoed = try await answers(b2, event(.turn, .end, "Stop", seq: 3), [question(MomentOutput.emotionKey, pack)])
         XCTAssertNotEqual(echoed[MomentOutput.emotionKey]?.choice, "none")
@@ -336,7 +336,7 @@ final class RulesBrainTests: XCTestCase {
         let r = read(start, ["count_hour": 3, "in_a_row": 2, "category": "social"])
         XCTAssertEqual(r.slot, .signal)
         XCTAssertEqual(r.cues, [])
-        XCTAssertEqual(r.signal, RulesBrain.SignalRead(Signal.Labels(.distraction, .you, .small), phase: .start, countHour: 3))
+        XCTAssertEqual(r.signal, RulesDecision.SignalRead(Signal.Labels(.distraction, .you, .small), phase: .start, countHour: 3))
         let end = try XCTUnwrap(Signal.Report("on_call", phase: .end)).event(at: 0)
         XCTAssertEqual(read(end, ["lasted_ms": .int(70 * 60_000)]).signal?.lastedMs, 70 * 60_000)
         XCTAssertEqual(read(end).signal?.labels.weight, .medium)
@@ -344,7 +344,7 @@ final class RulesBrainTests: XCTestCase {
 
     /// Your words, by plain matching, and the reply each gets.
     func testItReadsYourWords() {
-        func words(_ s: String) -> RulesBrain.Read { RulesBrain.Words.read(s) }
+        func words(_ s: String) -> RulesDecision.Read { RulesDecision.Words.read(s) }
         XCTAssertEqual(words("sorry buddy").reply, "thanks")
         XCTAssertTrue(words("sorry buddy").cues.contains(.sorry))
         XCTAssertEqual(words("you're so stupid").reply, "ouch")
@@ -407,11 +407,11 @@ final class RulesBrainTests: XCTestCase {
         }
     }
 
-    func brain(mood: String = "calm", level: Int = 1, facts: Facts) -> RulesBrain {
-        RulesBrain(seed: 7, facts: { _ in facts }, mood: { _, _ in (mood, level) })
+    func brain(mood: String = "calm", level: Int = 1, facts: Facts) -> RulesDecision {
+        RulesDecision(seed: 7, facts: { _ in facts }, mood: { _, _ in (mood, level) })
     }
 
-    func answers(_ b: RulesBrain, _ e: Event, _ questions: [Question]) async throws -> Answers {
+    func answers(_ b: RulesDecision, _ e: Event, _ questions: [Question]) async throws -> Answers {
         try await b.reading(now: e, log: Log().view(now: 0)).answer(state: "", questions: questions, deadline: .seconds(1))
     }
 
@@ -523,54 +523,33 @@ final class RulesBrainTests: XCTestCase {
             ("a quick answer", event(.needsYou, .end), ["quick": true]), ("a check-in", event(.checkIn), [:]),
         ]
         let allFaces = ["none"] + CharacterPack.active.faces.map(\.name)
-        func says(_ read: RulesBrain.Read, face: String, mood: String, rng: inout SplitMix64) -> [Take] {
-            var out: [Take] = []
-            let skit: String? = switch read.slot {
-            case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: "win"
-            case .checkFixed: "fix"
-            case .failed, .failedVeryLong, .gaveUp, .checkFailing: "upset"
-            case .back, .backDays, .backMissingYou: "back"
-            default: nil
-            }
-            if let skit {
-                for kind in Take.Kind.allCases where kind != .swear {
-                    out += [Voice.take(.skit, meaning: skit, kind: kind, face: face, mood: mood, rng: &rng)].compactMap { $0 }
-                }
-                let lines = Voice.recordings(.sentence, meaning: "mix.\(skit)", in: .active).map(\.meaning)
-                for line in Set(lines).prefix(40) { out += [Voice.take(.sentence, meaning: line, kind: .phrase, face: face, mood: mood, rng: &rng)].compactMap { $0 } }
-            }
-            if let reply = read.reply {
-                out += [Voice.reply(reply, kind: .word, face: face, mood: mood, strong: false, temperament: nil, tags: [], words: "",
-                                    avoiding: [], never: [], resting: false, in: .active, rng: &rng)].compactMap { $0 }
-            }
-            for meaning in ["ouch", "hehe"] where [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup].contains(read.slot) {
-                out += [Voice.touch(meaning, first: nil, face: face, mood: mood, strong: false, temperament: nil, avoiding: [], never: [],
-                                    resting: false, in: .active, rng: &rng)].compactMap { $0 }
-            }
-            if read.slot == .quick {
-                for kind in StateSnapshot.Attention.Kind.allCases {
-                    out += [Voice.acknowledgement(sentences: ["mix.quick", "needs.quick-thanks"], kind: kind, face: face, mood: mood, avoiding: [],
-                                                  resting: false, in: .active, rng: &rng)].compactMap { $0 }
-                }
-            }
-            return out
+        // Every line the voice might say there: what's true at the moment
+        // and in what you said, in the face and the mood.
+        func says(_ e: Event, _ f: Facts, face: String, mood: String) -> [Recording] {
+            let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, signs: RuntimeTests.steering.signs, swears: { false }, line: { _ in Line("", facts: f) },
+                                     moodID: { _ in mood })
+            let read = RulesDecision.read(e, facts: f), log = Transcript.log().view(now: e.at)
+            let room = read.reply.map { react.room(reply: $0, tags: [], words: f["words"]?.string ?? "", night: false) }
+                ?? react.room(e, react.reading(e, now: e, ruled: nil), log: log)
+            guard let room else { return [] }
+            return RecordingSearch.fitting(Wish(purpose: .report, length: .long, facts: room.facts, subject: room.subject, face: face, mood: mood), in: .active)
+                .map(\.take)
         }
         for (name, e, f) in moments {
             for (mood, levels) in [("cross", 1...3), ("sad", 1...3), ("lonely", 1...3)] {
                 for level in levels {
-                    let read = RulesBrain.read(e, facts: f)
-                    let after = MoodMap.moves(from: mood, cues: read.cues, level: level).first { $0 != MoodOutput.missing } ?? mood
+                    let read = RulesDecision.read(e, facts: f)
+                    let after = MoodRules.moves(from: mood, cues: read.cues, level: level).first { $0 != MoodOutput.missing } ?? mood
                     guard Fit.low(after) else { continue }  // the making up
                     for seed in UInt64(1)...12 {
-                        let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
+                        let b = RulesDecision(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
                         let a = try await answers(b, e, [question(MomentOutput.emotionKey, allFaces)])
                         guard let face = a[MomentOutput.emotionKey]?.choice, face != "none" else { continue }
-                        let win = RulesBrain.wins.contains(read.slot)
-                        let fond = after == "lonely" && face == "affectionate" && RulesBrain.touchesAndWords.contains(read.slot)
+                        let win = RulesDecision.wins.contains(read.slot)
+                        let fond = after == "lonely" && face == "affectionate" && RulesDecision.touchesAndWords.contains(read.slot)
                         let grudging = win && (["pleased", "proud"].contains(face) || (face == "smug" && after == "cross"))
                         XCTAssertTrue(!Fit.bright.contains(face) || grudging || fond, "\(name), \(after) \(level), seed \(seed): face \(face)")
-                        var rng = SplitMix64(seed: seed)
-                        for t in says(read, face: face, mood: after, rng: &rng) {
+                        for t in says(e, f, face: face, mood: after) {
                             XCTAssertFalse(cheers.contains(t.text) || Fit.bright.contains(t.moods[0]),
                                            "\(name), \(after) \(level), seed \(seed): face \(face), take \(t.id) \"\(t.text)\"")
                         }
@@ -581,14 +560,13 @@ final class RulesBrainTests: XCTestCase {
         // The reverse: a good mood at a win never sulks.
         for mood in ["happy", "calm", "proud"] {
             for seed in UInt64(1)...12 {
-                let b = RulesBrain(seed: seed, facts: { _ in self.finish(length: "long") }, mood: { _, _ in (mood, 1) }, standing: { _ in Feelings.Standing() })
+                let b = RulesDecision(seed: seed, facts: { _ in self.finish(length: "long") }, mood: { _, _ in (mood, 1) }, standing: { _ in Feelings.Standing() })
                 let a = try await answers(b, end, [question(MomentOutput.emotionKey, allFaces)])
                 let face = a[MomentOutput.emotionKey]?.choice ?? "none"
                 XCTAssertFalse(Fit.lowFaces.contains(face), "a long win, \(mood), seed \(seed): face \(face)")
-                var rng = SplitMix64(seed: seed)
-                let word = Voice.take(.skit, meaning: "win", kind: .word, face: face, mood: mood, rng: &rng)
-                XCTAssertNotNil(word, "a long win, \(mood), seed \(seed): no word in \(face)")
-                XCTAssertFalse(Fit.lowFaces.contains(word?.moods.first ?? ""), "a long win, \(mood): a sulking take \(word?.id ?? "")")
+                let takes = says(end, finish(length: "long"), face: face, mood: mood)
+                XCTAssertFalse(takes.isEmpty, "a long win, \(mood), seed \(seed): nothing to say in \(face)")
+                for t in takes { XCTAssertFalse(Fit.lowFaces.contains(t.moods[0]), "a long win, \(mood): a sulking take \(t.id)") }
             }
         }
         // In a soul that doesn't swear, no moment in any mood swears, even
@@ -604,29 +582,21 @@ final class RulesBrainTests: XCTestCase {
         func swears(_ text: String) -> Bool { swearWord.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
         for (name, e, f) in piled {
             for (mood, level) in [("calm", 1), ("happy", 1), ("cross", 3), ("sad", 3), ("lonely", 3)] {
-                let read = RulesBrain.read(e, facts: f)
+                let read = RulesDecision.read(e, facts: f)
                 let play = Skits.play(slot: read.slot, facts: f, swears: false, in: CharacterPack.active.skits)
                 XCTAssertNotEqual(play?.swears, true, "\(name): the skit swears in a soul that doesn't")
                 for seed in UInt64(1)...6 {
-                    let b = RulesBrain(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
+                    let b = RulesDecision(seed: seed, facts: { _ in f }, mood: { _, _ in (mood, level) }, standing: { _ in Feelings.Standing() })
                     let a = try await answers(b, e, [question(MomentOutput.emotionKey, allFaces)])
                     let face = a[MomentOutput.emotionKey]?.choice ?? "none"
-                    var rng = SplitMix64(seed: seed)
-                    var takes = says(read, face: face, mood: mood, rng: &rng)
-                    if let play {
-                        for kind in Take.Kind.allCases where kind != .swear {
-                            takes += [Voice.take(.skit, meaning: play.skit.id, kind: play.swears ? .swear : kind, face: face, mood: mood,
-                                                 rng: &rng)].compactMap { $0 }
-                        }
-                    }
-                    for t in takes {
+                    for t in says(e, f, face: face, mood: mood) {
                         XCTAssertFalse(t.id.hasPrefix("explicit.") || t.kind == .swear || swears(t.text),
                                        "\(name), \(mood) \(level), seed \(seed): face \(face), take \(t.id)")
                     }
                     if let moment = Asides.moment(skit: play, slot: read.slot) {
                         for sign in Asides.pool(RuntimeTests.steering.signs, moment: moment, slot: read.slot, facts: f, mood: mood,
                                                 swears: play?.swears ?? false, quiet: false) {
-                            XCTAssertFalse(swears(sign.text) || sign.take?.hasPrefix("explicit.") == true,
+                            XCTAssertFalse(swears(sign.text),
                                            "\(name), \(mood) \(level): sign \"\(sign.text)\"")
                         }
                     }
@@ -637,46 +607,49 @@ final class RulesBrainTests: XCTestCase {
 
     /// Every face the first poke can get in a good mood is a friendly one.
     func testTheFirstPokeIsFriendly() {
-        let faces = Set((RulesBrain.faces[.poke] ?? []) + (RulesBrain.variations[.poke] ?? []))
+        let faces = Set((RulesDecision.faces[.poke] ?? []) + (RulesDecision.variations[.poke] ?? []))
         XCTAssertEqual(faces, ["mischievous", "curious", "surprised", "amused", "pleased"])
     }
 
     /// A wish for luck and good news get a cheer, on the sign and aloud,
     /// and praise still gets a thank-you.
     func testLuckAndNewsGetACheer() throws {
-        XCTAssertEqual(RulesBrain.Words.cheer("wish me luck!"), "luck")
-        for said in ["we shipped it!", "I got the job", "good news, I passed"] { XCTAssertEqual(RulesBrain.Words.cheer(said), "news", said) }
-        for said in ["good job", "thank you", "you're cute", "is it shipped?", "hello"] { XCTAssertNil(RulesBrain.Words.cheer(said), said) }
+        XCTAssertEqual(RulesDecision.Words.cheer("wish me luck!"), "luck")
+        for said in ["we shipped it!", "I got the job", "good news, I passed"] { XCTAssertEqual(RulesDecision.Words.cheer(said), "news", said) }
+        for said in ["good job", "thank you", "you're cute", "is it shipped?", "hello"] { XCTAssertNil(RulesDecision.Words.cheer(said), said) }
         let lines = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).replies
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["luck"])), ["good luck!", "go go go!", "you got this!"])
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["news"])), ["yay!!", "woohoo!", "go you!"])
         XCTAssertFalse(Signs.replies(lines, "thanks", calendar: []).contains("good luck!"))
+        let react = MomentOutput(queue: { _, _ in }, blocked: { nil })
         var rng = SplitMix64(seed: 5)
         for tag in ["luck", "news"] {
+            let room = react.room(reply: "thanks", tags: [tag], words: "", night: false)
             for face in ["affectionate", "happy", "pleased"] {
-                let take = try XCTUnwrap(Voice.reply("thanks", kind: .word, face: face, strong: false, temperament: nil, tags: [tag], words: "",
-                                                     avoiding: [], never: [], resting: false, in: .active, rng: &rng), "\(tag) \(face)")
-                XCTAssertTrue(["Yay", "Woo", "Nice", "Nice one", "Good stuff"].contains(take.text), take.text)
+                let wish = Wish(purpose: try XCTUnwrap(room.purpose), length: .short, facts: room.facts, face: face)
+                let found = try XCTUnwrap(RecordingSearch.find(wish, rng: &rng), "\(tag) \(face)")
+                XCTAssertTrue(found.asWished, "\(tag) \(face): \(found.take.text)")
+                XCTAssertTrue(["Yay", "Woo", "Nice", "Nice one", "Good stuff"].contains(found.take.text), found.take.text)
             }
         }
     }
 
     /// A poke never gets "Aua!", and a lonely Boop never the cheeriest hellos.
     func testAPokeSaysOwAndALonelyHelloIsSoft() {
-        var rng = SplitMix64(seed: 9)
+        func texts(_ facts: Set<Fact>, face: String, mood: String?) -> [String] {
+            RecordingSearch.fitting(Wish(purpose: .greet, length: .long, facts: facts, face: face, mood: mood), in: .active).map(\.take.text)
+        }
         for face in ["surprised", "annoyed", "grumpy", "wounded"] {
-            for _ in 0..<200 {
-                let take = Voice.touch("ouch", first: nil, face: face, strong: false, temperament: nil, avoiding: [], never: [],
-                                       resting: false, in: .active, rng: &rng)
-                XCTAssertNotNil(take, face)
-                XCTAssertNotEqual(take?.text, "Aua!", face)
-            }
+            XCTAssertFalse(texts([.poked], face: face, mood: nil).isEmpty, face)
+            XCTAssertFalse(texts([.poked], face: face, mood: nil).contains("Aua!"), face)
         }
+        let lonely = texts([.youBack, .awayDays], face: "lonely", mood: "lonely"), happy = texts([.youBack, .awayDays], face: "excited", mood: "happy")
+        XCTAssertFalse(lonely.isEmpty, "a softer one is there")
         for id in ["mix.back.en052", "mix.back.en108", "mix.back.en110"] {
-            XCTAssertFalse(Voice.has(.sentence, meaning: id, face: "lonely", mood: "lonely"), id)
-            XCTAssertTrue(Voice.has(.sentence, meaning: id, face: "excited", mood: "happy"), id)
+            let text = Voice.recordings(.sentence, meaning: id, in: .active)[0].text
+            XCTAssertFalse(lonely.contains(text), text)
+            XCTAssertTrue(happy.contains(text), text)
         }
-        XCTAssertTrue(Voice.has(.sentence, meaning: "mix.back.en012", face: "lonely", mood: "lonely"), "a softer one is there")
     }
 
     /// "Shh" leaves the mood alone, and its reply's face says so: calm, or
@@ -702,11 +675,11 @@ final class RulesBrainTests: XCTestCase {
         XCTAssertEqual(cross[Signs.questionKey]?.choice, "none")
     }
 
-    /// The meme faces, each at its one rare moment (`RulesBrain.meme`), and
+    /// The meme faces, each at its one rare moment (`RulesDecision.meme`), and
     /// none at the moments beside them: the 1st failed check, the 4th, a
     /// plain finish, a failed turn after one failed check.
     func testTheMemeFacesHaveTheirMoments() {
-        func meme(_ e: Event, _ f: Facts, mood: String? = nil) -> String? { RulesBrain.meme(read(e, f), facts: f, mood: mood) }
+        func meme(_ e: Event, _ f: Facts, mood: String? = nil) -> String? { RulesDecision.meme(read(e, f), facts: f, mood: mood) }
         let tool = event(.tool, .end, "PostToolUse"), end = event(.turn, .end, "Stop")
         func check(_ result: String, before: Int64) -> Facts { ["topic": "tests", "result": .string(result), "failed_before": .int(before)] }
         func after(_ f: Facts, checks: Int64) -> Facts { f.merging(["checks_failed": .int(checks)]) { _, new in new } }

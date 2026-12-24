@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <memory>
 #include <cstring>
 #include <string>
@@ -4362,6 +4363,107 @@ static void test_a_shows_picture_comes_as_a_blob() {
   TEST_ASSERT_EQUAL(0, r.dev.cardShow(r.kit.now()).pic);
 }
 
+// The Mac's messages for a Moment, as its own tests write them
+// (internal/app/Tests/examples/board-messages.jsonl, BoardMessageTests). The
+// board reads every field in them: with any one left out it hears something
+// else. A field the Mac adds or renames, and the board doesn't read, fails.
+namespace app {
+struct ReactionReader {
+  static ReactionIn read(Device& d, const linkkit::Do& c) { return d.parse(c, 0); }
+};
+}  // namespace app
+
+namespace {
+
+// Shows what the board reads of a finish's `variant` and `turn`, which only
+// its pick of a design hears.
+struct PickingFace : testface::StubFace {
+  mutable int wanted = 0, turn = 0;
+  uint8_t pick(render::SceneState, render::Mood, int w, render::Outcome, linkkit::Rng&, int, int t) const override {
+    return wanted = w, turn = t, 0;
+  }
+  bool holdsUpFinish() const override { return true; }
+  bool drawsInvites() const override { return true; }
+};
+
+struct MessageRig {
+  FakeHal hal;
+  std::vector<uint8_t> px = std::vector<uint8_t>(size_t(render::kWidth) * render::kHeight);
+  PickingFace* face = new PickingFace();
+  app::Device dev{hal, px.data(), std::unique_ptr<render::Face>(face)};
+  linkkit::Kit kit{hal, dev, true};
+
+  // All the board hears of `args`, as text.
+  std::string heard(const char* name, JsonObjectConst args) {
+    const char* const* names = nullptr;
+    linkkit::Do c;
+    const int n = dev.does(names);
+    for (int i = 0; i < n; ++i)
+      if (!std::strcmp(names[i], name)) c.what = uint8_t(i), c.name = names[i];
+    TEST_ASSERT_EQUAL_STRING(name, c.name);
+    c.args = args;
+    face->wanted = face->turn = 0;
+    const app::ReactionIn m = app::ReactionReader::read(dev, c);
+    const app::InviteIn& v = m.invite;
+    char out[900];
+    std::snprintf(
+        out, sizeof(out),
+        "face %d %d x%d outcome %d wanted %d turn %d said %d %d %d attn %u sign '%s' low %d gold '%s' %d xp %d "
+        "greeting %d reason '%s' reply '%s' clip '%s' drawer %d who '%s' '%s' invite '%s' %d %d %d x%d '%s' %u xp %d "
+        "%d",
+        m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, face->turn, m.said, m.take >= 0, m.then >= 0,
+        unsigned(m.attnId), m.sign, m.low, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip,
+        m.showDrawer, m.whoAgent ? m.whoAgent : "", m.whoThread ? m.whoThread : "", v.skit, int(v.pose), int(v.touch),
+        int(v.payoff), v.times, v.label, unsigned(v.waitMs), v.xp, v.say >= 0);
+    return out;
+  }
+};
+
+// Leaves out each field of `o`, a part of `args`, in turn.
+int leaveOutEach(MessageRig& r, const char* name, JsonObject args, JsonObject o, const std::string& whole,
+                 const std::string& at) {
+  std::vector<std::string> keys;
+  for (JsonPair p : o) keys.push_back(p.key().c_str());
+  int fields = 0;
+  for (const std::string& k : keys) {
+    // Played at once, before a reaction is read (Device::onDo): the
+    // reminder's own tests have it.
+    if (k == "ring") continue;
+    const std::string path = at + k;
+    JsonDocument kept;
+    kept.set(o[k]);
+    if (o[k].is<JsonObject>()) fields += leaveOutEach(r, name, args, o[k].as<JsonObject>(), whole, path + ".");
+    o.remove(k);
+    const std::string without = r.heard(name, args);
+    TEST_ASSERT_TRUE_MESSAGE(without != whole, (std::string(name) + ": the board doesn't read " + path).c_str());
+    o[k] = kept;
+    ++fields;
+  }
+  return fields;
+}
+
+}  // namespace
+
+static void test_the_board_reads_every_field_the_mac_sends() {
+  std::string here = __FILE__;  // staged under <repo>/.character-build/
+  std::ifstream file(here.substr(0, here.rfind("/.character-build/")) +
+                     "/internal/app/Tests/examples/board-messages.jsonl");
+  TEST_ASSERT_TRUE_MESSAGE(file.good(), "no board-messages.jsonl");
+  MessageRig r;
+  int messages = 0, fields = 0;
+  for (std::string line; std::getline(file, line); ++messages) {
+    JsonDocument doc;
+    TEST_ASSERT_FALSE_MESSAGE(deserializeJson(doc, line), line.c_str());
+    const std::string name = doc["sent"]["name"].as<const char*>();
+    JsonObject args = doc["sent"]["args"];
+    const std::string whole = r.heard(name.c_str(), args);
+    TEST_ASSERT_EQUAL_STRING(whole.c_str(), r.heard(name.c_str(), args).c_str());
+    fields += leaveOutEach(r, name.c_str(), args, args, whole, "");
+  }
+  TEST_ASSERT_GREATER_THAN(5, messages);
+  TEST_ASSERT_GREATER_THAN(30, fields);
+}
+
 int main() {
   UNITY_BEGIN();
   if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
@@ -4496,5 +4598,6 @@ int main() {
   RUN_TEST(test_an_invite_it_cannot_play_is_ignored);
   RUN_TEST(test_an_invites_wait_is_held_in_range);
   RUN_TEST(test_the_macs_speech_plays_as_it_comes);
+  RUN_TEST(test_the_board_reads_every_field_the_mac_sends);
   return UNITY_END();
 }

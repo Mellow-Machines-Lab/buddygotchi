@@ -77,7 +77,7 @@ public final class Memory: @unchecked Sendable {
     weak var harness: Harness?
     let note: (String) -> Void
     let time: LocalTime
-    /// The dream's model and its prompt (the pack's `dream.md`), the memory
+    /// The dream's model and its prompt (the pack's `memory/nightly-instructions.md`), the memory
     /// files and the queue the dream's write lands on (the harness's): with
     /// none, no written memory.
     let writer: (@Sendable () -> DreamModel?)?
@@ -209,12 +209,11 @@ public final class Memory: @unchecked Sendable {
         keep(days)
         files.removeNotes(read ? night.notes : [:], today: night.day)
         if let h = harness {
-            func ids(_ xs: [Int]) -> JSONValue { .array(xs.map { .string("m\($0)") }) }
-            h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, specificType: "night",
-                         data: ["day": .string(night.day), "kept": ids(report.kept), "added": ids(report.added),
-                                "dropped": ids(report.dropped), "day_line": .bool(report.day), "read": .bool(read),
-                                "ms": .int(Int64(night.ms)),
-                                "refused": .array(report.refused.map { .object(["line": .string($0.line), "why": .string($0.why)]) })]))
+            func ids(_ xs: [Int]) -> [String] { xs.map { "m\($0)" } }
+            let row = MemoryRow(day: night.day, kept: ids(report.kept), added: ids(report.added), dropped: ids(report.dropped),
+                                dayLine: report.day, read: read, ms: night.ms,
+                                refused: report.refused.map { .init(line: $0.line, why: $0.why) })
+            h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, row: row))
         }
         note("memory: the dream's write for \(night.day)\(read ? "" : " (no answer)"): \(report.added.count) added, "
              + "\(report.dropped.count) dropped, \(report.kept.count) kept, \(report.refused.count) refused")
@@ -265,7 +264,7 @@ public final class Memory: @unchecked Sendable {
     }
 
     /// A note left for the next dream goes into the day's notes: the
-    /// mind's or an agent's (`noted`), and what an agent's result card
+    /// writer's or an agent's (`noted`), and what an agent's result card
     /// asked Boop to remember.
     func keepNote(_ e: Event) {
         guard let files else { return }
@@ -384,7 +383,7 @@ public final class Memory: @unchecked Sendable {
         keepJSON(shown, as: "notices", "the notice")
     }
 
-    /// Keeps what the mind's line just brought up, by its facts
+    /// Keeps what the writer's line just brought up, by its facts
     /// (`MomentOutput.Withheld.brings`): its Moment is the core's own, with
     /// no `ended` in the log to wait for.
     func keepBrought(_ facts: [String: JSONValue], at ms: Int64) {

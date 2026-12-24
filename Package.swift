@@ -127,7 +127,7 @@ packageTargets += [
         name: "BoopTests",
         dependencies: ["BoopKit", "BoopDevKit", "XCTest", agentHooks, mellowharness, linkKit],
         path: "internal/app/Tests",
-        exclude: ["Fixtures"],
+        exclude: ["Fixtures", "examples"],
         swiftSettings: [.define("BOOP_SHIM_RUNNER")]
     ),
     .target(

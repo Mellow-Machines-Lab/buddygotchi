@@ -544,8 +544,8 @@ def moves(rig: dict) -> list[dict]:
 
 def invite_words(pack: Path) -> dict[str, str]:
     """The word the board shows by the place to touch for each touch an
-    invite asks, the first `[invite <touch>]` line of steering/signs.md."""
-    path, words = pack / "steering" / "signs.md", {}
+    invite asks, the first `[invite <touch>]` line of steering/sign-lines/everyday.md."""
+    path, words = pack / "steering" / "sign-lines/everyday.md", {}
     text = re.sub(r"<!--.*?-->", "", path.read_text(), flags=re.S) if path.is_file() else ""
     for touch, word in re.findall(r"^- \[invite (\w+)\] (.+)$", text, re.M):
         words.setdefault(touch, word.strip())
@@ -669,7 +669,7 @@ def pack_problems(pack: Path, character: dict, reads: Reads | None = None) -> li
 
 
 def listed(path: Path) -> int:
-    """How many `- ` lines a steering list has (signs.md, dreams.md), its
+    """How many `- ` lines a steering list has (sign-lines/everyday.md, sign-lines/dreams.md), its
     comments left out; 0 with no file."""
     if not path.is_file():
         return 0
@@ -683,7 +683,7 @@ def gaps(pack: Path, character: dict) -> list[str]:
     or dream signs."""
     ids, out = [m["id"] for m in character["moods"]], []
     lasting = [m["id"] for m in character["lasting"]]
-    unsteered = [m for m in lasting if not (pack / "steering" / "mood" / f"{m}.md").is_file()]
+    unsteered = [m for m in lasting if not (pack / "steering" / "moods" / f"{m}.md").is_file()]
     if unsteered:
         out.append(f"{len(unsteered)} of {len(lasting)} lasting moods have no steering file, so they act as "
                    f"{character['default_mood']}: {', '.join(unsteered)}")
@@ -697,10 +697,10 @@ def gaps(pack: Path, character: dict) -> list[str]:
     ungrouped = [c["id"] for c in read_rig(pack)[0]["clips"] if not c["group"]]
     if ungrouped:
         out.append(f"{len(ungrouped)} rig clips have no group, so the studio lists them last: {', '.join(ungrouped)}")
-    if not listed(pack / "steering" / "signs.md"):
-        out.append("no signs (steering/signs.md), so it never holds one up")
-    if not listed(pack / "steering" / "dreams.md"):
-        out.append("no dream signs (steering/dreams.md), so it tells its dreams with none")
+    if not listed(pack / "steering" / "sign-lines/everyday.md"):
+        out.append("no signs (steering/sign-lines/everyday.md), so it never holds one up")
+    if not listed(pack / "steering" / "sign-lines/dreams.md"):
+        out.append("no dream signs (steering/sign-lines/dreams.md), so it tells its dreams with none")
     return out
 
 

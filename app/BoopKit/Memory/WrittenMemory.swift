@@ -3,7 +3,7 @@ import MellowHarness
 
 /// The written memory, `MEMORY.md`: short notes in three sections (You,
 /// Your work, You and Boop) that the dream writes again as Boop dreams
-/// (`DreamWrite`), and a line a day for the last week (Recently). The mind
+/// (`DreamWrite`), and a line a day for the last week (Recently). The writer
 /// reads it as KNOWS. Plain Markdown the person may read and edit:
 /// "pinned" keeps a note through every dream, and a line it can't read is
 /// kept as it is and ignored. Only `MemoryStore` reads and writes the file.
@@ -84,8 +84,8 @@ public struct WrittenMemory: Equatable, Sendable {
     /// tool Boop thinks and dreams with, the first found when none is
     /// chosen, as `AgentToolModel.find` picks. Standard with dreams off has
     /// none.
-    public static func readers(name: String, found: [MindTool], mind: MindTool?, dreams: Bool = true) -> String {
-        let tool = (mind ?? (dreams ? found.first : nil)).map { " and \($0.title)" } ?? ""
+    public static func readers(name: String, found: [WriterTool], writer: WriterTool?, dreams: Bool = true) -> String {
+        let tool = (writer ?? (dreams ? found.first : nil)).map { " and \($0.title)" } ?? ""
         return "\(name) keeps this on this Mac. Only your agents\(tool) read it."
     }
 

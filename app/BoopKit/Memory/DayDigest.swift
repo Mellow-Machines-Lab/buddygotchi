@@ -1,7 +1,7 @@
 import Foundation
 
 /// One dream's span in numbers and the few words that may be kept: what the
-/// mind and an agent's brief read of the last days. It holds no code and none of your prompts
+/// writer and an agent's brief read of the last days. It holds no code and none of your prompts
 /// beyond `said`, which holds only what you said to Boop that passed the
 /// private list and holds no secret.
 public struct DayDigest: Codable, Equatable, Sendable {

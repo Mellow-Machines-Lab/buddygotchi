@@ -95,16 +95,11 @@ public struct WorldGestures: Sendable {
 
     public static func event(_ counts: [(World.GestureKind, Int)], from region: World.Region? = nil, sender: World.Gesture.Sender? = nil,
                              held: Bool = false, plays: Bool = true, at now: Int64) -> Event {
-        var data: [String: JSONValue] = ["count": .int(Int64(counts.first?.1 ?? 1))]
-        if let sender, counts.count == 1, counts[0].1 == 1 {
-            data["from_id"] = .string(sender.id)
-            data["from_name"] = .string(sender.name)
-        }
-        if counts.count > 1 { data["counts"] = .object(Dictionary(uniqueKeysWithValues: counts.map { ($0.0.rawValue, JSONValue.int(Int64($0.1))) })) }
-        if let region { data["from_region"] = .string(region.rawValue) }
-        if held { data["held"] = .bool(true) }
-        if !plays { data["plays"] = .bool(false) }
-        return Event(at: now, source: .world, type: .world, specificType: (counts.first?.0 ?? .boop).rawValue, data: data)
+        let one = counts.count == 1 && counts[0].1 == 1 ? sender : nil
+        let row = WorldRow(specificType: counts.first?.0 ?? .boop, count: counts.first?.1 ?? 1,
+                           counts: counts.count > 1 ? Dictionary(uniqueKeysWithValues: counts.map { ($0.0.rawValue, $0.1) }) : nil,
+                           fromId: one?.id, fromName: one?.name, fromRegion: region, held: held ? true : nil, plays: plays ? nil : false)
+        return Event(at: now, source: .world, type: .world, row: row)
     }
 
     /// One kind of gesture, `count` of them together.

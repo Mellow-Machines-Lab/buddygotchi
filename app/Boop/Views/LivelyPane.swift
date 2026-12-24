@@ -10,10 +10,10 @@ struct LivelyPane: View {
     var maxHeight: CGFloat
     /// Picked here, until the button saves them; nil, what's saved.
     @ViewState private var soul: String?
-    @ViewState private var tool: MindTool?
+    @ViewState private var tool: WriterTool?
 
     var body: some View {
-        let found = model.status?.mindTools ?? []
+        let found = model.status?.writerTools ?? []
         VStack(alignment: .leading, spacing: 0) {
             PaneTitle(found.isEmpty ? "Make \(model.name) lively" : "Who should I be?") { model.goBack() }
             FittedScroll(maxHeight: maxHeight) {
@@ -24,20 +24,20 @@ struct LivelyPane: View {
                 .padding(.bottom, Theme.gutter)
             }
         }
-        .asksMindTools(model)
+        .asksWriterTools(model)
     }
 
-    @ViewBuilder private func choice(_ status: Runtime.Status, _ found: [MindTool]) -> some View {
+    @ViewBuilder private func choice(_ status: Runtime.Status, _ found: [WriterTool]) -> some View {
         let id = soul ?? status.settings.soul
         if let picked = status.souls.first(where: { $0.id == id }) ?? status.souls.first {
-            let saved = status.settings.mind
-            let with = tool ?? saved.flatMap { found.contains($0) ? $0 : nil } ?? MindTool.offered(found, ready: status.mindReady) ?? found[0]
+            let saved = status.settings.writer
+            let with = tool ?? saved.flatMap { found.contains($0) ? $0 : nil } ?? WriterTool.offered(found, ready: status.writerReady) ?? found[0]
             SoulHero(face: picked.face, line: picked.sample)
             SoulPicker(souls: status.souls, picked: picked.id) { soul = $0 }
             Text(picked.about).font(.body).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Theme.gapTight) {
-                ThinksWith(found: found, picked: with, ready: status.mindReady[with], signIn: { model.signIn(to: with) }) { tool = $0 }
+                ThinksWith(found: found, picked: with, ready: status.writerReady[with], signIn: { model.signIn(to: with) }) { tool = $0 }
                 Text("Only a little: its small, fast model when I talk\(model.dreams ? ", and one longer think a night" : ""). It sees what I notice, what you tell me, and short bits of your chats, with the code cut out.")
                     .caption()
                     .fixedSize(horizontal: false, vertical: true)
@@ -124,11 +124,11 @@ struct SoulPicker: View {
 /// with both. A tool that's signed out, or doesn't run, is said here,
 /// before Boop is given it to think with.
 struct ThinksWith: View {
-    let found: [MindTool]
-    let picked: MindTool
-    let ready: MindReadiness?
+    let found: [WriterTool]
+    let picked: WriterTool
+    let ready: WriterReadiness?
     let signIn: () -> Void
-    let pick: (MindTool) -> Void
+    let pick: (WriterTool) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapTight) {
@@ -166,10 +166,10 @@ struct ThinksWith: View {
 extension View {
     /// Asks each tool on this Mac whether it's signed in as this shows, and
     /// as you come back from signing in.
-    func asksMindTools(_ model: AppModel) -> some View {
-        task { model.runtime?.checkMindTools() }
+    func asksWriterTools(_ model: AppModel) -> some View {
+        task { model.runtime?.checkWriterTools() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                model.runtime?.checkMindTools()
+                model.runtime?.checkWriterTools()
             }
     }
 }
@@ -185,7 +185,7 @@ struct NoTool: View {
                     .font(.body).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Theme.gapSnug) {
-                    ForEach(MindTool.allCases, id: \.self) { tool in
+                    ForEach(WriterTool.allCases, id: \.self) { tool in
                         Button("Get \(tool.title)") { NSWorkspace.shared.open(tool.home) }.buttonStyle(.row)
                     }
                 }
@@ -195,10 +195,10 @@ struct NoTool: View {
     }
 }
 
-extension MindTool {
+extension WriterTool {
     /// The one to offer first: the first that says it's ready, else the
     /// first here.
-    static func offered(_ found: [MindTool], ready: [MindTool: MindReadiness]) -> MindTool? {
+    static func offered(_ found: [WriterTool], ready: [WriterTool: WriterReadiness]) -> WriterTool? {
         found.first { ready[$0] == .ready } ?? found.first
     }
 

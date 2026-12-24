@@ -25,7 +25,7 @@ public final class Pipeline {
     /// Every event as it's logged, and every view event as its input
     /// ends, for debug mode.
     public var onRecord: ((Event) -> Void)?
-    /// Every event's line as it's made, for the mind's rows (`LiveMind.row`).
+    /// Every event's line as it's made, for the writer's rows (`LineWriter.row`).
     var onRow: ((Event, Line) -> Void)?
     /// What runs at the start of every input, before it logs anything,
     /// with its time: the memory closing a day that's over, so the event
@@ -83,6 +83,7 @@ public final class Pipeline {
                           clock: clock ?? Harness.Clock(now: { input.now }), queue: queue, options: options, note: note)
         view.register(on: harness) { core.needsYouBlock }
         harness.on("*") { [weak self] e in
+            TranscriptRows.report(e, note: note)
             self?.step?.recorded.append(e)
             self?.onRecord?(e)
         }
@@ -180,15 +181,15 @@ public final class Pipeline {
             // Whether it slept as you poked it, once the Mac says you can be
             // here with no agent open (`Core.sleepsAlone`); else the view
             // goes by whether any session is open, as it always did.
-            var data: [String: JSONValue] = core.lastInputAt == nil ? [:] : ["asleep": .bool(core.snapshot(at: now).doing == "asleep")]
+            var row = PokeRow(asleep: core.lastInputAt == nil ? nil : core.snapshot(at: now).doing == "asleep")
             // BOOT's, which may be pressed face down, as no finger on the
             // screen may (`TranscriptView.turnedUp`).
-            if !touch { data["src"] = .string(Core.buttonSource) }
+            if !touch { row.src = .button }
             // A poke where it tickles, which gets a giggle (`MomentRule.touchWord`).
-            if tickle { data["tickle"] = true }
+            if tickle { row.tickle = true }
             // One that setup asked you for.
-            if touch ? core.asksForPokes.screen : core.asksForPokes.button { data["asked"] = true }
-            let e = harness.emit(Event(at: now, source: .device, type: .poke, specificType: "input", data: data))
+            if touch ? core.asksForPokes.screen : core.asksForPokes.button { row.asked = true }
+            let e = harness.emit(Event(at: now, source: .device, type: .poke, row: row))
             endNaps(at: now)
             run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch))
         }
@@ -201,7 +202,7 @@ public final class Pipeline {
     public func press(at now: Int64, finish: ThreadRef? = nil) -> Step {
                 guard !core.line(at: now).isEmpty else { return poke(at: now, finish: finish, touch: false) }
         return input(at: now) {
-            let e = harness.emit(Event(at: now, source: .device, type: .press, specificType: "button"))
+            let e = harness.emit(Event(at: now, source: .device, type: .press, row: PressRow(specificType: .button)))
             core.touched(at: now)
             endNaps(at: now)
             run(core.press(at: now, seq: e.seq))
@@ -218,17 +219,15 @@ public final class Pipeline {
     @discardableResult
     public func invite(_ end: Moment.Invite.End, skit: String, touch: String?, ms: Int?, at now: Int64) -> Step? {
         guard InviteLedger.ends(end, after: harness.log.view(now: now).events) else { return nil }
-        var data: [String: JSONValue] = ["skit": .string(skit)]
-        if let touch { data["touch"] = .string(touch) }
-        if let ms { data["ms"] = .int(Int64(ms)) }
+        var row = InviteRow(specificType: end, skit: skit, touch: touch, ms: ms)
         // The pose asked last, which the action picked (`Actions`), not
         // always the skit's own; failing that, the pack's for the skit.
         let record = harness.log.view(now: now).events.last { $0.kind == Event.did && $0[InviteLedger.askedFact] != nil }
         let asked = record?[InviteLedger.askedFact]?.string
-        if record?[InviteLedger.offerFact]?.bool == true { data[InviteLedger.offerFact] = true }
-        if let pose = asked ?? (buddy.pack.skits + [Skits.quiet]).first(where: { $0.id == skit })?.invite?.pose.rawValue { data["pose"] = .string(pose) }
+        if record?[InviteLedger.offerFact]?.bool == true { row.offer = true }
+        row.pose = asked.flatMap(Skit.Invite.Pose.init(rawValue:)) ?? (buddy.pack.skits + [Skits.quiet]).first { $0.id == skit }?.invite?.pose
         return input(at: now) {
-            let e = harness.emit(Event(at: now, source: .device, type: .invite, specificType: end.rawValue, data: data))
+            let e = harness.emit(Event(at: now, source: .device, type: .invite, row: row))
             guard Touch.answering(e) != nil else { return }
             core.touched(at: now)
             core.shownUp(at: now)
@@ -249,7 +248,7 @@ public final class Pipeline {
     public func gesture(_ kind: String, request: Int? = nil, at now: Int64) -> Step {
         if kind == Core.dismissGesture {
             return input(at: now) {
-                harness.emit(Event(at: now, source: .device, type: .gesture, specificType: kind))
+                harness.emit(Event(at: now, source: .device, type: .gesture, row: GestureRow(specificType: AnyWord(rawValue: kind))))
                 endNaps(at: now)
                 if let request { run(core.dismiss(request: request, at: now)) }
             }
@@ -258,9 +257,9 @@ public final class Pipeline {
         if touch == .poke { return poke(at: now, tickle: kind == "tickle") }
         return input(at: now) {
             // A pick-up says whether it woke Boop, as a poke does.
-            let woke: [String: JSONValue] = touch == .pickup && !ended && core.lastInputAt != nil
-                ? ["asleep": .bool(core.snapshot(at: now).doing == "asleep")] : [:]
-            harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil, specificType: touch.rawValue, data: woke))
+            let woke = touch == .pickup && !ended && core.lastInputAt != nil ? core.snapshot(at: now).doing == "asleep" : nil
+            harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil,
+                               row: GestureRow(specificType: AnyWord(rawValue: touch.rawValue), asleep: woke)))
             core.touched(at: now)
             guard !ended else { return }
             endNaps(at: now)
@@ -272,7 +271,7 @@ public final class Pipeline {
     /// lies.
     @discardableResult
     public func link(up: Bool, at now: Int64) -> Step {
-        input(at: now) { harness.emit(Event(at: now, source: .device, type: .link, phase: up ? .start : .end, specificType: "board")) }
+        input(at: now) { harness.emit(Event(at: now, source: .device, type: .link, phase: up ? .start : .end, row: LinkRow(specificType: .board))) }
     }
 
     /// The board said a hello that's new on its link: the first on it, or
@@ -281,7 +280,7 @@ public final class Pipeline {
     /// board lies, and the board says it again if it still lies face down.
     @discardableResult
     public func hello(at now: Int64) -> Step {
-        input(at: now) { harness.emit(Event(at: now, source: .device, type: .link, specificType: "hello")) }
+        input(at: now) { harness.emit(Event(at: now, source: .device, type: .link, row: LinkRow(specificType: .hello))) }
     }
 
     /// The board's agents' drawer opened or shut (`ev drawer`): logged
@@ -298,7 +297,7 @@ public final class Pipeline {
     @discardableResult
     public func pick(row id: Int, at now: Int64) -> Step {
         input(at: now) {
-            let e = harness.emit(Event(at: now, source: .device, type: .press, specificType: Core.drawerPick))
+            let e = harness.emit(Event(at: now, source: .device, type: .press, row: PressRow(specificType: .drawer)))
             run(core.pick(row: id, at: now, seq: e.seq))
         }
     }
@@ -340,7 +339,7 @@ public final class Pipeline {
     @discardableResult
     public func tapCard(at now: Int64) -> Step {
         input(at: now) {
-            let e = harness.emit(Event(at: now, source: .device, type: .press, specificType: Core.cardTap))
+            let e = harness.emit(Event(at: now, source: .device, type: .press, row: PressRow(specificType: .card)))
             run(core.tapCard(at: now, seq: e.seq))
         }
     }
@@ -364,7 +363,7 @@ public final class Pipeline {
         return input(at: now) {
             // Talking to it ends a quiet for a while.
             core.endQuiet()
-            let event = harness.emit(Event(at: now, source: .mic, type: .said, specificType: by.rawValue, data: ["words": .string(cut)]))
+            let event = harness.emit(Event(at: now, source: .mic, type: .said, row: SaidRow(specificType: by, words: cut)))
             core.replyDesk = core.listeningDesk.map { (event.seq, $0) }
             core.listeningDesk = nil
             endNaps(at: now)

@@ -137,7 +137,7 @@ class StudioRuleTests(unittest.TestCase):
         of its face's motion layer, from its firmware."""
         pack = self.pack("full", [{"id": "calm"}], board_faces=[{"id": "deadpan", "family": "settled", "settles": "calm", "face": "Flat."}],
                          skits=[{"id": "win", "slots": ["doneLong"], "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}}],
-                         files=[("steering/signs.md", "<!-- [invite tap] not this -->\n- [idle] hi\n- [invite tap] tap\n- [invite tap] again\n"
+                         files=[("steering/sign-lines/everyday.md", "<!-- [invite tap] not this -->\n- [idle] hi\n- [invite tap] tap\n- [invite tap] again\n"
                                                       "- [invite stroke] pet\n"),
                                 ("mac/takes.tsv", "# a comment\nv1\nw.1\tDone\tskit\twin\tword\tcalm proud\t\t900\n"
                                                   "r.1\tYes\treply\tyes\tword\tcalm\t\t500\n"),
@@ -177,7 +177,7 @@ class StudioRuleTests(unittest.TestCase):
         """The firmware's files are the pack's alone, with moods.h made from character.json, and the app's copy leaves out what it doesn't read: the voice file and the pack's sources. Everything else reads the pack's own folder."""
         pack = self.pack("solo", [{"id": "calm", "meaning": "Settled."}],
                          files=[("firmware/include/face.h", ""), ("mac/takes.tsv", ""), ("voice/voice.bin", ""),
-                                ("steering/SOUL.md", ""), ("design/art.txt", ""), ("rig/looks.json", {})])
+                                ("steering/souls/classic.md", ""), ("design/art.txt", ""), ("rig/looks.json", {})])
         stage, gen.STAGE = gen.STAGE, self.dir / "stage"
         self.addCleanup(setattr, gen, "STAGE", stage)
         self.assertEqual(gen.stage(pack), 0)
@@ -185,7 +185,7 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual([n for n in staged if not n.startswith("firmware-test/")],
                          ["firmware/include/cjk16.inc", "firmware/include/face.h", "firmware/include/moods.h", "firmware/include/rig_tables.h",
                           "firmware/src/render/face/face.cpp", "packs/chosen", "packs/solo/character.json",
-                          "packs/solo/mac/takes.tsv", "packs/solo/steering/SOUL.md"])
+                          "packs/solo/mac/takes.tsv", "packs/solo/steering/souls/classic.md"])
         moods = (gen.STAGE / "firmware" / "include" / "moods.h").read_text()
         self.assertIn('kMoodNames[kMoodCount] = {"calm"}', moods)
         self.assertIn('kPackId = "solo"', moods)
@@ -193,9 +193,9 @@ class StudioRuleTests(unittest.TestCase):
 
     def test_staging_bundles_only_the_chosen_pack(self):
         """CHARACTER.md §2: the app holds the chosen pack alone, which packs/chosen names."""
-        self.pack("lender", [{"id": "calm", "meaning": "Settled."}], files=[("steering/SOUL.md", "")])
-        self.pack("other", [{"id": "calm", "meaning": "Settled."}], files=[("mac/takes.tsv", "t"), ("steering/SOUL.md", "")])
-        pack = self.pack("chosen-one", [{"id": "calm", "meaning": "Settled."}], files=[("steering/SOUL.md", "")])
+        self.pack("lender", [{"id": "calm", "meaning": "Settled."}], files=[("steering/souls/classic.md", "")])
+        self.pack("other", [{"id": "calm", "meaning": "Settled."}], files=[("mac/takes.tsv", "t"), ("steering/souls/classic.md", "")])
+        pack = self.pack("chosen-one", [{"id": "calm", "meaning": "Settled."}], files=[("steering/souls/classic.md", "")])
         stage, gen.STAGE = gen.STAGE, self.dir / "stage"
         self.addCleanup(setattr, gen, "STAGE", stage)
         self.assertEqual(gen.stage(pack), 0)
@@ -256,14 +256,14 @@ class GapTests(unittest.TestCase):
                          [{"id": "art"}], lasting=[{"id": "calm"}, {"id": "sad"}])
         self.assertEqual(gen.gaps(pack, gen.load(pack)), [
             "2 of 2 lasting moods have no steering file, so they act as calm: calm, sad",
-            "no signs (steering/signs.md), so it never holds one up",
-            "no dream signs (steering/dreams.md), so it tells its dreams with none"])
+            "no signs (steering/sign-lines/everyday.md), so it never holds one up",
+            "no dream signs (steering/sign-lines/dreams.md), so it tells its dreams with none"])
 
     def test_a_whole_pack_has_none(self):
         """A face only (`settles`) needs no steering file; a reply's words don't count as a mood's take."""
         takes = "# a comment\nv1\nhi\tHi\tskit\twin\tword\tcalm\t\t100\nyo\tYo\treply\tok\tword\tsad\t\t100\n"
-        files = [("steering/mood/calm.md", "Calm."), ("steering/mood/sad.md", "Sad."), ("mac/takes.tsv", takes),
-                 ("steering/signs.md", "<!-- - not one -->\n- hello\n"), ("steering/dreams.md", "- [night] zzz\n")]
+        files = [("steering/moods/calm.md", "Calm."), ("steering/moods/sad.md", "Sad."), ("mac/takes.tsv", takes),
+                 ("steering/sign-lines/everyday.md", "<!-- - not one -->\n- hello\n"), ("steering/sign-lines/dreams.md", "- [night] zzz\n")]
         pack = self.pack("whole", [{"id": "calm"}, {"id": "sad"}, {"id": "glum", "settles": "sad"}], files=files,
                          lasting=[{"id": "calm"}, {"id": "sad"}])
         self.assertEqual(gen.gaps(pack, gen.load(pack)), ["2 of 3 moods have no voice takes: sad, glum"])

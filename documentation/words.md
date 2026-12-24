@@ -174,7 +174,7 @@ place and size.
 | resting mood | Calm, where moods settle | default mood | |
 | level | How strong an upset is, 1 to 3. Code counts it | intensity, step | `level` |
 | fade | A mood settling by itself after its minutes in `character.json` | drift | `fade` |
-| mood file | The text for one mood that the mind gets when the mood changes (`steering/mood/`) | | |
+| mood file | The text for one mood that the writer gets when the mood changes (`steering/moods/`) | | |
 | feelings | Ten strengths, 0 to 1, under the one mood. They weight Boop's choices and never show (`Feelings`) | mood | `feels` |
 | energy | How awake Boop is: bright, normal or tired (`Energy`) | sleepiness | `energy` |
 | closeness | How close Boop feels to you: one hidden number (`Closeness`) | hearts, affection bar, hunger | `closeness.state` |
@@ -221,7 +221,7 @@ place and size.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| take | One recorded clip: a sound, a word, a phrase or a whole sentence | line | `take` |
+| take | One recorded clip, a `Recording` in code: a sound, a word, a phrase or a whole sentence | line | `take` |
 | the voice file | `voice/voice.bin`, on the board's card | voice pack | |
 | low sign | A card Boop holds up in the row's place: a finish, a ship, a level | ticket | `low`, `gold`, `mark`, `xp` |
 | bubble | The voice's words as text | | |
@@ -236,15 +236,21 @@ place and size.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| the mind | Your own Claude Code or Codex, which writes Boop's line and reads what your words meant (`LiveMind`) | live brain, second brain, heart | `mind`, `heard` |
-| one voice | While the mind can speak, all of Boop's words are the mind's (`Runtime.oneVoice`) | single voice, mind mode | |
+| the writer | Your own Claude Code or Codex, which writes Boop's line and reads what your words meant (`LineWriter`) | live brain, second brain, heart | `mind`, `heard` |
+| one voice | While the writer can speak, all of Boop's words are the writer's (`Runtime.oneVoice`) | single voice, mind mode | |
+| wish | What a line should be: its purpose, length, subject and face. The search and the writer both start from it (`Wish`) | | `purpose`, `length` |
+| purpose | What a line is for: cheer, relief, tease and 12 more (`Purpose`) | intent, tone | `react.purpose` |
+| subject | What a line names, if it names something: the tests, a plan, mail (`Subject`). Code reads it from the event | topic | |
+| recording label | What a recorded line is for, and what must be true to say it (`steering/recordings.jsonl`, `RecordingLabel`) | tag | |
+| voice card | The made voice in one small file: the service, the model, the voice (`speech/voice-card.json`) | | |
+| the player | What plays a Moment, then its sound (`MomentPlayer`) | | |
 | the speaking head | The rule for whether a moment gets words (`Feelings.Speaking`) | | `react.speak` |
-| turn digest | What only the mind is told about a turn: your prompt's start, the agent's last words, its recap (`TurnDigest`) | turn summary | |
-| Standard, Lively | Who writes the words: the rules, with recorded takes, or the mind, in the soul you pick (`Tier`) | premium, plus, tier, thinks with (as a setting) | `mind` |
-| the ladder | How a recorded take is found for the mind's line: a close match, a plain line, a sound (`TakeLadder`) | fallback voice | `ladder`, `ladder_score` |
-| full voice | Lively with a speech key: the mind's line said aloud in the made voice (`LiveSpeaker`). In the UI, "Live voice" | spoken mode | `speaksLive` |
+| turn digest | What only the writer is told about a turn: your prompt's start, the agent's last words, its recap (`TurnDigest`) | turn summary | |
+| Standard, Lively | Who writes the words: the rules, with recorded takes, or the writer, in the soul you pick (`Tier`) | premium, plus, tier, thinks with (as a setting) | `mind` |
+| the ladder | How a recorded take is found for the writer's line: a close match, a plain line, a sound (`NearestRecording`) | fallback voice | `ladder`, `ladder_score` |
+| full voice | Lively with a speech key: the writer's line said aloud in the made voice (`LiveSpeaker`). In the UI, "Live voice" | spoken mode | `speaksLive` |
 | soul | Who Boop is in words, one of seven you choose from (`Soul`) | profile, persona, character | `soul` |
-| heart | The lean a soul may give the rules: gentle, grumpy or provocative (`Temperament`) | | `heart` |
+| temperament | The lean a soul may give the rules: gentle, grumpy or provocative (`Temperament`) | heart | `temperament` |
 
 ## The brain
 
@@ -253,12 +259,17 @@ place and size.
 | transcript | Every event, one file a day (`Transcript`) | the log | |
 | line | One event as a sentence | | |
 | message | One line of JSON on the wire: `hello`, `state`, `do`, `ev` | line | |
-| rules brain | The brain every Boop has: rules on the Mac that answer at once (`RulesBrain`, `MoodMap`) | rules engine | `rules` |
-| pass | One request to the brain, all multiple choice | | |
-| the prompt | What a pass reads: HISTORY, then NOW | the state | |
-| wake | An event that gets a pass (`TranscriptView.wakes`). For the mind, one message that asks for a line | | |
-| output | What the brain's answers drive: `mood` and `react` | action | |
-| speeds | Reflex (the board), reactive (the rules), deliberative (the mind and the dream) | loops | |
+| page | All that is true at one moment, for whoever decides or writes (`Page`, `PageFields`) | context, prompt, state | |
+| page template | The text file that says how a page reads, one for each reader (`page-template.md`) | | |
+| decision | One multiple-choice question about the page, its rule, and the field of the Moment it sets (`Decision`) | head | `react.face` … |
+| decision model | What answers the decisions: the rules, or another in their place (`DecisionModel`) | brain (in new text) | `by` |
+| the rules | The decision model every Boop has: on the Mac, at once, free (`RulesDecision`, `MoodRules`) | rules engine | `rules` |
+| row | One line of the transcript, with a strict shape for its kind (`TranscriptRow`) | | |
+| board message | What the Mac sends the board for a Moment, with a strict shape (`BoardMoment`) | | `do` |
+| pass | One request to the decision model, all multiple choice | | |
+| wake | An event that gets a pass (`TranscriptView.wakes`). For the writer, one message that asks for a line | | |
+| output | What the answers drive: `mood` and `react` | action | |
+| speeds | Reflex (the board), reactive (the rules), deliberative (the writer and the dream) | loops | |
 | personality | Who Boop is, temperament included ([CHARACTER.md](../characters/CHARACTER.md) §7) | nature | |
 | steering | The pack's text files that shape Boop's words | | |
 | tag | A fact that is true now, sent to the board | flag, label | `when` |
@@ -273,7 +284,7 @@ place and size.
 | dream | Everything since the last dream, read while Boop sleeps. It updates the memory (`DreamReader`) | diary, journal | |
 | the dream's write | The one question to your agent tool that writes the memory again (`DreamWrite`) | the night's write | |
 | written memory | `MEMORY.md`: You, Your work, You and Boop, Recently (`WrittenMemory`) | diary, memory file | |
-| note | One line left during the day for the next dream, by the mind or an agent | breadcrumb | `noted` |
+| note | One line left during the day for the next dream, by the writer or an agent | breadcrumb | `noted` |
 | digest | One dream's span in numbers and a few words, in `memory-days.json` (`DayDigest`) | summary, turn digest | |
 | your usual | Your own numbers, which a remark compares now with (`Normals`) | baseline, average | |
 | daily counts | A row of numbers a day, no words, in `daily-counts.jsonl` (`DayCounts`) | stats, telemetry | |

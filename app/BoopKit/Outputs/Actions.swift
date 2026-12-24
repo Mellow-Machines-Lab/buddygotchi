@@ -25,7 +25,7 @@ public enum Actions {
     }
 
     public static let highFive = Action(id: "high five", invite: Skit.Invite(pose: .palm, touch: .tap, payoff: .highfive),
-                                        what: "NOW is a turn that finished well, or a fix: it holds a palm up to the glass for your tap, to share the win with you. "
+                                        what: "A turn just finished well, or a fix: it holds a palm up to the glass for your tap, to share the win with you. "
                                             + "The ask for a win.")
     public static let pet = Action(id: "pet", invite: Skit.Invite(pose: .lean, touch: .stroke, payoff: .purr),
                                    what: "It leans its cheek on the glass for a stroke: it wants you close, or some comfort. For a quiet stretch, "
@@ -99,10 +99,9 @@ public enum Actions {
         return Question(key: questionKey,
                         text: "Does \(name) ask you for a touch now, and how? It asks with its body and waits; you may answer or not. "
                             + "A few asks a day are right: ask when this moment is worth one and the person looks free for it.",
-                        about: "NOW, CONTEXT and HISTORY", judgeBy: "MOOD and PERSONALITY, then whether the person is busy",
-                        options: (busy ? [] : actions.map(option)) + [Option(none, "It asks nothing: CONTEXT says other agents are still working or the person sent a prompt "
-                                          + "in the last few minutes, so they are in the middle of work; or CONTEXT's Asks row says "
-                                          + "the last asks went unanswered. Not when the person is free and this moment is worth one.")]
+                        about: "JUST HAPPENED, TRUE NOW and RECENTLY", judgeBy: "MOOD and PERSONALITY, then whether the person is busy",
+                        options: (busy ? [] : actions.map(option)) + [Option(none, "It asks nothing: TRUE NOW and RECENTLY say the person is in the middle of work, "
+                                          + "or that the last asks went unanswered. Not when the person is free and this moment is worth one.")]
                             + (busy ? actions.map(option) : []))
     }
 

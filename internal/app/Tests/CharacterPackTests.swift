@@ -133,15 +133,15 @@ final class CharacterPackTests: XCTestCase {
         var check = PackCheck(dir)
         XCTAssertEqual(check.problems, ["mac/takes.tsv has no voice/voice.bin: keep both, or neither for no voice"])
         try FileManager.default.removeItem(at: dir.appendingPathComponent("mac/takes.tsv"))
-        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/mood/sad.md"))
-        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/SOUL.md"))
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/moods/sad.md"))
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/souls/classic.md"))
         check = PackCheck(dir)
         XCTAssertEqual(check.problems.count, 1)
-        XCTAssertTrue(check.problems[0].hasPrefix("SOUL.md is missing"), "\(check.problems)")
-        try FileManager.default.copyItem(at: boop.appendingPathComponent("steering/SOUL.md"), to: dir.appendingPathComponent("steering/SOUL.md"))
+        XCTAssertTrue(check.problems[0].hasPrefix("souls/classic.md is missing"), "\(check.problems)")
+        try FileManager.default.copyItem(at: boop.appendingPathComponent("steering/souls/classic.md"), to: dir.appendingPathComponent("steering/souls/classic.md"))
         check = PackCheck(dir)
         XCTAssertEqual(check.problems, [])
-        XCTAssertTrue(check.notes.contains("steering/mood/sad.md is missing: sad reads as calm's"), "\(check.notes)")
+        XCTAssertTrue(check.notes.contains("steering/moods/sad.md is missing: sad reads as calm's"), "\(check.notes)")
     }
 
     /// CHARACTER.md §4, §5: a pack that names a face or a mood twice, whose

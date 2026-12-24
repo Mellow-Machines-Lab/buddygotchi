@@ -262,7 +262,7 @@ final class PresenceTests: XCTestCase {
         try requireVoice()
         let greetings: Set = ["Hello", "Hey", "Hi", "Howdy", "Salut", "Hello hello", "Oh, hello", "Hey hey", "Hullo"]
         XCTAssertEqual(CharacterPack.active.skits.first { $0.slots.contains(.back) }?.id, "back")
-        let hello = Take.all.filter { $0.part == .skit && $0.meaning == "back" }
+        let hello = Recording.all.filter { $0.part == .skit && $0.meaning == "back" }
         let ordinary = hello.filter { !$0.id.contains(".mix.") && !$0.id.contains(".globe.") }
         XCTAssertEqual(Set(ordinary.map(\.text)), greetings)
         let happySounds = Set(hello.filter { $0.kind == .sound && $0.moods.contains("happy") }.map(\.id))
@@ -272,8 +272,8 @@ final class PresenceTests: XCTestCase {
         }
         var rng = SplitMix64(seed: 1)
         for _ in 0..<20 {
-            let take = Voice.take(.skit, meaning: "back", kind: .sound, face: "happy", rng: &rng)
-            XCTAssertTrue(happySounds.contains(take?.id ?? ""), "\(take?.text ?? "nothing")")
+            let found = RecordingSearch.find(Wish(purpose: .greet, length: .sound, facts: [.youBack], face: "happy"), rng: &rng)
+            XCTAssertTrue(happySounds.contains(found?.take.id ?? ""), "\(found?.take.text ?? "nothing")")
         }
     }
 

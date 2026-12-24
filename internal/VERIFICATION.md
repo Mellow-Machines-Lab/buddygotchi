@@ -24,13 +24,13 @@ See G16 in `internal/TESTPASS.md` for the check with several threads.
 
 For the spectrum and personality changes run the Swift suites
 `SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
-`RulesBrainTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
+`RulesDecisionTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
 `MomentRuleTests`, `SentenceRotationTests` and the watch, quiet and lock tests.
 The profile tests use scripted keys, a local writer and simulated answers. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
 
 For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
 `VoiceTests`, `AsidesTests`, `SentenceRotationTests`, `CrewTests`, `ViewTests`,
-`RulesBrainTests` and `HarnessTests`. Rebuild the simulator and run
+`RulesDecisionTests` and `HarnessTests`. Rebuild the simulator and run
 `node --test simulator/tests/crew*.test.mjs` plus the native device and
 gel tests. Check the matching ID, the sound samples and the unchanged
 knock clock across a title update. A transcript record alone proves
@@ -422,7 +422,7 @@ Each suite says what it pins.
   plays random hooks through the pipeline and checks that HISTORY and the
   screen agree. `GoldenStateTests` runs ten eval scenarios (its `pinned`) with a scripted
   brain and checks every state it's sent (HISTORY and NOW, the lines the
-  rules and the mind read) against
+  rules and the writer read) against
   `characters/boop/tests/golden-states/`, byte for byte, so a change to
   how the lines are written can't pass unnoticed. A deliberate
   change rewrites them:
@@ -743,7 +743,7 @@ retried once and counted as a link glitch.
    for the scenarios the change touches: the rules brain, free. What a run
    reports is in
    [EVALS.md](EVALS.md) §2.
-   After a change to the dream's prompt (the pack's `dream.md`) or to how its answer is read (`DreamWrite`),
+   After a change to the dream's prompt (the pack's `memory/nightly-instructions.md`) or to how its answer is read (`DreamWrite`),
    `boopdev memory write`, read case by case against each fixture's `accept`: it spends the owner's plan, so
    only when asked.
    The scrubber's own corpora, `must-scrub.tsv` and

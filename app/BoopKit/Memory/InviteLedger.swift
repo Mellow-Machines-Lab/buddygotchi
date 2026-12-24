@@ -6,7 +6,7 @@ import MellowHarness
 /// plays the payoff then), or cut short by needs you, face down, listening
 /// or a reaction played at once. A `missed` may be followed by one `late`.
 extension Moment.Invite {
-    public enum End: String, CaseIterable, Sendable {
+    public enum End: String, Codable, CaseIterable, Sendable {
         case answered, missed, late, cut
 
         /// Your touch answered it: in time or late.

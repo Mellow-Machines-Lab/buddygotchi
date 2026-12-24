@@ -196,7 +196,7 @@ final class AlongTests: XCTestCase, HeadlessRig {
     /// Boop: the popover's and the menu bar's.
     func testTheMacSaysItLikesYourMusic() {
         XCTAssertEqual(Narration.music(name: "Pip"), "Pip likes your music.")
-        var snapshot = StateSnapshot(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0)
+        var snapshot = BoardState(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0)
         XCTAssertFalse(snapshot.music)
         snapshot.when = ["day", "music"]
         XCTAssertTrue(snapshot.music)
@@ -303,7 +303,7 @@ final class AlongTests: XCTestCase, HeadlessRig {
         let clock = VirtualClock(t0)
         let place = Place()
         let runtime = try makeRuntime(clock: clock, onScreen: { place.now })
-        func snapshot() -> StateSnapshot { runtime.home.sync { runtime.core.snapshot(at: clock.now) } }
+        func snapshot() -> BoardState { runtime.home.sync { runtime.core.snapshot(at: clock.now) } }
         func sides() -> [String] { snapshot().when.filter { $0.hasPrefix("mac") } }
         dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":60000}"#)
         dev(runtime, #"{"dev":"along","pointer":[700,500],"display":[0,0,1500,1000]}"#)
@@ -343,7 +343,7 @@ final class AlongTests: XCTestCase, HeadlessRig {
     func testWhatBoopNoticesIsTagsAndAPointerAndNothingElse() throws {
         let clock = VirtualClock(t0)
         let runtime = try makeRuntime(clock: clock)
-        func snapshot() -> StateSnapshot { runtime.home.sync { runtime.core.snapshot(at: clock.now) } }
+        func snapshot() -> BoardState { runtime.home.sync { runtime.core.snapshot(at: clock.now) } }
         func logged() -> [Event] { runtime.home.sync { Array(runtime.harness.log.view(now: clock.now).events) } }
         dev(runtime, #"{"dev":"advance","ms":1000}"#)
         XCTAssertFalse(snapshot().when.contains { Tags.along.contains($0) })
@@ -387,7 +387,7 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertTrue(snapshot().jsonLine.contains(#""vol":0"#) && snapshot().vol > 0, "silent on the wire, the setting kept")
         XCTAssertTrue(runtime.home.sync { runtime.core.along.onCall })
         // Every Moment small on a call: once, and no finish sized by its turn.
-        let calmed = runtime.home.sync { runtime.calmed(Moment(anim: "task_complete", loops: 3, outcome: "success", turn: 3)) }
+        let calmed = runtime.home.sync { runtime.player.calmed(Moment(anim: "task_complete", loops: 3, outcome: .success, turn: 3)) }
         XCTAssertEqual(calmed.loops, 1)
         XCTAssertEqual(calmed.turn, 0)
         let new = logged().filter { $0.seq > (before.last?.seq ?? 0) && $0.type != nil && $0["by"]?.string != StretchSource.name }
@@ -402,12 +402,12 @@ final class AlongTests: XCTestCase, HeadlessRig {
     /// you scroll, play or record; the rest is as it was.
     func testTheLogsKeepNoTimelineOfYou() {
         let line = #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"when":["day","typing","scrolling","music","oncall","scrollup","macup"],"ptr":[-3,4,1],"xp":2}"#
-        XCTAssertEqual(StateSnapshot.unnoticed(line),
+        XCTAssertEqual(BoardState.unnoticed(line),
                        #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"when":["day","typing","macup"],"xp":2}"#)
-        XCTAssertEqual(StateSnapshot.unnoticed(#"{"t":"state","base":"idle","when":["scrolldown"]}"#), #"{"t":"state","base":"idle"}"#)
+        XCTAssertEqual(BoardState.unnoticed(#"{"t":"state","base":"idle","when":["scrolldown"]}"#), #"{"t":"state","base":"idle"}"#)
         let other = #"{"t":"do","id":3,"name":"call","args":{"w":"music"}}"#
-        XCTAssertEqual(StateSnapshot.unnoticed(other), other)
-        XCTAssertEqual(StateSnapshot.unloggedTags, Tags.along)
+        XCTAssertEqual(BoardState.unnoticed(other), other)
+        XCTAssertEqual(BoardState.unloggedTags, Tags.along)
     }
 
     /// "Show Boop where it sits": Boop asks with its sign, the next touch on

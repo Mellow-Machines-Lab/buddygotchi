@@ -323,8 +323,8 @@ public enum EventLine {
             + (ring ? ["Today's ring is full: \(name)'s done for the day."] : [])).joined(separator: " ")
     }
 
-    /// What the mind read your words as: `Boop understood: that was kind, and meant for Boop.`
-    public static func heard(_ heard: MindPage.Heard, at: MindPage.Target?, name: String = CharacterPack.active.name) -> String {
+    /// What the writer read your words as: `Boop understood: that was kind, and meant for Boop.`
+    public static func heard(_ heard: WriterAnswer.Heard, at: WriterAnswer.Target?, name: String = CharacterPack.active.name) -> String {
         let what = switch heard {
         case .kind: "that was kind"
         case .thanks: "that was thanks"

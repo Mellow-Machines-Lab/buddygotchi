@@ -37,7 +37,7 @@ final class AgentToolModelTests: XCTestCase {
     /// other one.
     func testTheToolChosenIsTheOnlyOne() {
         let bin = tempDir(), home = tempDir(), folder = tempDir()
-        func find(_ chosen: MindTool) -> AgentToolModel? {
+        func find(_ chosen: WriterTool) -> AgentToolModel? {
             AgentToolModel.find(folder: folder, chosen: chosen, home: home, path: bin.path, systemBins: [], apps: [])
         }
         _ = fakeTool("claude", in: bin, answer: "yes")
@@ -76,13 +76,13 @@ final class AgentToolModelTests: XCTestCase {
     }
 
     /// The dream asks the biggest model: Claude Code's Opus by its alias,
-    /// Codex's own choice with no model named. The mind's stay small.
-    func testTheDreamAsksTheBigModelAndTheMindASmallOne() {
+    /// Codex's own choice with no model named. The writer's stay small.
+    func testTheDreamAsksTheBigModelAndTheWriterASmallOne() {
         let claude = AgentToolModel(tool: .claude, executable: "/x/claude", folder: tempDir()).arguments(answerFile: URL(fileURLWithPath: "/tmp/a"))
         XCTAssertEqual(claude.drop { $0 != "--model" }.dropFirst().first, "opus")
         XCTAssertTrue(claude.contains("--max-budget-usd"))
         let codex = AgentToolModel(tool: .codex, executable: "/x/codex", folder: tempDir()).arguments(answerFile: URL(fileURLWithPath: "/tmp/a"))
         XCTAssertFalse(codex.contains("--model"))
-        XCTAssertEqual([MindTool.claude.model, MindTool.codex.model], ["haiku", AgentToolModel.codexModel])
+        XCTAssertEqual([WriterTool.claude.model, WriterTool.codex.model], ["haiku", AgentToolModel.codexModel])
     }
 }

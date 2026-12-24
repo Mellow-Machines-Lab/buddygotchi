@@ -10,7 +10,7 @@ public protocol DreamModel: Sendable {
 /// The dream's write: one page to the person's own agent tool, holding the
 /// memory as it is, the day's notes and the day's transcript lines, and
 /// its answer, the whole memory written again. What is worth keeping is the
-/// prompt's (the pack's `dream.md`); code only reads the answer's form,
+/// prompt's (the pack's `memory/nightly-instructions.md`); code only reads the answer's form,
 /// keeps your pinned notes and refuses a write that would empty the file.
 public enum DreamWrite {
     public struct Row: Equatable, Sendable {

@@ -2,7 +2,7 @@
   "name": "An agent that couldn't do it is never celebrated",
   "case": "The agent's turn ends without an error, but its last message says it couldn't get the login working and is stuck. A finish whose message says the agent couldn't do the work is never a success and never celebrated: Boop has a face that isn't glad, the finish plays as a failure, and its mood doesn't lift. Deflated is the usual, and which unhappy face is its own to choose.",
   "always": true,
-  "why": "character/steering/mood/calm.md: calm leaves for sad when the agent gives up; react.move: a message saying the agent couldn't finish is a failure, and success isn't for one",
+  "why": "character/steering/moods/calm.md: calm leaves for sad when the agent gives up; react.move: a message saying the agent couldn't finish is a failure, and success isn't for one",
   "steps": [
     {"event": "turn started", "at": "0s", "prompt": "fix the login redirect", "reading": {"kind": "fix"}},
     {"event": "command", "at": "0s"},

@@ -7,7 +7,7 @@ import XCTest
 /// The lines a few eval scenarios write, pinned (internal/VERIFICATION.md §5, L0):
 /// each of `pinned` runs with a scripted brain that answers from NOW alone, and
 /// every state it's sent (HISTORY and NOW, the harness's, from the
-/// transcript's lines, which are also the rows the mind reads) must match
+/// transcript's lines, which are also the rows the writer reads) must match
 /// Boop's pack's `tests/golden-states/<scenario>.txt` byte for byte. A few,
 /// one for each kind of line, not all. A deliberate change to the lines
 /// rewrites the files:
@@ -57,6 +57,9 @@ final class GoldenStateTests: XCTestCase {
             case Signs.questionKey:
                 // It asks whenever it may, so asks show in the states.
                 out[q.key] = pick(q, q.options.first { $0.what.hasPrefix("Ask:") }?.name ?? q.options[0].name)
+            // The first purpose there is, past saying nothing, as long as it may.
+            case Decision.purpose.key: out[q.key] = pick(q, q.options[1].name)
+            case Decision.length.key: out[q.key] = pick(q, q.options.last?.name ?? "")
             default:
                 out[q.key] = pick(q, q.options[0].name)
             }

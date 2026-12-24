@@ -36,7 +36,7 @@ public enum Feel {
         public var feels: Feelings.State
     }
 
-    /// A noticing Boop played on the day (`Noticings`).
+    /// A noticing Boop played on the day (`NoticingRules`).
     public struct Noticed: Sendable {
         public var at: Int64
         public var key: String
@@ -44,14 +44,14 @@ public enum Feel {
     }
 
     /// The noticings the day would bring, played again at each check-in
-    /// and each prompt signal (`Noticings.due`): with the rules saying
+    /// and each prompt signal (`NoticingRules.due`): with the rules saying
     /// every one, and with the feelings weighing small talk
     /// (`Feelings.speaks`). Each keeps its own record of what played, so
     /// what one said moves its own limits only.
     public struct Replayed: Sendable {
         public var at: Int64
         public var key: String
-        /// Small talk (`Noticings.small`).
+        /// Small talk (`NoticingRules.small`).
         public var small: Bool
         public var line: String
         /// Saying's share of the roll, for small talk the feelings weighed.
@@ -63,7 +63,7 @@ public enum Feel {
     /// it held nothing back, and the small talk it kept.
     struct Lane {
         var weighs: Bool
-        var played: [Noticings.Played] = []
+        var played: [NoticingRules.Played] = []
         var fresh: Int?
         var out: [Replayed] = []
         var kept: [Replayed] = []
@@ -106,7 +106,7 @@ public enum Feel {
         return home.sync {
             harness.resume()
             let log = harness.log
-            let brain = RulesBrain(seed: seed, facts: { harness.line($0)?.facts },
+            let brain = RulesDecision(seed: seed, facts: { harness.line($0)?.facts },
                                    mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) })
             var report = Report()
             var touched: Int64?
@@ -134,12 +134,12 @@ public enum Feel {
             /// The noticing due among `seen` at `e` in `lane`, played into
             /// its record; where the lane weighs it, small talk said or kept
             /// by the feelings, `feels`.
-            func replay(_ e: Event, _ seen: [Noticings.Seen], stands: Feelings.Standing, feels: () -> Feelings.State, lane: inout Lane) {
-                var now = Noticings.Now(at: e.at, time: time)
+            func replay(_ e: Event, _ seen: [NoticingRules.Seen], stands: Feelings.Standing, feels: () -> Feelings.State, lane: inout Lane) {
+                var now = NoticingRules.Now(at: e.at, time: time)
                 now.open = conditions.open
                 now.lastCheckIn = lane.fresh
                 var share: Double?
-                let outcome = seen.isEmpty ? .nothing : Noticings.due(seen, played: lane.played, rows: steering.signs, now: now,
+                let outcome = seen.isEmpty ? .nothing : NoticingRules.due(seen, played: lane.played, rows: steering.signs, now: now,
                                                                       roll: UInt64(e.seq)) { n in
                     guard lane.weighs, let pick = Feelings.speaks(n, feels: feels(), standing: stands, at: e.at, seq: e.seq) else { return true }
                     share = pick.share
@@ -149,7 +149,7 @@ public enum Feel {
                 if case .held = outcome { return }
                 if e.type == .checkIn { lane.fresh = e.seq }
                 guard case .plays(let n) = outcome else { return }
-                lane.played.append(Noticings.Played(key: n.key, row: n.line.row, at: e.at, kind: n.small ? .small : .noticing))
+                lane.played.append(NoticingRules.Played(key: n.key, row: n.line.row, at: e.at, kind: n.small ? .small : .noticing))
                 lane.out.append(Replayed(at: e.at, key: n.key, small: n.small, line: n.line.text, p: n.small ? share : nil))
             }
             let events = Array(log.events)
@@ -158,9 +158,9 @@ public enum Feel {
             for e in events {
                 if e.type == .poke || e.type == .gesture || e.type == .said { touched = e.at }
                 if e.type == .signal, let line = harness.line(e.seq) {
-                    for h in Feelings.happenings(RulesBrain.read(e, facts: line.facts)) { report.signals[h, default: 0] += 1 }
+                    for h in Feelings.happenings(RulesDecision.read(e, facts: line.facts)) { report.signals[h, default: 0] += 1 }
                 }
-                if e.kind == Event.did, let key = e[Noticings.fact]?.string {
+                if e.kind == Event.did, let key = e[NoticingRules.fact]?.string {
                     report.noticed.append(Noticed(at: e.at, key: key, line: e["sign"]?.string ?? ""))
                 }
                 if e.type == .turn, let session = e.session {
@@ -173,7 +173,7 @@ public enum Feel {
                     stands.open = conditions.open
                     // Seen once for both lanes, each signal's derived facts
                     // the view's, worked out once; the feelings once, if asked.
-                    let seen = Noticings.seen(at: e, log: before, open: conditions.open, running: [:], time: time,
+                    let seen = NoticingRules.seen(at: e, log: before, open: conditions.open, running: [:], time: time,
                                               derived: { view.derived($0, before, signals: $1) })
                     var felt: Feelings.State?
                     func feels() -> Feelings.State {
@@ -197,7 +197,7 @@ public enum Feel {
                     let alone = Feelings.feel(brain.tokens(before), now: e.at, standing: stands)
                     let answers = e["answers"]?.object
                     let set = answers?[MoodOutput.outputName]?.object?["choice"]?.string ?? MoodOutput.value(mood, before)
-                    let read = harness.line(about.seq).map { RulesBrain.read(about, facts: $0.facts) }
+                    let read = harness.line(about.seq).map { RulesDecision.read(about, facts: $0.facts) }
                     var pass = Pass(at: e.at, kind: about.kind, read: read.map(Feelings.happenings) ?? [], mood: set, feels: alone)
                     if let asked = answers?[Actions.questionKey]?.object?["choice"]?.string {
                         pass.asked = asked

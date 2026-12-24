@@ -23,26 +23,26 @@ STEERING = ROOT / "characters" / "boop" / "steering"
 REPO = "https://github.com/Mellow-Machines-Lab/buddygotchi"
 # The prompts shown whole, in this order: (file, what it is).
 PROMPTS = [
-    ("mind.md", "The mind's page: how any soul answers"),
-    ("SOUL.md", "Classic: the pack's own soul, and the rules' PERSONALITY"),
+    ("writer/instructions.md", "How the writer answers, whoever Boop is"),
+    ("souls/classic.md", "Classic: the pack's own soul, and the rules' PERSONALITY"),
     ("souls/feral.md", "Menace"),
     ("souls/hype.md", "Hype Man"),
     ("souls/sergeant.md", "Drill Sergeant"),
     ("souls/gentle.md", "Softie"),
     ("souls/grumpy.md", "Grump"),
     ("souls/provocative.md", "Smart Mouth"),
-    ("dream.md", "The dream: how the memory is written again"),
-    ("mood/calm.md", "The calm mood, for the mind"),
-    ("mood/happy.md", "The happy mood, for the mind"),
-    ("mood/focused.md", "The focused mood, for the mind"),
-    ("mood/proud.md", "The proud mood, for the mind"),
-    ("mood/cross.md", "The cross mood, for the mind"),
-    ("mood/sad.md", "The sad mood, for the mind"),
-    ("mood/lonely.md", "The lonely mood, for the mind"),
+    ("memory/nightly-instructions.md", "The dream: how the memory is written again"),
+    ("moods/calm.md", "The calm mood, for the writer"),
+    ("moods/happy.md", "The happy mood, for the writer"),
+    ("moods/focused.md", "The focused mood, for the writer"),
+    ("moods/proud.md", "The proud mood, for the writer"),
+    ("moods/cross.md", "The cross mood, for the writer"),
+    ("moods/sad.md", "The sad mood, for the writer"),
+    ("moods/lonely.md", "The lonely mood, for the writer"),
 ]
 SEARCH = ("Boop's wiki on one page: what the desk buddy is, how it behaves, its UI guidelines, "
           "its architecture with diagrams and worked flows, and where it stands. "
-          "The screen guide and the prompts for its mind and personalities follow as appendices.")
+          "The screen guide and the prompts for its writer and personalities follow as appendices.")
 
 
 def anchor(path: str) -> str:

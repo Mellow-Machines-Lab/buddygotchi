@@ -6,7 +6,7 @@ import MellowHarness
 extension Core {
     /// Who turned the Mac's mic on: the device's BOOT button or the app's
     /// mic button.
-    public enum Talker: String, Sendable { case device, app }
+    public enum Talker: String, Codable, Sendable { case device, app }
     /// The mic is never on longer than this, whatever happens to the release.
     public static let listenLimitMs: Int64 = 30_000
     /// After the mic goes off, the device holds `listening` this long at
@@ -88,7 +88,7 @@ extension Core {
     public func micFailed(_ why: String, at now: Int64) -> [CoreEffect] {
         talkStep { fx in
             pushToTalk.trouble = why
-            endListening(ListenWhy.micFailed, now, &fx, facts: ["trouble": .string(why)])
+            endListening(ListenWhy.micFailed, now, &fx, trouble: why)
         }
     }
 
@@ -156,7 +156,7 @@ extension Core {
         guard let mic = pushToTalk.mic else { return }
         pushToTalk.mic = nil
         pushToTalk.replyUntil = now + Self.replyWaitMs
-        recordListen(.wait, now, &fx, data: ["why": .string(why)])
+        recordListen(.wait, now, &fx, why: why)
         fx.append(.listen(false, by: mic.by))
     }
 
@@ -165,12 +165,10 @@ extension Core {
     /// `listening` already ended. Recorded as `listen_end` only when it
     /// hadn't ended yet: as timed out once the reply's wait is over.
     func endListening(_ why: String, _ now: Int64, _ fx: inout [CoreEffect], stop: Bool = true,
-                      facts: [String: JSONValue] = [:]) {
+                      trouble: String? = nil) {
         if pushToTalk.mic != nil || pushToTalk.replyUntil != nil {
             let late = pushToTalk.mic == nil && pushToTalk.replyUntil.map { now >= $0 } == true
-            var data = facts
-            data["why"] = .string(late ? ListenWhy.timedOut : why)
-            recordListen(.end, now, &fx, data: data)
+            recordListen(.end, now, &fx, why: late ? ListenWhy.timedOut : why, trouble: trouble)
         }
         pushToTalk.mic = nil
         pushToTalk.replyUntil = nil
@@ -179,10 +177,8 @@ extension Core {
 
     /// A `listen_start`, `listen_wait` or `listen_end` record: the core's,
     /// by rule, for whose button (`device` or `app`). Log-only: no line.
-    func recordListen(_ phase: Event.Phase, _ now: Int64, _ fx: inout [CoreEffect], data: [String: JSONValue] = [:]) {
-        var data = data
-        data["by"] = "rule"
-        fx.append(.record(Event(at: now, source: .boop, type: .listen, phase: phase, specificType: pushToTalk.by.rawValue,
-                                data: data)))
+    func recordListen(_ phase: Event.Phase, _ now: Int64, _ fx: inout [CoreEffect], why: String? = nil, trouble: String? = nil) {
+        fx.append(.record(Event(at: now, source: .boop, type: .listen, phase: phase,
+                                row: ListenRow(specificType: pushToTalk.by, by: "rule", why: why, trouble: trouble))))
     }
 }

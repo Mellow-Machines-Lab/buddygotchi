@@ -21,7 +21,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 2 min ago: claude finished turn 1 on "landing": done, a short turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a success, and said "Tidy".
+  Boop had a happy moment (small), playing a success, and said "Huzzah".
 just now: claude started turn 2 on "landing".
 
 NOW (14:03)

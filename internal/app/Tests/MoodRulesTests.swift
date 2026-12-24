@@ -299,7 +299,7 @@ final class MoodRulesTests: XCTestCase {
             let facts = try XCTUnwrap(harness.line(e.seq)?.facts), isFront = front.hasSuffix(id)
             XCTAssertEqual(facts[Core.elsewhere]?.bool == true, !isFront, id)
             XCTAssertEqual(MoodOutput.provocation(e, facts: facts) != nil, isFront, id)
-            XCTAssertEqual(RulesBrain.read(e, facts: facts).cues.isEmpty, !isFront, id)
+            XCTAssertEqual(RulesDecision.read(e, facts: facts).cues.isEmpty, !isFront, id)
         }
     }
 
@@ -321,13 +321,13 @@ final class MoodRulesTests: XCTestCase {
                 rig.pipeline.poke(at: rig.now, touch: !button)
                 _ = setup.tapped(boardFound: true, button: button)
                 let e = try XCTUnwrap(harness.log.events.last { $0.type == .poke }), facts = try XCTUnwrap(harness.line(e.seq)?.facts)
-                let read = RulesBrain.read(e, facts: facts), asked = facts["asked"]?.bool == true
+                let read = RulesDecision.read(e, facts: facts), asked = facts["asked"]?.bool == true
                 if asked {
                     XCTAssertNil(MoodOutput.provocation(e, facts: facts))
                     XCTAssertEqual(read.cues, [])
-                    let brain = RulesBrain(seed: UInt64(rig.now), facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
+                    let brain = RulesDecision(seed: UInt64(rig.now), facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
                     let face = try XCTUnwrap(brain.pickFace(read, mood: "calm", level: 1))
-                    XCTAssertTrue(RulesBrain.glad.contains(face), face)
+                    XCTAssertTrue(RulesDecision.glad.contains(face), face)
                 }
                 all.append(asked)
             }

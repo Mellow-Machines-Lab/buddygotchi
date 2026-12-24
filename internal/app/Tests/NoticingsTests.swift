@@ -8,7 +8,7 @@ import XCTest
 /// 14:00 on 2026-12-10, UTC.
 private let afternoon = dawn + 9 * 60 * minute
 
-/// Boop notices you (`Noticings`): the patterns from labels and derived
+/// Boop notices you (`NoticingRules`): the patterns from labels and derived
 /// facts, the pack's lines, the face and clip, the limits; and a
 /// noticing as the rules' Moment, at once for a prompt signal and at a
 /// check-in for the rest.
@@ -18,7 +18,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// `sort`, with `facts` and the derived facts given.
     func signal(_ name: String, _ phase: Event.Phase? = nil, sort: Signal.Sort? = nil, facts: [String: JSONValue] = [:],
                 today: Int64 = 1, hour: Int64 = 1, recent: Int64 = 1, lasted: Int64? = nil, at: Int64 = afternoon,
-                seq: Int = 1) -> Noticings.Seen {
+                seq: Int = 1) -> NoticingRules.Seen {
         var labels = Signal.catalog[name]!.entry.labels(phase, facts: facts)!
         if let sort { labels.sort = sort }
         var d = Derived.Facts()
@@ -26,22 +26,22 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         d.hour = hour
         d.recent = recent
         d.lastedMs = lasted
-        return Noticings.Seen(.signal(seq: seq), name: name, phase: phase, labels: labels, facts: facts, derived: d, at: at)
+        return NoticingRules.Seen(.signal(seq: seq), name: name, phase: phase, labels: labels, facts: facts, derived: d, at: at)
     }
 
     /// Logs the report `r` at `at` in `log`.
     @discardableResult
     func add(_ r: Signal.Report?, at: Int64, to log: Log) throws -> Event { log.append(try XCTUnwrap(r).event(at: at), now: at) }
 
-    func open(_ name: String, for ms: Int64, facts: [String: JSONValue] = [:]) -> Noticings.Seen {
-        Noticings.Seen(.open(since: afternoon - ms), name: name, phase: .start, labels: Signal.catalog[name]!.entry.labels(.start, facts: facts)!,
+    func open(_ name: String, for ms: Int64, facts: [String: JSONValue] = [:]) -> NoticingRules.Seen {
+        NoticingRules.Seen(.open(since: afternoon - ms), name: name, phase: .start, labels: Signal.catalog[name]!.entry.labels(.start, facts: facts)!,
                        facts: facts, at: afternoon)
     }
 
     /// Its patterns at a check-in whose check-in before was at `after`,
     /// by default none: all of it fresh.
-    func patterns(_ s: Noticings.Seen, after: Int? = nil) -> [String] {
-        Noticings.patterns(s, freshAfter: after, minute: { utc.minuteOfDay($0) }).map(\.rawValue)
+    func patterns(_ s: NoticingRules.Seen, after: Int? = nil) -> [String] {
+        NoticingRules.patterns(s, freshAfter: after, minute: { utc.minuteOfDay($0) }).map(\.rawValue)
     }
 
     // MARK: The patterns
@@ -76,7 +76,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         func day(_ today: Int64, at: Int64, ran: Int64 = 5 * 60 * minute) -> [String] {
             var d = Derived.Facts()
             d.today = today
-            return patterns(Noticings.Seen(.day(ranMs: ran), name: "mail", phase: nil, labels: Signal.catalog["mail"]!.entry.labels(nil)!,
+            return patterns(NoticingRules.Seen(.day(ranMs: ran), name: "mail", phase: nil, labels: Signal.catalog["mail"]!.entry.labels(nil)!,
                                            derived: d, at: at))
         }
         XCTAssertEqual(day(0, at: dawn + 10 * 60 * minute), ["quiet"], "15:00, none today")
@@ -116,17 +116,17 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// `{n}` is the count the pattern counts, else the report's own number.
     func testTheNumber() {
         let s = signal("mail", facts: ["new": 2], today: 16, hour: 5, recent: 3)
-        XCTAssertEqual(Noticings.number(.burst, s), 3)
-        XCTAssertEqual(Noticings.number(.many, s), 16)
-        XCTAssertEqual(Noticings.number(.again, s), 5)
-        XCTAssertEqual(Noticings.number(.started, signal("hot", .start, facts: ["degrees": 34])), 34)
-        XCTAssertNil(Noticings.number(.started, signal("rain", .start)))
+        XCTAssertEqual(NoticingRules.number(.burst, s), 3)
+        XCTAssertEqual(NoticingRules.number(.many, s), 16)
+        XCTAssertEqual(NoticingRules.number(.again, s), 5)
+        XCTAssertEqual(NoticingRules.number(.started, signal("hot", .start, facts: ["degrees": 34])), 34)
+        XCTAssertNil(NoticingRules.number(.started, signal("rain", .start)))
     }
 
     /// The face and clip by the pattern where it has its own, else the
     /// sort; every one the pack's face and the rig's clip.
     func testTheLook() throws {
-        func look(_ p: Noticings.Pattern, _ s: Noticings.Seen) -> String { let l = Noticings.look(p, s); return "\(l.face) \(l.clip)" }
+        func look(_ p: NoticingRules.Pattern, _ s: NoticingRules.Seen) -> String { let l = NoticingRules.look(p, s); return "\(l.face) \(l.clip)" }
         XCTAssertEqual(look(.burst, signal("mail")), "surprised look-around")
         XCTAssertEqual(look(.again, signal("app", .start, sort: .distraction)), "mischievous think-peek")
         XCTAssertEqual(look(.started, signal("rain", .start)), "curious look-around")
@@ -138,11 +138,11 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(look(.longer, open("stretch", for: 130 * minute)), "determined think-twiddle")
         XCTAssertEqual(look(.quiet, signal("mail")), "calm think-rock")
         let clips = Set(Whims.all.map(\.clip))
-        for l in Array(Noticings.bySort.values) + Array(Noticings.byPattern.values) {
+        for l in Array(NoticingRules.bySort.values) + Array(NoticingRules.byPattern.values) {
             XCTAssertTrue(CharacterPack.active.isFace(l.face), l.face)
             XCTAssertTrue(clips.contains(l.clip), l.clip)
         }
-        for name in Noticings.overrides.keys {
+        for name in NoticingRules.overrides.keys {
             XCTAssertNotNil(Signal.catalog[name], "\(name): a report the catalog knows")
         }
     }
@@ -159,8 +159,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         - [noticing rain started] a line far too long to fit on the low sign in two rows
         """)
 
-    func lines(_ s: Noticings.Seen, _ p: Noticings.Pattern, used: Set<String> = [], voiced: Set<String> = []) -> [String] {
-        Noticings.lines(rows, s, p, n: Noticings.number(p, s), used: used, voiced: voiced.contains).map(\.text)
+    func lines(_ s: NoticingRules.Seen, _ p: NoticingRules.Pattern, used: Set<String> = [], voiced: Set<String> = []) -> [String] {
+        NoticingRules.lines(rows, s, p, n: NoticingRules.number(p, s), used: used, voiced: voiced.contains).map(\.text)
     }
 
     /// A row's extra tags must be the report's facts' values, and the rows
@@ -183,14 +183,14 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// pattern, its extra tags values of the report's facts, and fits the
     /// low sign filled with a big number, in the board's fonts.
     func testThePacksLines() throws {
-        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/signs.md")
-        let all = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8)).filter { $0.tags.first == Noticings.fact }
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/everyday.md")
+        let all = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8)).filter { $0.tags.first == NoticingRules.fact }
         XCTAssertGreaterThan(all.count, 40)
         var takes: Set<String> = []
         for row in all {
             XCTAssertGreaterThanOrEqual(row.tags.count, 3, row.text)
             let entry = try XCTUnwrap(Signal.catalog[row.tags[1]]?.entry, row.text)
-            XCTAssertNotNil(Noticings.Pattern(rawValue: row.tags[2]), row.text)
+            XCTAssertNotNil(NoticingRules.Pattern(rawValue: row.tags[2]), row.text)
             let values = entry.facts.values.flatMap { fact -> [String] in
                 if case .one(let v, _) = fact { return Array(v.keys) }
                 return []
@@ -207,24 +207,24 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
 
     // MARK: The decision and its limits
 
-    func now(_ at: Int64 = afternoon) -> Noticings.Now {
-        Noticings.Now(at: at, time: utc)
+    func now(_ at: Int64 = afternoon) -> NoticingRules.Now {
+        NoticingRules.Now(at: at, time: utc)
     }
 
-    func played(_ key: String, _ row: String, at: Int64) -> Noticings.Played {
-        Noticings.Played(key: key, row: row, at: at)
+    func played(_ key: String, _ row: String, at: Int64) -> NoticingRules.Played {
+        NoticingRules.Played(key: key, row: row, at: at)
     }
 
     /// What's due among `seen`, in short (`describe`), with `rows` (by
     /// default the class's) and small talk said or kept by `speak`.
-    func due(_ seen: [Noticings.Seen], played: [Noticings.Played] = [], now: Noticings.Now? = nil, rows: [TaggedLine]? = nil,
-             speak: (Noticings.Noticing) -> Bool = { _ in true }) -> String {
-        describe(Noticings.due(seen, played: played, rows: rows ?? self.rows, now: now ?? self.now(), roll: 0, speak: speak))
+    func due(_ seen: [NoticingRules.Seen], played: [NoticingRules.Played] = [], now: NoticingRules.Now? = nil, rows: [TaggedLine]? = nil,
+             speak: (NoticingRules.Noticing) -> Bool = { _ in true }) -> String {
+        describe(NoticingRules.due(seen, played: played, rows: rows ?? self.rows, now: now ?? self.now(), roll: 0, speak: speak))
     }
 
     /// An outcome in short: "plays mail burst: 3 messages, just now!",
     /// small talk marked "(small)"; "held mail burst: why"; "nothing".
-    func describe(_ outcome: Noticings.Outcome) -> String {
+    func describe(_ outcome: NoticingRules.Outcome) -> String {
         switch outcome {
         case .plays(let n): return "plays \(n.key)\(n.small ? " (small)" : ""): \(n.line.text)"
         case .held(let n, let why): return "held \(n.key): \(why)"
@@ -272,7 +272,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         _ = log.append(try XCTUnwrap(Signal.Report("app", phase: .start, facts: facts)).event(at: at), now: at)
         let checkIn = checkInEvent(at: at + 5 * minute)
         func due(_ open: [String: OpenConditions.Open]) -> String {
-            let seen = Noticings.seen(at: checkIn, log: log.view(now: checkIn.at), open: open, running: [:], time: utc)
+            let seen = NoticingRules.seen(at: checkIn, log: log.view(now: checkIn.at), open: open, running: [:], time: utc)
             return self.due(seen, now: now(checkIn.at), rows: rows)
         }
         XCTAssertEqual(due(["app": .init(since: at, facts: facts)]), "plays app late: late show. scoot over")
@@ -302,7 +302,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(end("break", distractions: 2), [], "a feed in it")
         XCTAssertEqual(end("rain", others: 1), ["ended"])
         XCTAssertEqual(end("break", lasted: 10_000), [], "a 10-second lock is no break")
-        XCTAssertEqual(end("break", lasted: Noticings.restMs), ["ended"], "a real break's length")
+        XCTAssertEqual(end("break", lasted: NoticingRules.restMs), ["ended"], "a real break's length")
         XCTAssertEqual(end("rain", lasted: 10_000), ["ended"], "only a rest has a length to reach")
     }
 
@@ -326,10 +326,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
                                                                                   afternoon - minute]).enumerated() {
             last = log.append(try XCTUnwrap(Signal.Report("mail")).event(at: at + Int64(k)), now: at + Int64(k))
         }
-        func check(at: Int64, played: [Noticings.Played]) -> Noticings.Outcome {
+        func check(at: Int64, played: [NoticingRules.Played]) -> NoticingRules.Outcome {
             let checkIn = checkInEvent(at: at)
-            let seen = Noticings.seen(at: checkIn, log: log.view(now: at), open: [:], running: [:], time: utc)
-            return Noticings.due(seen, played: played, rows: rows, now: now(at), roll: 0)
+            let seen = NoticingRules.seen(at: checkIn, log: log.view(now: at), open: [:], running: [:], time: utc)
+            return NoticingRules.due(seen, played: played, rows: rows, now: now(at), roll: 0)
         }
         guard case .plays(let first) = check(at: afternoon, played: []) else {
             XCTFail("the first plays")
@@ -337,7 +337,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         }
         XCTAssertEqual(first.key, "mail many")
         XCTAssertEqual(first.what, "Mail arrived: 15 today, 3 in the last 10 minutes.", "the newest")
-        let then = Noticings.Played(key: first.key, row: first.line.row, at: afternoon)
+        let then = NoticingRules.Played(key: first.key, row: first.line.row, at: afternoon)
         XCTAssertNotNil(last)
         XCTAssertEqual(check(at: afternoon + 20 * minute, played: [then]), .nothing)
     }
@@ -348,13 +348,13 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// nothing, and neither does an opening that already ended. Every
     /// category but `other` has three rows.
     func testTheFirstTimeInACategoryToday() throws {
-        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/signs.md")
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/everyday.md")
         let pack = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
-        let firsts = pack.filter { $0.tags.starts(with: [Noticings.fact, "app", "first"]) }
+        let firsts = pack.filter { $0.tags.starts(with: [NoticingRules.fact, "app", "first"]) }
         XCTAssertEqual(Dictionary(grouping: firsts, by: { $0.tags.dropFirst(3).first ?? "" }).mapValues(\.count),
                        FrontAppSource.kinds.mapValues { _ in 3 })
         let log = Transcript.log(time: utc)
-        var played: [Noticings.Played] = []
+        var played: [NoticingRules.Played] = []
         var open = OpenConditions()
         // As the runtime keeps them: an end carries its start's facts.
         func take(_ name: String, _ phase: Event.Phase, _ facts: [String: JSONValue] = [:], at: Int64) throws {
@@ -365,13 +365,13 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             try take("app", .end, at: at)
             try take("app", .start, ["category": .string(category)], at: at)
         }
-        func check(at: Int64, speak: (Noticings.Noticing) -> Bool = { _ in true }) -> String {
-            let seen = Noticings.seen(at: checkInEvent(at: at), log: log.view(now: at), open: open.open, running: [:], time: utc)
+        func check(at: Int64, speak: (NoticingRules.Noticing) -> Bool = { _ in true }) -> String {
+            let seen = NoticingRules.seen(at: checkInEvent(at: at), log: log.view(now: at), open: open.open, running: [:], time: utc)
             var stands = now(at)
             stands.open = open.open
-            let outcome = Noticings.due(seen, played: played, rows: pack, now: stands, roll: 0, speak: speak)
+            let outcome = NoticingRules.due(seen, played: played, rows: pack, now: stands, roll: 0, speak: speak)
             guard case .plays(let n) = outcome else { return describe(outcome) }
-            played.append(Noticings.Played(key: n.key, row: n.line.row, at: at, kind: n.small ? .small : .noticing))
+            played.append(NoticingRules.Played(key: n.key, row: n.line.row, at: at, kind: n.small ? .small : .noticing))
             return "\(n.key) \(n.line.row)"
         }
         var at = afternoon
@@ -403,22 +403,22 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     func testLateRanksAboveFirst() throws {
         let rows = TaggedLine.parse("- [noticing app late video] late show. scoot over\n- [noticing app first video] ooh, a show")
         let s = signal("app", .start, facts: ["category": "video"], at: dawn + 18 * 60 * minute)
-        guard case .plays(let n) = Noticings.due([s], played: [], rows: rows, now: now(s.at), roll: 0) else {
+        guard case .plays(let n) = NoticingRules.due([s], played: [], rows: rows, now: now(s.at), roll: 0) else {
             XCTFail("plays")
             return
         }
         XCTAssertEqual(n.key, "app late")
         XCTAssertNil(n.weigh, "late is news by the hour, never small talk")
-        XCTAssertEqual(Noticings.due([s], played: [], rows: rows, now: now(s.at), roll: 0, speak: { _ in false }), .plays(n),
+        XCTAssertEqual(NoticingRules.due([s], played: [], rows: rows, now: now(s.at), roll: 0, speak: { _ in false }), .plays(n),
                        "the brain isn't asked")
         let firstOnly = TaggedLine.parse("- [noticing app first video] ooh, a show")
-        guard case .plays(let first) = Noticings.due([s], played: [], rows: firstOnly, now: now(s.at), roll: 0) else {
+        guard case .plays(let first) = NoticingRules.due([s], played: [], rows: firstOnly, now: now(s.at), roll: 0) else {
             XCTFail("plays")
             return
         }
         XCTAssertEqual(first.key, "app first")
         XCTAssertNotNil(first.weigh, "small talk")
-        XCTAssertEqual(Noticings.due([s], played: [], rows: firstOnly, now: now(s.at), roll: 0, speak: { _ in false }), .nothing)
+        XCTAssertEqual(NoticingRules.due([s], played: [], rows: firstOnly, now: now(s.at), roll: 0, speak: { _ in false }), .nothing)
     }
 
     /// The limits: six a Boop day, twenty minutes apart, a line once a
@@ -449,37 +449,37 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(due(burst, now: n), "plays mail burst: 3 messages, just now!", "music isn't a call")
         let many = [signal("mail", today: 16, seq: 60)]
         let rows = TaggedLine.parse("- [noticing mail many] busy day\n- [noticing mail many] so much mail")
-        XCTAssertEqual(Noticings.due(many, played: [played("mail many", "busy day", at: dawn)], rows: rows, now: now(), roll: 0),
+        XCTAssertEqual(NoticingRules.due(many, played: [played("mail many", "busy day", at: dawn)], rows: rows, now: now(), roll: 0),
                        .nothing, "the day's patterns once a day")
     }
 
-    /// A line of the mind's is Boop just speaking: a noticing waits
+    /// A line of the writer's is Boop just speaking: a noticing waits
     /// `spokeHoldMs` after it, as after an alert's card, never `everyMs`,
     /// so musings every 12 minutes never starve the noticings; and the
-    /// mind's lines spend none of the six.
-    func testTheMindsLineHoldsTheNoticingsAWhile() {
+    /// writer's lines spend none of the six.
+    func testTheWritersLineHoldsTheNoticingsAWhile() {
         let burst = [signal("mail", recent: 3, seq: 50)]
-        let mind = { (at: Int64) in Noticings.Played(key: "", row: "", at: at, kind: .mind) }
-        XCTAssertEqual(Noticings.spokeHoldMs, 5 * minute)
-        XCTAssertEqual(due(burst, played: [mind(afternoon - 2 * minute)]), "held mail burst: Boop spoke 2 min ago")
-        XCTAssertEqual(due(burst, played: [mind(afternoon - 5 * minute)]), "plays mail burst: 3 messages, just now!",
+        let writer = { (at: Int64) in NoticingRules.Played(key: "", row: "", at: at, kind: .writer) }
+        XCTAssertEqual(NoticingRules.spokeHoldMs, 5 * minute)
+        XCTAssertEqual(due(burst, played: [writer(afternoon - 2 * minute)]), "held mail burst: Boop spoke 2 min ago")
+        XCTAssertEqual(due(burst, played: [writer(afternoon - 5 * minute)]), "plays mail burst: 3 messages, just now!",
                        "five minutes on: no twenty minutes")
-        let musings = (1...4).map { mind(afternoon - Int64($0) * 12 * minute + 5 * minute) }
+        let musings = (1...4).map { writer(afternoon - Int64($0) * 12 * minute + 5 * minute) }
         XCTAssertEqual(due(burst, played: musings), "plays mail burst: 3 messages, just now!", "musings every 12 minutes")
         let rain = [signal("rain", .start, seq: 51)]
-        XCTAssertEqual(due(rain, played: [mind(afternoon - 3 * minute)], rows: TaggedLine.parse("- [noticing rain started] rain!")),
-                       "held rain started: Boop spoke 3 min ago", "news right away waits for a line of the mind's too")
-        let noticing = Noticings.Played(key: "stretch long", row: "r", at: afternoon - 10 * minute)
-        XCTAssertEqual(due(burst, played: [noticing, mind(afternoon - 8 * minute)]), "held mail burst: one played 10 min ago",
+        XCTAssertEqual(due(rain, played: [writer(afternoon - 3 * minute)], rows: TaggedLine.parse("- [noticing rain started] rain!")),
+                       "held rain started: Boop spoke 3 min ago", "news right away waits for a line of the writer's too")
+        let noticing = NoticingRules.Played(key: "stretch long", row: "r", at: afternoon - 10 * minute)
+        XCTAssertEqual(due(burst, played: [noticing, writer(afternoon - 8 * minute)]), "held mail burst: one played 10 min ago",
                        "a noticing still starts the twenty minutes")
-        let many = (0..<8).map { mind(dawn + Int64($0) * 30 * minute) }
+        let many = (0..<8).map { writer(dawn + Int64($0) * 30 * minute) }
         XCTAssertEqual(due(burst, played: many), "plays mail burst: 3 messages, just now!", "none of the six")
         let log = Transcript.log()
         _ = log.append(Event.did("hm", for: nil, action: "mind", by: "mind", at: 1000), now: 1000)
-        XCTAssertEqual(Noticings.played(log.view(now: 2000)), [mind(1000)])
-        // A silence the mind chose said nothing: it holds nothing.
+        XCTAssertEqual(NoticingRules.played(log.view(now: 2000)), [writer(1000)])
+        // A silence the writer chose said nothing: it holds nothing.
         _ = log.append(Event.did("", for: nil, action: Feelings.Speaking.silence, by: "mind", at: 1500), now: 1500)
-        XCTAssertEqual(Noticings.played(log.view(now: 2000)), [mind(1000)])
+        XCTAssertEqual(NoticingRules.played(log.view(now: 2000)), [writer(1000)])
     }
 
     /// In one voice the speaking head alone spaces the noticings: no "Boop
@@ -488,27 +488,27 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// held, so it stays news. The day's budgets stay as ceilings.
     func testInOneVoiceTheSpeakingHeadSpacesThem() {
         let burst = [signal("mail", recent: 3, seq: 50)]
-        let mind = Noticings.Played(at: afternoon - 2 * minute, kind: .mind)
-        let alert = Noticings.Played(key: "calendar_alert asked", at: afternoon - 1 * minute, kind: .asked)
-        let noticing = Noticings.Played(key: "stretch long", row: "r", at: afternoon - 10 * minute)
+        let writer = NoticingRules.Played(at: afternoon - 2 * minute, kind: .writer)
+        let alert = NoticingRules.Played(key: "calendar_alert asked", at: afternoon - 1 * minute, kind: .asked)
+        let noticing = NoticingRules.Played(key: "stretch long", row: "r", at: afternoon - 10 * minute)
         var asked: [Feelings.Speaking.Kind] = []
         var head: String? = nil
         var voice = now()
         voice.words = { asked.append($0.wordsKind); return head }
-        XCTAssertEqual(due(burst, played: [mind]), "held mail burst: Boop spoke 2 min ago", "off one voice, as before")
+        XCTAssertEqual(due(burst, played: [writer]), "held mail burst: Boop spoke 2 min ago", "off one voice, as before")
         XCTAssertEqual(due(burst, played: [alert]), "held mail burst: your alert showed 1 min ago")
         XCTAssertEqual(due(burst, played: [noticing]), "held mail burst: one played 10 min ago")
         XCTAssertTrue(asked.isEmpty, "off one voice the head isn't asked here")
-        XCTAssertEqual(due(burst, played: [mind], now: voice), "plays mail burst: 3 messages, just now!")
+        XCTAssertEqual(due(burst, played: [writer], now: voice), "plays mail burst: 3 messages, just now!")
         XCTAssertEqual(due(burst, played: [alert], now: voice), "plays mail burst: 3 messages, just now!")
         XCTAssertEqual(due(burst, played: [noticing], now: voice), "plays mail burst: 3 messages, just now!", "no twenty minutes")
         XCTAssertEqual(asked, [.muse, .muse, .muse], "news is a musing's worth")
         head = "no words for it now"
-        XCTAssertEqual(due(burst, played: [mind], now: voice), "held mail burst: no words for it now", "the head is quiet: it waits")
-        let six = (0..<Noticings.perDay).map { Noticings.Played(key: "rain started", row: "r\($0)", at: dawn + Int64($0) * minute) }
+        XCTAssertEqual(due(burst, played: [writer], now: voice), "held mail burst: no words for it now", "the head is quiet: it waits")
+        let six = (0..<NoticingRules.perDay).map { NoticingRules.Played(key: "rain started", row: "r\($0)", at: dawn + Int64($0) * minute) }
         head = nil
         asked = []
-        XCTAssertEqual(due(burst, played: six, now: voice), "held mail burst: \(Noticings.perDay) today already", "the six stay a ceiling")
+        XCTAssertEqual(due(burst, played: six, now: voice), "held mail burst: \(NoticingRules.perDay) today already", "the six stay a ceiling")
         XCTAssertTrue(asked.isEmpty, "a ceiling holds it before the head is asked")
         // Small talk: the head is asked of the routine, and the feelings'
         // say-or-keep isn't asked at all.
@@ -518,10 +518,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(self.due(video, now: voice, rows: rows) { _ in kept += 1; return false }, "plays app first (small): ooh, a show")
         XCTAssertEqual(kept, 0)
         XCTAssertEqual(asked, [.routine])
-        let three = (0..<Noticings.smallPerDay).map { i in
-            Noticings.Played(key: "app first", row: "s\(i)", at: dawn + Int64(i) * minute, kind: .small)
+        let three = (0..<NoticingRules.smallPerDay).map { i in
+            NoticingRules.Played(key: "app first", row: "s\(i)", at: dawn + Int64(i) * minute, kind: .small)
         }
-        XCTAssertEqual(self.due(video, played: three, now: voice, rows: rows), "held app first: \(Noticings.smallPerDay) small ones today already")
+        XCTAssertEqual(self.due(video, played: three, now: voice, rows: rows), "held app first: \(NoticingRules.smallPerDay) small ones today already")
     }
 
     /// Small talk (a first, a start, an end, an arrival) comes after
@@ -537,8 +537,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             - [noticing stretch long] an hour, no break
             - [noticing rain started] rain!
             """)
-        var asked: [Noticings.Noticing] = []
-        func due(_ seen: [Noticings.Seen], played: [Noticings.Played] = [], at: Int64 = afternoon, says: Bool = true) -> String {
+        var asked: [NoticingRules.Noticing] = []
+        func due(_ seen: [NoticingRules.Seen], played: [NoticingRules.Played] = [], at: Int64 = afternoon, says: Bool = true) -> String {
             self.due(seen, played: played, now: now(at), rows: rows) { asked.append($0); return says }
         }
         let video = signal("app", .start, facts: ["category": "video"], seq: 9)
@@ -548,11 +548,11 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(due([video]), "plays app first (small): ooh, a show")
         XCTAssertEqual(due([video], says: false), "nothing", "kept whole: no `started` after a kept `first`")
         // What it's weighed by.
-        let small = { (at: Int64) in Noticings.Played(key: "app first", row: "x\(at)", at: at, kind: .small) }
+        let small = { (at: Int64) in NoticingRules.Played(key: "app first", row: "x\(at)", at: at, kind: .small) }
         asked = []
         _ = due([video], played: [small(afternoon - 30 * minute)])
         let w = try XCTUnwrap(asked.first?.weigh)
-        XCTAssertEqual(w, Noticings.Weigh(saidToday: 1, sinceLastMs: 30 * minute, sameToday: 1), "a first is the first of the same")
+        XCTAssertEqual(w, NoticingRules.Weigh(saidToday: 1, sinceLastMs: 30 * minute, sameToday: 1), "a first is the first of the same")
         asked = []
         _ = due([signal("app", .start, facts: ["category": "video"], today: 4, seq: 11)])
         XCTAssertEqual(asked.first?.weigh?.sameToday, 4, "the same report with the same facts, not every app")
@@ -564,7 +564,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(due([signal("rain", .start, seq: 10)], played: morning), "plays rain started: rain!")
         XCTAssertEqual(due([stretch], played: morning), "held stretch long: one played 5 min ago")
         XCTAssertEqual(due([stretch], played: morning, at: afternoon + 15 * minute), "plays stretch long: an hour, no break")
-        let six = (0..<6).map { Noticings.Played(key: "app first", row: "y\($0)", at: dawn + Int64($0) * 30 * minute, kind: .small) }
+        let six = (0..<6).map { NoticingRules.Played(key: "app first", row: "y\($0)", at: dawn + Int64($0) * 30 * minute, kind: .small) }
         XCTAssertEqual(due([stretch], played: six), "plays stretch long: an hour, no break",
                        "small talk counts against its own budget, not the six")
     }
@@ -580,7 +580,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             - [noticing stretch long] an hour, no break
             - [noticing hot started] toasty
             """)
-        func due(_ seen: [Noticings.Seen], played: [Noticings.Played] = [], says: Bool = true) -> String {
+        func due(_ seen: [NoticingRules.Seen], played: [NoticingRules.Played] = [], says: Bool = true) -> String {
             self.due(seen, played: played, rows: rows) { _ in says }
         }
         let six = (0..<6).map { played("rain started", "r\($0)", at: dawn + Int64($0) * 30 * minute) }
@@ -637,7 +637,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         var rates: [String: Int] = [:]
         for (name, dir, band) in [("quiet", quiet, 2...3), ("agent", agent, 0...1), ("switches", switches, 1...3)] {
             let first = try Feel.run(transcript: dir, steering: RuntimeTests.steering, time: utc)
-            XCTAssertLessThanOrEqual(first.everyOne.filter(\.small).count, Noticings.smallPerDay, "\(name): every one said, its budget at most")
+            XCTAssertLessThanOrEqual(first.everyOne.filter(\.small).count, NoticingRules.smallPerDay, "\(name): every one said, its budget at most")
             let said = first.weighed.filter(\.small).count
             rates[name] = said
             XCTAssertTrue(band.contains(said), "\(name): \(said) small talk, not in \(band)")
@@ -656,7 +656,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let rows = TaggedLine.parse("- [noticing app again] scrolling again, huh")
         let s = signal("app", .start, sort: .distraction, facts: ["category": "social"], hour: 3)
         n.open = ["app": .init(since: s.at, facts: s.facts)]
-        guard case .plays(let noticing) = Noticings.due([s], played: [], rows: rows, now: n, roll: 0) else {
+        guard case .plays(let noticing) = NoticingRules.due([s], played: [], rows: rows, now: n, roll: 0) else {
             XCTFail("plays")
             return
         }
@@ -679,21 +679,21 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let view = log.view(now: afternoon)
         let checkIn = checkInEvent(at: afternoon)
         let open: [String: OpenConditions.Open] = ["app": .init(since: afternoon - 90 * minute, facts: ["category": "code"])]
-        let seen = Noticings.seen(at: checkIn, log: view, open: open, running: [BadgesSource.name: afternoon - 5 * 60 * minute],
+        let seen = NoticingRules.seen(at: checkIn, log: view, open: open, running: [BadgesSource.name: afternoon - 5 * 60 * minute],
                                   time: utc)
         XCTAssertEqual(seen.map(\.kind), [.signal(seq: second.seq), .signal(seq: first.seq), .open(since: afternoon - 90 * minute),
                                           .day(ranMs: 5 * 60 * minute)])
-        let early = Noticings.seen(at: checkIn, log: view, open: [:], running: [BadgesSource.name: dawn - 60 * minute], time: utc)
+        let early = NoticingRules.seen(at: checkIn, log: view, open: [:], running: [BadgesSource.name: dawn - 60 * minute], time: utc)
         XCTAssertEqual(early.last?.kind, .day(ranMs: 9 * 60 * minute), "today's part only")
         XCTAssertFalse(seen.map(\.kind).contains(.signal(seq: old.seq)), "older than half an hour")
         XCTAssertFalse(seen.map(\.kind).contains(.signal(seq: rain.seq)), "a start only while it's on")
         XCTAssertEqual(seen[1].derived.today, 2)
         XCTAssertEqual(seen[2].facts, ["category": "code"])
-        XCTAssertEqual(Noticings.seen(at: checkIn, log: view, open: [:], running: [:], time: utc).count, 2, "no source runs: no day")
-        XCTAssertEqual(Noticings.seen(at: rain, log: view, open: ["rain": .init(since: rain.at)], running: [:], time: utc).map(\.kind),
+        XCTAssertEqual(NoticingRules.seen(at: checkIn, log: view, open: [:], running: [:], time: utc).count, 2, "no source runs: no day")
+        XCTAssertEqual(NoticingRules.seen(at: rain, log: view, open: ["rain": .init(since: rain.at)], running: [:], time: utc).map(\.kind),
                        [.signal(seq: rain.seq)])
-        XCTAssertEqual(Noticings.seen(at: first, log: view, open: open, running: [:], time: utc), [], "another waits")
-        let derived = Noticings.seen(at: checkIn, log: view, open: [:], running: [:], time: utc, derived: { _, _ in
+        XCTAssertEqual(NoticingRules.seen(at: first, log: view, open: open, running: [:], time: utc), [], "another waits")
+        let derived = NoticingRules.seen(at: checkIn, log: view, open: [:], running: [:], time: utc, derived: { _, _ in
             var d = Derived.Facts()
             d.today = 42
             return d
@@ -710,15 +710,15 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let rain = try add(Signal.Report("rain", phase: .start), at: afternoon - 14 * minute)
         let snow = try add(Signal.Report("snow", phase: .end), at: afternoon - 9 * minute)
         let checkIn = checkInEvent(at: afternoon)
-        func kinds(at: Int64, open: [String: OpenConditions.Open]) -> [Noticings.Seen.Kind] {
+        func kinds(at: Int64, open: [String: OpenConditions.Open]) -> [NoticingRules.Seen.Kind] {
             let e = checkInEvent(at: at)
-            return Noticings.seen(at: e, log: log.view(now: at), open: open, running: [:], time: utc).map(\.kind)
+            return NoticingRules.seen(at: e, log: log.view(now: at), open: open, running: [:], time: utc).map(\.kind)
         }
         let on: [String: OpenConditions.Open] = ["rain": .init(since: rain.at)]
         XCTAssertEqual(kinds(at: afternoon, open: on), [.signal(seq: snow.seq), .signal(seq: rain.seq), .open(since: rain.at)])
         XCTAssertEqual(kinds(at: afternoon, open: [:]), [.signal(seq: snow.seq)], "a start only while it's on")
         XCTAssertEqual(kinds(at: afternoon + 2 * minute, open: on), [.open(since: rain.at)], "past their time")
-        let seen = Noticings.seen(at: checkIn, log: log.view(now: afternoon), open: on, running: [:], time: utc)
+        let seen = NoticingRules.seen(at: checkIn, log: log.view(now: afternoon), open: on, running: [:], time: utc)
         XCTAssertEqual(patterns(seen[1], after: snow.seq), ["first", "started"], "fresh after a check-in between")
     }
 
@@ -746,20 +746,20 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
 
     /// What it noticed, as the narration says it, and short for the board.
     func testWhatItNoticed() {
-        XCTAssertEqual(Noticings.short(.burst, signal("mail", today: 4, recent: 3)), "mail: 3 in 10 min")
-        XCTAssertEqual(Noticings.short(.many, signal("mail", today: 15)), "mail: 15 today")
-        XCTAssertEqual(Noticings.short(.again, signal("app", .start, sort: .distraction, facts: ["category": "social"], hour: 3)),
+        XCTAssertEqual(NoticingRules.short(.burst, signal("mail", today: 4, recent: 3)), "mail: 3 in 10 min")
+        XCTAssertEqual(NoticingRules.short(.many, signal("mail", today: 15)), "mail: 15 today")
+        XCTAssertEqual(NoticingRules.short(.again, signal("app", .start, sort: .distraction, facts: ["category": "social"], hour: 3)),
                        "social: 3 in 1 h")
-        XCTAssertEqual(Noticings.short(.started, signal("rain", .start)), "it started raining")
-        XCTAssertEqual(Noticings.short(.ended, signal("rain", .end)), "the rain stopped")
-        XCTAssertEqual(Noticings.short(.ended, signal("stretch", .end)), "stretch ended")
-        XCTAssertEqual(Noticings.short(.ended, signal("rain", .end)), "the rain stopped")
-        XCTAssertEqual(Noticings.short(.long, open("focus", for: 75 * minute, facts: ["category": "code"])), "code for 1 h")
-        XCTAssertEqual(Noticings.short(.quiet, Noticings.Seen(.day(ranMs: 0), name: "mail", phase: nil,
+        XCTAssertEqual(NoticingRules.short(.started, signal("rain", .start)), "it started raining")
+        XCTAssertEqual(NoticingRules.short(.ended, signal("rain", .end)), "the rain stopped")
+        XCTAssertEqual(NoticingRules.short(.ended, signal("stretch", .end)), "stretch ended")
+        XCTAssertEqual(NoticingRules.short(.ended, signal("rain", .end)), "the rain stopped")
+        XCTAssertEqual(NoticingRules.short(.long, open("focus", for: 75 * minute, facts: ["category": "code"])), "code for 1 h")
+        XCTAssertEqual(NoticingRules.short(.quiet, NoticingRules.Seen(.day(ranMs: 0), name: "mail", phase: nil,
                                                               labels: Signal.catalog["mail"]!.entry.labels(nil)!, at: afternoon)),
                        "no mail today")
-        XCTAssertEqual(Noticings.what(signal("mail", today: 4, recent: 3), name: "Boop"), "Mail arrived: 4 today, 3 in the last 10 minutes.")
-        XCTAssertEqual(Noticings.what(open("focus", for: 75 * minute, facts: ["category": "code"]), name: "Boop"),
+        XCTAssertEqual(NoticingRules.what(signal("mail", today: 4, recent: 3), name: "Boop"), "Mail arrived: 4 today, 3 in the last 10 minutes.")
+        XCTAssertEqual(NoticingRules.what(open("focus", for: 75 * minute, facts: ["category": "code"]), name: "Boop"),
                        "You settled into code 75 minutes ago.")
         XCTAssertEqual(Narration.noticing("You settled into code 75 minutes ago.", name: "Boop"), "Boop noticed you settled into code 75 minutes ago.")
     }
@@ -774,10 +774,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         var sent: [Moment] = []
         let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, speaks: { true },
                                  idleBeat: { _, _, _ in [] }, moodFace: { _ in "calm" })
-        let line = Noticings.Line(row: "{n} messages, just now!", text: "3 messages, just now!", take: nil)
-        let n = Noticings.Noticing(report: "mail", pattern: .burst, face: "surprised", clip: "look-around", line: line,
+        let line = NoticingRules.Line(row: "{n} messages, just now!", text: "3 messages, just now!", take: nil)
+        let n = NoticingRules.Noticing(report: "mail", pattern: .burst, face: "surprised", clip: "look-around", line: line,
                                    what: "Mail arrived: 3 today, 3 in the last 10 minutes.", short: "mail: 3 in 10 min")
-        var due: Noticings.Noticing? = n
+        var due: NoticingRules.Noticing? = n
         react.noticing = { _, _ in due }
         react.whim = { _, _ in Whims.whim("stretch") }
         let log = Transcript.log().view(now: 1000)
@@ -819,10 +819,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
                                  idleBeat: { _, _, _ in [] }, moodFace: { _ in "calm" })
         let take = "noticing.app-first-design-1"
         let faces = ["curious", "happy", "excited", "surprised", "pleased", "calm", "mischievous", "affectionate", "amused"]
-        let face = try XCTUnwrap(faces.first { Voice.has(.sentence, meaning: take, face: $0, in: .active) }, "a recorded face")
-        let line = Noticings.Line(row: "ooh, design time", text: "ooh, design time", take: take)
-        var n = Noticings.Noticing(report: "app", pattern: .first, face: face, clip: "look-around", line: line,
-                                   what: "You switched to design.", weigh: Noticings.Weigh())
+        let face = try XCTUnwrap(faces.first { face in Voice.recordings(.sentence, meaning: take, in: .active).contains { $0.moods.contains(face) } }, "a recorded face")
+        let line = NoticingRules.Line(row: "ooh, design time", text: "ooh, design time", take: take)
+        var n = NoticingRules.Noticing(report: "app", pattern: .first, face: face, clip: "look-around", line: line,
+                                   what: "You switched to design.", weigh: NoticingRules.Weigh())
         react.noticing = { _, _ in n }
         let log = Transcript.log().view(now: 0)
         // A seq the day's fade lets speak, so only the routine rule decides.
@@ -885,7 +885,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(noticings(runtime, clock), ["rain started", "mail burst"],
                        "the check-ins that held it back kept it fresh: it plays at the first the limits allow")
         let burst = try XCTUnwrap(logged(runtime, clock) { $0.kind == Event.did && $0["noticing"]?.string == "mail burst" }.last)
-        XCTAssertGreaterThanOrEqual(burst.at - afternoon, 2 * minute + Noticings.everyMs)
+        XCTAssertGreaterThanOrEqual(burst.at - afternoon, 2 * minute + NoticingRules.everyMs)
         // Small talk comes last: a new burst beats the game you switched
         // to after it.
         work(minutes: 21)
@@ -1043,7 +1043,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         }
         XCTAssertTrue(noticings(runtime, clock).contains("break ended"), "at a later check-in")
         let played = try XCTUnwrap(logged(runtime, clock) { $0.kind == Event.did && $0["noticing"]?.string == "break ended" }.last)
-        XCTAssertGreaterThanOrEqual(played.at - back.at, Noticings.afterBackMs)
+        XCTAssertGreaterThanOrEqual(played.at - back.at, NoticingRules.afterBackMs)
     }
 
     // MARK: Your alerts
@@ -1055,14 +1055,14 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(alert.labels.sort, .alert)
         XCTAssertEqual(patterns(alert), [])
         XCTAssertEqual(due([alert]), "nothing")
-        XCTAssertFalse(Noticings.arrivals.contains { ["calendar_alert", "mail_alert"].contains($0.name) })
-        XCTAssertNil(Noticings.askedFacts(Signal.Report("mail")!), "only an alert takes the lane")
+        XCTAssertFalse(NoticingRules.arrivals.contains { ["calendar_alert", "mail_alert"].contains($0.name) })
+        XCTAssertNil(NoticingRules.askedFacts(Signal.Report("mail")!), "only an alert takes the lane")
     }
 
     /// The lane's record: its report and pattern, marked as your alert.
     func testTheAskedLane() throws {
         let r = try XCTUnwrap(Signal.Report("calendar_alert", facts: ["kind": "meeting", "minutes": 5]))
-        XCTAssertEqual(Noticings.askedFacts(r), ["noticing": "calendar_alert asked", "noticing_asked": true])
+        XCTAssertEqual(NoticingRules.askedFacts(r), ["noticing": "calendar_alert asked", "noticing_asked": true])
     }
 
     /// (d) Your alerts' cards spend none of the noticings' six and start
@@ -1070,7 +1070,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// top of it), and the day's cards weigh against small talk.
     func testAlertsHoldTheNoticingsAWhile() {
         let burst = [signal("mail", recent: 3, seq: 50)]
-        let alert = { (at: Int64) in Noticings.Played(key: "calendar_alert asked", row: "", at: at, kind: .asked) }
+        let alert = { (at: Int64) in NoticingRules.Played(key: "calendar_alert asked", row: "", at: at, kind: .asked) }
         XCTAssertEqual(due(burst, played: [alert(afternoon - 2 * minute)]), "held mail burst: your alert showed 2 min ago")
         XCTAssertEqual(due(burst, played: [alert(afternoon - 5 * minute)]), "plays mail burst: 3 messages, just now!",
                        "five minutes on: no twenty minutes")
@@ -1080,42 +1080,42 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(due(rain, played: [alert(afternoon - 3 * minute)], rows: TaggedLine.parse("- [noticing rain started] rain!")),
                        "held rain started: your alert showed 3 min ago", "news right away waits for an alert too")
         // Small talk is weighed with the day's cards, and not by how lately one showed.
-        var weighed: Noticings.Weigh?
+        var weighed: NoticingRules.Weigh?
         let app = [signal("app", .start, facts: ["category": "game"], seq: 52)]
         _ = due(app, played: six + [alert(afternoon - 30 * minute)], rows: TaggedLine.parse("- [noticing app first game] ooh"),
                 speak: { weighed = $0.weigh; return true })
         XCTAssertEqual(weighed?.alertsToday, 7)
         XCTAssertNil(weighed?.sinceLastMs, "an alert is nothing said")
         let log = Transcript.log()
-        _ = log.append(Event.did("x", for: nil, action: Noticings.askedAction, by: "rule",
+        _ = log.append(Event.did("x", for: nil, action: NoticingRules.askedAction, by: "rule",
                                  facts: ["noticing": "mail_alert asked", "noticing_asked": true], at: 1000), now: 1000)
-        XCTAssertEqual(Noticings.played(log.view(now: 2000)), [Noticings.Played(key: "mail_alert asked", row: "", at: 1000, kind: .asked)])
+        XCTAssertEqual(NoticingRules.played(log.view(now: 2000)), [NoticingRules.Played(key: "mail_alert asked", row: "", at: 1000, kind: .asked)])
     }
 
     /// What played is read back only as far as a decision looks: the Boop
     /// day, the hour small talk weighs, and since each open condition.
     func testWhatPlayedIsReadOnlyAsFarAsNeeded() {
-        XCTAssertEqual(Noticings.lookBack([], now: now()), min(now().dayStart, afternoon - 60 * minute))
-        XCTAssertEqual(Noticings.lookBack([open("focus", for: 20 * 60 * minute)], now: now()), afternoon - 20 * 60 * minute)
+        XCTAssertEqual(NoticingRules.lookBack([], now: now()), min(now().dayStart, afternoon - 60 * minute))
+        XCTAssertEqual(NoticingRules.lookBack([open("focus", for: 20 * 60 * minute)], now: now()), afternoon - 20 * 60 * minute)
         let log = Transcript.log()
         for at: Int64 in [1000, 5000] {
             _ = log.append(Event.did("x", for: nil, action: MomentOutput.outputName, by: "rule",
                                      facts: ["noticing": "mail burst", "noticing_line": .string("r\(at)")], at: at), now: at)
         }
         _ = log.append(Event.did("x", for: nil, action: "other", by: "rule", facts: ["noticing": "mail burst"], at: 5500), now: 5500)
-        XCTAssertEqual(Noticings.played(log.view(now: 6000)).map(\.at), [1000, 5000], "only a noticing's own record")
-        XCTAssertEqual(Noticings.played(log.view(now: 6000), since: 3000).map(\.at), [5000])
+        XCTAssertEqual(NoticingRules.played(log.view(now: 6000)).map(\.at), [1000, 5000], "only a noticing's own record")
+        XCTAssertEqual(NoticingRules.played(log.view(now: 6000), since: 3000).map(\.at), [5000])
     }
 
     /// (c) Your mail alert, then more mail: the badges' burst is no news
     /// for ten minutes after it; past them it is.
     func testNoBurstJustAfterAMailAlert() {
-        let alert = Noticings.Played(key: "mail_alert asked", row: "", at: afternoon - 25 * minute, kind: .asked)
+        let alert = NoticingRules.Played(key: "mail_alert asked", row: "", at: afternoon - 25 * minute, kind: .asked)
         let soon = signal("mail", recent: 3, at: afternoon - 22 * minute, seq: 50)
         XCTAssertEqual(due([soon], played: [alert]), "nothing", "3 minutes after the alert: no burst")
         let later = signal("mail", recent: 3, at: afternoon - 14 * minute, seq: 51)
         XCTAssertEqual(due([later], played: [alert]), "plays mail burst: 3 messages, just now!", "11 minutes after")
-        let calendar = Noticings.Played(key: "calendar_alert asked", row: "", at: afternoon - 25 * minute, kind: .asked)
+        let calendar = NoticingRules.Played(key: "calendar_alert asked", row: "", at: afternoon - 25 * minute, kind: .asked)
         XCTAssertEqual(due([soon], played: [calendar]), "plays mail burst: 3 messages, just now!", "another source's alert")
     }
 
@@ -1177,7 +1177,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let signals = alerts()
         XCTAssertEqual(signals.count, 1, "logged once")
         XCTAssertEqual(Set(signals[0].data.keys), ["kind", "minutes", "items", "addressed", "sort", "about", "weight", "by", "specific_type"])
-        let records = logged(runtime, clock) { $0.kind == Event.did && $0.action == Noticings.askedAction }
+        let records = logged(runtime, clock) { $0.kind == Event.did && $0.action == NoticingRules.askedAction }
         XCTAssertEqual(records.count, 1, "its record once")
         XCTAssertEqual(records.first?.about, signals[0].seq)
         XCTAssertEqual(records.first?["noticing"], "calendar_alert asked")
@@ -1219,7 +1219,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         runtime.alert(report, key: "mail 1") { ok, _ in box.add(ok ? "yes" : "held") }
         eventually("the answer") { !box.all.isEmpty }
         XCTAssertEqual(box.all, ["yes"])
-        let played = runtime.home.sync { Noticings.played(runtime.harness.log.view(now: clock.now)) }
+        let played = runtime.home.sync { NoticingRules.played(runtime.harness.log.view(now: clock.now)) }
         XCTAssertEqual(played, [], "no card shown, no alert in the tally")
     }
 

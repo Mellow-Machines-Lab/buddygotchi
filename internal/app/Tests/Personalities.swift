@@ -17,7 +17,7 @@ var creature: String { CharacterPack.active.name }
 /// The tests that play recorded takes need a pack with a voice
 /// (characters/CHARACTER.md §8), and skip without one.
 func requireVoice() throws {
-    try XCTSkipUnless(!Take.all.isEmpty, "needs a character pack with a voice")
+    try XCTSkipUnless(!Recording.all.isEmpty, "needs a character pack with a voice")
 }
 
 /// The brain's questions, in order: never what to say.

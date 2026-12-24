@@ -292,7 +292,7 @@ test('while its line is owed or playing, the band stays over Boop\'s Moment', ()
   sign.voices = notificationBank([spoken,strong],bytes);
   draw(0);
   for (let n=0;n<10;n++) sound(n*23);
-  // The mind's line comes as a Moment: the band stays, as it waits for it.
+  // The writer's line comes as a Moment: the band stays, as it waits for it.
   crew.moments.set(1,{call:false});
   sign.offer(card,2000);
   assert.ok(draw(3000).length,'owed: the band stays');
@@ -302,7 +302,7 @@ test('while its line is owed or playing, the band stays over Boop\'s Moment', ()
   sign.offer({...card,owed:false},8800);
   assert.ok(draw(9000).length);
   assert.deepEqual(draw(9600),[],'then any Moment hides it again');
-  // The mind failed: the take at 8 s plays whole even over a Moment, with
+  // The writer failed: the take at 8 s plays whole even over a Moment, with
   // the band hidden by one just then.
   const late = setup(card);
   late.sign.voices = notificationBank([spoken,strong],bytes);

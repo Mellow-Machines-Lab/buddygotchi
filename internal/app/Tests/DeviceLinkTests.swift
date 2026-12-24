@@ -15,7 +15,7 @@ import XCTest
 final class FakeTransport: Transport, @unchecked Sendable {
     /// Boop's device, playing every name the app sends, with the app's
     /// voice file.
-    static let hello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react","task_complete","reply_ready","wake_up","listening","stop_listening","notice","call"],"voice":"\#(Take.voiceVersion)"}"#
+    static let hello = #"{"t":"hello","kit":1,"app":"boop","id":"b00p-54fe","fw":"1.0.0","does":["react","task_complete","reply_ready","wake_up","listening","stop_listening","notice","call"],"voice":"\#(Recording.voiceVersion)"}"#
 
     let lock = NSLock()
     var lines: [String] = []
@@ -100,8 +100,8 @@ final class FakeTransport: Transport, @unchecked Sendable {
     }
 }
 
-func sampleSnapshot(busy: Int = 0) -> StateSnapshot {
-    StateSnapshot(doing: busy > 0 ? "working" : "idle", mood: "happy", attn: nil, working: busy, vol: 6)
+func sampleSnapshot(busy: Int = 0) -> BoardState {
+    BoardState(doing: busy > 0 ? "working" : "idle", mood: "happy", attn: nil, working: busy, vol: 6)
 }
 
 /// Boop's vocabulary on LinkKit: its `state` and `do` lines,
@@ -125,7 +125,7 @@ final class DeviceLinkTests: XCTestCase {
     /// (checked on the AMOLED: at 5 s the third went `skipped late`);
     /// anything else still waits 5 s, as a late one is worse than none.
     func testAFinishWaitsLongEnoughForTwoBeforeIt() {
-        XCTAssertEqual(BoopDevice.ttl(Moment(anim: "task_complete", loops: 2, outcome: "success")), 15_000)
+        XCTAssertEqual(BoopDevice.ttl(Moment(anim: "task_complete", loops: 2, outcome: .success)), 15_000)
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "reply_ready", loops: 1)), 15_000)
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "wake_up", loops: 1)), BoopDevice.reactionTTL)
         XCTAssertGreaterThanOrEqual(BoopDevice.finishTTL, 2 * 5_000 + 2_000, "two finishes before it, sent 2 s apart")
@@ -133,7 +133,7 @@ final class DeviceLinkTests: XCTestCase {
 
     func testWhatTheDeviceSays() throws {
         let hello = try XCTUnwrap({ if case .hello(let h) = Wire.decode(FakeTransport.hello) { h } else { nil } }())
-        XCTAssertEqual(DeviceInfo(hello), DeviceInfo(id: "b00p-54fe", fw: "1.0.0", voice: Take.voiceVersion))
+        XCTAssertEqual(DeviceInfo(hello), DeviceInfo(id: "b00p-54fe", fw: "1.0.0", voice: Recording.voiceVersion))
         XCTAssertEqual(hello.app, BoopDevice.app)
         func tap(_ line: String) -> Int?? {
             guard case .event(let ev) = Wire.decode(line), ev.kind == "tap" else { return .none }
@@ -186,7 +186,7 @@ final class DeviceLinkTests: XCTestCase {
                        #"{"t":"do","id":5,"name":"react","play":"next","ttl":5000,"args":{"say":{},"mood":"calm","loops":1}}"#)
         XCTAssertEqual(Moment(anim: "notice").line(id: 9, play: .ifFree), #"{"t":"do","id":9,"name":"notice","play":"if_free"}"#)
         let finish = Moment(anim: "task_complete", say: .done, mood: "proud",
-                                  who: .init(agent: "claude", thread: "api"), outcome: "success")
+                                  who: .init(agent: "claude", thread: "api"), outcome: .success)
         XCTAssertEqual(finish.line(id: 558386703, play: .next),
                        #"{"t":"do","id":558386703,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","who":{"agent":"claude","thread":"api"},"say":{"take":"word.success.done__happy"},"mood":"proud"}}"#)
         // A finish names whose turn it was, the thread cut as names are and
@@ -196,11 +196,11 @@ final class DeviceLinkTests: XCTestCase {
         XCTAssertEqual(quoted.args.json, #"{"who":{"agent":"codex","thread":"fix \"nav\"\\"}}"#)
         XCTAssertEqual(Moment.Who(agent: "claude", thread: "claude/cheer-animation-thread-codex-and-the-rest-of-it").thread,
                        "claude/cheer-animation-thread-codex-and-the-rest..")
-        let byLength = Take.all.sorted { $0.id.utf8.count > $1.id.utf8.count }
+        let byLength = Recording.all.sorted { $0.id.utf8.count > $1.id.utf8.count }
         let longest = Moment.Say(takes: [byLength[0], byLength[1]])
-        let longestWho = Moment.Who(agent: "claude", thread: String(repeating: "\"", count: StateSnapshot.maxThreadBytes))
+        let longestWho = Moment.Who(agent: "claude", thread: String(repeating: "\"", count: BoardState.maxThreadBytes))
         XCTAssertLessThanOrEqual(Moment(anim: "task_complete", say: longest, mood: "determined", loops: Moment.maxLoops,
-                                              who: longestWho, outcome: "failure")
+                                              who: longestWho, outcome: .failure)
                                      .line(id: Wire.maxId, play: .next).utf8.count, Wire.maxLine)
     }
 
@@ -283,7 +283,7 @@ final class DeviceLinkTests: XCTestCase {
         link.onHello = { DeviceInfo($0).logLines.forEach(lines.add) }
         link.connection(true, now: 0)
         func hello(_ voice: String?) -> String {
-            FakeTransport.hello.replacingOccurrences(of: #","voice":"\#(Take.voiceVersion)""#, with: voice.map { #","voice":"\#($0)""# } ?? "")
+            FakeTransport.hello.replacingOccurrences(of: #","voice":"\#(Recording.voiceVersion)""#, with: voice.map { #","voice":"\#($0)""# } ?? "")
         }
         link.receive(hello("none"), now: 100)
         link.receive(hello("none"), now: 200)
@@ -292,7 +292,7 @@ final class DeviceLinkTests: XCTestCase {
         XCTAssertEqual(lines.all.first, "device: b00p-54fe firmware 1.0.0 voice none")
         link.receive(hello("0123456789abcdef"), now: 300)
         XCTAssertEqual(link.hello.map(DeviceInfo.init)?.hasTheVoice, false)
-        link.receive(hello(Take.voiceVersion), now: 400)
+        link.receive(hello(Recording.voiceVersion), now: 400)
         XCTAssertEqual(link.hello.map(DeviceInfo.init)?.hasTheVoice, true)
         link.receive(hello(nil), now: 500)
         XCTAssertEqual(link.hello.map(DeviceInfo.init)?.hasTheVoice, true, "firmware that doesn't say")
@@ -326,7 +326,7 @@ final class DeviceLinkTests: XCTestCase {
 
     /// The widest name the Mac sends: 47 bytes that JSON escapes to two
     /// each. Control characters, six bytes escaped, clip turns to spaces.
-    private let widest = StateSnapshot.clip(String(repeating: "\"", count: 60), max: StateSnapshot.maxSignBytes)
+    private let widest = BoardState.clip(String(repeating: "\"", count: 60), max: BoardState.maxSignBytes)
     private let esc = String(repeating: #"\""#, count: 47)
 
     /// The most calendar tags that can be on at once: a part of the day,
@@ -338,17 +338,17 @@ final class DeviceLinkTests: XCTestCase {
     /// with a 47-byte project and name that escape to two bytes a
     /// character, the counts at their widest and the most tags, fits.
     func testEveryStateLineFitsTheProtocol() {
-        XCTAssertEqual(StateSnapshot.clip("a\u{1}b\u{7F}c\td"), "a b c d")
+        XCTAssertEqual(BoardState.clip("a\u{1}b\u{7F}c\td"), "a b c d")
         // What draws nothing goes, rather than a "?" each on the board.
-        XCTAssertEqual(StateSnapshot.clip("odd\u{200B}-status\u{202E}", marked: true), "odd-status")
+        XCTAssertEqual(BoardState.clip("odd\u{200B}-status\u{202E}", marked: true), "odd-status")
         // A name the board would show as mostly "?" gives way to its project.
-        XCTAssertEqual(StateSnapshot.boardName("Fix the nav"), "Fix the nav")
-        XCTAssertEqual(StateSnapshot.boardName("Fix 🐛 in the nav"), "Fix 🐛 in the nav", "an emoji is left out, the rest drawn")
-        XCTAssertEqual(StateSnapshot.boardName("日本語のバグ"), "日本語のバグ")
-        XCTAssertNil(StateSnapshot.boardName("δοκιμή"), "unsupported script falls back to the project")
-        XCTAssertNil(StateSnapshot.boardName("🐛🔥✨"), "nothing left")
-        XCTAssertEqual(StateSnapshot.boardName("Ünïcödé café"), "Ünïcödé café")
-        let s = StateSnapshot(doing: "working", mood: "determined",
+        XCTAssertEqual(BoardState.boardName("Fix the nav"), "Fix the nav")
+        XCTAssertEqual(BoardState.boardName("Fix 🐛 in the nav"), "Fix 🐛 in the nav", "an emoji is left out, the rest drawn")
+        XCTAssertEqual(BoardState.boardName("日本語のバグ"), "日本語のバグ")
+        XCTAssertNil(BoardState.boardName("δοκιμή"), "unsupported script falls back to the project")
+        XCTAssertNil(BoardState.boardName("🐛🔥✨"), "nothing left")
+        XCTAssertEqual(BoardState.boardName("Ünïcödé café"), "Ünïcödé café")
+        let s = BoardState(doing: "working", mood: "determined",
                               attn: .init(agent: "claude", project: widest, name: widest, more: 999, id: Int(Int32.max), kind: .question),
                               working: 999, idle: 999, helpers: 999, vol: 10, when: mostTags)
         XCTAssertLessThanOrEqual(s.jsonLine.utf8.count, Wire.maxLine)
@@ -362,12 +362,12 @@ final class DeviceLinkTests: XCTestCase {
     /// either way, with every tag that can be on at once, fits.
     func testTheTiersAndToDoCountFitTheLine() {
         let every = mostTags + ["tier3", "reading", "macright"]
-        var needs = StateSnapshot(doing: "working", mood: "determined",
+        var needs = BoardState(doing: "working", mood: "determined",
                                   attn: .init(agent: "claude", project: widest, name: widest, more: 999, id: Int(Int32.max)),
                                   working: 999, idle: 999, helpers: 999, vol: 10, when: every)
         XCTAssertFalse(needs.jsonLine.contains(#""xp""#), "the board has no bar: a state carries no XP")
         XCTAssertLessThanOrEqual(needs.jsonLine.utf8.count, Wire.maxLine)
-        var todo = StateSnapshot(doing: "working", activity: "analyzing", mood: "determined", attn: nil, working: 999, idle: 999, helpers: 999,
+        var todo = BoardState(doing: "working", activity: "analyzing", mood: "determined", attn: nil, working: 999, idle: 999, helpers: 999,
                                  vol: 10, when: every, todo: .init(done: Int(Int32.max), total: Int(Int32.max)))
         XCTAssertLessThanOrEqual(todo.jsonLine.utf8.count, Wire.maxLine)
         XCTAssertTrue(todo.jsonLine.hasSuffix(#""todo":{"done":2147483647,"total":2147483647}}"#), todo.jsonLine)
@@ -376,11 +376,11 @@ final class DeviceLinkTests: XCTestCase {
     /// `act` goes after `base`; the widest line that can
     /// carry it, with the longest names escaped, still fits in 512 bytes.
     func testTheActivityFitsTheLine() {
-        let working = StateSnapshot(doing: "working", activity: "analyzing", mood: "happy", attn: nil, working: 2, vol: 6)
+        let working = BoardState(doing: "working", activity: "analyzing", mood: "happy", attn: nil, working: 2, vol: 6)
         XCTAssertEqual(working.jsonLine, #"{"t":"state","base":"working","act":"analyzing","mood":"happy","busy":2,"vol":6}"#, "no idle, helpers or tags: none sent")
         XCTAssertEqual(working.visual, "analyzing")
         XCTAssertEqual(working.look, "analyzing")
-        let s = StateSnapshot(doing: "working", activity: "analyzing", mood: "determined",
+        let s = BoardState(doing: "working", activity: "analyzing", mood: "determined",
                               attn: .init(agent: "claude", project: widest, name: widest, more: 999, id: Int(Int32.max)),
                               working: 999, idle: 999, helpers: 999, vol: 10, when: mostTags)
         XCTAssertLessThanOrEqual(s.jsonLine.utf8.count, Wire.maxLine)

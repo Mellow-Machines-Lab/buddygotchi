@@ -170,7 +170,7 @@ public struct Narration: Equatable, Sendable {
         "link start": "log-only: the board's own screen shows it", "link end": "log-only",
         "dream": "Boop's own, and wakes no pass: the telling has its reason",
         "memory": "Boop's own, and wakes no pass",
-        "heard": "the mind's reading of your words, and wakes no pass: its line is the Moment",
+        "heard": "the writer's reading of your words, and wakes no pass: its line is the Moment",
         "noted": "log-only: a note for the next dream, and no news now",
         "last_message": "its finish says how the turn went (`outcome`)",
         "tool start": "the work stream: the strip's word, never a Moment",
@@ -187,7 +187,7 @@ public struct Narration: Equatable, Sendable {
     /// sat idle for 20 min."
     public static func noticed(_ fact: String) -> String { "It noticed \(fact)." }
 
-    /// Why a noticing plays (`Noticings`), from what it noticed of your
+    /// Why a noticing plays (`NoticingRules`), from what it noticed of your
     /// day: "Boop noticed mail arrived: 4 today, 3 in the last 10 minutes."
     public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(lowered(what))" }
 
@@ -340,11 +340,11 @@ public struct Narration: Equatable, Sendable {
     public static let maxQuote = 160
 
     /// `words` on one line, at most `maxQuote` characters and a "…", ending
-    /// at a word (the board's rule for its own text, `StateSnapshot.cutAt`).
+    /// at a word (the board's rule for its own text, `BoardState.cutAt`).
     static func keep(_ words: String) -> String {
         let flat = Array(words.split(whereSeparator: \.isWhitespace).joined(separator: " "))
         guard flat.count > maxQuote else { return String(flat) }
-        return String(flat[..<StateSnapshot.cutAt(flat, maxQuote)]) + "…"
+        return String(flat[..<BoardState.cutAt(flat, maxQuote)]) + "…"
     }
 
     /// The board's caption: the first of `options`, longest first, that
@@ -376,7 +376,7 @@ public struct Narration: Equatable, Sendable {
 }
 
 extension Narration {
-    /// While music plays (`StateSnapshot.music`), for the popover and the
+    /// While music plays (`BoardState.music`), for the popover and the
     /// menu bar: what the board's jam shows.
     public static func music(name: String) -> String { "\(name) likes your music." }
 

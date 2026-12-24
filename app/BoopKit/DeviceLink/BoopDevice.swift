@@ -179,8 +179,8 @@ public struct DeviceInfo: Equatable, Sendable {
     }
 
     /// Whether it plays the takes the app picks from: its card has the
-    /// same pack as `Take.all`, or it doesn't say.
-    public var hasTheVoice: Bool { voice.map { $0 == Take.voiceVersion } ?? true }
+    /// same pack as `Recording.all`, or it doesn't say.
+    public var hasTheVoice: Bool { voice.map { $0 == Recording.voiceVersion } ?? true }
 
     /// The app's character pack, as `pack` names one.
     public static var appPack: String { "\(CharacterPack.active.id) \(CharacterPack.active.version)" }
@@ -202,7 +202,7 @@ public struct DeviceInfo: Equatable, Sendable {
             + (reset.map { Self.troubledResets.contains($0) ? ["device: it restarted after a \($0)"] : [] } ?? [])
             + (hasThePack ? [] : ["device: its firmware is built with the \(pack!) character pack, the app runs "
                                   + "\(Self.appPack): some of its faces won't match the app's moods"])
-            + (hasTheVoice ? [] : ["device: its card's voice is \(voice!), the app's \(Take.voiceVersion): "
+            + (hasTheVoice ? [] : ["device: its card's voice is \(voice!), the app's \(Recording.voiceVersion): "
                                    + "Boop says nothing until they match"])
     }
 }

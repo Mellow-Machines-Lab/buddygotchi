@@ -177,7 +177,7 @@ public final class TranscriptView {
         /// bring back one missed finish, preferring work over a chat.
         /// Keep the time and the kind shown. By the time an answer
         /// arrives the session tracker has cleared its askers.
-        var showing: [String: (at: Int64, kind: StateSnapshot.Attention.Kind?)] = [:]
+        var showing: [String: (at: Int64, kind: BoardState.Attention.Kind?)] = [:]
         var missed: (key: String, line: Line)?
         /// The latest finish that could wake the brain, by the events that
         /// carry it, and its moment once made (`finishPlayed`): cut or
@@ -228,7 +228,7 @@ public final class TranscriptView {
     /// next due, drawn after that activity and after each check-in.
     var idleBeat: (after: Int64, due: Int64)?
     /// The working check-in's wait in place of the personality's, or nil
-    /// for the personality's: the runtime's, while the mind says the work lines.
+    /// for the personality's: the runtime's, while the writer says the work lines.
     var workPace: () -> ClosedRange<Int>? = { nil }
     var reactSeen = 0
     var rng: SplitMix64
@@ -302,7 +302,7 @@ public final class TranscriptView {
     /// The kinds the rules answer with a Moment of their own and no pass
     /// (`MomentOutput.ruled`): your lock and unlock, another buddy's
     /// gesture, and a signal (one that's news only right away at once with
-    /// its noticing, the rest at the next check-in, `Noticings`). The working check-in is
+    /// its noticing, the rest at the next check-in, `NoticingRules`). The working check-in is
     /// theirs too, of a kind the idle one shares (`ruledCheckIn`).
     public static let ruled = ["lock_start", "lock_end", "world"] + signals
     public static let ruledCheckIn = "heartbeat"
@@ -719,8 +719,8 @@ public final class TranscriptView {
         case .checkIn?: return checkIn(e)
         case .needsYou?: return needs(e)
         case .heard?:
-            guard let heard = MindPage.Heard(rawValue: e.specificType) else { return nil }
-            return Line(EventLine.heard(heard, at: (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)), name: name),
+            guard let heard = WriterAnswer.Heard(rawValue: e.specificType) else { return nil }
+            return Line(EventLine.heard(heard, at: (e["at"]?.string).flatMap(WriterAnswer.Target.init(rawValue:)), name: name),
                         facts: ["heard": .string(heard.rawValue)])
         case .growth?:
             let level = e["level"]?.int.map(Int.init), ring = e["ring"]?.bool == true
@@ -995,7 +995,7 @@ public final class TranscriptView {
 
     /// A finish's fact: its thread's failed turns in a row, this one
     /// included; 0 for a finish that didn't fail. The rules' aside
-    /// (`Asides.routine`) and the mind (`MindPage.moment`) both read it.
+    /// (`Asides.routine`) and the writer (`WriterAnswer.moment`) both read it.
     public static let failsInARowFact = "fails_in_a_row"
 
     /// The thread's facts.
@@ -1296,7 +1296,7 @@ public final class TranscriptView {
             }
             guard now >= due else { return nil }
             nextWorkBeatAt = now + Int64(rng.int(in: gap))
-            return Event(at: now, source: .clock, type: .checkIn, specificType: "working")
+            return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .working))
         }
         nextWorkBeatAt = nil
         guard !working, let last = fold.lastActivityAt else { return nil }
@@ -1312,7 +1312,7 @@ public final class TranscriptView {
         if idleBeat?.after != last { idleBeat = (last, last + Int64(rng.int(in: gap))) }
         guard let beat = idleBeat, now >= beat.due else { return nil }
         idleBeat = (last, now + Int64(rng.int(in: gap)))
-        return Event(at: now, source: .clock, type: .checkIn, specificType: "check_in")
+        return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .checkIn))
     }
 
     /// How many times the personality's gap an idle check-in waits with no
@@ -1436,7 +1436,7 @@ public final class TranscriptView {
     /// workspace, else its project), and where it opens on the Mac.
     public func who(about key: String, _ log: LogView) -> (agent: String, thread: String, opens: ThreadRef)? {
         catchUp(log)
-        return fold.sessions.sessions[key].map { ($0.agent.rawValue, StateSnapshot.boardName($0.name) ?? Thread($0).name, $0.thread) }
+        return fold.sessions.sessions[key].map { ($0.agent.rawValue, BoardState.boardName($0.name) ?? Thread($0).name, $0.thread) }
     }
 
     /// Each session's latest check or finished turn, caught up to `log`:

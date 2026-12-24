@@ -116,7 +116,7 @@ final class DemoTests: XCTestCase {
             XCTFail("\(step.what)")
             return
         }
-        XCTAssertEqual(a.todos, StateSnapshot.Todo(done: 2, total: 4))
+        XCTAssertEqual(a.todos, BoardState.Todo(done: 2, total: 4))
         XCTAssertEqual(step.cause(creature: "Pip", agent: "claude")?.text, "Claude ticks off its to-do list: 2 of 4 done")
         for bad in [#"{"agent": "todo"}"#, #"{"agent": "todo", "todos": "5/4"}"#, #"{"agent": "todo", "todos": "2 of 4"}"#,
                     #"{"agent": "read", "file": "a.js", "todos": "1/2"}"#] {
@@ -251,7 +251,7 @@ final class DemoTests: XCTestCase {
 
     func testARecordingStartsWithHowThingsStood() {
         let clock = SoakClock(1000)
-        let takes = [Take(row: "t.go\tGo\tskit\twin\tword\texcited\t\t400"), Take(row: "t.now\tnow\tskit\twin\tword\texcited\t\t300")]
+        let takes = [Recording(row: "t.go\tGo\tskit\twin\tword\texcited\t\t400"), Recording(row: "t.now\tnow\tskit\twin\tword\texcited\t\t300")]
         let recorder = DemoRecorder(clock: { clock.now }, takes: takes)
         recorder.sent(#"{"t":"hello"}"#)
         recorder.sent(#"{"t":"state","base":"asleep","mood":"calm"}"#)
@@ -277,7 +277,7 @@ final class DemoTests: XCTestCase {
 
     /// Pins the words for what the creature does at each kind of step.
     func testWhatTheCreatureDoesIsRecordedInWords() {
-        let recorder = DemoRecorder(takes: [Take(row: "t.go\tGo\tskit\twin\tword\texcited\t\t400")])
+        let recorder = DemoRecorder(takes: [Recording(row: "t.go\tGo\tskit\twin\tword\texcited\t\t400")])
         recorder.begin(name: "Pip")
         for message in [
             #"{"t":"state","base":"working","mood":"calm","busy":1}"#,
@@ -347,7 +347,7 @@ final class DemoTests: XCTestCase {
     }
 }
 
-extension Take {
+extension Recording {
     /// A take from a table line the test knows is one.
-    init(row: Substring) { self = Take(parsing: row)! }
+    init(row: Substring) { self = Recording(parsing: row)! }
 }

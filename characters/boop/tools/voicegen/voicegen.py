@@ -32,9 +32,7 @@ counts for it too (REPLY_OF): "Yep" is a yes, "Tsk" a no. A skit's
 each from takes of its own, such as `win`'s "Done" and "Nailed it", the
 skit's id their meaning. takes.tsv lists a take once for each reply and
 skit it counts for, by the same id; the voice file has it once. And a
-sentence: one of the pack's lines said whole, an aside's or a remark's
-(`take=<id>` in signs.md's brackets), its words and deliveries the plan's;
-a recording whose entryId is `sentence.<id>` is one, its meaning the id.
+sentence, said whole, its words and deliveries the plan's; a recording whose entryId is `sentence.<id>` is one, its meaning the id.
 The fourth part, `nudge`, is reserved for the front request. Its meaning
 is the request kind or `shared` for a short follow-up. Two deliveries
 cover all speaking faces for each of these lines.
@@ -132,7 +130,7 @@ REPLY_OF = {
 # reply. Plain words a person understands at that moment, words and
 # phrases both: win says the turn is done; upset is a failure, its swears
 # (the `swear` kind) for when failures pile up and swearing is on; fix is
-# relief at a check passing again, with every claims_a_fix word; back is
+# relief at a check passing again; back is
 # the greetings, for you coming back.
 SKIT_OF = {
     "word.success.done": ["win"], "word.success.finish": ["win"], "word.success.finished": ["win"],

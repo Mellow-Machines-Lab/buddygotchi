@@ -5,7 +5,7 @@ import SwiftUI
 /// A place for the feed's page, which it takes from the view before.
 struct SlimeView: NSViewRepresentable {
     let feed: SlimeFeed
-    let snapshot: StateSnapshot
+    let snapshot: BoardState
     let visible: Bool
     let zoomed: Bool
 
@@ -23,7 +23,7 @@ struct SlimeView: NSViewRepresentable {
 
 struct SlimeFace: View {
     let feed: SlimeFeed
-    let snapshot: StateSnapshot
+    let snapshot: BoardState
     let live: Bool
     let size: CGFloat
     /// Taller or shorter than `size`, for a tile that isn't square: a 4:3
@@ -40,7 +40,7 @@ struct SlimeFace: View {
     static let zoomBelow: CGFloat = 80
     var zoomed: Bool { min(size, height ?? size) < Self.zoomBelow }
 
-    init(feed: SlimeFeed, snapshot: StateSnapshot, live: Bool, size: CGFloat, height: CGFloat? = nil, needsYou: Bool = false) {
+    init(feed: SlimeFeed, snapshot: BoardState, live: Bool, size: CGFloat, height: CGFloat? = nil, needsYou: Bool = false) {
         self.feed = feed
         self.snapshot = snapshot
         self.live = live

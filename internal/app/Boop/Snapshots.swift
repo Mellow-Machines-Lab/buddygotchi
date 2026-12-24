@@ -38,12 +38,12 @@ enum Snapshots {
             checkNeedsYouComesFirst(installer)
 
             // The pack's mirror of the board, when it has one (Boop's).
-            let gelState = StateSnapshot(doing: "working", activity: "terminal", mood: "happy", attn: nil, working: 1, vol: 6)
+            let gelState = BoardState(doing: "working", activity: "terminal", mood: "happy", attn: nil, working: 1, vol: 6)
             var gelImage: NSImage?, onboardingGel: NSImage?
             /// Each onboarding picture's face in the look its act and state
             /// give it, through the board's engine, drawn once a look.
             var onboardingStills: [String: NSImage] = [:]
-            func onboardingStill(_ look: StateSnapshot) -> NSImage? {
+            func onboardingStill(_ look: BoardState) -> NSImage? {
                 guard SlimeFeed.folder != nil else { return nil }
                 if let image = onboardingStills[look.jsonLine] { return image }
                 let image = try? SlimeSnapshots.image(look, to: home.appendingPathComponent("look-\(onboardingStills.count).png"))
@@ -61,7 +61,7 @@ enum Snapshots {
                 onboardingGel = try SlimeSnapshots.image(.onboarding(mood: "happy"), to: out.appendingPathComponent("slime-onboarding.png"))
                 // Every look onboarding uses, through the board's engine:
                 // one it doesn't show as asked fails here.
-                for (name, look) in StateSnapshot.onboardingLooks {
+                for (name, look) in BoardState.onboardingLooks {
                     onboardingStills[look.jsonLine] = try SlimeSnapshots.image(look, to: out.appendingPathComponent("slime-onboarding-\(name).png"))
                 }
                 _ = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-working.png"))
@@ -69,12 +69,12 @@ enum Snapshots {
                 gelImage = try SlimeSnapshots.image(gelState, to: out.appendingPathComponent("slime-tile.png"),
                                                     size: NSSize(width: 92, height: 92), zoomed: true)
                 tileStill = gelImage
-                let gelAttention = StateSnapshot(doing: "working", mood: "surprised",
+                let gelAttention = BoardState(doing: "working", mood: "surprised",
                     attn: .init(agent: "codex", project: "Boop", more: 0, id: 1), working: 1, vol: 6)
                 _ = try SlimeSnapshots.image(gelAttention, to: out.appendingPathComponent("slime-needs-you.png"))
                 // Lonely's two faces, by closeness's stage.
                 for face in ["lonely", "forlorn"] {
-                    _ = try SlimeSnapshots.image(StateSnapshot(doing: "idle", mood: face, attn: nil, working: 0, vol: 6), to: out.appendingPathComponent("slime-\(face).png"))
+                    _ = try SlimeSnapshots.image(BoardState(doing: "idle", mood: face, attn: nil, working: 0, vol: 6), to: out.appendingPathComponent("slime-\(face).png"))
                 }
                 try checkMoodStills()
             }
@@ -215,7 +215,7 @@ enum Snapshots {
                 partly.notes.removeAll { $0.section == .work }
                 shot("memory-partly", model(installer, status: partly), pane: .memory)
                 var noDreams = status()
-                noDreams.mindTools = [.claude]
+                noDreams.writerTools = [.claude]
                 noDreams.settings.dreams = false
                 shot("memory-dreams-off", model(installer, status: noDreams), pane: .memory)
                 var unknown = status()
@@ -241,15 +241,15 @@ enum Snapshots {
                 // No tool on this Mac to think with: what Lively needs.
                 shot("lively-no-tool", settings, pane: .lively)
                 // The step to Lively, with one tool and with both; then Lively, signed out too.
-                settings.status?.mindTools = [.claude]
+                settings.status?.writerTools = [.claude]
                 shot("lively", settings, pane: .lively)
                 var feral = status(sessions: [["codex", "landing", "work"]])
-                (feral.settings.mind, feral.mindTools, feral.settings.soul) = (.claude, [.claude, .codex], "feral")
+                (feral.settings.writer, feral.writerTools, feral.settings.soul) = (.claude, [.claude, .codex], "feral")
                 let menace = model(installer, status: feral)
                 shot("lively-change", menace, pane: .lively)
                 shot("settings-lively", menace, pane: .settings)
                 shot("more-lively", menace, pane: .more)
-                menace.status?.mindSignedOut = true
+                menace.status?.writerSignedOut = true
                 shot("settings-lively-signed-out", menace, pane: .settings)
                 shot("agents", settings, pane: .agents)
                 shot("more", settings, pane: .more)
@@ -454,7 +454,7 @@ enum Snapshots {
     /// Each picture's face is `still` of the look its act and state give
     /// it, else `gel`.
     static func onboardings(_ installer: HookInstaller, noAgents: HookInstaller, codexAlone: HookInstaller, unbuilt: HookInstaller, gel: NSImage?,
-                            still: (StateSnapshot) -> NSImage?) -> [(String, OnboardingModel)] {
+                            still: (BoardState) -> NSImage?) -> [(String, OnboardingModel)] {
         func at(_ act: Onboarding.Act, status: Runtime.Status? = nil, installer: HookInstaller = installer,
                 _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
             let app = model(installer, status: status)
@@ -610,7 +610,7 @@ enum Snapshots {
                 $0.progress.heard = "claude"
                 $0.progress.tour = Set(Onboarding.Progress.Tour.allCases)
             }),
-            ("7-small-things", at(.smallThings, status: status()) { $0.app.status?.mindTools = [.claude] }),
+            ("7-small-things", at(.smallThings, status: status()) { $0.app.status?.writerTools = [.claude] }),
             ("7-small-things-no-tool", at(.smallThings, status: status())),
             ("7-small-things-silent", at(.smallThings, status: status(vol: 0))),
             ("7-small-things-login-off", at(.smallThings, status: status()) {
@@ -673,22 +673,22 @@ enum Snapshots {
             ("8-world-long", at(.world, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
             ("8-world-unbroken", at(.world, status: status(name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
             // Who it should be: both tools here, one with another soul picked, and none.
-            ("9-mind", at(.mind, status: status()) { $0.app.status?.mindTools = [.claude, .codex] }),
+            ("9-mind", at(.mind, status: status()) { $0.app.status?.writerTools = [.claude, .codex] }),
             ("9-mind-one-tool", at(.mind, status: status()) {
-                $0.app.status?.mindTools = [.claude]
+                $0.app.status?.writerTools = [.claude]
                 $0.soul = "feral"
             }),
             // The one tool here is signed out: said before it's picked.
-            ("9-mind-claude", at(.mind, status: status()) { $0.app.status?.mindTools = [.claude] }),
-            ("9-mind-codex", at(.mind, status: status()) { $0.app.status?.mindTools = [.codex] }),
+            ("9-mind-claude", at(.mind, status: status()) { $0.app.status?.writerTools = [.claude] }),
+            ("9-mind-codex", at(.mind, status: status()) { $0.app.status?.writerTools = [.codex] }),
             ("9-mind-signed-out", at(.mind, status: status()) {
-                $0.app.status?.mindTools = [.claude]
-                $0.app.status?.mindReady = [.claude: .signedOut]
+                $0.app.status?.writerTools = [.claude]
+                $0.app.status?.writerReady = [.claude: .signedOut]
             }),
             ("9-mind-none", at(.mind, status: status())),
             ("9-mind-long", at(.mind, status: status(name: Long.name)) {
                 $0.app.setup.name = Long.name
-                $0.app.status?.mindTools = [.claude, .codex]
+                $0.app.status?.writerTools = [.claude, .codex]
                 $0.soul = "hype"
             }),
             ("10-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
@@ -811,11 +811,11 @@ enum Snapshots {
         while page.alphaValue < 1, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
         guard page.alphaValue == 1 else { fail("snapshots: the popover's mirror never drew") }
         feed.show(false)
-        feed.send(StateSnapshot.onboarding().jsonLine)
+        feed.send(BoardState.onboarding().jsonLine)
         guard feed.stateHeld else { fail("snapshots: the popover's mirror off screen was sent a state") }
         feed.send(Wire.do(id: 1, name: "react", play: .next, ttl: 5000, args: [:]))
         guard !feed.stateHeld else { fail("snapshots: a do went to the mirror before the state it plays on") }
-        feed.send(StateSnapshot.onboarding().jsonLine)
+        feed.send(BoardState.onboarding().jsonLine)
         feed.show(true)
         guard !feed.stateHeld else { fail("snapshots: the popover opened on the mirror's old state") }
         print("slime: off screen, the popover's mirror holds its latest state")
@@ -955,18 +955,18 @@ enum Snapshots {
             if s.status == .working {
                 s.word = words[working % words.count]
                 s.slot = working < 4 ? working : nil
-                if working == 0 { s.todo = StateSnapshot.Todo(done: 3, total: 7) }
+                if working == 0 { s.todo = BoardState.Todo(done: 3, total: 7) }
                 working += 1
             }
             return s
         }
         let wait = sessions.filter { $0.status == .waiting }
-        let snapshot = StateSnapshot(
+        let snapshot = BoardState(
             doing: base, mood: mood,
             // Cut as the core cuts it for the device; the popover shows it whole.
             attn: wait.first.map {
-                StateSnapshot.Attention(agent: $0.agent, project: StateSnapshot.clip($0.project, marked: true),
-                                        name: $0.name.map { StateSnapshot.clip($0, marked: true) } ?? "", more: wait.count - 1,
+                BoardState.Attention(agent: $0.agent, project: BoardState.clip($0.project, marked: true),
+                                        name: $0.name.map { BoardState.clip($0, marked: true) } ?? "", more: wait.count - 1,
                                         kind: $0.asks)
             },
             working: sessions.filter { $0.status == .working }.count, vol: vol)
@@ -1106,7 +1106,7 @@ enum Snapshots {
                                                           micTrouble: "Allow Boop in System Settings → Privacy & Security → Microphone."))),
             ("mind-signed-out", {
                 var out = status(base: "idle", sessions: [["claude", "jetpack", "idle"]])
-                (out.settings.mind, out.mindTools, out.mindSignedOut) = (.claude, [.claude], true)
+                (out.settings.writer, out.writerTools, out.writerSignedOut) = (.claude, [.claude], true)
                 return model(installer, status: out)
             }()),
             // No card, or no voice file on it.

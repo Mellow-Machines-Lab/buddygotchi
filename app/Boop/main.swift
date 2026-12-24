@@ -32,7 +32,7 @@ let usage = """
                and {"dev":"tap"} stands in for a tap on the board. A tap while something needs you opens that
                thread on this Mac; --no-open only logs where it would have opened.
                --speech-to DIR writes full voice's audio there, a file a line; without it no speech is made.
-               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the mind is off.
+               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the writer is off.
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
@@ -138,9 +138,9 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     options.agentTool = { chosen, folder in AgentToolModel.find(folder: folder, chosen: chosen) }
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
-    // The mind may think with your own agent tool, if Settings picks one.
-    options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
-    options.mindReadiness = { $0.readiness() }
+    // The writer may think with your own agent tool, if Settings picks one.
+    options.writerSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
+    options.writerReadiness = { $0.readiness() }
     // Its key: the one pasted in Settings, kept in the Keychain.
     options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
     if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }

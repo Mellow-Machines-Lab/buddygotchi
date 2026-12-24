@@ -30,11 +30,17 @@ public final class Runtime: @unchecked Sendable {
         /// (nothing wakes it): `--brain scripted`, `--brain none` and most
         /// tests. Nil, as every real launch runs, the rules answer.
         public var brain: (@Sendable () -> (any Brain)?)?
+        /// A decision model that answers from the page in the rules' place,
+        /// with the rules' answers behind it (`PageBrain`). Nil, the rules.
+        public var decisionModel: (any DecisionModel)?
+        /// Another writer in the agent tool's place (`WriterModel`), for a
+        /// run whose Boop writes with one; nil for the tool chosen.
+        public var writerModel: (any WriterModel)?
         /// Finds your own agent tool for the dream, given the one Boop thinks
         /// with (nil for Standard) and the folder it runs
         /// in: the app's (`AgentToolModel.find`). Nil keeps it off, as
         /// tests and headless do unless asked.
-        public var agentTool: (@Sendable (MindTool?, URL) -> DreamModel?)?
+        public var agentTool: (@Sendable (WriterTool?, URL) -> DreamModel?)?
         /// Full voice may make speech and play it on the Mac
         /// (`LiveSpeaker`): the app's. With `speechFolder`, each line's
         /// audio is written there and never played. Tests and headless keep
@@ -43,18 +49,18 @@ public final class Runtime: @unchecked Sendable {
         public var speechFolder: URL?
         /// Override the agent tool Boop thinks with in `settings.json`, for
         /// this run only: `--mind claude`.
-        public var mind: MindTool?
-        /// Builds the mind's session for a tool, a seed page and its
+        public var writer: WriterTool?
+        /// Builds the writer's session for a tool, a seed page and its
         /// folder: the tool's own. Tests pass a stand-in. Nil keeps the
-        /// mind off whatever Settings says, as tests and headless do
+        /// writer off whatever Settings says, as tests and headless do
         /// unless asked.
-        public var mindSession: (@Sendable (MindTool, String, URL) -> MindSession?)?
+        public var writerSession: (@Sendable (WriterTool, String, URL) -> WriterSession?)?
         /// Whether a tool runs and you're signed in to it, nil when it can't
         /// say; it may take seconds. Nil, nobody asks: the session's own
         /// answer tells.
-        public var mindReadiness: (@Sendable (MindTool) -> MindReadiness?)?
-        /// What reads a line as numbers, for the take nearest the mind's
-        /// line (`TakeMatch`): nil, the Mac's own (`AppleVectors`). A test
+        public var writerReadiness: (@Sendable (WriterTool) -> WriterReadiness?)?
+        /// What reads a line as numbers, for the take nearest the writer's
+        /// line (`RecordingMatch`): nil, the Mac's own (`AppleVectors`). A test
         /// passes a stand-in, or one that makes none.
         public var lineVectors: (@Sendable () -> (any LineVectors)?)?
         /// Full voice's speech key, given the one Settings saved (`saved`,
@@ -63,6 +69,9 @@ public final class Runtime: @unchecked Sendable {
         /// tests never touch the Keychain: the environment, else the file.
         public var readSpeechKey: @Sendable (_ saved: () -> String?) -> String? = { _ in LiveSpeaker.key() }
         public var time = LocalTime()
+        /// What this launch's chances start from; a test's own, to have the
+        /// same day twice.
+        public var seed = BuddySetup.launchSeed()
         /// Milliseconds for every duration: a steady clock by default.
         public var clock: @Sendable () -> Int64 = Runtime.steadyClock()
         /// Milliseconds since 1970, for days and times of day.
@@ -173,7 +182,7 @@ public final class Runtime: @unchecked Sendable {
     /// (`BoopDevice`).
     public var link: DeviceLink { rig.link }
     /// The newest snapshot sent to the device.
-    public var latest: StateSnapshot? { rig.latest }
+    public var latest: BoardState? { rig.latest }
     /// Boop's name, from `IDENTITY.md`.
     public let name: String
     /// Boop's long-term memory: IDENTITY.md, read at launch.
@@ -186,46 +195,53 @@ public final class Runtime: @unchecked Sendable {
     /// an away's start too (`PresenceDetector.awayKey`), and the open
     /// conditions (`OpenConditions.key`).
     var keyValues: KeyValueStore?
-    /// The mind (`LiveMind`), while Settings has a tool for it, and what
+    /// The writer (`LineWriter`), while Settings has a tool for it, and what
     /// it last said and when.
-    var liveMind: LiveMind?
-    /// The sign-in check (`mindCheck`): when it last asked, whether it's
+    var lineWriter: LineWriter?
+    /// The sign-in check (`writerCheck`): when it last asked, whether it's
     /// asking, and the trouble the popover was last told.
-    var mindCheckedAt: Int64?
-    var mindChecking = false
-    var mindTroubleShown: MindError?
-    /// What each tool last said of itself, and whether they're being asked (`checkMindTools`).
-    var mindReady: [MindTool: MindReadiness] = [:]
-    var mindToolsChecking = false
-    var mindSaid: (words: String, at: Int64)?
-    /// The session whose work the mind was last left a line about (`mindWorkLine`).
-    var mindWorkKey: String?
-    /// A moment whose words the rules left to the mind (`mindVoiced`),
+    var writerCheckedAt: Int64?
+    var writerChecking = false
+    var writerTroubleShown: WriterError?
+    /// What each tool last said of itself, and whether they're being asked (`checkWriterTools`).
+    var writerReady: [WriterTool: WriterReadiness] = [:]
+    var writerToolsChecking = false
+    var writerSaid: (words: String, at: Int64)?
+    /// The session whose work the writer was last left a line about (`writerWorkLine`).
+    var writerWorkKey: String?
+    /// A moment whose words the rules left to the writer (`writerVoiced`),
     /// until its pass ends or, with no pass, the next turn of `home`.
-    var mindLeft: MomentOutput.Withheld?
-    /// The takes the rules chose for the moment they last left to the
-    /// mind (`MomentOutput.Withheld.takes`), by its event: the ladder's
-    /// safe choice, and what is said if the mind has no answer, or no line
-    /// where the moment `asks` you for a high five.
-    var mindRules: (seq: Int, takes: [Take], asks: Bool)?
-    /// What the idle beat at `seq` left the mind to bring up
-    /// (`MomentOutput.Withheld.brings`), for the record of its line.
-    var mindBrings: (seq: Int, facts: [String: JSONValue])?
-    /// The texts of the takes last said for the mind's lines, newest first.
-    var mindTakesSaid: [String] = []
-    /// `takeMatch`, once made; `.some(nil)` where this Mac has no vectors.
-    var takeMatchMade: TakeMatch??
-    /// A reminder whose line the mind is asked for, until its line or its
-    /// recorded fallback plays (`mindRemind`).
-    var mindReminder: Core.Reminder?
-    /// A moment worth words that waits for its wake (`mindTryWaiting`).
-    var mindWaiting: (e: Event, moment: String, words: Bool, at: Int64, kind: Feelings.Speaking.Kind?)?
+    var writerLeft: MomentOutput.Withheld?
+    /// What the rules last left to the writer, until its line is said
+    /// (`withheld(for:)`): its takes are the safe choice where the writer
+    /// has no answer, or no line for a high five asked.
+    var writerHas: MomentOutput.Withheld?
+    /// Whether every take's words have been read for a match (`writerTakes`).
+    var takesWarmed = false
+    /// The texts of the takes last said for the writer's lines, newest first.
+    var writerSaidLately = RecordingSearch.Lately()
+    /// `recordingMatch`, once made; `.some(nil)` where this Mac has no vectors.
+    var takeMatchMade: RecordingMatch??
+    /// A reminder whose line the writer is asked for, until its line or its
+    /// recorded fallback plays (`writerRemind`).
+    var writerReminder: Core.Reminder?
+    /// A moment worth words that waits for its wake (`writerTryWaiting`).
+    var writerWaiting: (e: Event, moment: String, words: Bool, at: Int64, kind: Feelings.Speaking.Kind?)?
     /// The gist of your prompt or the agent's last message, by its reading's
-    /// kind and session, until that reading's line is a row (`mindHeardText`).
-    var mindGists: [String: String] = [:]
-    /// What each running turn is about, by its session, for the mind's
-    /// rows at its end (`TurnDigest`, `mindTurnRows`). In memory only.
-    var mindTurns: [String: TurnDigest] = [:]
+    /// kind and session, until that reading's line is a row (`writerHeardText`).
+    var writerGists: [String: String] = [:]
+    /// What each running turn is about, by its session (`TurnDigest`), and
+    /// what the page tells of it, by the event whose row it's with
+    /// (`writerRow`). In memory only.
+    var writerTurns: [String: TurnDigest] = [:]
+    var writerTalk: [Int: PageFields.AgentTalk] = [:]
+    /// The writer's standing instructions in the chosen soul, and what
+    /// makes its pages.
+    var writerInstructions = ""
+    var writerPage: PageBuilder?
+    /// When you last had Boop forget something: the writer reads no row
+    /// from before.
+    var writerSince: Int64 = 0
     /// The conditions true now, as the key-value store keeps them
     /// (`Runtime.signal`).
     var openConditions = OpenConditions()
@@ -240,14 +256,18 @@ public final class Runtime: @unchecked Sendable {
     /// with why, said once (`Runtime.alert`).
     var alertShownKey: String?
     var alertHeld: String?
-    /// Your alert whose line the mind owes, in one voice (`mindAlert(_:_:)`),
-    /// or your question of what is going on (`mindStatus`): its event's
+    /// Your alert whose line the writer owes, in one voice (`writerAlert(_:_:)`),
+    /// or your question of what is going on (`writerStatus`): its event's
     /// seq, when it showed, what plays the card's recorded take, or shows
     /// the status card, instead, what tells the card its line is owed no more, and
     /// whether the take played.
-    var mindAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
-    /// What says a line aloud in live speech; nil where this launch makes none.
-    var speaker: LiveSpeaker?
+    var writerAlertOwed: (seq: Int, at: Int64, fallback: @Sendable () -> Void, settled: @Sendable () -> Void, fellBack: Bool)?
+    /// Plays every Moment, and says its written line aloud in live speech
+    /// where this launch makes any (`MomentPlayer.speaker`).
+    private(set) lazy var player = MomentPlayer(
+        home: home, clock: { [unowned self] in options.clock() }, log: options.log,
+        board: { [unowned self] in (rig.link, rig.reactions) }, onCall: { [unowned self] in core.along.onCall },
+        volume: { [unowned self] in core.config.volume }, busy: { [unowned self] in core.boardBusy = $0 })
     /// Why live speech says nothing, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
     /// Boop's buddy in the world, with a world server to talk to.
@@ -262,7 +282,7 @@ public final class Runtime: @unchecked Sendable {
     /// The buddy's mood, MellowHarness's `Choice`.
     var mood: Choice { rig.mood }
     /// The rules brain, the one every real launch answers with, built once.
-    var rules: RulesBrain?
+    var rules: RulesDecision?
     /// The same snapshot feeds the prompt and the rules during a pass.
     let temperament = OSAllocatedUnfairLock<Temperament?>(initialState: nil)
     public var effectiveTemperament: Temperament? { temperament.withLock { $0 } }
@@ -281,7 +301,7 @@ public final class Runtime: @unchecked Sendable {
     var server: HookServer?
     var timer: DispatchSourceTimer?
     var handsTimer: DispatchSourceTimer?
-    /// Sends a stream's parts while one goes to the board (`BoardSpeech`).
+    /// Sends a stream's parts while one goes to the board (`BoardSound`).
     var streamTimer: DispatchSourceTimer?
     var desktopReader: CodexDesktopActivity?
     var desktopHooks: (home: URL, hookPath: String)?
@@ -361,7 +381,7 @@ public final class Runtime: @unchecked Sendable {
         var desks = core.crew(at: now)
         setCrewFeelings(&desks, at: now)
         desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
-        desks.workVoices = !workLinesMinds
+        desks.workVoices = !workLinesWriters
         core.allowAgenda(&desks, talk: talk, at: now)
         if desks != lastCrew {
             lastCrew = desks
@@ -406,9 +426,6 @@ public final class Runtime: @unchecked Sendable {
     /// The rest of the Mac's facts `{"dev":"along",…}` lines set, read in
     /// place of the Mac's when there's no `along` reader.
     var devAlong = Along.Facts()
-    /// The Moments sent to the device and not yet ended, a `do` each: while
-    /// any is out, the board is busy for the core's shows (`Core.boardBusy`).
-    var openDos = 0
     /// The anchor's display is gone or changed (`displaysChanged`): Boop
     /// follows nothing and turns nowhere until it's shown again.
     var anchorGone = false
@@ -444,12 +461,12 @@ public final class Runtime: @unchecked Sendable {
         return { wall + Int64((ContinuousClock.now - start).ms) }
     }
 
-    /// Sets up a new Boop: its name, asked once.
+    /// Sets up a new Boop: its name, asked once, and its own seed.
     /// It hatches `today`, by default the Mac's.
-    public static func setUp(stateDir: URL, name: String,
+    public static func setUp(stateDir: URL, name: String, seed: UInt64 = .random(in: 1...0xFFFF),
                              today: String = LocalTime().day(Int64(Date().timeIntervalSince1970 * 1000))) throws {
         let store = try MemoryStore(directory: stateDir)
-        try store.setUp(name: name, seed: UInt64.random(in: 1...0xFFFF), today: today)
+        try store.setUp(name: name, seed: seed, today: today)
     }
 
     public init(_ options: Options) throws {
@@ -517,7 +534,7 @@ public final class Runtime: @unchecked Sendable {
                     emit(DebugLog.sent(kept, by: sender, at: clock()))
                     return
                 }
-                let kept = StateSnapshot.unnoticed(line)
+                let kept = BoardState.unnoticed(line)
                 let isState = line.hasPrefix(#"{"t":"state""#)
                 let changed = kept != lastState
                 if isState, !changed, line != lastSent { return lastSent = line }
@@ -556,60 +573,63 @@ public final class Runtime: @unchecked Sendable {
         var effected: ([CoreEffect]) -> Void = { _ in }
         let link = rig.link
         var earnedNow: (Int) -> (source: Growth.Source, xp: Int)? = { _ in nil }
-        var mind = Mind(buddy: buddy, steering: rig.steering,
+        var writer = BuddySetup(buddy: buddy, steering: rig.steering,
                         reactions: rig.reactions, queue: { queued($0, $1) },
                         speaks: { (link.hello.map { DeviceInfo($0).hasTheVoice } ?? true) && !core.along.onCall && !core.along.speaking },
                         talk: { talkNow() }, effects: { effected($0) })
-        mind.remember({ remembersNow() })
-        mind.swears = { swearsNow() }
-        mind.temperament = { [temperament] in temperament.withLock { $0 } }
-        mind.address = { addressNow() }
-        mind.earned = { earnedNow($0) }
+        writer.seed = options.seed
+        writer.remember({ remembersNow() })
+        writer.swears = { swearsNow() }
+        writer.temperament = { [temperament] in temperament.withLock { $0 } }
+        writer.address = { addressNow() }
+        writer.earned = { earnedNow($0) }
         // A skit's invite: only to a board that plays them, by the
         // memory's ledger, and with the XP care would add now.
         let time = options.time
-        mind.inviting = MomentOutput.Inviting(board: { link.hello.map { DeviceInfo($0).invites } ?? false },
+        writer.inviting = MomentOutput.Inviting(board: { link.hello.map { DeviceInfo($0).invites } ?? false },
                                               newAsks: { link.hello.map { DeviceInfo($0).newAsks } ?? false },
                                               onCall: { core.along.onCall },
                                               ledger: { remembersNow().map { $0.invites.state ?? InviteLedger() } },
                                               care: { core.growth()?.adds(.care) ?? 0 })
-        mind.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
-        mind.inviting?.here = { !core.screenLocked && !core.awayFromMac }
-        mind.macLocked = { core.screenLocked }
+        writer.inviting?.busy = { Actions.busy(core.status(at: $0, results: [:])) }
+        writer.inviting?.here = { !core.screenLocked && !core.awayFromMac }
+        writer.macLocked = { core.screenLocked }
         // A skit's remark: against your usual, the memory's.
-        mind.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
+        writer.remarking = MomentOutput.Remarking(normals: { remembersNow()?.normals.state },
                                                 minutes: { time.minutesIntoBoopDay(core.wall($0)) })
         var quietNow: () -> Bool = { true }
-        mind.macQuiet = { core.along.onCall || core.along.speaking || quietNow() }
-        // One voice: the mind's, once it's whole (`oneVoice`).
+        writer.macQuiet = { core.along.onCall || core.along.speaking || quietNow() }
+        // One voice: the writer's, once it's whole (`oneVoice`).
         var oneVoiceNow: () -> Bool = { false }
-        var toMindNow: (MomentOutput.Withheld) -> Void = { _ in }
-        mind.oneVoice = { oneVoiceNow() }
-        mind.toMind = { toMindNow($0) }
-        var statusMindsNow: () -> Bool = { false }
-        mind.statusMinds = { statusMindsNow() }
+        var meaningNow: () -> RecordingMatch? = { nil }
+        writer.meaning = { meaningNow() }
+        var toWriterNow: (MomentOutput.Withheld) -> Void = { _ in }
+        writer.oneVoice = { oneVoiceNow() }
+        writer.toWriter = { toWriterNow($0) }
+        var statusWritersNow: () -> Bool = { false }
+        writer.statusWriters = { statusWritersNow() }
         var workLineNow: (LogView) -> String? = { _ in nil }
-        mind.workLine = { workLineNow($0) }
+        writer.workLine = { workLineNow($0) }
         var asksSpeakNow: () -> Bool = { false }
-        mind.asksSpeak = { asksSpeakNow() }
-        var mindSpeaksNow: (Feelings.Speaking.Kind, LogView) -> Bool = { _, _ in true }
-        mind.mindSpeaks = { mindSpeaksNow($0, $1) }
+        writer.asksSpeak = { asksSpeakNow() }
+        var writerSpeaksNow: (Feelings.Speaking.Kind, LogView) -> Bool = { _, _ in true }
+        writer.writerSpeaks = { writerSpeaksNow($0, $1) }
         // The conditions true now, and the sources that run, once the
         // runtime is whole.
         var openNow: () -> [String: OpenConditions.Open] = { [:] }
-        mind.open = { openNow() }
+        writer.open = { openNow() }
         var runningNow: () -> [String: Int64] = { [:] }
-        mind.running = { runningNow() }
-        mind.log = log
+        writer.running = { runningNow() }
+        writer.log = log
         // Whims: the feelings brain's, once the rules brain is in.
         var whimNow: (LogView, [String], Bool) -> String? = { _, _, _ in nil }
-        mind.whim = { whimNow($0, $1, $2) }
+        writer.whim = { whimNow($0, $1, $2) }
         // Small talk said or kept: the feelings brain's, the same way.
-        var speakNow: (Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
-        mind.speak = { speakNow($0, $1, $2) }
+        var speakNow: (NoticingRules.Noticing, Event, LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
+        writer.speak = { speakNow($0, $1, $2) }
         var stepNow: (Event, String) -> Feelings.Step? = { _, _ in nil }
-        mind.inviting?.step = { stepNow($0, $1) }
-        rig.mood = Runtime.brain(pipeline, mind)
+        writer.inviting?.step = { stepNow($0, $1) }
+        rig.mood = Runtime.brain(pipeline, writer)
         // The questions line is debug.jsonl's first, before the read-back's
         // lines, the socket or the link can add one, so a changed first line
         // means a new launch. The read-back's own lines wait for it.
@@ -629,7 +649,8 @@ public final class Runtime: @unchecked Sendable {
         earnedNow = { [weak self] seq in self?.growth.earned(at: seq) }
         // The view and the cores pick up where the last launch left them.
         let pipeline = self.pipeline
-        let read = home.sync { pipeline.readBack(now: now) }
+        let (read, rows) = home.sync { (pipeline.readBack(now: now), Array(pipeline.harness.log.events)) }
+        TranscriptRows.checkSaved(rows, note: options.log)
         let logNow = transcript.view(now: now)
         let questions = DebugLog.questions(harness.outputs, log: logNow, at: now)
         emit(questions)
@@ -641,14 +662,15 @@ public final class Runtime: @unchecked Sendable {
         // absence) is still an away: its start is kept.
         keyValues = values
         openConditions = OpenConditions.load(from: values)
+        meaningNow = { [weak self] in self?.takeMatchMade ?? nil }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
-        asksSpeakNow = { [weak self] in self?.liveMind != nil }
-        mindSpeaksNow = { [weak self] kind, log in self?.mindSpeaks(kind, log: log) ?? true }
-        toMindNow = { [weak self] in self?.mindVoiced($0) }
-        statusMindsNow = { [weak self] in self?.statusMinds ?? false }
-        workLineNow = { [weak self] in self?.mindWorkLine($0) }
+        asksSpeakNow = { [weak self] in self?.lineWriter != nil }
+        writerSpeaksNow = { [weak self] kind, log in self?.writerSpeaks(kind, log: log) ?? true }
+        toWriterNow = { [weak self] in self?.writerVoiced($0) }
+        statusWritersNow = { [weak self] in self?.statusWriters ?? false }
+        workLineNow = { [weak self] in self?.writerWorkLine($0) }
         view.workPace = { [weak self] in
-            guard let self, workLinesMinds, core.talk(talk, at: options.clock()) != .quiet else { return nil }
+            guard let self, workLinesWriters, core.talk(talk, at: options.clock()) != .quiet else { return nil }
             return Feelings.Speaking.companyPaceMs
         }
         openNow = { [weak self] in self?.openConditions.open ?? [:] }
@@ -659,16 +681,18 @@ public final class Runtime: @unchecked Sendable {
         quietNow = { [weak self] in (self?.core.config.volume ?? 0) == 0 }
         if options.liveSpeech || options.speechFolder != nil {
             let read = options.readSpeechKey, account = Keychain.speechAccount(for: options.stateDir)
-            speaker = LiveSpeaker(key: { read { Keychain.speechKey(account: account) } }, folder: options.speechFolder,
-                                  note: { line in log(line) },
-                                  trouble: { [weak self] words in
-                                      self?.home.async { [weak self] in
-                                          guard let self, speechTrouble != words else { return }
-                                          speechTrouble = words
-                                          changed()
-                                      }
-                                  })
-            speaker?.board = boardVoice()
+            do {
+                let card = try VoiceCard.load(steering: core.config.pack.directory.appendingPathComponent("steering"))
+                player.sounds = SoundPlayer(card: card, folder: options.speechFolder, board: boardVoice(), note: { log($0) })
+                player.speaker = LiveSpeaker(card: card, key: { read { Keychain.speechKey(account: account) } }, note: { log($0) },
+                                             trouble: { [weak self] words in
+                                                 self?.home.async { [weak self] in
+                                                     guard let self, speechTrouble != words else { return }
+                                                     speechTrouble = words
+                                                     changed()
+                                                 }
+                                             })
+            } catch { log("full voice: off, \(error)") }
         }
         if let ended = values.string(Core.quietEndedKey).flatMap({ Int64($0) }) { core.quietEnded(at: ended) }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil,
@@ -687,11 +711,11 @@ public final class Runtime: @unchecked Sendable {
             let find = options.agentTool
             let agentTool = { @Sendable [weak self] () -> DreamModel? in
                 guard let find, let self else { return nil }
-                let asks = { (self.settings.dreams, self.mindTool) }
+                let asks = { (self.settings.dreams, self.writerTool) }
                 let (may, chosen) = DispatchQueue.getSpecific(key: onHome) == true ? asks() : home.sync(execute: asks)
                 return may ? find(chosen, dreamFolder) : nil
             }
-            let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files["dream"] ?? "", files: memory,
+            let remembers = Memory(store: values, time: options.time, writer: agentTool, prompt: rig.steering.files[Steering.nightly] ?? "", files: memory,
                                    queue: home, places: places, note: log)
             remembers.follow(transcriptAt: transcript.lastSeq)
             let folder = options.stateDir.appendingPathComponent(Transcript.folderName)
@@ -722,7 +746,7 @@ public final class Runtime: @unchecked Sendable {
         core.nudgeTalk = { [weak self] in
             guard let self, rig.link.connected, let hello = rig.link.hello else { return nil }
             let device = DeviceInfo(hello)
-            guard device.nudges, device.voice == Take.voiceVersion, device.hasThePack else { return nil }
+            guard device.nudges, device.voice == Recording.voiceVersion, device.hasThePack else { return nil }
             return self.talk
         }
         addressNow = { [weak self] in
@@ -732,7 +756,7 @@ public final class Runtime: @unchecked Sendable {
         }
         swearsNow = { [weak self] in self?.swears ?? false }
         remembersNow = { [weak self] in self?.remembers }
-        queued = { [weak self] reaction, pending in self?.queue(reaction, pending) }
+        queued = { [weak self] reaction, pending in self?.player.play(brain: reaction, pending) }
         effected = { [weak self] fx in self?.run(fx) }
         mirror = { [weak self] line in self?.onBoardLine?(line) }
         // The core reads the mood's face where the mood output keeps it.
@@ -760,7 +784,7 @@ public final class Runtime: @unchecked Sendable {
             show(latest)
         }
         // The board's report on the speech it played: one line in boop.log.
-        rig.link.onStream = { report in log(BoardSpeech.logLine(report)) }
+        rig.link.onStream = { report in log(BoardSound.logLine(report)) }
         rig.link.onHello = { [weak self] hello in
             DeviceInfo(hello).logLines.forEach(log)
             // Which way up it lies is the board's to say again.
@@ -780,7 +804,7 @@ public final class Runtime: @unchecked Sendable {
         harness.on(Event.Kind.memory.rawValue) { [weak self] _ in self?.writeBrief() }
         writeBrief()
         harness.onPass = { [weak self] pass in self?.passed(pass) }
-        pipeline.onRow = { [weak self] e, line in self?.mindRow(e, line) }
+        pipeline.onRow = { [weak self] e, line in self?.writerRow(e, line) }
         // Every event as it's logged: the growth store counts each once, and
         // caps the day at its ring; the world adds its counts.
         harness.on("*") { [weak self] e in
@@ -805,24 +829,24 @@ public final class Runtime: @unchecked Sendable {
                                remembers: Memory? = nil, seed: UInt64? = nil,
                                felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
                                open: (() -> [String: OpenConditions.Open])? = nil,
-                               speak: ((Noticings.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil) -> (harness: Harness, mood: Choice) {
-        var mind = Mind(buddy: pipeline.buddy, steering: steering, reactions: reactions,
+                               speak: ((NoticingRules.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil) -> (harness: Harness, mood: Choice) {
+        var writer = BuddySetup(buddy: pipeline.buddy, steering: steering, reactions: reactions,
                         queue: queue, speaks: speaks, talk: talk)
-        mind.remember({ remembers }, notices: remembers != nil)
-        if let seed { mind.seed = seed }
-        mind.swears = swears
-        if let felt { mind.felt = felt }
-        if let digests { mind.notices?.digests = digests }
-        if let open { mind.open = open }
-        if let speak { mind.speak = speak }
-        mind.macLocked = { [core = pipeline.core] in core.screenLocked }
+        writer.remember({ remembers }, notices: remembers != nil)
+        if let seed { writer.seed = seed }
+        writer.swears = swears
+        if let felt { writer.felt = felt }
+        if let digests { writer.notices?.digests = digests }
+        if let open { writer.open = open }
+        if let speak { writer.speak = speak }
+        writer.macLocked = { [core = pipeline.core] in core.screenLocked }
         // With `invites`, a board that plays every ask, by the memory's ledger: an eval's.
         if invites {
-            mind.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
+            writer.inviting = MomentOutput.Inviting(board: { true }, newAsks: { true },
                                                   ledger: { remembers.map { $0.invites.state ?? InviteLedger() } })
-            mind.inviting?.busy = { [core = pipeline.core] in Actions.busy(core.status(at: $0, results: [:])) }
+            writer.inviting?.busy = { [core = pipeline.core] in Actions.busy(core.status(at: $0, results: [:])) }
         }
-        let mood = brain(pipeline, mind)
+        let mood = brain(pipeline, writer)
         recordsFollowing(on: pipeline.harness)
         return (pipeline.harness, mood)
     }
@@ -872,6 +896,8 @@ public final class Runtime: @unchecked Sendable {
         timer.setEventHandler { [weak self] in self?.tick() }
         timer.resume()
         self.timer = timer
+        // Boop's lines are ranked by meaning once that's ready.
+        makeRecordingMatch()
         // Your hands, read more often than the tick, so Boop starts typing
         // within a beat of you: two numbers from the Mac, and a `state`
         // only when they change what your hands are doing.
@@ -887,8 +913,8 @@ public final class Runtime: @unchecked Sendable {
         // after the app has set its callbacks.
         home.async { [self] in
             useBrain()
-            useMind()
-            checkMindTools()
+            useWriter()
+            checkWriterTools()
             closeConditionsLeftOpen()
             startSources()
             run(pipeline.tick(at: options.clock()))
@@ -915,7 +941,7 @@ public final class Runtime: @unchecked Sendable {
         server?.stop()
         server = nil
         rig.transport?.stop()
-        liveMind?.close()
+        lineWriter?.close()
         let quiet = { [self] in stopSources() }
         if DispatchQueue.getSpecific(key: onHome) == true { quiet() } else { home.sync(execute: quiet) }
         let sleep = { [self] in worldSleep() }
@@ -942,8 +968,8 @@ public final class Runtime: @unchecked Sendable {
             switch self {
             case .beckon: Moment(anim: "notice", loops: 2, sign: Self.tapMe)
             case .wake: Moment(anim: "wake_up", mood: "happy", sign: Self.itsMe)
-            case .hello: Moment(anim: "task_complete", loops: 2, outcome: "success")
-            case .finale: Moment(anim: "task_complete", mood: "happy", loops: 3, outcome: "success", variant: 1)
+            case .hello: Moment(anim: "task_complete", loops: 2, outcome: .success)
+            case .finale: Moment(anim: "task_complete", mood: "happy", loops: 3, outcome: .success, variant: 1)
             }
         }
         /// The beckon's sign, which onboarding's window points at.
@@ -995,9 +1021,11 @@ public final class Runtime: @unchecked Sendable {
     public func cheer(_ who: Moment.Who) {
         home.async { [self] in
             let rig = rig, now = options.clock()
-            let reaction = Moment(anim: "task_complete", loops: 2, who: who, outcome: "success")
+            let reaction = Moment(anim: "task_complete", loops: 2, who: who, outcome: .success)
             options.log("onboarding: a cheer for \(who.agent)'s \(who.thread) on the board")
-            let id = rig.link.do(reaction.name, args: reaction.args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
+            let args = reaction.args
+            BoardMoment.report(reaction.name, args, note: options.log)
+            let id = rig.link.do(reaction.name, args: args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
                                  now: now) { _ in }
             if let id, let thread = who.opens {
                 rig.reactions.sent(id, opens: thread, ttl: BoopDevice.ttl(reaction), now: now)
@@ -1056,16 +1084,16 @@ public final class Runtime: @unchecked Sendable {
         }
         guard let (card, process) = CardTool.read(object) else { return }
         let step = pipeline.card(card, process: process, at: received)
-        // Taken, it's part of its turn for the mind; its recap goes there alone.
-        if let taken = step.recorded.first(where: { $0.type == .card }) { mindCard(taken, recap: card.recap) }
+        // Taken, it's part of its turn for the writer; its recap goes there alone.
+        if let taken = step.recorded.first(where: { $0.type == .card }) { writerCard(taken, recap: card.recap) }
         if options.debug { options.log("card: \(card.kind.rawValue) " + (step.recorded.isEmpty ? "for nobody" : "taken")) }
         run(step)
     }
 
-    /// A note for the next dream, from the mind or an agent: kept in the
+    /// A note for the next dream, from the writer or an agent: kept in the
     /// transcript, from where the memory writes it to the day's notes.
     func noted(_ text: String, by: String, at now: Int64) {
-        run([.record(Event(at: now, source: .boop, type: .noted, specificType: "", data: ["by": .string(by), "text": .string(text)]))])
+        run([.record(Event(at: now, source: .boop, type: .noted, row: NotedRow(by: by, text: text)))])
         if options.debug { options.log("note: one from \(by)") }
     }
 
@@ -1087,14 +1115,14 @@ public final class Runtime: @unchecked Sendable {
         // The doctor's synthetic socket check cannot confirm live delivery.
         if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
         guard let text, let turn = step.recorded.first else { return }
-        mindHeardText(text, agent: line.agent, session: turn.session)
+        writerHeardText(text, session: turn.session)
         // The hook's words don't wait with the reading: only its agent and
         // session do, for the log.
         let agent = line.agent, session = line.session
         PromptIntake.read(text, names: [buddy.name], labeler: labeler, home: home) { [weak self] reading in
             guard let self else { return }
             guard let step = pipeline.read(reading, about: turn, at: options.clock()) else {
-                mindGistDropped(reading.kind, session: turn.session)
+                writerGistDropped(reading.kind, session: turn.session)
                 return options.log("\(reading.kind.rawValue): \(agent)'s session \(session) moved on before its reading; dropped it")
             }
             run(step)
@@ -1180,6 +1208,7 @@ public final class Runtime: @unchecked Sendable {
         // The core follows the Mac's clock, set or moved.
         let now = options.clock(), wall = options.wallClock()
         core.setWallClock(wall, at: now)
+        player.tick()
         pollCodexDesktop(at: now, wall: wall)
         // When you last touched the Mac, for Doing with no agent open.
         let idle = options.idleMs?() ?? (devIdleSet ? devIdleMs : nil)
@@ -1198,10 +1227,10 @@ public final class Runtime: @unchecked Sendable {
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: idle ?? 0) { recordPresence(e) }
         if let idle { lookAtTheMac(at: now, idleMs: idle) }
-        mindRemindLate(at: now)
-        mindAlertLate(at: now)
-        mindTryWaiting(at: now)
-        mindCheck(at: now)
+        writerRemindLate(at: now)
+        writerAlertLate(at: now)
+        writerTryWaiting(at: now)
+        writerCheck(at: now)
         // The keepalive, and the reactions whose `ended` never came.
         rig.link.tick(now: now)
         rig.reactions.tick(now: now)
@@ -1278,7 +1307,7 @@ public final class Runtime: @unchecked Sendable {
                 stateChanged = true
             case .reaction(let reaction):
                 if celebrating.isEmpty || reaction.gold == nil {
-                    playRule(reaction)
+                    player.play(rule: reaction)
                 } else {
                     playGrowth(reaction)
                 }
@@ -1290,7 +1319,7 @@ public final class Runtime: @unchecked Sendable {
                 let opened = options.openLink(link)
                 options.log("open: a card's link" + (opened ? "" : ": open failed"))
             case .remind(let reminder):
-                mindRemind(reminder)
+                writerRemind(reminder)
             }
         }
         // Only the outermost step: a step inside an input joins it, which
@@ -1356,8 +1385,8 @@ public final class Runtime: @unchecked Sendable {
         let events = celebrating
         celebrating = []
         // With no board at all there's nothing to wait for.
-        guard rig.link.transport != nil else { return playRule(reaction) }
-        playRule(reaction) { [weak self] outcome in
+        guard rig.link.transport != nil else { return player.play(rule: reaction) }
+        player.play(rule: reaction) { [weak self] outcome in
             let shown: Bool
             switch outcome {
             case .ended(let ended):
@@ -1442,13 +1471,13 @@ public final class Runtime: @unchecked Sendable {
         if settings.worldOn != before.worldOn { worldSwitched(at: now) }
         if settings.volume != before.volume { run(core.setVolume(settings.volume, at: now)) }
         if settings.tier != before.tier { options.log("tier \(tier.rawValue)") }
-        // The mind's page opens with its soul, so a new one is a new session: the old one ends with what
-        // it had read and any line on its way (`mindAsked`), and the next
+        // The writer's page opens with its soul, so a new one is a new session: the old one ends with what
+        // it had read and any line on its way (`writerAsked`), and the next
         // wake starts from the day's seed, as a new day does.
         // Standard keeps the pack's own (`soul`), so coming alive may
         // change it too.
         let soulChanged = soul(for: before).id != soul.id
-        if settings.mind != before.mind || soulChanged { useMind() }
+        if settings.writer != before.writer || soulChanged { useWriter() }
         if soulChanged {
             options.log("soul \(soul.id)")
             applyTemperament(soulTemperament)
@@ -1534,7 +1563,7 @@ public final class Runtime: @unchecked Sendable {
     }
 
 
-    /// The opening of the brief and the mind's page: the soul's own.
+    /// The opening of the brief and the writer's page: the soul's own.
     var briefPersonality: String {
         AgentBrief.personality(from: soul.personality).replacingOccurrences(of: CharacterPack.active.name, with: name)
     }

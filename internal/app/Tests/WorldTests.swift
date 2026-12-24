@@ -344,7 +344,7 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(events.count, 1, "once a week")
         XCTAssertEqual(World.leagueSign(place: 2, xp: 512), "2nd, 512 XP last week")
         XCTAssertEqual([1, 2, 3, 4, 11, 22].map(World.ordinal), ["1st", "2nd", "3rd", "4th", "11th", "22nd"])
-        XCTAssertEqual([1, 2, 3, 4].map(World.medal), ["gold", "silver", "bronze", nil])
+        XCTAssertEqual([1, 2, 3, 4].map(World.medal), [.gold, .silver, .bronze, nil])
     }
 
     /// Off, or before onboarding's world screen, nothing at all is sent;

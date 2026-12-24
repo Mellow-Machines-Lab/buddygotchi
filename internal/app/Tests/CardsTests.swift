@@ -360,7 +360,7 @@ final class CardsTests: XCTestCase {
         XCTAssertTrue(log.events.contains { $0.type == .card && $0["text"]?.string == words }, "but the transcript has it")
     }
 
-    // MARK: The agent's part in Boop's mind
+    // MARK: The agent's part in Boop's writer
 
     /// A result's offered lines, read of you and note are held to the
     /// checks a remembered line passes; one that fails is dropped, never cut.

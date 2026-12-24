@@ -265,7 +265,7 @@ final class InviteTests: XCTestCase {
         let payoffMs: Int64 = 5000, spare: Int64 = 10_000
         let held = Int64(MomentOutput.sizes.map(\.loops).max() ?? 0)
         let loop = try FirmwareTables.gelLongestLoopMs()
-        let longestLine = Int64(max(Take.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
+        let longestLine = Int64(max(Recording.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
         let bubble = try FirmwareTables.bubbleReadMs()
         let longestPlay = max(held * loop, loop + longestLine + bubble)
         XCTAssertGreaterThan(longestPlay, 15_000)
@@ -315,7 +315,7 @@ final class InviteTests: XCTestCase {
     }
 
     /// Pins what a payoff says as your touch lands, in its sound's place
-    /// (`Asides.payoff`): the high five "Boom!", the stroke after a failure
+    /// (`MomentOutput.payoffWord`): the high five "Boom!", the stroke after a failure
     /// "Thanks. Better.", the purr nothing; on Quiet, the sound.
     @MainActor func testThePayoffsWord() throws {
         try requirePack("boop")
@@ -392,7 +392,7 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(result.facts[InviteLedger.askedFact], "lean")
         XCTAssertEqual(result.facts[IdleBeat.fact], "musing")
         XCTAssertEqual(sent?.say?.takes, [], "no voice here: the lean alone")
-        // With its voice, it says so as it leans (`Asides.pet`).
+        // With its voice, it says so as it leans (`Fact.wantsPet`).
         if CharacterPack.active.name == "Boop" {
             let musing = IdleBeat.Candidate(.musing, signs: ["quiet day..."])
             var said: Moment?
@@ -404,9 +404,7 @@ final class InviteTests: XCTestCase {
             XCTAssertEqual(said?.say?.takes.count, 1)
             XCTAssertEqual(pet.part, .sentence)
             XCTAssertTrue(pet.moods.contains("calm"))
-            XCTAssertTrue(RuntimeTests.steering.signs.contains {
-                $0.tags == ["aside", Asides.pet] && $0.take == pet.meaning
-            })
+            XCTAssertTrue(pet.says(.wantsPet), pet.text)
             XCTAssertEqual(said?.invite?.pose.rawValue, "lean")
         }
         beat = IdleBeat.Candidate(.remembered, signs: ["api again"], remembered: nil)
@@ -814,12 +812,12 @@ extension InviteTests {
             clock.now += 1000
             var gold = Moment(mood: "happy", loops: 1)
             gold.gold = Core.ringSign(daysInARow: 1)
-            runtime.playRule(gold)
+            runtime.player.play(rule: gold)
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
                            "the gold waits out the invite")
 
             if let id = inviting.map(FakeTransport.id) { runtime.device(FakeTransport.ended(id, "done")) }
-            runtime.playRule(gold)
+            runtime.player.play(rule: gold)
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.reactionTTL, "the invite is over")
         }
     }

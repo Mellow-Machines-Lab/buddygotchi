@@ -16,7 +16,7 @@ public enum Signal {
         case distraction
         /// One of your own alerts, which you asked for (a meeting soon, a
         /// reminder due, new mail in your mail app): its card shows on the
-        /// Mac at once (`Noticings.askedFacts`). It moves no feelings, and no
+        /// Mac at once (`NoticingRules.askedFacts`). It moves no feelings, and no
         /// noticing is made of it.
         case alert
     }
@@ -186,7 +186,7 @@ public enum Signal {
     /// `distractionIf`, its sort is a distraction: the app in front is
     /// one when it's something social. `prompt`, it's news only right
     /// away (rain starting, you back from a break): Boop notices it as it comes,
-    /// or at a check-in while it's still news (`Noticings.seen`).
+    /// or at a check-in while it's still news (`NoticingRules.seen`).
     public struct Part: Sendable, Equatable {
         public var labels: Labels
         public var sentence: String

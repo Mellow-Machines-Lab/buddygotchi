@@ -19,7 +19,7 @@ public struct Moment: Equatable, Sendable {
     public struct Who: Equatable, Sendable {
         /// `claude` or `codex`.
         public var agent: String
-        /// The thread's name, cut as `StateSnapshot.clip` cuts names, to
+        /// The thread's name, cut as `BoardState.clip` cuts names, to
         /// `maxThreadBytes`.
         public var thread: String
         /// Where a tap on the finish opens the thread.
@@ -28,7 +28,7 @@ public struct Moment: Equatable, Sendable {
 
         public init(agent: String, thread: String, opens: ThreadRef? = nil) {
             self.agent = agent
-            self.thread = StateSnapshot.clip(thread, marked: true, max: StateSnapshot.maxThreadBytes)
+            self.thread = BoardState.clip(thread, marked: true, max: BoardState.maxThreadBytes)
             self.opens = opens
         }
     }
@@ -38,9 +38,9 @@ public struct Moment: Equatable, Sendable {
     /// always has one, even with no take: it's the reply that ends
     /// push-to-talk's `listening`.
     public struct Say: Equatable, Sendable {
-        public var takes: [Take]
+        public var takes: [Recording]
 
-        public init(takes: [Take]) {
+        public init(takes: [Recording]) {
             self.takes = Array(takes.prefix(2))
         }
 
@@ -57,10 +57,35 @@ public struct Moment: Equatable, Sendable {
         public var text: String? { takes.isEmpty ? nil : takes.map(\.text).joined(separator: " ") }
     }
 
+    /// How a Moment is said. The decisions set what's `wanted`, and it's
+    /// turned into one of the others before the Moment plays: `recorded`, by
+    /// the search (`RecordingSearch`), or, where the writer has the words, a
+    /// second Moment's `line`. A rule's own reaction, which never speaks,
+    /// has none.
+    public enum Voice: Equatable, Sendable {
+        case nothing
+        case wanted(purpose: Purpose?, length: Length?)
+        /// The board says these from its card, one after the other.
+        case recorded([Recording])
+        /// A written line and its sound (`MomentPlayer`), or none: then it's
+        /// only shown.
+        case line(SpokenLine, Sound?)
+    }
+
+    /// What the board is told to say: `voice`'s recordings.
+    public var say: Say? {
+        switch voice {
+        case .recorded(let takes): Say(takes: takes)
+        case .nothing, .wanted: Say(takes: [])
+        case .line, nil: nil
+        }
+    }
+
     /// The animation: a rule's reaction, or the brain's finish, wake_up or notice;
     /// nil for a brain reaction with none, a `react`.
     public var anim: String?
-    public var say: Say?
+    /// How it's said.
+    public var voice: Voice?
     /// A rule's single ring or voice take expires with this request.
     var attentionID: Int?
     var ring = false
@@ -75,7 +100,8 @@ public struct Moment: Equatable, Sendable {
     /// With task_complete, the turn's outcome: `success` or `failure`;
     /// the device plays a variation for it. With a face for another
     /// agent's finished turn, how it ended, for its sign. Nil sends none.
-    public var outcome: String?
+    public var outcome: Outcome?
+    public enum Outcome: String, Codable, Sendable { case success, failure }
     /// With task_complete, the tier its turn reached (`turn(lengthMs:)`),
     /// which the device may size the finish by. Nil sends none.
     public var turn: Int?
@@ -93,7 +119,8 @@ public struct Moment: Equatable, Sendable {
     /// the answer once its sign has been read: `drawer`, the agents'
     /// drawer, for a question about all of them (`StatusReply`). Nil sends
     /// none.
-    public var show: String?
+    public var show: Screen?
+    public enum Screen: String, Codable, Sendable { case drawer }
     /// Why it plays, short enough for the board's lane (`Narration.fact`):
     /// the board shows it there while the reaction plays and nothing is
     /// said. Nil sends none.
@@ -168,9 +195,10 @@ public struct Moment: Equatable, Sendable {
     /// At most `Signs.maxLength` characters. Nil sends none.
     public var gold: String?
     /// What the gold's words have before them: `ring` for today's ring,
-    /// `gold`, `silver` or `bronze` for a league's medal. Nil sends none,
-    /// a star.
-    public var mark: String?
+    /// `gold`, `silver` or `bronze` for a league's medal, else a star,
+    /// which nil gets too.
+    public var mark: Mark?
+    public enum Mark: String, Codable, Sendable { case ring, gold, silver, bronze, star }
     /// The XP the moment's event earned, shown on its low sign or its
     /// finish's as "+5 XP". Nil sends none.
     public var xp: Int?
@@ -183,22 +211,18 @@ public struct Moment: Equatable, Sendable {
     public var behindFinish = false
     /// The longest it may wait in the device's queue, an invite in flight
     /// or not, or nil for the usual (`Reactions.ttl`): a line of the
-    /// mind's no longer than its moment stays fresh. Not sent.
+    /// writer's no longer than its moment stays fresh. Not sent.
     public var waitsMs: Int?
-    /// The line the Mac says aloud as this Moment is sent, in live
-    /// speech (`LiveSpeaker`), in its `mood`. Not sent: the board
-    /// plays no take with it.
-    public var aloud: String?
     /// It answers a touch, a poke or a gesture: it plays at once
     /// (`BoopDevice.play(brain:finishing:)`). Not sent.
     public var answersTouch = false
 
     public init(anim: String? = nil, say: Say? = nil, mood: String? = nil, loops: Int? = nil,
-                who: Who? = nil, outcome: String? = nil, turn: Int? = nil, variant: Int? = nil,
+                who: Who? = nil, outcome: Outcome? = nil, turn: Int? = nil, variant: Int? = nil,
                 sign: String? = nil, reason: String? = nil) {
         self.reason = reason
         self.anim = anim
-        self.say = say
+        voice = say.map { $0.takes.isEmpty ? .nothing : .recorded($0.takes) }
         self.mood = mood
         self.loops = loops
         self.who = who
@@ -225,21 +249,22 @@ public struct Moment: Equatable, Sendable {
     public var name: String { anim ?? Self.react }
 
     /// The `do`'s `args`, in the order the protocol's
-    /// examples give them. Every string is escaped as JSON.
+    /// examples give them. Every string is escaped as JSON. Their strict
+    /// shape, with every field, is `BoardMoment`.
     public var args: JSONObject {
         var args = JSONObject()
-        if let outcome { args["outcome"] = .string(outcome) }
+        if let outcome { args["outcome"] = .string(outcome.rawValue) }
         if let turn { args["turn"] = .int(turn) }
         if let variant { args["variant"] = .int(variant) }
         if let sign { args["sign"] = .string(sign) }
         if let reason { args["reason"] = .string(reason) }
         if let invite { args["invite"] = invite.json }
         if let reply { args["reply"] = .string(reply) }
-        if let show { args["show"] = .string(show) }
+        if let show { args["show"] = .string(show.rawValue) }
         if greeting { args["greeting"] = true }
         if low { args["low"] = true }
         if let gold { args["gold"] = .string(gold) }
-        if let mark { args["mark"] = .string(mark) }
+        if let mark { args["mark"] = .string(mark.rawValue) }
         if let xp { args["xp"] = .int(xp) }
         if let clip { args["clip"] = .string(clip) }
         if let who { args["who"] = ["agent": .string(who.agent), "thread": .string(who.thread)] }

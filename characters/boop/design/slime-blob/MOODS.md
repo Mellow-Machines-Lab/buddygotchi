@@ -15,7 +15,7 @@ how its parts fit.
 - **`board_faces`** has six more the board draws, the meme faces:
   deadpan, side_eye, squint, smug, silent_scream and faint, each with a
   move of its own (CONTINUITY.md, Meme faces). Each is a Moment's
-  emotion at the one rare moment a rule names it for (`RulesBrain.meme`),
+  emotion at the one rare moment a rule names it for (`RulesDecision.meme`),
   never a mood's; squint has none yet.
 - **Cross** rests in three faces, its `levels`: annoyed, grumpy, angry.
   The app counts the level; Jev picks cross and never the level.
@@ -29,6 +29,6 @@ how its parts fit.
 
 Each face's art, gestures and sound are in
 [expressions.json](expressions.json) and `sound/sound-plan.json`; what the
-steering says of each mood is in `../../steering/mood/`. The engine's rules
+steering says of each mood is in `../../steering/moods/`. The engine's rules
 for the fade and the level are the engine's
 [CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §5.

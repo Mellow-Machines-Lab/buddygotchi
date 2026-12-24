@@ -4,9 +4,6 @@
   "version": "0.2.0",
   "default_mood": "calm",
   "startup_mood": "happy",
-  "claims_a_fix": [
-    "Fixed"
-  ],
   "skits": [
     {"id": "win",   "slots": ["doneLong", "doneVeryLong"],
      "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}},
@@ -117,7 +114,7 @@
     },
     {
       "id": "lonely",
-      "meaning": "Missing you: CONTEXT's Closeness row says it misses you or is lonely, and NOW is a quiet moment: you came back, or an idle check-in. Offered only while that row says so.",
+      "meaning": "Missing you: MOOD says it misses you, and it is a quiet moment: you came back, or an idle check-in. Offered only while MOOD says so.",
       "not_for": "A finish, a check, a prompt, a quiet spell (that's rest: Boop dozes).",
       "hint": "{name} wants more time with you. Give it a stroke, say hi, or answer when it asks. A few days of that and it feels close again.",
       "levels": ["lonely", "lonely", "forlorn"]
@@ -144,7 +141,7 @@
       "id": "excited",
       "family": "joy",
       "settles": "happy",
-      "face": "An excited face: something big just went right, or NOW says you came back after days."
+      "face": "An excited face: something big just went right, or you just came back after days."
     },
     {
       "id": "pleased",
@@ -231,13 +228,13 @@
     {
       "id": "lonely",
       "family": "social",
-      "face": "A lonely face: only while CONTEXT's Closeness row says it misses you or is lonely."
+      "face": "A lonely face: only while MOOD says it misses you."
     },
     {
       "id": "forlorn",
       "family": "social",
       "settles": "lonely",
-      "face": "A forlorn face, small and drooping: only while CONTEXT's Closeness row says very lonely."
+      "face": "A forlorn face, small and drooping: only while it has missed you for days."
     }
   ],
   "board_faces": [

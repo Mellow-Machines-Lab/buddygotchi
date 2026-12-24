@@ -2,7 +2,7 @@ import Foundation
 
 /// What Boop's written lines keep to: how long one is and how far apart
 /// two are said, the last days as the writers read them, and a model's
-/// typography made plain. The writer is the mind (`LiveMind`); an agent's
+/// typography made plain. The writer is the writer (`LineWriter`); an agent's
 /// own line (the card's `boop_lines`) only shows.
 public enum LiveLines {
     /// The shortest time between two lines: one is never said over another.

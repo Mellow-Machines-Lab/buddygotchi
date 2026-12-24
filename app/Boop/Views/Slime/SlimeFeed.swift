@@ -132,7 +132,7 @@ final class SlimeFeed: NSObject, WKNavigationDelegate, ObservableObject {
     /// A message the board got, as its link sent it.
     func send(_ line: String) {
         if mirrorsBoard { heardBoard = true }
-        if let line = StateSnapshot.withoutCards(line) { post(line) }
+        if let line = BoardState.withoutCards(line) { post(line) }
     }
 
     private func post(_ line: String) {
@@ -169,7 +169,7 @@ final class SlimeFeed: NSObject, WKNavigationDelegate, ObservableObject {
     /// What `container`'s view shows, whether it's on screen, and whether
     /// it frames the slime alone, for a small tile. A board's mirror shows
     /// what the board's lines say instead, once there are any.
-    func update(_ snapshot: StateSnapshot, visible: Bool, zoomed: Bool, from container: NSView) {
+    func update(_ snapshot: BoardState, visible: Bool, zoomed: Bool, from container: NSView) {
         guard holder === container else { return }
         if !mirrorsBoard || !heardBoard, state != snapshot.jsonLine { post(snapshot.jsonLine) }
         if self.zoomed != zoomed {

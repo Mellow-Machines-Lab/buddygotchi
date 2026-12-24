@@ -9,7 +9,7 @@ import Foundation
 /// times.
 public enum Notices {
     /// The notice that may make a Moment of its own, with lines in the
-    /// pack's `signs.md` (`[notice waiting]`).
+    /// pack's `sign-lines/everyday.md` (`[notice waiting]`).
     public enum Kind: String, CaseIterable, Sendable {
         case waiting
 
@@ -73,7 +73,7 @@ public enum Notices {
         m.agents.filter { $0.restingSince.map { waitingMs.contains(m.at - $0) } == true }
             .sorted { $0.restingSince! < $1.restingSince! }
             .map { a in
-                let on = a.places.last.map { " on \"\(StateSnapshot.clip($0))\"" } ?? ""
+                let on = a.places.last.map { " on \"\(BoardState.clip($0))\"" } ?? ""
                 return Notice(kind: .waiting, key: Kind.waiting.rawValue + ":" + a.agent,
                               fact: "\(a.agent) has sat idle\(on) for \(Narration.span(ms: m.at - a.restingSince!).short)",
                               short: "\(a.agent) idle \(Narration.span(ms: m.at - a.restingSince!).short)", agent: a.agent)

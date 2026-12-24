@@ -217,10 +217,10 @@ struct Footprints: View {
     }
 }
 
-extension StateSnapshot {
+extension BoardState {
     /// Every look onboarding gives the on-screen Boop, by name, for the
     /// snapshots to draw each through the slime engine.
-    static var onboardingLooks: [(String, StateSnapshot)] {
+    static var onboardingLooks: [(String, BoardState)] {
         [("hello", .onboarding(mood: "happy")),
          ("napping", .onboarding(doing: "asleep", mood: "calm")),
          ("looking", .onboarding(mood: "curious")),
@@ -231,8 +231,8 @@ extension StateSnapshot {
 
     /// The on-screen Boop's look, for the mirror: no sound, one agent at most.
     static func onboarding(doing: String = "idle", activity: String? = nil, mood: String = "happy",
-                           waiting: String? = nil) -> StateSnapshot {
-        StateSnapshot(doing: doing, activity: activity, mood: mood,
+                           waiting: String? = nil) -> BoardState {
+        BoardState(doing: doing, activity: activity, mood: mood,
                       attn: waiting.map { .init(agent: $0, project: "login-test", more: 0, id: 1) },
                       working: doing == "working" ? 1 : 0, vol: 0)
     }
@@ -243,7 +243,7 @@ extension OnboardingModel {
     /// found, curious while it looks, sad when it's stuck, excited at the
     /// world and the finale, and as the soul picked looks. The acts draw
     /// it, and the snapshots give each picture its still from it.
-    var look: StateSnapshot {
+    var look: BoardState {
         switch act {
         case .whatIDo: return WhatIDoAct.Step.asking.look(drops: 0)
         case .body:
@@ -272,7 +272,7 @@ extension OnboardingModel {
 /// glass has a hairline edge, which its shadow can't give it there.
 struct OnboardingBuddy: View {
     @ObservedObject var model: OnboardingModel
-    var snapshot: StateSnapshot
+    var snapshot: BoardState
     var size: CGFloat
     /// For a 4:3 tile, its height (the slime only).
     var height: CGFloat?

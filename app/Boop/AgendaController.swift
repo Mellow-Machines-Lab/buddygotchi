@@ -175,16 +175,16 @@ final class AgendaController: NSObject, ObservableObject {
         pending = card
         startTimer()
         let token = card.token
-        guard let rules, let report = card.alert else { return answered(token, true, mindWords: false) }
-        rules.alert(report, key: card.key, answer: { [weak self] ok, mindWords in
-            DispatchQueue.main.async { self?.answered(token, ok, mindWords: mindWords) }
+        guard let rules, let report = card.alert else { return answered(token, true, writerWords: false) }
+        rules.alert(report, key: card.key, answer: { [weak self] ok, writerWords in
+            DispatchQueue.main.async { self?.answered(token, ok, writerWords: writerWords) }
         })
     }
 
-    /// `mindWords`: the mind speaks for Boop (one voice), so the card
-    /// plays no recorded take and the mind is asked for its line instead;
+    /// `writerWords`: the writer speaks for Boop (one voice), so the card
+    /// plays no recorded take and the writer is asked for its line instead;
     /// the card itself is the same.
-    private func answered(_ token: Int, _ ok: Bool, mindWords: Bool) {
+    private func answered(_ token: Int, _ ok: Bool, writerWords: Bool) {
         guard var card = pending, card.token == token, !card.shown else { return }
         guard ok, allowed, let send else {
             pending = nil
@@ -193,14 +193,14 @@ final class AgendaController: NSObject, ObservableObject {
         }
         // The line picked at the offer, now the rotation's: nothing else
         // moved it meanwhile. In one voice, no line: no title said either.
-        if mindWords {
+        if writerWords {
             card.line = nil
             card.alert?.facts["addressed"] = "no"
         } else {
             card.line = line(card.kind, from: &voice)
         }
         card.shown = true
-        card.owed = mindWords && alerts.spoken && card.alert != nil
+        card.owed = writerWords && alerts.spoken && card.alert != nil
         pending = card
         if card.kind == "mail" {
             mailDue = nil
@@ -208,7 +208,7 @@ final class AgendaController: NSObject, ObservableObject {
         }
         send(card.payload)
         guard let report = card.alert else { return }
-        rules?.alertShown(report, key: card.key, mindWords: mindWords, spoken: alerts.spoken, fallback: { [weak self] in
+        rules?.alertShown(report, key: card.key, writerWords: writerWords, spoken: alerts.spoken, fallback: { [weak self] in
             DispatchQueue.main.async { self?.spokenLate(token) }
         }, settled: { [weak self] in
             DispatchQueue.main.async { self?.settle(token) }
