@@ -11,8 +11,8 @@ import XCTest
 /// (internal/firmware/test/test_device) that the board reads every field in
 /// them, so a field changed on one side alone fails a test.
 final class BoardMessageTests: XCTestCase {
-    static let done = Take.all.first { $0.id == "word.success.done__happy" }
-    static let yes = Take.all.first { $0.id == "word.talk-yes.yes__happy" }
+    static let done = Recording.all.first { $0.id == "word.success.done__happy" }
+    static let yes = Recording.all.first { $0.id == "word.talk-yes.yes__happy" }
 
     /// The made-up moments, each with what happened.
     static var moments: [(when: String, moment: Moment)] {

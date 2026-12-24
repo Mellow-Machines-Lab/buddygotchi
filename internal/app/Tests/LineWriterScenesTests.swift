@@ -3,14 +3,14 @@ import MellowHarness
 import XCTest
 @testable import BoopKit
 
-/// The mind on the real tool, over the moments the owner named: each page
+/// The writer on the real tool, over the moments the owner named: each page
 /// filled in by the pack's template, from the transcript's own lines and
-/// the line asked for (`MindPage.moment`, `MindPage.wish`), and each
+/// the line asked for (`WriterAnswer.moment`, `WriterAnswer.wish`), and each
 /// answer printed for a person to judge. Skipped unless `BOOP_MIND_LIVE`
 /// is set, as it spends the owner's plan. `BOOP_MIND_SESSIONS=A,C` runs
 /// only those sessions, and `BOOP_MIND_SOUL=feral` talks in that soul
 /// (`Soul`), the pack's own when it's not set.
-final class LiveMindScenesTests: XCTestCase {
+final class LineWriterScenesTests: XCTestCase {
     struct Scene {
         var label: String
         var rows: [String]
@@ -20,10 +20,10 @@ final class LiveMindScenesTests: XCTestCase {
         var maySpeak = true
         var aloud = true
         /// In one voice, a moment the rules would have voiced, which
-        /// `MindPage.moment` doesn't wake for: routine or not.
+        /// `WriterAnswer.moment` doesn't wake for: routine or not.
         var routine: Bool? = nil
         /// The wake's NOW as the runtime writes it where neither
-        /// `MindPage.moment` nor `voiced` does: a reminder, a high five.
+        /// `WriterAnswer.moment` nor `voiced` does: a reminder, a high five.
         var moment: String? = nil
     }
 
@@ -59,7 +59,7 @@ final class LiveMindScenesTests: XCTestCase {
     /// The page of `scene`, the `seq`th of `session`: its last row and what
     /// is under it just happened, the rows above came before.
     static func page(_ scene: Scene, seq: Int, of session: Session, soul: Soul, steering: Steering, wish: PageFields.Wish) -> Page {
-        var page = LiveMindTests.prompt(seq: seq * 1000, day: String(session.today.suffix(10)), wish: wish).page
+        var page = LineWriterTests.prompt(seq: seq * 1000, day: String(session.today.suffix(10)), wish: wish).page
         let blocks = scene.rows.reduce(into: [[String]]()) { all, row in
             if row.hasPrefix(" "), !all.isEmpty { all[all.count - 1].append(row) } else { all.append([row]) }
         }
@@ -87,7 +87,7 @@ final class LiveMindScenesTests: XCTestCase {
 
     static func reacted(_ did: String) -> String { "    \(name) reacted: \(did)" }
 
-    /// Two turns as the mind is told them at a moment worth words
+    /// Two turns as the writer is told them at a moment worth words
     /// (`TurnDigest`): one that worked the hard way, with the agent's own
     /// recap, and a third failure with none.
     static let yearlyToggle: TurnDigest = {
@@ -239,8 +239,8 @@ final class LiveMindScenesTests: XCTestCase {
             Scene(label: "one voice: a reminder, the 2nd, of a request that waits",
                   rows: ["[15:34] " + EventLine.needsYou(agent: "claude", thread: landing)],
                   event: ev(.needsYou, .start), heart: calm,
-                  moment: MindPage.reminder(Core.Reminder(request: 7, ref: 1, nth: 2, kind: .approve, agent: "claude", thread: "landing",
-                                                          waitedMs: 4 * 60_000 + 10_000, take: Take(id: "n", text: "May I?", part: .nudge, meaning: "approve", kind: .phrase, moods: [], ms: 0),
+                  moment: WriterAnswer.reminder(Core.Reminder(request: 7, ref: 1, nth: 2, kind: .approve, agent: "claude", thread: "landing",
+                                                          waitedMs: 4 * 60_000 + 10_000, take: Recording(id: "n", text: "May I?", part: .nudge, meaning: "approve", kind: .phrase, moods: [], ms: 0),
                                                           at: 0))),
             Scene(label: "one voice: a high five asked at a long win",
                   rows: ["[15:36] " + EventLine.turnEnd(agent: "claude", turn: 10, thread: landing, outcome: "done", lengthMs: 24 * 60_000, tools: 31),
@@ -248,22 +248,22 @@ final class LiveMindScenesTests: XCTestCase {
                          reacted("Boop had a proud moment (big), playing a success, then held up a palm for a tap."),
                          "    it took 24 min"],
                   event: ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
-                  heart: happy, moment: MindPage.moment(ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
-                                                        name: name).map { $0.moment + ". " + MindPage.highFiveAsk(name: name) }),
+                  heart: happy, moment: WriterAnswer.moment(ev(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": .int(24 * 60_000)],
+                                                        name: name).map { $0.moment + ". " + WriterAnswer.highFiveAsk(name: name) }),
             Scene(label: "one voice: the high five lands",
                   rows: ["[15:36] " + EventLine.invite(.answered, .palm, .tap, name: name)],
                   event: ev(.invite, nil, "answered", ["pose": "palm"]), heart: heart("happy", [.happy: 0.8, .proud: 0.5]),
-                  moment: MindPage.highFive(.answered, name: name)),
+                  moment: WriterAnswer.highFive(.answered, name: name)),
             Scene(label: "one voice: something noticed, a mail burst",
                   rows: ["[15:38] " + EventLine.idle(minutes: 9, agent: "codex", thread: api)],
                   event: ev(.checkIn, nil, "idle"), heart: calm,
-                  moment: MindPage.noticed(Noticings.Noticing(report: "mail", pattern: .burst, face: "surprised", clip: "look-around",
-                                                              line: Noticings.Line(row: "", text: "", take: nil),
+                  moment: WriterAnswer.noticed(NoticingRules.Noticing(report: "mail", pattern: .burst, face: "surprised", clip: "look-around",
+                                                              line: NoticingRules.Line(row: "", text: "", take: nil),
                                                               what: "Mail arrived: 4 today, 3 in the last 10 minutes."), name: name)),
             Scene(label: "one voice: their own notice, a meeting in 5 minutes",
                   rows: [], event: ev(.signal, nil, "calendar_alert"), heart: happy,
                   moment: Signal.Alert.report("calendar_alert", addressed: false, ["kind": "meeting", "minutes": 5, "items": 1])
-                      .flatMap { MindPage.yourAlert($0, name: name) }),
+                      .flatMap { WriterAnswer.yourAlert($0, name: name) }),
             Scene(label: "quiet musing 3",
                   rows: ["[15:40] " + EventLine.idle(minutes: 22, agent: "codex", thread: api)],
                   event: ev(.checkIn, nil, "idle"), heart: calm),
@@ -320,7 +320,7 @@ final class LiveMindScenesTests: XCTestCase {
             Scene(label: "you say: \(words)",
                   rows: ["[\(at)] " + (EventLine.said(words, to: name) ?? ""), reacted("Boop had a curious moment (medium).")],
                   event: ev(.said, nil, "typed", ["words": .string(words)]), heart: calm,
-                  moment: fact.map { "the person just said this to \(name). " + MindPage.pet + ". " + MindPage.status($0) })
+                  moment: fact.map { "the person just said this to \(name). " + WriterAnswer.pet + ". " + WriterAnswer.status($0) })
         }
         let d = Session(id: "D", today: "Tuesday 2026-12-22", notes: notes, lately: lately, moods: [], scenes: [
             cheer("10:02", turn: 3, thread: "landing", minutes: 3, asked: "make the hero image load faster"),
@@ -367,11 +367,11 @@ final class LiveMindScenesTests: XCTestCase {
         return [a, b, c, d, e, f]
     }
 
-    func testLiveMindScenes() async throws {
+    func testLineWriterScenes() async throws {
         let env = ProcessInfo.processInfo.environment
         // `BOOP_MIND_DRY=1` prints the wakes and asks nothing.
         let dry = env["BOOP_MIND_DRY"] != nil
-        let live = env["BOOP_MIND_LIVE"].flatMap(MindTool.init(rawValue:))
+        let live = env["BOOP_MIND_LIVE"].flatMap(WriterTool.init(rawValue:))
         guard let tool = live ?? (dry ? .claude : nil) else { return }
         // `BOOP_MIND_SCENES=calm,happy`: only the scenes whose label has one of these.
         let moments = env["BOOP_MIND_SCENES"]?.split(separator: ",").map(String.init)
@@ -386,7 +386,7 @@ final class LiveMindScenesTests: XCTestCase {
         for soul in souls {
             print("\n######## SOUL \(soul.name)")
             for s in Self.sessions(turn: steering.souls.firstIndex { $0.id == soul.id } ?? 0) where only?.contains(s.id) ?? true {
-                let system = MindPage.instructions(text, name: Self.name, voice: soul.voice, examples: soul.examples)
+                let system = WriterAnswer.instructions(text, name: Self.name, voice: soul.voice, examples: soul.examples)
                 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boop-mind-scenes-\(UUID().uuidString)")
                 defer { try? FileManager.default.removeItem(at: folder) }
                 print("\n######## SESSION \(s.id) (\(s.today))")
@@ -394,14 +394,14 @@ final class LiveMindScenesTests: XCTestCase {
                 if dry { print(system.components(separatedBy: "\n").prefix { $0 != "HOW THIS WORKS" }.joined(separator: "\n") + "\n[...]") }
                 let session = dry ? nil : try XCTUnwrap(tool.session(seed: system, folder: folder))
                 defer { session?.close() }
-                let writer = LiveMindTests.writer { _ in session }
+                let writer = LineWriterTests.writer { _ in session }
                 var read = Page.Read()
                 for (i, scene) in s.scenes.enumerated() where moments?.contains { scene.label.contains($0) } ?? true {
-                    let voiced = scene.routine.map { (moment: MindPage.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
+                    let voiced = scene.routine.map { (moment: WriterAnswer.voiced(scene.event, facts: scene.facts, name: Self.name, routine: $0), words: false) }
                     let given = scene.moment.map { (moment: $0, words: scene.event.type == .said) }
-                    let woken = try XCTUnwrap(given ?? MindPage.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
+                    let woken = try XCTUnwrap(given ?? WriterAnswer.moment(scene.event, facts: scene.facts, name: Self.name) ?? voiced, "\(scene.label) wakes nothing")
                     let kind = Self.kinds.first { scene.label.contains($0.label) }.map { ($0.purpose, $0.length) }
-                    let wish = MindPage.wish(woken.moment, kind: kind, words: woken.words, maySpeak: scene.maySpeak, aloud: scene.aloud)
+                    let wish = WriterAnswer.wish(woken.moment, kind: kind, words: woken.words, maySpeak: scene.maySpeak, aloud: scene.aloud)
                     let page = Self.page(scene, seq: i + 1, of: s, soul: soul, steering: steering, wish: wish)
                     print("\n==== \(s.id)\(i + 1) \(scene.label)\n\(page.text(for: .writer, after: &read))")
                     guard session != nil else { continue }
@@ -410,12 +410,12 @@ final class LiveMindScenesTests: XCTestCase {
                     do {
                         let answer = try await writer.write(Prompt(system: system, page: page))
                         print("---- ANSWER: [\(Int(Date().timeIntervalSince(started) * 1000)) ms]\n\(answer)")
-                        let reply = MindPage.parse(answer)
+                        let reply = WriterAnswer.parse(answer)
                         print("---- PARSED: say=\(reply?.say ?? "-") | sign=\(reply?.sign ?? "-") | face=\(reply?.face ?? "-") | heard=\(reply?.heard?.rawValue ?? "-") | at=\(reply?.at?.rawValue ?? "-") | note=\(reply?.note ?? "-")")
                         if reply == nil { print("---- NOT PARSED") }
                     } catch {
                         print("FAILED: \(error)")
-                        if let error = error as? MindError, [.signedOut, .limit, .tooOld].contains(error) { print("STOP: \(error)"); return }
+                        if let error = error as? WriterError, [.signedOut, .limit, .tooOld].contains(error) { print("STOP: \(error)"); return }
                     }
                 }
             }

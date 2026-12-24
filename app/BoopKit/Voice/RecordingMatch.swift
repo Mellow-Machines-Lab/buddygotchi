@@ -26,7 +26,7 @@ public final class AppleVectors: LineVectors, @unchecked Sendable {
 /// Finds the recorded take nearest in meaning to a line (`NearestRecording`'s
 /// first step). It keeps each take's vector once read, so a match costs
 /// one vector, the line's.
-public final class TakeMatch: @unchecked Sendable {
+public final class RecordingMatch: @unchecked Sendable {
     private let vectors: any LineVectors
     private let lock = NSLock()
     /// A take's text, as numbers; nil kept too, so an unreadable one is asked once.
@@ -52,9 +52,9 @@ public final class TakeMatch: @unchecked Sendable {
 
     /// The take of `among` nearest to `line`, and how near (the cosine of
     /// the two): nil with none readable.
-    public func nearest(_ line: String, among: [Take]) -> (take: Take, score: Double)? {
+    public func nearest(_ line: String, among: [Recording]) -> (take: Recording, score: Double)? {
         guard let v = vectors.vector(line) else { return nil }
-        var best: (take: Take, score: Double)?
+        var best: (take: Recording, score: Double)?
         for take in among {
             guard let t = vector(of: take.text), t.count == v.count else { continue }
             let score = Self.cosine(v, t)

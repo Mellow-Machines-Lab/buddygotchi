@@ -5,7 +5,7 @@ import MellowHarness
 /// with the context in it ("Yay, writing the report, done!", "Oh man, the
 /// tests failed again."), in its own voice. It's the agent's offered line
 /// when it gave one that fits (`MomentRule.offeredLine`), else one of the
-/// pack's (`signs.md`'s `[aside …]` rows), picked here by plain rules,
+/// pack's (`sign-lines/everyday.md`'s `[aside …]` rows), picked here by plain rules,
 /// never by the brain, and it never goes to the brain. It shows as text,
 /// low, where Boop doesn't say a sentence aloud (`MomentOutput.run`).
 public enum Asides {
@@ -30,7 +30,7 @@ public enum Asides {
     }
     /// Whether the skit playing is a routine win: the `win` skit at a turn
     /// that wasn't very long and failed no check on the way.
-    public static func routineWin(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue]) -> Bool {
+    public static func routineWin(skit: Skits.Play?, slot: RulesDecision.Slot, facts: [String: JSONValue]) -> Bool {
         skit?.skit.id == "win" && slot != .doneVeryLong && (facts["checks_failed"]?.int ?? 0) == 0
     }
 
@@ -43,8 +43,8 @@ public enum Asides {
     /// routine always may speak: a very long or hard-won win, a third
     /// failure in a row, an agent that gave up, a very long turn failing,
     /// a fix, a long away. Of the rules' own Moments (`ruled`), small talk
-    /// is routine (`Noticings.small`).
-    public static func routine(skit: Skits.Play?, slot: RulesBrain.Slot, facts: [String: JSONValue],
+    /// is routine (`NoticingRules.small`).
+    public static func routine(skit: Skits.Play?, slot: RulesDecision.Slot, facts: [String: JSONValue],
                                ruled: MomentOutput.Ruled? = nil) -> Bool {
         ruled?.noticing?.small == true || routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
             || (slot == .failed && failsInARow(facts) < failsWorthWords)
@@ -107,7 +107,7 @@ public enum Asides {
     /// face), only those are the pool, so what it says and what it shows
     /// are one choice; where none, the rows as if no take were named, and
     /// `back` and `ship` none. None on Quiet.
-    public static func moment(skit: Skits.Play?, slot: RulesBrain.Slot) -> String? {
+    public static func moment(skit: Skits.Play?, slot: RulesDecision.Slot) -> String? {
         if let skit { return ["win", "upset", "fix"].contains(skit.skit.id) ? skit.skit.id : nil }
         return slot == .checkFailed || slot == .checkFailing ? oops : nil
     }
@@ -152,7 +152,7 @@ public enum Asides {
 
     /// The tags true of the moment `moment` at `slot`, its event's line
     /// having `facts`, in the lasting `mood`.
-    static func tags(_ moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], mood: String, swears: Bool) -> Set<String> {
+    static func tags(_ moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], mood: String, swears: Bool) -> Set<String> {
         let checksFailed = facts["checks_failed"]?.int ?? 0, before = facts["failed_before"]?.int ?? 0
         var on: Set<String> = []
         switch moment {
@@ -211,7 +211,7 @@ public enum Asides {
         guard text.utf8.count <= maxLength else { return false }
         var rows = 0, row = 0
         for word in text.split(separator: " ") {
-            let width = StateSnapshot.width(String(word))
+            let width = BoardState.width(String(word))
             if row > 0, row + 1 + width <= rowLength {
                 row += 1 + width
             } else {
@@ -241,7 +241,7 @@ public enum Asides {
 
     /// The pack's aside at `moment`, or nil for none: one of `pool`'s, not
     /// `avoiding` (the last row shown) while another fits, by `rng`.
-    public static func pick(_ rows: [TaggedLine], moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], work: String? = nil,
+    public static func pick(_ rows: [TaggedLine], moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], work: String? = nil,
                             calendar: [String] = [], mood: String, swears: Bool, quiet: Bool, avoiding: String? = nil,
                             rng: inout SplitMix64) -> Pick? {
         let pool = pool(rows, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood, swears: swears, quiet: quiet)
@@ -250,7 +250,7 @@ public enum Asides {
     }
 
     /// Every aside `pick` may show at `moment`, filled in.
-    public static func pool(_ rows: [TaggedLine], moment: String, slot: RulesBrain.Slot, facts: [String: JSONValue], work: String? = nil,
+    public static func pool(_ rows: [TaggedLine], moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], work: String? = nil,
                             calendar: [String] = [], mood: String, swears: Bool, quiet: Bool) -> [Pick] {
         guard !quiet else { return [] }
         let on = tags(moment, slot: slot, facts: facts, mood: mood, swears: swears).union(["aside", moment]).union(calendar)

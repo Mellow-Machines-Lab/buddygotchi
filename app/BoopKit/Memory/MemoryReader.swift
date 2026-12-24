@@ -230,7 +230,7 @@ public final class MemoryReader: TranscriptReader {
     /// A day over: nothing to do, as the next day opens with what carries.
     public func close(day: String, state: Tallies, live: Bool) {}
 
-    /// The span's tags, for `dreams.md`'s signs: yours first, then the
+    /// The span's tags, for `sign-lines/dreams.md`'s signs: yours first, then the
     /// agents'.
     static func tags(_ t: Tallies) -> [String] {
         var tags: [String] = []

@@ -87,7 +87,7 @@ public struct PageFields: CheckedShape, Equatable {
 
     /// The line asked for.
     public struct Wish: Codable, Equatable, Sendable {
-        /// Why it's asked for, in a few words (`MindPage.moment`).
+        /// Why it's asked for, in a few words (`WriterAnswer.moment`).
         public var why = ""
         /// The purpose and the length decided on.
         public var kind: String?

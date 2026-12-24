@@ -64,7 +64,7 @@ extension PageBuilder {
 
     public func page(for event: Event, _ log: LogView) -> Page {
         let f = facts(event.seq) ?? [:]
-        var read = RulesBrain.read(event, facts: f)
+        var read = RulesDecision.read(event, facts: f)
         // The agent read you as frustrated: a fact the mood map already
         // names, "the person sounding frustrated". It adds no move of its own.
         if f["outcome"] != nil, seemed(event) == .frustrated { read.cues.insert(.frustrated) }
@@ -84,8 +84,8 @@ extension PageBuilder {
         }
         var page = Page(event: event, now: log.now, facts: f, read: read, mood: current, level: level, temperament: style,
                         standing: stands, feelings: feelings, said: Feelings.Speaking.said(log),
-                        askedLately: RulesBrain.askedLately(log, at: event.at),
-                        offeredLately: RulesBrain.askedLately(log, at: event.at, within: Feelings.offerRestMs, offers: true))
+                        askedLately: RulesDecision.askedLately(log, at: event.at),
+                        offeredLately: RulesDecision.askedLately(log, at: event.at, within: Feelings.offerRestMs, offers: true))
         if let words {
             page.templates = words.templates
             page.fields = fields(page, words, misses: misses, log)
@@ -215,19 +215,19 @@ extension PageBuilder {
     func tokens(_ log: LogView, before seq: Int? = nil) -> [Feelings.Token] {
         var back: [[Feelings.Token]] = [], count = 0
         let recent = log.recent(within: Feelings.windowMs)
-        // What the mind read your words as, by the event they came with:
+        // What the writer read your words as, by the event they came with:
         // its reading stands in for the rules' key words.
-        var heard: [Int: (MindPage.Heard, MindPage.Target?)] = [:]
+        var heard: [Int: (WriterAnswer.Heard, WriterAnswer.Target?)] = [:]
         for e in recent where e.type == .heard {
-            guard let about = e["about"]?.int, let read = MindPage.Heard(rawValue: e.specificType) else { continue }
-            heard[Int(about)] = (read, (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)))
+            guard let about = e["about"]?.int, let read = WriterAnswer.Heard(rawValue: e.specificType) else { continue }
+            heard[Int(about)] = (read, (e["at"]?.string).flatMap(WriterAnswer.Target.init(rawValue:)))
         }
         for e in recent.reversed() where !e.fromHarness && e.type != .heard && e.seq < (seq ?? .max) {
             guard count < Feelings.mostTokens else { break }
-            var some = RulesBrain.tokens(of: e, facts: facts(e.seq))
+            var some = RulesDecision.tokens(of: e, facts: facts(e.seq))
             if let (read, at) = heard[e.seq] {
                 some.removeAll { Feelings.words.contains($0.what) }
-                if let what = MindPage.happening(read, at: at) { some.append(Feelings.Token(what, at: e.at)) }
+                if let what = WriterAnswer.happening(read, at: at) { some.append(Feelings.Token(what, at: e.at)) }
             }
             count += some.count
             back.append(some)

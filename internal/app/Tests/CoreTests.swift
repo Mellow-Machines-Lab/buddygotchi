@@ -234,7 +234,7 @@ final class CoreRig {
         return send(.turnEnd, agent, session: session)
     }
 
-    var state: StateSnapshot { core.snapshot(at: now) }
+    var state: BoardState { core.snapshot(at: now) }
     /// The popover's list, as `[agent, project, status]`.
     var sessions: [[String]] { core.sessionList(at: now).map { [$0.agent, $0.project, $0.status.rawValue] } }
     /// The rule actions recorded, by name, in order.
@@ -284,14 +284,14 @@ func tempDir(_ prefix: String) -> URL {
     return dir
 }
 
-func states(_ fx: Fx) -> [StateSnapshot] { states(fx.effects) }
+func states(_ fx: Fx) -> [BoardState] { states(fx.effects) }
 
 /// The threads the rules opened on the Mac.
 func opened(_ fx: Fx) -> [ThreadRef] {
     fx.effects.compactMap { if case .open(let t) = $0 { return t } else { return nil } }
 }
 
-func states(_ fx: [CoreEffect]) -> [StateSnapshot] {
+func states(_ fx: [CoreEffect]) -> [BoardState] {
     fx.compactMap { if case .state(let s) = $0 { return s } else { return nil } }
 }
 
@@ -777,7 +777,7 @@ final class CoreNeedsYouTests: XCTestCase {
         rig.send(.turnStart, project: "jetpack")
         let fx = rig.send(.needsYou, project: "jetpack", tool: "Bash")
         let attn = states(fx).last?.attn
-        XCTAssertEqual(attn, StateSnapshot.Attention(agent: "claude", project: "jetpack", more: 0, id: 1, kind: .approve))
+        XCTAssertEqual(attn, BoardState.Attention(agent: "claude", project: "jetpack", more: 0, id: 1, kind: .approve))
         XCTAssertEqual(states(fx).last?.waiting, 1)
         XCTAssertEqual(rig.sessions, [["claude", "jetpack", "waiting"]])
         XCTAssertEqual(woke(fx), [], "needs you never wakes the brain")
@@ -1279,9 +1279,9 @@ final class CoreNeedsYouTests: XCTestCase {
         rig.send(.needsYou, .claude, session: "a", project: "jetpack", tool: "Bash")
         rig.wait(1000)
         rig.send(.needsYou, .claude, session: "b", project: "landing", tool: "Edit")
-        XCTAssertEqual(rig.state.attn, StateSnapshot.Attention(agent: "claude", project: "jetpack", more: 1, id: 1, kind: .approve))
+        XCTAssertEqual(rig.state.attn, BoardState.Attention(agent: "claude", project: "jetpack", more: 1, id: 1, kind: .approve))
         rig.send(.activity, session: "a")
-        XCTAssertEqual(rig.state.attn, StateSnapshot.Attention(agent: "claude", project: "landing", more: 0, id: 2, kind: .approve))
+        XCTAssertEqual(rig.state.attn, BoardState.Attention(agent: "claude", project: "landing", more: 0, id: 2, kind: .approve))
     }
 
     /// "a different request becomes the one shown: one
@@ -1485,9 +1485,9 @@ final class CoreYouAndBoopTests: XCTestCase {
         rig.wait(1000)
         rig.send(.turnStart, session: "b")
         list(1, 4, session: "b")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "b's, the front agent's (prompted last)")
+        XCTAssertEqual(rig.state.todo, BoardState.Todo(done: 1, total: 4), "b's, the front agent's (prompted last)")
         list(3, 7, session: "a")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "a's turn is longer, but not in front (R3A-1)")
+        XCTAssertEqual(rig.state.todo, BoardState.Todo(done: 1, total: 4), "a's turn is longer, but not in front (R3A-1)")
         XCTAssertTrue(rig.state.jsonLine.contains(#""todo":{"done":1,"total":4}"#), rig.state.jsonLine)
         rig.send(.needsYou, session: "b", tool: "Bash")
         XCTAssertNil(rig.state.todo, "not while something needs you")
@@ -1499,7 +1499,7 @@ final class CoreYouAndBoopTests: XCTestCase {
         rig.send(.turnEnd, session: "c")
         rig.send(.activity, session: "c", subagent: "h1", tool: "Bash")
         XCTAssertEqual(rig.state.working, 1, "its helper works on")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 2, total: 5), "though its turn's start isn't known")
+        XCTAssertEqual(rig.state.todo, BoardState.Todo(done: 2, total: 5), "though its turn's start isn't known")
         rig.wait(9 * 60_000, every: 60_000)
         rig.send(.turnStart, session: "d")
         XCTAssertNil(rig.state.todo, "d, in front, has no list; c's is not its (R3A-1)")
@@ -1545,7 +1545,7 @@ final class CoreYouAndBoopTests: XCTestCase {
     /// will take: a plan to read when Claude asks to leave plan mode, a
     /// question when it asks for input, else a call to allow.
     func testARequestSaysWhatItAsks() {
-        typealias Kind = StateSnapshot.Attention.Kind
+        typealias Kind = BoardState.Attention.Kind
         XCTAssertEqual(Kind.of(asking: "permission", tools: ["Bash"]), .approve)
         XCTAssertEqual(Kind.of(asking: "permission", tools: ["ExitPlanMode"]), .plan)
         XCTAssertEqual(Kind.of(asking: "input", tools: [""]), .question)
@@ -2461,15 +2461,15 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(rig.state.attn?.project.utf8.count, 47)
         XCTAssertEqual(rig.sessions.first?[1], "a-really-long-project-name-number-1-for-the-sign-too", "the popover shows it whole")
         XCTAssertLessThanOrEqual(rig.state.jsonLine.utf8.count, 512, "a line is at most 512 bytes (linkkit/SPEC.md §2)")
-        XCTAssertEqual(StateSnapshot.clip("ünïcödé-ünïcödé-ünïcödé"), "ünïcödé-ünïcödé")
-        XCTAssertEqual(StateSnapshot.clip("ünïcödé-ünïcödé-ünïcödé", marked: true), "ünïcödé-ünïcöd..")
-        XCTAssertEqual(StateSnapshot.clip("a-23-byte-project-name!", marked: true), "a-23-byte-project-name!", "one that fits isn't marked")
+        XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé"), "ünïcödé-ünïcödé")
+        XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé", marked: true), "ünïcödé-ünïcöd..")
+        XCTAssertEqual(BoardState.clip("a-23-byte-project-name!", marked: true), "a-23-byte-project-name!", "one that fits isn't marked")
         // What goes to the board is what its fonts draw: curly quotes, dashes
         // and an ellipsis plain, emoji (with their joiners) left out, never "?".
-        XCTAssertEqual(StateSnapshot.clip("Don\u{2019}t break it \u{2014} again\u{2026}", marked: true, max: 47),
+        XCTAssertEqual(BoardState.clip("Don\u{2019}t break it \u{2014} again\u{2026}", marked: true, max: 47),
                        "Don't break it - again...")
-        XCTAssertEqual(StateSnapshot.clip("\u{2728} Fix nav \u{1F469}\u{200D}\u{1F4BB} now \u{2714}\u{FE0F}", marked: true), "Fix nav now")
-        XCTAssertEqual(StateSnapshot.clip("v2 #3 * 10", marked: true), "v2 #3 * 10", "digits and marks below U+2000 stay")
+        XCTAssertEqual(BoardState.clip("\u{2728} Fix nav \u{1F469}\u{200D}\u{1F4BB} now \u{2714}\u{FE0F}", marked: true), "Fix nav now")
+        XCTAssertEqual(BoardState.clip("v2 #3 * 10", marked: true), "v2 #3 * 10", "digits and marks below U+2000 stay")
         // Finder names folders decomposed (e and U+0301), which the device
         // draws as "e?": the Mac sends names precomposed, before measuring
         // them. Swift's == can't tell the two apart.
@@ -2478,7 +2478,7 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(finder.state.attn.map { Array($0.project.utf8) }, [0x63, 0x61, 0x66, 0xC3, 0xA9])
         XCTAssertEqual(finder.sessions.first?[1], "cafe\u{301}", "the popover shows it as it came")
         let resume = "re\u{301}sume\u{301}-re\u{301}sume\u{301}-re\u{301}sume\u{301}"
-        XCTAssertEqual(Array(StateSnapshot.clip(resume, marked: true).utf8), Array("r\u{E9}sum\u{E9}-r\u{E9}sum\u{E9}-r\u{E9}..".utf8), "23 bytes")
+        XCTAssertEqual(Array(BoardState.clip(resume, marked: true).utf8), Array("r\u{E9}sum\u{E9}-r\u{E9}sum\u{E9}-r\u{E9}..".utf8), "23 bytes")
     }
 
     /// A cut name is cut where the board cuts its own text (render::cutAt,
@@ -2489,7 +2489,7 @@ final class CoreRulesTests: XCTestCase {
     func testACutNameEndsAtAWordAsTheBoardsTextDoes() {
         // Cut to the room of `most` characters: their bytes, then "..".
         func cut(_ text: String, _ most: Int) -> String {
-            StateSnapshot.clip(text, marked: true, max: String(text.prefix(most)).utf8.count + 2)
+            BoardState.clip(text, marked: true, max: String(text.prefix(most)).utf8.count + 2)
         }
         XCTAssertEqual(cut("still broken after all", 16), "still broken..")
         XCTAssertEqual(cut("what does the turn do", 14), "what does the..", "no space before the ..")
@@ -2499,10 +2499,10 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(cut("hello · world", 7), "hello..", "not \"hello ·..\"")
         XCTAssertEqual(cut("anything", 0), "..")
         // As the Mac sends a thread's name: at a word, within the sign's 47 bytes.
-        let thread = StateSnapshot.clip("Make the device answer when something needs you right away", marked: true,
-                                        max: StateSnapshot.maxSignBytes)
+        let thread = BoardState.clip("Make the device answer when something needs you right away", marked: true,
+                                        max: BoardState.maxSignBytes)
         XCTAssertEqual(thread, "Make the device answer when something needs..")
-        XCTAssertLessThanOrEqual(thread.utf8.count, StateSnapshot.maxSignBytes)
+        XCTAssertLessThanOrEqual(thread.utf8.count, BoardState.maxSignBytes)
     }
 
     func testSnapshotsGoOutOnlyWhenSomethingChanged() {
@@ -2614,7 +2614,7 @@ final class CoreFuzzTests: XCTestCase {
         let sessions: [(Agent, String, String)] = [(.claude, "a", "landing"), (.claude, "b", "landing"),
                                                    (.codex, "c", "jetpack")]
         let tools = ["Bash", "Read", "Agent", "mcp__x__ask"]
-        var lastAttn: StateSnapshot.Attention?
+        var lastAttn: BoardState.Attention?
         var calls = 0, shown = 0, finishes = 0, acts = 0, shots = 0
         var trail: [String] = []  // the last calls, for a failure's message
         for step in 0..<20_000 {

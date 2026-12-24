@@ -177,8 +177,8 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
             // The writer's page of the same moment, as the runtime makes it.
             written = try runtime.home.sync {
                 let e = try XCTUnwrap(runtime.harness.log.events.last { $0.type == .turn && $0.phase == .end })
-                runtime.mindTalk[e.seq] = PageFields.AgentTalk(youAsked: "Fix the checkout total.", agentAnswered: "Fixed: the tax was added twice.")
-                return runtime.mindPrompt(e, MindPage.wish("a turn just finished", kind: (.cheer, .short), words: false, maySpeak: true, aloud: true),
+                runtime.writerTalk[e.seq] = PageFields.AgentTalk(youAsked: "Fix the checkout total.", agentAnswered: "Fixed: the tax was added twice.")
+                return runtime.writerPrompt(e, WriterAnswer.wish("a turn just finished", kind: (.cheer, .short), words: false, maySpeak: true, aloud: true),
                                           at: clock.now).page.text(for: .writer)
             }
             pass(runtime, seconds: 60)
@@ -246,11 +246,11 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
                          Question(key: MomentOutput.emotionKey, text: "?", about: "x", judgeBy: "x",
                                   options: ["none", "mischievous", "curious", "surprised", "amused", "pleased"].map { Option($0, $0) })]
         func ask(_ model: any DecisionModel) async throws -> Answers {
-            let rules = RulesBrain(seed: 7, facts: { _ in [:] }, mood: { _, _ in ("calm", 1) })
+            let rules = RulesDecision(seed: 7, facts: { _ in [:] }, mood: { _, _ in ("calm", 1) })
             return try await PageBrain(model, rules: rules).reading(now: poke, log: log.view(now: 1000))
                 .answer(state: "", questions: questions, deadline: .milliseconds(400))
         }
-        let rules = try await RulesBrain(seed: 7, facts: { _ in [:] }, mood: { _, _ in ("calm", 1) }).reading(now: poke, log: log.view(now: 1000))
+        let rules = try await RulesDecision(seed: 7, facts: { _ in [:] }, mood: { _, _ in ("calm", 1) }).reading(now: poke, log: log.view(now: 1000))
             .answer(state: "", questions: questions, deadline: .seconds(1))
         XCTAssertEqual(rules["mood"]?.choice, "calm")
         let reader = Reader()

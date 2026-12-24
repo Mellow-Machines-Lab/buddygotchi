@@ -3,7 +3,7 @@ import MellowHarness
 
 /// A remark: the one short thing Boop says about how now differs from
 /// your usual (`Normals`), as text on a skit that plays anyway, so it adds
-/// no interruption of its own. Its words are the pack's (`signs.md`'s
+/// no interruption of its own. Its words are the pack's (`sign-lines/everyday.md`'s
 /// `[remark …]` lines, `Signs.remarkRows`). A plain rule: the table here and
 /// nowhere else (`RemarksTests` pins it).
 public enum Remarks {

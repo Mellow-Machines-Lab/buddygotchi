@@ -66,7 +66,7 @@ let usages: [(command: String, text: String)] = [
         Runs the dream's write over fixture nights (each a memory, the day's facts, its lines, any notes and what
         a person would accept), one question a night to your own Claude Code or Codex, as the app's dream asks
         it, and prints each answer, what it added and dropped, what code refused and the memory after it, for a
-        person to judge the pack's dream.md by. Each night is a run on your plan. FILE defaults to the repo's
+        person to judge the pack's memory/nightly-instructions.md by. Each night is a run on your plan. FILE defaults to the repo's
         internal/app/Tests/Fixtures/memory-nights.json.
     """),
     ("scenes", """
@@ -363,8 +363,8 @@ func memory(_ raw: [String]) async {
           let nights = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
         fail("boopdev memory write: can't read the fixture; pass --fixture FILE")
     }
-    guard let prompt = try? String(contentsOf: repo.appendingPathComponent("characters/boop/steering/dream.md"), encoding: .utf8) else {
-        fail("boopdev memory write: no dream.md in the pack's steering")
+    guard let prompt = try? String(contentsOf: repo.appendingPathComponent("characters/boop/steering/memory/nightly-instructions.md"), encoding: .utf8) else {
+        fail("boopdev memory write: no memory/nightly-instructions.md in the pack's steering")
     }
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boopdev-dream")
     guard let model = AgentToolModel.find(folder: folder) else { fail("boopdev memory: no claude or codex found") }

@@ -11,11 +11,11 @@ public struct Prompt: Sendable {
 /// The writer slot: a prompt in, text out. Any text model fits it, through
 /// one of two adapters: `WholePageWriter` for one that remembers nothing,
 /// `ConversationWriter` for one that keeps a conversation. What it wrote is
-/// checked after (`MindPage.parse`), so no model is trusted with the format.
+/// checked after (`WriterAnswer.parse`), so no model is trusted with the format.
 public protocol WriterModel: Sendable {
     /// For logs: `claude:haiku`.
     var id: String { get }
-    /// Throws a `MindError` when it can't.
+    /// Throws a `WriterError` when it can't.
     func write(_ prompt: Prompt) async throws -> String
     /// Lets go of what it keeps open.
     func close()

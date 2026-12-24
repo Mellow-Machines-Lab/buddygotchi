@@ -21,7 +21,7 @@ import XCTest
 
     /// The one take said at `event`. Each run is rested: a routine moment
     /// speaks again at once (`Asides.routineSays`), so the rotation shows.
-    private func said(_ rig: InviteRig, _ event: Event, _ facts: Facts, face: String = "happy") throws -> Take {
+    private func said(_ rig: InviteRig, _ event: Event, _ facts: Facts, face: String = "happy") throws -> Recording {
         rig.sent = []
         rig.react.lastRoutineSaidAt = nil
         rig.run(event, facts, face: face)
@@ -60,7 +60,7 @@ import XCTest
     /// answer gets past the room: a short win stays a word.
     func testTheAnswersChooseTheKindOfLine() throws {
         try requirePack("boop")
-        func say(_ purpose: String, _ length: String, _ facts: Facts) -> Take? {
+        func say(_ purpose: String, _ length: String, _ facts: Facts) -> Recording? {
             let rig = rig()
             rig.facts = facts
             let answers = [MomentOutput.emotionKey: "happy", Decision.purpose.key: purpose, Decision.length.key: length]
@@ -69,7 +69,7 @@ import XCTest
         }
         for purpose in [Purpose.cheer, .report, .tease, .brag] {
             let take = try XCTUnwrap(say(purpose.rawValue, "long", win()))
-            XCTAssertTrue(Recording.byFact(.active).values.joined().contains { $0.take == take && $0.label.purpose == purpose }, "\(purpose): \(take.text)")
+            XCTAssertTrue(LabelledRecording.byFact(.active).values.joined().contains { $0.take == take && $0.label.purpose == purpose }, "\(purpose): \(take.text)")
         }
         XCTAssertEqual(say("cheer", "short", win())?.kind, .word)
         XCTAssertNil(say("nothing", "long", win()), "it may keep quiet")
@@ -110,7 +110,7 @@ import XCTest
     func testALaunchKeepsBorrowedPhrasesApart() throws {
         try requirePack("boop")
         let rig = rig(), log = Transcript.log()
-        let first = try XCTUnwrap(Take.all.first { $0.id.hasPrefix("sentence.globe.back.") && $0.moods.contains("happy") })
+        let first = try XCTUnwrap(Recording.all.first { $0.id.hasPrefix("sentence.globe.back.") && $0.moods.contains("happy") })
         _ = log.append(Event.did("Greeted.", for: nil, action: MomentOutput.outputName, by: "brain",
                                  facts: ["takes": .array([.string(first.id)]), "skit": "back"], at: 100), now: 100)
         rig.react.recall(log.view(now: 200))
@@ -143,7 +143,7 @@ import XCTest
             let rig = rig()
             let take = try said(rig, Self.check, tests("failed", before: 0, topic: topic), face: "determined")
             XCTAssertTrue(take.says(.checkFailed), take.text)
-            XCTAssertFalse(Recording.byFact(.active).values.joined().contains { $0.take == take && $0.label.subject == other }, take.text)
+            XCTAssertFalse(LabelledRecording.byFact(.active).values.joined().contains { $0.take == take && $0.label.subject == other }, take.text)
             XCTAssertNil(rig.sent.first?.sign, "said once, in the bubble")
             rig.sent = []
             rig.run(Self.check, tests("failed", before: 0, topic: topic), face: "determined")

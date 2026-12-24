@@ -97,7 +97,7 @@ public struct CharacterPack: Sendable {
     public let moods: [Mood]
     /// The faces past `moods` the board draws (`board_faces`), the meme
     /// faces: each a Moment's emotion at the rare moment a rule names it
-    /// (`RulesBrain.meme`), where alone the brain is offered it; never a
+    /// (`RulesDecision.meme`), where alone the brain is offered it; never a
     /// lasting mood's look.
     public let boardFaces: [Mood]
     /// The moods the creature settles into, in the pack's order: the mood
@@ -279,16 +279,16 @@ extension CharacterPack {
     }
 
     /// The pack's skits, each with an id and slots that are the rules'
-    /// (`RulesBrain.Slot`), no slot in two, and maybe a clip and an invite.
+    /// (`RulesDecision.Slot`), no slot in two, and maybe a clip and an invite.
     static func skits(_ rows: [[String: Any]], in source: String) throws -> [Skit] {
-        var taken: Set<RulesBrain.Slot> = []
+        var taken: Set<RulesDecision.Slot> = []
         return try rows.map { row in
             guard let id = row["id"] as? String, !id.isEmpty else { throw CharacterPackError("\(source): a skit without an id") }
             guard Skit.fits(id, Skit.idBytes) else {
                 throw CharacterPackError("\(source): skit \(id)'s id isn't a name the board keeps, \(Skit.idBytes) letters, digits or dashes at most")
             }
             let slots = try (row["slots"] as? [String] ?? []).map { name in
-                guard let slot = RulesBrain.Slot(rawValue: name) else { throw CharacterPackError("\(source): skit \(id) plays at \(name), which isn't a slot") }
+                guard let slot = RulesDecision.Slot(rawValue: name) else { throw CharacterPackError("\(source): skit \(id) plays at \(name), which isn't a slot") }
                 guard taken.insert(slot).inserted else { throw CharacterPackError("\(source): skit \(id) plays at \(name), which another skit has") }
                 return slot
             }

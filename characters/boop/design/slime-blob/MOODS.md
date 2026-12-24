@@ -29,6 +29,6 @@ how its parts fit.
 
 Each face's art, gestures and sound are in
 [expressions.json](expressions.json) and `sound/sound-plan.json`; what the
-steering says of each mood is in `../../steering/mood/`. The engine's rules
+steering says of each mood is in `../../steering/moods/`. The engine's rules
 for the fade and the level are the engine's
 [CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §5.

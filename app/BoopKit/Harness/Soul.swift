@@ -2,22 +2,22 @@ import Foundation
 import MellowHarness
 
 /// A soul: who Boop is in words, the one choice of how it talks, in
-/// onboarding and in Settings. The pack's own is `SOUL.md`, the default;
+/// onboarding and in Settings. The pack's own is `souls/classic.md`, the default;
 /// each other one is a file of its own in `steering/souls/`, so a new soul
 /// is one more file. Each has the same three sections: PERSONALITY, whose
-/// opening and "At heart" sentence open the agents' brief and the mind's
+/// opening and "At heart" sentence open the agents' brief and the writer's
 /// page; VOICE, how it sounds; and EXAMPLES, worked wakes in that voice.
-/// The last two fill the mind's page (`writer/instructions.md`'s `{soul}` and
+/// The last two fill the writer's page (`writer/instructions.md`'s `{soul}` and
 /// `{examples}`). Its front matter names it (`name`) and says what it is
 /// in a line (`about`).
 ///
 /// A soul changes Boop's words (swearing is one of them: `swears`; what
 /// it calls you, another: `calls`) and,
-/// with a heart, how the rules lean. Nothing else: the rules, the faces,
-/// the moods, the pace and the memory read the pack's `SOUL.md` whatever
+/// with a temperament, how the rules lean. Nothing else: the rules, the faces,
+/// the moods, the pace and the memory read the pack's `souls/classic.md` whatever
 /// is chosen.
 public struct Soul: Equatable, Sendable, Identifiable {
-    /// `default` for `SOUL.md`, else the file's name in `souls/`.
+    /// `default` for `souls/classic.md`, else the file's name in `souls/`.
     public var id: String
     public var name: String
     public var about: String
@@ -28,12 +28,12 @@ public struct Soul: Equatable, Sendable, Identifiable {
     /// The EXAMPLES section's text, without its heading: "" for none.
     public var examples: String
     /// How the rules lean in this soul (`Temperament`), its front matter's
-    /// `heart`: nil for the pack's own, which most souls keep.
+    /// `temperament`: nil for the pack's own, which most souls keep.
     public var temperament: Temperament?
 
     /// Whether Boop swears in this soul, its front matter's `swears: true`:
     /// in the recorded takes and signs too. Most don't, and their VOICE
-    /// says so to the mind.
+    /// says so to the writer.
     public var swears: Bool
 
     /// What Boop calls you now and then in this soul, its front matter's
@@ -49,7 +49,7 @@ public struct Soul: Equatable, Sendable, Identifiable {
 
     public var isDefault: Bool { id == Self.defaultID }
 
-    /// The id of the pack's own soul, `SOUL.md`. Settings keep none for it.
+    /// The id of the pack's own soul, `souls/classic.md`. Settings keep none for it.
     public static let defaultID = "default"
     /// The folder the other souls are in, in the pack's steering.
     public static let folder = "souls"
@@ -84,7 +84,7 @@ public struct Soul: Equatable, Sendable, Identifiable {
         calls = keys["calls"].flatMap(AddressTitle.init(rawValue:))
         sample = keys["sample"] ?? ""
         face = keys["face"] ?? "happy"
-        temperament = keys["heart"].flatMap(Temperament.init(rawValue:))
+        temperament = keys["temperament"].flatMap(Temperament.init(rawValue:))
         (personality, voice, examples) = Self.sections(text)
     }
 
@@ -114,14 +114,14 @@ public struct Soul: Equatable, Sendable, Identifiable {
 }
 
 extension Steering {
-    /// The pack's souls: its own (`SOUL.md`) first, then those in
+    /// The pack's souls: its own (`souls/classic.md`) first, then those in
     /// `souls/`, by file name.
     public var souls: [Soul] {
         let own = Soul(id: Soul.defaultID, text: self[Steering.soul], frontMatter: frontMatter[Steering.soul] ?? "")
         let prefix = Soul.folder + "/"
         let others = files.keys.filter { $0.hasPrefix(prefix) && !$0.dropFirst(prefix.count).contains("/") }.sorted().compactMap { path -> Soul? in
             let id = String(path.dropFirst(prefix.count))
-            guard id != Soul.defaultID else { return nil }
+            guard path != Steering.soul, id != Soul.defaultID else { return nil }
             return Soul(id: id, text: self[path], frontMatter: frontMatter[path] ?? "")
         }
         return [own] + others

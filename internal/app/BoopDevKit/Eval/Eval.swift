@@ -50,7 +50,7 @@ public struct Scenario: Sendable {
         /// held on the needs-you screen.
         public var kind: String?
         /// A `to-do list` step's list, as `3/7`: done, of all.
-        public var todos: StateSnapshot.Todo?
+        public var todos: BoardState.Todo?
         /// What a `signal` step reports: something Boop noticed of your
         /// day on the Mac (`Signal`), its labels the catalog's.
         public var signal: Signal.Report?
@@ -432,7 +432,7 @@ public struct Scenario: Sendable {
             }
             if event == "said", step.words?.isEmpty != false { throw badStep("said needs words") }
             if event == "to-do list" {
-                guard let text = s["todos"] as? String, let list = StateSnapshot.Todo(text: text) else { throw badStep("to-do list needs todos, like 3/7") }
+                guard let text = s["todos"] as? String, let list = BoardState.Todo(text: text) else { throw badStep("to-do list needs todos, like 3/7") }
                 step.todos = list
             }
             if event == "signal" {
@@ -463,7 +463,7 @@ public struct Scenario: Sendable {
             if let e = s["expect"] as? [String: Any] {
                 // What `!` takes away from: every value a key may be.
                 // `none` first, as the expect brain answers with the first.
-                // The meme faces too, which only a rule picks (`RulesBrain.meme`): the
+                // The meme faces too, which only a rule picks (`RulesDecision.meme`): the
                 // rules pick the face, in the app and here.
                 let every: [String: [String]] = ["react": ["none"] + pack.moods.map(\.id) + pack.boardFaces.map(\.id), "mood": lastingMoods]
                 func set(_ key: String) throws -> Set<String>? {
@@ -494,7 +494,7 @@ public struct Scenario: Sendable {
                 step.expect?.when = when
                 let needs = try set("needs"), todo = try set("todo")
                 guard (needs ?? []).isSubset(of: ["shown", "none"]) else { throw badStep("expect.needs is shown or none") }
-                guard (todo ?? []).allSatisfy({ $0 == "none" || StateSnapshot.Todo(text: $0) != nil }) else { throw badStep("expect.todo is like 3/7, or none") }
+                guard (todo ?? []).allSatisfy({ $0 == "none" || BoardState.Todo(text: $0) != nil }) else { throw badStep("expect.todo is like 3/7, or none") }
                 step.expect?.needs = needs
                 let doing = try set("doing")
                 step.expect?.doing = doing
@@ -516,7 +516,7 @@ public struct Scenario: Sendable {
                     let unknown = (values ?? []).subtracting(known + ["none"])
                     guard unknown.isEmpty else { throw badStep("expect.\(key) has \(unknown.sorted().joined(separator: ", ")), not one of \(known.joined(separator: ", "))") }
                 }
-                let texts = Set(Take.all.map(\.text))
+                let texts = Set(Recording.all.map(\.text))
                 let unsaid = (step.expect?.said ?? []).subtracting(texts.union(["none", "some"]))
                 guard unsaid.isEmpty else { throw badStep("expect.said has \(unsaid.sorted().joined(separator: ", ")), not a take's text") }
                 // A face may be any mood's; a mood, or what's offered, only a lasting one's.
@@ -738,7 +738,7 @@ public struct Eval {
     /// Hears each pass of a run with the step it came on (from 1), a
     /// check-in's on the way to the step included: `boopdev prompts`.
     public var onPass: ((_ step: Int, _ pass: Harness.Pass) -> Void)?
-    /// Each run answered by the rules brain (`RulesBrain`), built for its
+    /// Each run answered by the rules brain (`RulesDecision`), built for its
     /// own harness and mood, as a real launch's is.
     public var rules = false
     /// Whether Boop may swear, Settings' switch: on, as the evals keep it.
@@ -825,7 +825,7 @@ public struct Eval {
         if let closeness = scenario.closeness { home.sync { core.closeness = { Closeness(value: closeness) } } }
         // Small talk said or kept by the feelings, as in the app, whatever
         // brain answers the passes: the rules' deterministic pick.
-        var smallTalk: RulesBrain?
+        var smallTalk: RulesDecision?
         let (harness, mood) = Runtime.harness(
             pipeline: pipeline, steering: steering, reactions: reactions,
             queue: { reaction, pending in
@@ -857,17 +857,17 @@ public struct Eval {
             harness.onPass = { pass in writer.pass(pass, launchOptions: [:], at: clock.now) }
         }
         func moodNow() -> String { home.sync { MoodOutput.value(mood, harness.log.view(now: clock.now)) } }
-        let rulesBrain = !self.rules ? nil : RulesBrain(
+        let rulesDecision = !self.rules ? nil : RulesDecision(
             seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
             mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
             missesYou: { core.closeness()?.isLow ?? false },
             standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) })
-        smallTalk = rulesBrain ?? RulesBrain(
+        smallTalk = rulesDecision ?? RulesDecision(
             seed: SplitMix64.seed(of: scenario.file), facts: { [weak harness] in harness?.line($0)?.facts },
             mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) },
             missesYou: { core.closeness()?.isLow ?? false },
             standing: { Runtime.standing(core: core, remembers: remembers, time: time, at: $0) })
-        let brain: any Brain = rulesBrain ?? self.brain
+        let brain: any Brain = rulesDecision ?? self.brain
         home.sync {
             harness.use(brain)
             // The mood it starts in, as the dashboard would set it just before.

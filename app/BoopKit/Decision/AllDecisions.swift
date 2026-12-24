@@ -20,12 +20,12 @@ struct Decision: Sendable {
     /// nil where it isn't asked.
     let asks: @Sendable (Asking) -> Question?
     /// The rule's answer, one of the question's own choices.
-    let rule: @Sendable (RulesBrain.Call, Question) -> Answer?
+    let rule: @Sendable (RulesDecision.Call, Question) -> Answer?
     /// Sets the answer's field of the Moment. A decision that isn't the
     /// Moment's (the mood) sets none.
     let fills: @Sendable (_ choice: String, inout Moment) -> Void
 
-    init(key: String, asks: @escaping @Sendable (Asking) -> Question?, rule: @escaping @Sendable (RulesBrain.Call, Question) -> Answer?,
+    init(key: String, asks: @escaping @Sendable (Asking) -> Question?, rule: @escaping @Sendable (RulesDecision.Call, Question) -> Answer?,
          fills: @escaping @Sendable (_ choice: String, inout Moment) -> Void = { _, _ in }) {
         self.key = key
         self.asks = asks

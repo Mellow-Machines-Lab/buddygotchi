@@ -59,7 +59,7 @@ public final class LiveSpeaker: @unchecked Sendable {
     }
 
     /// Whether a line can be said now: there is a key to say it with.
-    /// Asked at every wake of the mind, so it reads the key no more often
+    /// Asked at every wake of the writer, so it reads the key no more often
     /// than `keyEverySeconds` (`currentKey`).
     public var ready: Bool { model != nil && currentKey().map { !$0.isEmpty } ?? false }
 
@@ -69,7 +69,7 @@ public final class LiveSpeaker: @unchecked Sendable {
 
     /// The key, read again when the last read is older than
     /// `keyEverySeconds` or `fresh` asks. A key that changed has no
-    /// trouble known yet: Settings and the mind try it again.
+    /// trouble known yet: Settings and the writer try it again.
     func currentKey(fresh: Bool = false) -> String? {
         let at = now()
         if !fresh, let known = lock.withLock({ known }), at.timeIntervalSince(known.at) < Self.keyEverySeconds { return known.key }

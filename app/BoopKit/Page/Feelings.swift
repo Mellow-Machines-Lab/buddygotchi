@@ -23,7 +23,7 @@ import Foundation
 /// feelings are worked out again from the transcript each time, and the
 /// same day gives the same feelings for everyone.
 ///
-/// The mood on the screen stays the mood map's (`MoodMap`). The feelings
+/// The mood on the screen stays the mood map's (`MoodRules`). The feelings
 /// lean on it (`anchored`), so what Boop does never argues with its face.
 public enum Feelings {
     // MARK: What Boop feels
@@ -168,8 +168,8 @@ public enum Feelings {
         case arrival, wentWell, wentBadly, distraction, workStarted, longEnded
     }
 
-    /// What your words can be, which the mind may read better than the
-    /// rules' key words do (`RulesBrain.tokens`).
+    /// What your words can be, which the writer may read better than the
+    /// rules' key words do (`RulesDecision.tokens`).
     public static let words: Set<Happening> = [.frustrated, .thanks, .kindWords, .sorry, .rudeWords, .sadNews]
 
     /// A thing that happened, and when, and how much it weighs: 1 as
@@ -454,7 +454,7 @@ public enum Feelings {
     /// How far under a held low mood any other feeling is told.
     static let under = 0.05
 
-    /// The feelings as Boop tells them to the mind (`PageFields.Mood.feelings`): as
+    /// The feelings as Boop tells them to the writer (`PageFields.Mood.feelings`): as
     /// they are, but while a low `mood` holds (`Fit.lowMoods`) the bright
     /// ones damped by it (`damps`) and none as strong as the mood itself,
     /// so a cross Boop isn't told as playful first. What it does from its
@@ -510,7 +510,7 @@ public enum Feelings {
         /// Small talk Boop made today, of its budget; how lately it noticed
         /// anything aloud, 1 just now and 0 an hour on; how many of the
         /// same came today, 1 from `commonAt`; your alerts' cards shown
-        /// today, 1 from `alertsBusyAt` (`Noticings.Weigh`).
+        /// today, 1 from `alertsBusyAt` (`NoticingRules.Weigh`).
         case saidToday, saidLately, common, alertsToday
     }
 
@@ -530,7 +530,7 @@ public enum Feelings {
 
     /// How hard an upset on the screen holds Boop, by its level, for
     /// `Moment.upset`. A win makes up with a cross Boop at its first level
-    /// (`MoodMap`), so that one leaves it free.
+    /// (`MoodRules`), so that one leaves it free.
     static let grip: [String: [Double]] = ["cross": [0, 0.8, 1], "sad": [0.8, 0.9, 1]]
 
     /// What an upset takes from each playful ask, times its `grip`: more
@@ -594,7 +594,7 @@ public enum Feelings {
     ]
 
     /// Whether Boop says the small talk it noticed or keeps it to itself
-    /// (`Noticings.small`). Saying starts over keeping, so a calm Boop
+    /// (`NoticingRules.small`). Saying starts over keeping, so a calm Boop
     /// with nothing said yet comments; what has it bright and wanting you
     /// leans to saying; low, cross, tired, tense or focused leans to
     /// keeping, and so does each comment made today, one made lately, the
@@ -603,11 +603,11 @@ public enum Feelings {
     /// work weighs most: on its day Boop says about one, on a quiet day
     /// two or three (`NoticingsTests`' replayed days).
     static let notices: [String: Row] = [
-        Noticings.say: Row(bias: 0.6, feel: [.playful: 0.6, .company: 0.5, .happy: 0.4, .proud: 0.2,
+        NoticingRules.say: Row(bias: 0.6, feel: [.playful: 0.6, .company: 0.5, .happy: 0.4, .proud: 0.2,
                                               .tired: -0.6, .cross: -0.8, .sad: -0.8, .tense: -0.5, .focused: -0.3],
                            at: [.saidToday: -0.6, .saidLately: -0.3, .common: -0.5, .alertsToday: -0.3, .atWork: -0.15, .busy: -0.7,
                                 .late: -0.2]),
-        Noticings.keep: Row(bias: floor),
+        NoticingRules.keep: Row(bias: floor),
     ]
 
     /// How many of the same in a day make it common, and how long after
@@ -617,9 +617,9 @@ public enum Feelings {
     static let alertsBusyAt = 8.0
 
     /// The moment of small talk: `w` as numbers.
-    public static func moment(_ w: Noticings.Weigh) -> [Moment: Double] {
+    public static func moment(_ w: NoticingRules.Weigh) -> [Moment: Double] {
         var x: [Moment: Double] = [
-            .saidToday: Double(w.saidToday) / Double(Noticings.smallPerDay),
+            .saidToday: Double(w.saidToday) / Double(NoticingRules.smallPerDay),
             .common: Double(max(0, w.sameToday - 1)) / commonAt,
             .alertsToday: Double(w.alertsToday) / alertsBusyAt,
         ]
@@ -628,7 +628,7 @@ public enum Feelings {
     }
 
     /// The moment of small talk weighed by `w`, as things `stand` at `now`.
-    public static func moment(_ w: Noticings.Weigh, standing s: Standing, at now: Int64) -> [Moment: Double] {
+    public static func moment(_ w: NoticingRules.Weigh, standing s: Standing, at now: Int64) -> [Moment: Double] {
         moment(nil, standing: s, at: now).merging(moment(w)) { _, b in b }
     }
 
@@ -636,25 +636,25 @@ public enum Feelings {
     /// moment `x` (`moment(_:standing:at:)`), and each choice's share of
     /// the roll.
     public static func speaks(_ s: State, at x: [Moment: Double], roll: UInt64) -> (say: Bool, p: [String: Double]) {
-        let pick = pick(notices, s, x, among: [Noticings.say, Noticings.keep], roll: roll)
-        return (pick?.choice == Noticings.say, pick?.p ?? [:])
+        let pick = pick(notices, s, x, among: [NoticingRules.say, NoticingRules.keep], roll: roll)
+        return (pick?.choice == NoticingRules.say, pick?.p ?? [:])
     }
 
     /// Whether Boop says the small talk `n` it noticed at the event `seq`,
     /// for the feelings `s` as things `stand` at `now`, and saying's share
     /// of the roll: rolled by the event and the noticing, so a replay
-    /// answers the same (`Noticings.roll`). Nil for what isn't small talk.
-    public static func speaks(_ n: Noticings.Noticing, feels s: State, standing: Standing, at now: Int64,
+    /// answers the same (`NoticingRules.roll`). Nil for what isn't small talk.
+    public static func speaks(_ n: NoticingRules.Noticing, feels s: State, standing: Standing, at now: Int64,
                               seq: Int) -> (say: Bool, share: Double)? {
         guard let w = n.weigh else { return nil }
-        let pick = speaks(s, at: moment(w, standing: standing, at: now), roll: Noticings.roll(seq, n))
-        return (pick.say, pick.p[Noticings.say] ?? 0)
+        let pick = speaks(s, at: moment(w, standing: standing, at: now), roll: NoticingRules.roll(seq, n))
+        return (pick.say, pick.p[NoticingRules.say] ?? 0)
     }
 
     /// The moment, as numbers: what `read` says just happened, and how
     /// things stand at `now` (nil: nothing is `long`), under `mood`, the
     /// one on the screen, at an upset's `level`.
-    public static func moment(_ read: RulesBrain.Read?, standing s: Standing, working: Bool = false,
+    public static func moment(_ read: RulesDecision.Read?, standing s: Standing, working: Bool = false,
                               at now: Int64? = nil, mood: String = calm, level: Int = 1) -> [Moment: Double] {
         var x: [Moment: Double] = [:]
         if let grip = grip[mood] { x[.upset] = grip[max(1, min(grip.count, level)) - 1] }
@@ -770,15 +770,15 @@ public enum Feelings {
 
     /// What an event is to the feelings as tokens at `at`: its
     /// happenings, each weighed by the signal's weight, 1 for anything else.
-    public static func tokens(_ read: RulesBrain.Read, at: Int64) -> [Token] {
+    public static func tokens(_ read: RulesDecision.Read, at: Int64) -> [Token] {
         let weight = read.signal.map { weights[$0.labels.weight] ?? 1 } ?? 1
         return happenings(read).map { Token($0, at: at, weight: weight) }
     }
 
     /// What an event is to the feelings, by how the rules read it
-    /// (`RulesBrain.read`, with the cues its reading added): none for
+    /// (`RulesDecision.read`, with the cues its reading added): none for
     /// most events.
-    public static func happenings(_ read: RulesBrain.Read) -> [Happening] {
+    public static func happenings(_ read: RulesDecision.Read) -> [Happening] {
         var out: [Happening] = []
         let c = read.cues
         switch read.slot {

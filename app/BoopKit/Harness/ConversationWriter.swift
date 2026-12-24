@@ -13,9 +13,9 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
     /// A conversation this long starts over, so it never fills the tool's memory.
     public static let most = 200
 
-    private let open: @Sendable (_ system: String) -> MindSession?
+    private let open: @Sendable (_ system: String) -> WriterSession?
     private let lock = NSLock()
-    private var session: MindSession?
+    private var session: WriterSession?
     /// What the conversation was opened with: another soul or another day
     /// is a new one.
     private var system = "", day = ""
@@ -24,7 +24,7 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
 
     /// - `open`: a conversation opened with its instructions, or nil with
     ///   no tool found.
-    public init(id: String, open: @escaping @Sendable (_ system: String) -> MindSession?) {
+    public init(id: String, open: @escaping @Sendable (_ system: String) -> WriterSession?) {
         name = id
         self.open = open
     }
@@ -32,7 +32,7 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
     public var id: String { lock.withLock { session?.id ?? name } }
 
     public func write(_ prompt: Prompt) async throws -> String {
-        let asked: (MindSession, text: String, first: Bool)? = lock.withLock {
+        let asked: (WriterSession, text: String, first: Bool)? = lock.withLock {
             let today = prompt.page.fields.trueNow.today
             let fresh = session == nil || day != today || system != prompt.system || (session?.turns ?? 0) >= Self.most
             if fresh {
@@ -42,7 +42,7 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
             }
             return session.map { ($0, prompt.page.text(for: .writer, after: &read), fresh) }
         }
-        guard let (session, text, first) = asked else { throw MindError.notFound }
+        guard let (session, text, first) = asked else { throw WriterError.notFound }
         switch await session.ask(text, within: first ? Self.firstWaitSeconds : Self.waitSeconds) {
         case .success(let answer): return answer
         case .failure(let error):
@@ -53,13 +53,13 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
         }
     }
 
-    private func drop(_ old: MindSession) {
+    private func drop(_ old: WriterSession) {
         old.close()
         lock.withLock { if session === old { session = nil } }
     }
 
     public func close() {
-        let old = lock.withLock { () -> MindSession? in
+        let old = lock.withLock { () -> WriterSession? in
             defer { session = nil }
             return session
         }

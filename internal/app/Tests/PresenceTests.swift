@@ -262,7 +262,7 @@ final class PresenceTests: XCTestCase {
         try requireVoice()
         let greetings: Set = ["Hello", "Hey", "Hi", "Howdy", "Salut", "Hello hello", "Oh, hello", "Hey hey", "Hullo"]
         XCTAssertEqual(CharacterPack.active.skits.first { $0.slots.contains(.back) }?.id, "back")
-        let hello = Take.all.filter { $0.part == .skit && $0.meaning == "back" }
+        let hello = Recording.all.filter { $0.part == .skit && $0.meaning == "back" }
         let ordinary = hello.filter { !$0.id.contains(".mix.") && !$0.id.contains(".globe.") }
         XCTAssertEqual(Set(ordinary.map(\.text)), greetings)
         let happySounds = Set(hello.filter { $0.kind == .sound && $0.moods.contains("happy") }.map(\.id))

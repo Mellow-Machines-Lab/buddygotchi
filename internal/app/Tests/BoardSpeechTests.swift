@@ -4,7 +4,7 @@ import LinkKit
 import XCTest
 @testable import BoopKit
 
-/// The Mac's speech on the board's speaker (`BoardSpeech`): the codec the
+/// The Mac's speech on the board's speaker (`BoardSound`): the codec the
 /// board decodes, what goes on the link, the log line of the board's
 /// report, and where `SoundPlayer` plays a line (the board, or the Mac).
 final class BoardSpeechTests: XCTestCase {
@@ -25,15 +25,15 @@ final class BoardSpeechTests: XCTestCase {
         XCTAssertEqual(blocks.map { [UInt8]($0) }, [Self.block1, Self.block2])
         XCTAssertEqual(ImaAdpcm.decode(Data(Self.block1)), Self.decoded1)
         XCTAssertEqual(ImaAdpcm.decode(Data(Self.block2)), Self.decoded2)
-        XCTAssertEqual(ImaAdpcm.samples(inBlockOf: BoardSpeech.blockBytes), 641)
+        XCTAssertEqual(ImaAdpcm.samples(inBlockOf: BoardSound.blockBytes), 641)
     }
 
     /// A voice-like sound survives the codec: what comes back is close to
     /// what went in (signal to noise above 20 dB), the same length.
     func testARoundTripKeepsTheSound() {
-        let tone = BoardSpeech.testTone(seconds: 1)
+        let tone = BoardSound.testTone(seconds: 1)
         XCTAssertEqual(tone.count, 16000)
-        let blocks = ImaAdpcm.encode(tone, blockBytes: BoardSpeech.blockBytes)
+        let blocks = ImaAdpcm.encode(tone, blockBytes: BoardSound.blockBytes)
         XCTAssertTrue(blocks.allSatisfy { $0.count <= Wire.maxStreamPart })
         let back = blocks.flatMap(ImaAdpcm.decode)
         XCTAssertEqual(back.count, tone.count + 1)  // the last block's odd sample out, padded
@@ -44,7 +44,7 @@ final class BoardSpeechTests: XCTestCase {
         }
         XCTAssertGreaterThan(10 * log10(signal / max(noise, 1)), 20)
         // 16 kHz in 324-byte blocks is about 8 kB a second.
-        XCTAssertEqual(BoardSpeech.bytesPerSecond, 8087)
+        XCTAssertEqual(BoardSound.bytesPerSecond, 8087)
     }
 
     /// A pitched-up voice for measuring the board's sound, the same as
@@ -67,16 +67,16 @@ final class BoardSpeechTests: XCTestCase {
     /// writes it again.
     func testTheBoardsSpeechFixtureIsTheEncoders() throws {
         let n = 12_000
-        let pcm = (0..<n).map { Int16((Self.speechLike(Double($0) / Double(BoardSpeech.rate))).rounded()) }
-        let bytes = ImaAdpcm.encode(pcm, blockBytes: BoardSpeech.blockBytes).flatMap { [UInt8]($0) }
+        let pcm = (0..<n).map { Int16((Self.speechLike(Double($0) / Double(BoardSound.rate))).rounded()) }
+        let bytes = ImaAdpcm.encode(pcm, blockBytes: BoardSound.blockBytes).flatMap { [UInt8]($0) }
         var text = """
         // 0.75 s of a pitched-up voice (voiceAt in test_main.cpp), as the
-        // Mac's encoder makes it: IMA ADPCM at 16 kHz in blocks of \(BoardSpeech.blockBytes)
+        // Mac's encoder makes it: IMA ADPCM at 16 kHz in blocks of \(BoardSound.blockBytes)
         // bytes. Made by BoardSpeechTests.testTheBoardsSpeechFixtureIsTheEncoders.
         #pragma once
         #include <cstdint>
 
-        constexpr uint32_t kSpeechSamples = \(n), kSpeechBlock = \(BoardSpeech.blockBytes);
+        constexpr uint32_t kSpeechSamples = \(n), kSpeechBlock = \(BoardSound.blockBytes);
         const uint8_t kSpeech[] = {
 
         """
@@ -100,7 +100,7 @@ final class BoardSpeechTests: XCTestCase {
             var re = 0.0, im = 0.0
             let a = x.count / 4, b = 3 * x.count / 4
             for i in a..<b {
-                let p = 2 * .pi * f * Double(i) / Double(BoardSpeech.rate)
+                let p = 2 * .pi * f * Double(i) / Double(BoardSound.rate)
                 re += Double(x[i]) * cos(p)
                 im += Double(x[i]) * sin(p)
             }
@@ -109,7 +109,7 @@ final class BoardSpeechTests: XCTestCase {
         }
         for (tone, heard) in [(3000.0, 3000.0), (10_000.0, 6000.0), (12_000.0, 4000.0)] {
             let x = (0..<44_100).map { Float(0.5 * sin(2 * .pi * tone * Double($0) / 44_100)) }
-            let y = SoundPlayer.resample(x, from: 44_100, to: BoardSpeech.rate)
+            let y = SoundPlayer.resample(x, from: 44_100, to: BoardSound.rate)
             XCTAssertTrue(abs(y.count - 16_000) <= 2, "\(y.count) samples")
             if tone < 8000 {
                 XCTAssertTrue(abs(level(y, at: heard)) < 0.5, "\(tone) Hz passes")
@@ -138,16 +138,16 @@ final class BoardSpeechTests: XCTestCase {
     /// speaks. A link that drops midway drops the rest.
     func testOnlyABoardThatPlaysSpeechGetsIt() throws {
         let (board, t) = link(Self.streamsHello)
-        XCTAssertTrue(BoardSpeech.takes(board))
-        let id = try XCTUnwrap(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: board, now: 0))
+        XCTAssertTrue(BoardSound.takes(board))
+        let id = try XCTUnwrap(BoardSound.send(BoardSound.testTone(seconds: 0.5), on: board, now: 0))
         // A link with no backlog of its own (USB) takes a quarter second
         // ahead at once, the rest as it plays.
         XCTAssertEqual(t.sent.filter { $0.contains(#""d":""#) }.count, 6)
         // The speed test goes twice speech's rate on USB, which the board
         // reads, and four times on Bluetooth, whose outbox paces it.
-        XCTAssertEqual(BoardSpeech.fastTimes(board), 2)
+        XCTAssertEqual(BoardSound.fastTimes(board), 2)
         t.holds = true
-        XCTAssertEqual(BoardSpeech.fastTimes(board), 4)
+        XCTAssertEqual(BoardSound.fastTimes(board), 4)
         board.pump(now: 500)
         let streams = t.sent.filter { $0.hasPrefix(#"{"t":"stream""#) }
         XCTAssertTrue(streams[0].contains(#""ch":"voice""#))
@@ -158,15 +158,15 @@ final class BoardSpeechTests: XCTestCase {
         XCTAssertNil(board.streaming)
 
         let (old, oldT) = link(Self.oldHello)
-        XCTAssertFalse(BoardSpeech.takes(old))
-        XCTAssertNil(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: old, now: 0))
+        XCTAssertFalse(BoardSound.takes(old))
+        XCTAssertNil(BoardSound.send(BoardSound.testTone(seconds: 0.5), on: old, now: 0))
         XCTAssertFalse(oldT.sent.contains { $0.hasPrefix(#"{"t":"stream""#) })
         let (none, _) = link(nil)
-        XCTAssertNil(BoardSpeech.send(BoardSpeech.testTone(seconds: 0.5), on: none, now: 0))
+        XCTAssertNil(BoardSound.send(BoardSound.testTone(seconds: 0.5), on: none, now: 0))
 
         // Over a slow link most of it waits; the link drops: it's gone.
         let (slow, _) = link(Self.streamsHello)
-        _ = try XCTUnwrap(BoardSpeech.send(BoardSpeech.testTone(seconds: 6), on: slow, now: 0))
+        _ = try XCTUnwrap(BoardSound.send(BoardSound.testTone(seconds: 6), on: slow, now: 0))
         XCTAssertNotNil(slow.streaming)
         slow.connection(false, now: 1)
         XCTAssertNil(slow.streaming)
@@ -176,11 +176,11 @@ final class BoardSpeechTests: XCTestCase {
     func testTheReportsLogLine() {
         let r = DeviceLink.StreamReport(id: 3, how: "end", bytes: 31_000, parts: 96, lost: 0, ms: 5200,
                                         fields: ["underruns": 0, "played_ms": 4100, "full": 0])
-        XCTAssertEqual(BoardSpeech.logLine(r), "audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns, played 4.1 s")
+        XCTAssertEqual(BoardSound.logLine(r), "audio: 31 kB in 5.2 s, 6.0 kB/s, 0 underruns, played 4.1 s")
         let bad = DeviceLink.StreamReport(id: 3, how: "cut", bytes: 8000, parts: 25, lost: 2, ms: 2000,
                                           fields: ["underruns": 3, "full": 4])
-        XCTAssertEqual(BoardSpeech.logLine(bad), "audio: 8 kB in 2.0 s, 4.0 kB/s, 3 underruns, 2 parts lost, 4 blocks with no room, cut")
-        XCTAssertEqual(BoardSpeech.logLine(DeviceLink.StreamReport(id: 9, how: "refused")), "audio: the board refused stream 9")
+        XCTAssertEqual(BoardSound.logLine(bad), "audio: 8 kB in 2.0 s, 4.0 kB/s, 3 underruns, 2 parts lost, 4 blocks with no room, cut")
+        XCTAssertEqual(BoardSound.logLine(DeviceLink.StreamReport(id: 9, how: "refused")), "audio: the board refused stream 9")
     }
 
     // MARK: - Where SoundPlayer plays a line

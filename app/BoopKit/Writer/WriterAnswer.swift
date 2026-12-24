@@ -1,16 +1,16 @@
 import Foundation
 import MellowHarness
 
-/// What the mind is asked at a moment, and what it may answer. The page it
+/// What the writer is asked at a moment, and what it may answer. The page it
 /// reads is `PageBuilder`'s, by `steering/writer/page-template.md`; asking
-/// and the effects are the runtime's (`LiveMind`, `Runtime+Mind`).
+/// and the effects are the runtime's (`LineWriter`, `Runtime+BuddySetup`).
 ///
-/// The mind is a writer and a reader, never the brain: the rules still
-/// decide the mood, the face and when Boop may speak. The mind writes the
+/// The writer is a writer and a reader, never the brain: the rules still
+/// decide the mood, the face and when Boop may speak. The writer writes the
 /// line Boop says at a moment worth words, and reads what your words meant
 /// as one of a few tags (`Heard`).
-public enum MindPage {
-    /// What your words meant, the mind's reading: the rules read your
+public enum WriterAnswer {
+    /// What your words meant, the writer's reading: the rules read your
     /// words by key words alone, and this corrects them.
     public enum Heard: String, Codable, CaseIterable, Sendable {
         case kind, thanks, sorry, rude, joking, frustrated
@@ -40,7 +40,7 @@ public enum MindPage {
     public static let faces = ["calm", "pleased", "happy", "excited", "proud", "amused", "affectionate", "mischievous",
                                "curious", "determined", "surprised", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn"]
 
-    /// A line said out loud has no sign to fit. The mind is asked to keep
+    /// A line said out loud has no sign to fit. The writer is asked to keep
     /// it to one thought and a twist, `spoken` characters at most; code cuts one
     /// past `spokenMost`, so a bad answer never has Boop talk for a minute.
     public static let spoken = 70, spokenMost = 240
@@ -121,14 +121,14 @@ public enum MindPage {
         + "blurts it (\"yes! finally\", \"oh no, not again\", \"hey, stop that\"): no names, no numbers. "
         + "sign is your own line with the detail, at most \(LiveLines.asked) characters."
 
-    /// The mind's answer to a wake, checked: anything it may not say is dropped.
+    /// The writer's answer to a wake, checked: anything it may not say is dropped.
     public struct Reply: Equatable, Sendable {
         public var heard: Heard?
         public var at: Target?
         /// The line, or nil for none: one that may be said out loud
         /// (`mayBeSaid`); shown only, the runtime asks for a drawable one.
         public var say: String?
-        /// The line as the sign shows it: the mind's own short form if a
+        /// The line as the sign shows it: the writer's own short form if a
         /// sign draws it, else the line whole or cut (`short`) if a sign
         /// draws that, else nil, for a line said with no sign.
         public var sign: String?
@@ -194,23 +194,23 @@ public enum MindPage {
     }
 }
 
-extension MindPage {
-    /// Your hand on Boop: the slots that wake the mind for it, which the
+extension WriterAnswer {
+    /// Your hand on Boop: the slots that wake the writer for it, which the
     /// speaking head spaces out (`Feelings.Speaking`).
-    public static let touches: Set<RulesBrain.Slot> = [.stroke, .hold, .pickup, .shake, .pokesMany]
+    public static let touches: Set<RulesDecision.Slot> = [.stroke, .hold, .pickup, .shake, .pokesMany]
 
     /// A turn this long is worth a word when it finishes, or fails; a
     /// shorter one is routine, and with several agents at work it happens
     /// all day.
     public static let longTurnMs: Int64 = 10 * 60_000
 
-    /// Why an event wakes the mind, in the words its wake says, and whether
+    /// Why an event wakes the writer, in the words its wake says, and whether
     /// it's asked what your words meant; nil for an event that isn't worth
     /// words. The table is the whole strategy: the rules react to
-    /// everything, and the mind is woken only at what is important or
+    /// everything, and the writer is woken only at what is important or
     /// unusual, never at the routine.
     ///
-    /// | The event | The mind is told |
+    /// | The event | The writer is told |
     /// | --- | --- |
     /// | you talk to Boop | to answer you, and to read what you meant |
     /// | a prompt that sounds fed up, or says Boop's name | that, and to read what you meant |
@@ -230,12 +230,12 @@ extension MindPage {
     /// check, a first or second failure in a row of any length under
     /// `longTurnMs`, a tool call and a single poke wake nothing here: their
     /// rows go with the next wake. In one voice, where the rules would have
-    /// voiced one of them, it wakes the mind as `voiced` says, the routine
+    /// voiced one of them, it wakes the writer as `voiced` says, the routine
     /// ones only as often as the routine rule lets them speak. A turn done
     /// is told as finished, never as worked: only its last words, in its
     /// rows (`TurnDigest`), say how it came out. A request
     /// that needs you wakes nothing here: its alert is the rules', and in
-    /// one voice only its reminders' words are the mind's (`reminder`).
+    /// one voice only its reminders' words are the writer's (`reminder`).
     public static func moment(_ e: Event, facts: [String: JSONValue], name: String) -> (moment: String, words: Bool)? {
         if e.type == .said { return ("the person just said this to \(name). " + pet, true) }
         if e.type == .checkIn {
@@ -243,7 +243,7 @@ extension MindPage {
                 : ("a quiet moment. \(name) may muse about the day, the work, the person, or nothing at all", false)
         }
         if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return ("a push just went out", false) }
-        let slot = RulesBrain.read(e, facts: facts).slot
+        let slot = RulesDecision.read(e, facts: facts).slot
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
             return ("the person shows up for the first time today. Always say hello", false)
         }
@@ -280,7 +280,7 @@ extension MindPage {
         "a quiet moment. \(context.hasSuffix(".") ? String(context.dropLast()) : context). One short line that brings it up, or nothing"
     }
 
-    /// Why the mind is woken at a reminder of a request that waits on you,
+    /// Why the writer is woken at a reminder of a request that waits on you,
     /// in one voice (`Core.Reminder`): who waits, where, what for, how
     /// long, and which reminder this is, so no two say the same words; each
     /// is as short and patient as the first. An alert always gets a line:
@@ -311,7 +311,7 @@ extension MindPage {
         "\(name) holds up a palm for a high five: ask for it out loud, short, with what it is for"
     }
 
-    /// Why the mind is woken as a high five Boop asked for ends, in one
+    /// Why the writer is woken as a high five Boop asked for ends, in one
     /// voice: your hand met it (`answered`, `late`), or it went by
     /// (`missed`). Nil for an end that wakes nothing (`cut`).
     public static func highFive(_ end: Moment.Invite.End, name: String) -> String? {
@@ -322,12 +322,12 @@ extension MindPage {
         }
     }
 
-    /// Why the mind is woken at a noticing (`Noticings`), in one voice:
+    /// Why the writer is woken at a noticing (`NoticingRules`), in one voice:
     /// what Boop noticed of your day, as its narration says it
-    /// (`Noticings.Noticing.what`), made of the report's facts alone: a
+    /// (`NoticingRules.Noticing.what`), made of the report's facts alone: a
     /// category, a count, a length, a temperature; never an app, a title
     /// or a word of a message. Small talk is routine.
-    public static func noticed(_ n: Noticings.Noticing, name: String) -> String {
+    public static func noticed(_ n: NoticingRules.Noticing, name: String) -> String {
         let what = n.what.hasSuffix(".") ? String(n.what.dropLast()) : n.what
         return "\(name) noticed something of the person's day: \(what). " + (n.small ? smallTalk : noticing)
     }
@@ -337,11 +337,11 @@ extension MindPage {
     public static let noticing = "Something noticed: a short line or silence, never a report, and nothing past what NOW says"
     public static let smallTalk = "Something noticed, small talk: usually silence, at most a few words, and nothing past what NOW says"
 
-    /// Why the mind is woken as your alert's card shows on the Mac, in one
+    /// Why the writer is woken as your alert's card shows on the Mac, in one
     /// voice: what it is about, from its facts alone (`Signal.Alert`):
     /// its kind, the minutes until it, how many it's about. The card holds
-    /// the rest, which the mind never sees. It always gets a line: with
-    /// none, the card's recorded take plays (`Runtime.mindAlertLate`).
+    /// the rest, which the writer never sees. It always gets a line: with
+    /// none, the card's recorded take plays (`Runtime.writerAlertLate`).
     /// Nil for a report that is no alert.
     public static func yourAlert(_ r: Signal.Report, name: String) -> String? {
         guard r.labels.sort == .alert else { return nil }
@@ -360,7 +360,7 @@ extension MindPage {
             + "its card has the rest, which \(name) doesn't know"
     }
 
-    /// Why the mind is woken while the front agent works, in one voice: whose
+    /// Why the writer is woken while the front agent works, in one voice: whose
     /// work it is and its kind (`Core.CrewWork`), never how it goes.
     public static func work(_ kind: String, agent: String, thread: String) -> String {
         let who = thread.isEmpty || thread == agent ? agent : "\(agent) on \(thread)"
@@ -376,7 +376,7 @@ extension MindPage {
     /// What a wake for a routine moment says of the line.
     public static let routine = "Routine: most get silence, at most a few words, never a report"
     /// What a wake for a win Boop cheers at says of the line: a strong
-    /// lean, not a law. The mind may still say nothing.
+    /// lean, not a law. The writer may still say nothing.
     public static let cheer = "A cheer: give it a voice. Say something with feeling, almost every time, never a report"
 
     /// What a wake for your words adds: Boop does no assistant's work.
@@ -391,7 +391,7 @@ extension MindPage {
     /// What a wake for your answer to an agent says of the line.
     public static let thanks = "A short thanks: a word or a few"
 
-    /// Why the mind is woken at a moment the rules would have voiced, in
+    /// Why the writer is woken at a moment the rules would have voiced, in
     /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
     /// happened, in a few words, then how the line goes. A touch is a
     /// `reflex`; a win it cheers at asks for words (`cheer`); a `routine`
@@ -415,11 +415,11 @@ extension MindPage {
         case .world?: what = "another buddy in the world reached out to \(name)"
         case .checkIn?: what = "agents are at work and it is quiet. \(name) may muse or bring something up, or say nothing"
         case .prompt?: what = "the person just asked an agent for something"
-        case .needsYou? where RulesBrain.read(e, facts: facts).slot == .quick || facts["quick"] != nil:
+        case .needsYou? where RulesDecision.read(e, facts: facts).slot == .quick || facts["quick"] != nil:
             what = "the person just answered an agent that was waiting on them"
             answer = true
         default:
-            switch RulesBrain.read(e, facts: facts).slot {
+            switch RulesDecision.read(e, facts: facts).slot {
             case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished"
             case .failed, .failedVeryLong: what = "an agent's turn failed"
             case .gaveUp: what = "an agent just gave up and said it is stuck"

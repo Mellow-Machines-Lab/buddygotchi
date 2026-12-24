@@ -3,7 +3,7 @@ import Foundation
 
 /// What the Mac window's page needs of the agents, beside the board it runs:
 /// when its work voices and agenda sign may play. This stays
-/// local to the Mac. The board itself gets the same StateSnapshot as ever.
+/// local to the Mac. The board itself gets the same BoardState as ever.
 public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public enum Status: String, Encodable, Sendable {
         case working, waiting, done, failed, stopped
@@ -52,7 +52,7 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     /// board's current volume, face-down state and foreground reactions.
     public internal(set) var workSoundsAllowed = false
     /// Whether the window says its recorded work lines: false while the
-    /// mind writes them and live speech says them (`Runtime.workLinesMinds`).
+    /// writer writes them and live speech says them (`Runtime.workLinesWriters`).
     public internal(set) var workVoices = true
     // Only permission to interrupt crosses here. The schedule belongs
     // to the Mac window, outside the agent roster and the board link.

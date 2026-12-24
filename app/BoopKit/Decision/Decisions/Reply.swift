@@ -3,7 +3,7 @@ import MellowHarness
 extension Decision {
     /// What Boop answers your words with: its body's reply and a sign,
     /// never words of its own. Asked only of what you said. The rule reads
-    /// the words (`RulesBrain.Words`); with no match it's a `huh`.
+    /// the words (`RulesDecision.Words`); with no match it's a `huh`.
     static let reply = Decision(
         key: MomentOutput.replyKey,
         asks: { at in

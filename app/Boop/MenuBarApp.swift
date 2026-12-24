@@ -682,16 +682,16 @@ final class AppModel: ObservableObject {
 
     /// Lively: Boop thinks with `tool`, in the soul `id`. The pack's own
     /// is kept as none.
-    func makeLively(with tool: MindTool, soul id: String) {
+    func makeLively(with tool: WriterTool, soul id: String) {
         change {
-            $0.mind = tool
+            $0.writer = tool
             $0.soul = id == Soul.defaultID ? nil : id
         }
     }
 
     /// Back to Standard. The soul is kept, for coming back.
     func makeStandard() {
-        change { $0.mind = nil }
+        change { $0.writer = nil }
     }
 
     /// Settings' "Show Boop where it sits": starts waiting for the tap, or
@@ -703,12 +703,12 @@ final class AppModel: ObservableObject {
 
     /// Signs in to the tool Boop thinks with, by the tool's own command in
     /// Terminal, where you see it. Boop picks it up within half a minute.
-    func signInToMind() {
-        if let tool = status?.settings.mind { signIn(to: tool) }
+    func signInToWriter() {
+        if let tool = status?.settings.writer { signIn(to: tool) }
     }
 
     /// The same for a tool Boop is only offered to think with.
-    func signIn(to tool: MindTool) {
+    func signIn(to tool: WriterTool) {
         guard let script = tool.signInScript() else { return }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("boop-sign-in.command")
         do {

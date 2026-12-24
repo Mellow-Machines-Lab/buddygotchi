@@ -1,16 +1,16 @@
 import Foundation
 
 /// Whether a tool found on this Mac can be thought with.
-public enum MindReadiness: Equatable, Sendable {
+public enum WriterReadiness: Equatable, Sendable {
     case ready, signedOut
-    /// It's installed but doesn't run (`MindError.cantStart`).
+    /// It's installed but doesn't run (`WriterError.cantStart`).
     case cantStart
 }
 
-/// Whether the person is signed in to the tool the mind thinks with, asked
+/// Whether the person is signed in to the tool the writer thinks with, asked
 /// of the tool itself: its own status command, which sends no question and
 /// costs nothing. Boop never sees or keeps a credential.
-extension MindTool {
+extension WriterTool {
     var statusArguments: [String] { self == .claude ? ["auth", "status"] : ["login", "status"] }
     var signInArguments: [String] { self == .claude ? ["auth", "login"] : ["login"] }
 
@@ -31,9 +31,9 @@ extension MindTool {
     /// Asks the first copy of the tool found, for ten seconds at most; nil
     /// when it can't say. It waits for the answer, so never on `home` or the
     /// main thread.
-    public func readiness() -> MindReadiness? { executables().first.flatMap { readiness(of: $0) } }
+    public func readiness() -> WriterReadiness? { executables().first.flatMap { readiness(of: $0) } }
 
-    func readiness(of tool: String, environment: [String: String]? = nil) -> MindReadiness? {
+    func readiness(of tool: String, environment: [String: String]? = nil) -> WriterReadiness? {
         let process = Process(), out = Pipe()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = statusArguments

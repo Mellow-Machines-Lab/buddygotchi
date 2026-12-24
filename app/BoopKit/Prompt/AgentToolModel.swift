@@ -8,7 +8,7 @@ import Foundation
 /// theirs runs; a refusal, a failure or a timeout is nil, which every
 /// question takes as no to writing anything.
 public struct AgentToolModel: DreamModel {
-    public let tool: MindTool
+    public let tool: WriterTool
     public let executable: String
     /// Where the runs start: a folder of Boop's own, so the agent keeps no
     /// trace in any project of yours.
@@ -19,12 +19,12 @@ public struct AgentToolModel: DreamModel {
     /// Claude Code's Opus, by its alias, so it follows the newest; Codex
     /// with no model named, which is the one the person set for their work.
     public static let claudeModel = "opus"
-    /// Codex's fast, affordable model: the mind's, which speaks many times
-    /// a day (`MindTool.model`). Never the dream's.
+    /// Codex's fast, affordable model: the writer's, which speaks many times
+    /// a day (`WriterTool.model`). Never the dream's.
     public static let codexModel = "gpt-6-luna"
     /// The most a dream may spend where the plan is billed by use.
     public static let budgetUSD = "1.00"
-    public init(tool: MindTool, executable: String, folder: URL) {
+    public init(tool: WriterTool, executable: String, folder: URL) {
         self.tool = tool
         self.executable = executable
         self.folder = folder
@@ -37,10 +37,10 @@ public struct AgentToolModel: DreamModel {
     /// An app launched from the Finder has a short PATH, so the usual
     /// install places are looked in too.
     /// Tests supply isolated install places, even on Macs with both clients.
-    public static func find(folder: URL, chosen: MindTool? = nil, home: URL = FileManager.default.homeDirectoryForCurrentUser,
+    public static func find(folder: URL, chosen: WriterTool? = nil, home: URL = FileManager.default.homeDirectoryForCurrentUser,
                             path: String = ProcessInfo.processInfo.environment["PATH"] ?? "",
                             systemBins: [String] = ["/opt/homebrew/bin", "/usr/local/bin"], apps: [String] = ["/Applications"]) -> AgentToolModel? {
-        for tool in chosen.map({ [$0] }) ?? MindTool.allCases {
+        for tool in chosen.map({ [$0] }) ?? WriterTool.allCases {
             if let found = tool.executables(home: home, path: path, systemBins: systemBins, apps: chosen == nil ? [] : apps).first {
                 return AgentToolModel(tool: tool, executable: found, folder: folder)
             }
@@ -82,7 +82,7 @@ public struct AgentToolModel: DreamModel {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments(answerFile: answerFile)
         process.currentDirectoryURL = folder
-        var env = MindTool.environment(for: executable)
+        var env = WriterTool.environment(for: executable)
         // Its hooks report nowhere: Boop never hears its own dream.
         env["AGENT_HOOKS_SOCKET"] = folder.appendingPathComponent("nobody.sock").path
         process.environment = env

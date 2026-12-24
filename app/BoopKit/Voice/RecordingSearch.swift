@@ -62,7 +62,7 @@ public enum RecordingSearch {
     }
 
     public struct Found: Sendable, Equatable {
-        public var take: Take
+        public var take: Recording
         public var label: RecordingLabel
         /// Whether it has the purpose asked for. When it hasn't, the voice
         /// has no such line, and the transcript says so.
@@ -77,7 +77,7 @@ public enum RecordingSearch {
 
         public init() {}
 
-        mutating func say(_ takes: [Take]) {
+        mutating func say(_ takes: [Recording]) {
             guard !takes.isEmpty else { return }
             words = Array((takes.map(\.text).reversed() + words).prefix(Self.kept))
             borrowed = Array(([takes.contains { Voice.borrowed($0.id) }] + borrowed).prefix(Self.borrowedRest))
@@ -88,15 +88,15 @@ public enum RecordingSearch {
 
     /// Whether `r` would be true, whatever face Boop makes: what no wish
     /// gets past.
-    private static func isTrue(_ r: Recording, _ facts: Set<Fact>, subject: Subject?, mood: String?) -> Bool {
+    private static func isTrue(_ r: LabelledRecording, _ facts: Set<Fact>, subject: Subject?, mood: String?) -> Bool {
         r.label.needs.allSatisfy(facts.contains) && (r.label.subject == nil || r.label.subject == subject) && Fit.take(r.take, mood: mood)
             // A win in a low mood is said quietly, by the lines made for it.
             && (!facts.contains(.boopLow) || r.label.needs[0] != .finished || r.label.needs.contains(.boopLow))
     }
 
     /// Every line that could be said: true, and recorded for the face.
-    static func fitting(_ wish: Wish, in pack: CharacterPack) -> [Recording] {
-        let byFact = Recording.byFact(pack)
+    static func fitting(_ wish: Wish, in pack: CharacterPack) -> [LabelledRecording] {
+        let byFact = LabelledRecording.byFact(pack)
         return wish.allFacts.flatMap { byFact[$0] ?? [] }.filter {
             $0.take.title == wish.title && $0.length <= wish.atMost && $0.take.ms <= wish.maxMs && $0.take.moods.contains(wish.face)
                 && isTrue($0, wish.allFacts, subject: wish.subject, mood: wish.mood)
@@ -108,7 +108,7 @@ public enum RecordingSearch {
     /// The purposes that have a line that is true now, in some face: the
     /// question's choices.
     static func purposes(_ facts: Set<Fact>, subject: Subject?, mood: String?, in pack: CharacterPack) -> [Purpose] {
-        let byFact = Recording.byFact(pack), all = Fit.low(mood) ? facts.union([.boopLow]) : facts
+        let byFact = LabelledRecording.byFact(pack), all = Fit.low(mood) ? facts.union([.boopLow]) : facts
         var found = Set<Purpose>()
         for fact in all {
             for r in byFact[fact] ?? [] where !found.contains(r.label.purpose) && isTrue(r, all, subject: subject, mood: mood) {
@@ -118,7 +118,7 @@ public enum RecordingSearch {
         return Purpose.allCases.filter(found.contains)
     }
 
-    public static func find(_ wish: Wish, lately: Lately = .init(), meaning: TakeMatch? = nil, weights w: Weights = Weights(),
+    public static func find(_ wish: Wish, lately: Lately = .init(), meaning: RecordingMatch? = nil, weights w: Weights = Weights(),
                             in pack: CharacterPack = .active, rng: inout SplitMix64) -> Found? {
         let lines = fitting(wish, in: pack).filter { $0.label.purpose == wish.purpose || !(wish.purpose.strict || $0.label.purpose.strict) }
         let near = meaning?.scores(of: Set(lines.map(\.label.sayWhen)), to: wish.happened) ?? [:]
@@ -144,7 +144,7 @@ public enum RecordingSearch {
     /// A sound to say before the word `found`, now and then: one with the
     /// same purpose and the same first mood, so "Phew... Fixed" is one
     /// thing said twice over, never two. Nil before a longer line.
-    static func lead(before found: Found, _ wish: Wish, lately: Lately = .init(), in pack: CharacterPack = .active, rng: inout SplitMix64) -> Take? {
+    static func lead(before found: Found, _ wish: Wish, lately: Lately = .init(), in pack: CharacterPack = .active, rng: inout SplitMix64) -> Recording? {
         guard found.take.kind == .word || found.take.kind == .swear else { return nil }
         let plain = lately.restsBorrowed || Voice.borrowed(found.take.id)
         let sounds = fitting(wish, in: pack).filter {

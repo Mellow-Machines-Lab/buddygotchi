@@ -25,7 +25,7 @@ public final class Pipeline {
     /// Every event as it's logged, and every view event as its input
     /// ends, for debug mode.
     public var onRecord: ((Event) -> Void)?
-    /// Every event's line as it's made, for the mind's rows (`LiveMind.row`).
+    /// Every event's line as it's made, for the writer's rows (`LineWriter.row`).
     var onRow: ((Event, Line) -> Void)?
     /// What runs at the start of every input, before it logs anything,
     /// with its time: the memory closing a day that's over, so the event

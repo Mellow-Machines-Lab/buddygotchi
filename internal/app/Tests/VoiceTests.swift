@@ -4,17 +4,17 @@ import XCTest
 @testable import BoopKit
 import BoopDevKit
 
-extension Take {
+extension Recording {
     /// A real take by id, for tests.
-    static func named(_ id: String) -> Take { Take.all.first { $0.id == id }! }
+    static func named(_ id: String) -> Recording { Recording.all.first { $0.id == id }! }
 
     /// The takes the voice may say where `fact` is true, by their labels.
-    static func saying(_ fact: Fact) -> [Take] {
-        Recording.byFact(.active).values.joined().filter { $0.label.needs.contains(fact) }.map(\.take)
+    static func saying(_ fact: Fact) -> [Recording] {
+        LabelledRecording.byFact(.active).values.joined().filter { $0.label.needs.contains(fact) }.map(\.take)
     }
 
     /// Whether a label of this take needs `fact`.
-    func says(_ fact: Fact) -> Bool { Take.saying(fact).contains(self) }
+    func says(_ fact: Fact) -> Bool { Recording.saying(fact).contains(self) }
 }
 
 extension Moment.Say {
@@ -24,7 +24,7 @@ extension Moment.Say {
 
     /// A made-up take `ms` long, for tests that time a line.
     static func test(ms: Int) -> Moment.Say {
-        .init(takes: [Take(id: "test", text: "Test", part: .skit, meaning: "win", kind: .word, moods: ["calm"], ms: ms)])
+        .init(takes: [Recording(id: "test", text: "Test", part: .skit, meaning: "win", kind: .word, moods: ["calm"], ms: ms)])
     }
 }
 
@@ -33,7 +33,7 @@ final class VoiceTests: XCTestCase {
     override func setUpWithError() throws { try requireVoice() }
 
     /// The faces that speak: the pack's, and the meme faces a skit may
-    /// show (`RulesBrain.meme`), which the voice bank's deliveries name
+    /// show (`RulesDecision.meme`), which the voice bank's deliveries name
     /// too. Deadpan and side-eye come where nothing speaks.
     let moods = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
     private let titles = ["majesty", "boss", "bro", "bruh", "my-man", "master", "captain", "bestie"]
@@ -45,12 +45,12 @@ final class VoiceTests: XCTestCase {
         let skits = Set(CharacterPack.active.skits.map(\.id))
         // The voice file's takes, each listed once for each reply, skit or
         // sentence it's the words of.
-        XCTAssertEqual(Set(Take.all.map(\.id)).count, 4194)
-        XCTAssertEqual(Set(Take.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3666)
-        XCTAssertEqual(Set(Take.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Take.all.count)
-        let recorded = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        XCTAssertEqual(Set(Recording.all.map(\.id)).count, 4194)
+        XCTAssertEqual(Set(Recording.all.map(\.id).filter { !$0.hasPrefix("sentence.address.") }).count, 3666)
+        XCTAssertEqual(Set(Recording.all.map { "\($0.id) \($0.part) \($0.meaning)" }).count, Recording.all.count)
+        let recorded = Dictionary(Recording.all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let replies = Set(MomentOutput.replies.map(\.name) + ["dunno"])
-        for t in Take.all {
+        for t in Recording.all {
             XCTAssertFalse(t.moods.isEmpty, t.id)
             XCTAssertTrue(Set(t.moods).isSubset(of: moods), "\(t.id) is in \(t.moods)")
             if let own = recorded[t.id] {
@@ -74,14 +74,14 @@ final class VoiceTests: XCTestCase {
             XCTAssertTrue(!t.text.isEmpty && t.text.utf8.count <= 35 && t.text.allSatisfy { $0.isASCII }, t.text)
         }
         // Swears only as the upset skit's.
-        XCTAssertEqual(Set(Take.all.filter { $0.kind == .swear && $0.part != .sentence }.map { "\($0.part) \($0.meaning)" }), ["skit upset"])
-        XCTAssertEqual(Take.voiceVersion.count, 12)
+        XCTAssertEqual(Set(Recording.all.filter { $0.kind == .swear && $0.part != .sentence }.map { "\($0.part) \($0.meaning)" }), ["skit upset"])
+        XCTAssertEqual(Recording.voiceVersion.count, 12)
     }
 
     /// The same address can have different words on each face. No other
     /// delivery can fill in for a missing recording.
     func testEveryTitleHasThreeSentencesOnEachSpeakingFace() throws {
-        let addresses = Take.all.filter { $0.id.hasPrefix("sentence.address.") }
+        let addresses = Recording.all.filter { $0.id.hasPrefix("sentence.address.") }
         XCTAssertEqual(addresses.count, titles.count * 22 * 3)
         let groups = Dictionary(grouping: addresses, by: \.meaning)
         XCTAssertEqual(groups.count, titles.count * 3)
@@ -106,7 +106,7 @@ final class VoiceTests: XCTestCase {
     /// face of the pack has.
     func testEveryFaceCanWave() {
         for reply in ["hello", "bye"] {
-            XCTAssertEqual(Set(Take.all.filter { $0.part == .reply && $0.meaning == reply }.flatMap(\.moods)), Set(moods), reply)
+            XCTAssertEqual(Set(Recording.all.filter { $0.part == .reply && $0.meaning == reply }.flatMap(\.moods)), Set(moods), reply)
         }
     }
 
@@ -115,10 +115,10 @@ final class VoiceTests: XCTestCase {
     func testThePackHasEveryTake() throws {
         let pack = try Data(contentsOf: CharacterPack.active.directory.appendingPathComponent("voice/voice.bin"))
         XCTAssertEqual(pack.prefix(8), Data("BOOPVOX1".utf8))
-        XCTAssertEqual(PackCheck.voiceFileVersion(pack), Take.voiceVersion, "rerun voicegen")
+        XCTAssertEqual(PackCheck.voiceFileVersion(pack), Recording.voiceVersion, "rerun voicegen")
         func u32(_ at: Int) -> Int { pack[at..<at + 4].enumerated().reduce(0) { $0 | Int($1.1) << (8 * $1.0) } }
         let count = u32(24), size = u32(28), index = u32(32)
-        var table = Dictionary(Take.all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var table = Dictionary(Recording.all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         XCTAssertEqual(count, table.count, "the board and the Mac have the same number of recordings")
         let rate = u32(36)
         XCTAssertGreaterThan(rate, 0)
@@ -139,9 +139,9 @@ final class VoiceTests: XCTestCase {
     func testNoTakeNeedsAFinish() throws {
         let table = try String(contentsOf: CharacterPack.active.directory.appendingPathComponent("mac/takes.tsv"), encoding: .utf8)
         let rows = table.split(separator: "\n").filter { !$0.hasPrefix("#") }.dropFirst()
-        XCTAssertEqual(rows.count, Take.all.count)
+        XCTAssertEqual(rows.count, Recording.all.count)
         for row in rows { XCTAssertEqual(row.split(separator: "\t", omittingEmptySubsequences: false)[6], "", String(row)) }
-        XCTAssertEqual(Set(Take.all.filter { $0.text == "Passed" }.map { "\($0.part) \($0.meaning)" }), ["skit fix"])
+        XCTAssertEqual(Set(Recording.all.filter { $0.text == "Passed" }.map { "\($0.part) \($0.meaning)" }), ["skit fix"])
     }
 
     /// A reply's word is as big as the moment: a sound when it's small, a

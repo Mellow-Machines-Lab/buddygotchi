@@ -119,10 +119,10 @@ final class SceneTests: XCTestCase {
         let field = try XCTUnwrap(rig.state.fields["show"]?.object)
         XCTAssertEqual([field["h"]?.string, field["n"]?.string], ["Your page is ready", "Tap to open it"])
         XCTAssertEqual(field["s"]?.int, 0, "a scene, on its way")
-        let own = try XCTUnwrap(StateSnapshot.withoutCards(rig.state.jsonLine))
+        let own = try XCTUnwrap(BoardState.withoutCards(rig.state.jsonLine))
         XCTAssertFalse(own.contains("Your page is ready"))
-        XCTAssertNil(StateSnapshot.withoutCards(Wire.blob(id: 1, part: 0, of: 1, size: 1, data: Data([1]))))
-        XCTAssertEqual(StateSnapshot.withoutCards(#"{"t":"hb"}"#), #"{"t":"hb"}"#)
+        XCTAssertNil(BoardState.withoutCards(Wire.blob(id: 1, part: 0, of: 1, size: 1, data: Data([1]))))
+        XCTAssertEqual(BoardState.withoutCards(#"{"t":"hb"}"#), #"{"t":"hb"}"#)
         let opened = rig.core.tapCard(at: rig.now).contains { if case .openLink("https://example.com/r") = $0 { true } else { false } }
         XCTAssertTrue(opened)
     }

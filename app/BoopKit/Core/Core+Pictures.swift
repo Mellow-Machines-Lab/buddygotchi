@@ -125,7 +125,7 @@ extension Core {
     /// A job as the card shows it: one short line, and none with a secret in it.
     static func job(_ raw: String?) -> String? {
         guard let raw, !NoteRules.hasSecret(raw) else { return nil }
-        let text = StateSnapshot.drawable(raw).trimmingCharacters(in: .whitespaces)
+        let text = BoardState.drawable(raw).trimmingCharacters(in: .whitespaces)
         return text.contains(where: \.isLetter) ? Card.cut(text, to: jobMost) : nil
     }
 

@@ -17,9 +17,9 @@ struct MindAct: View {
         app = model.app
     }
 
-    private var found: [MindTool] { model.mindTools }
-    private var tool: MindTool? { model.mind.flatMap { found.contains($0) ? $0 : nil } ?? MindTool.offered(found, ready: ready) }
-    private var ready: [MindTool: MindReadiness] { app.status?.mindReady ?? [:] }
+    private var found: [WriterTool] { model.writerTools }
+    private var tool: WriterTool? { model.mind.flatMap { found.contains($0) ? $0 : nil } ?? WriterTool.offered(found, ready: ready) }
+    private var ready: [WriterTool: WriterReadiness] { app.status?.writerReady ?? [:] }
 
     var body: some View {
         ActFrame(kind: .list, title: found.isEmpty ? "Want me to think for myself?" : "Who should I be?",
@@ -53,7 +53,7 @@ struct MindAct: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if found.isEmpty { app.runtime?.refresh() }
         }
-        .asksMindTools(app)
+        .asksWriterTools(app)
     }
 
     private var bar: ActBar {

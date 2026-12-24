@@ -19,7 +19,7 @@ struct LineRoom: Equatable {
 
 /// What the rules read of a moment, for its line, its skit and its face.
 struct MomentReading {
-    var slot: RulesBrain.Slot?
+    var slot: RulesDecision.Slot?
     var skit: Skits.Play?
     /// The event's line's facts.
     var facts: [String: JSONValue]
@@ -29,7 +29,7 @@ struct MomentReading {
     /// You answered an agent that needed you.
     var acknowledge: Bool
     /// What it asked, where that's sure.
-    var answerKind: StateSnapshot.Attention.Kind?
+    var answerKind: BoardState.Attention.Kind?
 
     /// A routine moment (`Asides.routine`), which speaks only now and then.
     func routine(_ ruled: MomentOutput.Ruled?) -> Bool { Asides.routine(skit: skit, slot: slot ?? .other, facts: facts, ruled: ruled) }
@@ -49,7 +49,7 @@ extension MomentOutput {
         return MomentReading(slot: slot, skit: slot.flatMap { skit(at: $0, facts: facts) }, facts: facts,
                              shortWin: now != nil && (slot == .doneShort || slot == .doneVeryShort),
                              acknowledge: slot == .quick || answered,
-                             answerKind: answered ? facts[TranscriptView.answerKindFact]?.string.flatMap(StateSnapshot.Attention.Kind.init(rawValue:)) : nil)
+                             answerKind: answered ? facts[TranscriptView.answerKindFact]?.string.flatMap(BoardState.Attention.Kind.init(rawValue:)) : nil)
     }
 
     /// Whether Boop keeps its voice to itself: you're on a call, or the
@@ -241,8 +241,8 @@ extension MomentOutput {
     /// The line for `room` in `face`: the purpose and length `wanted`, or
     /// the rules' where they have none. Nil when the answer is to say
     /// nothing, or the voice has nothing that's true.
-    func findLine(_ room: LineRoom, _ wanted: Moment.Voice? = nil, slot: RulesBrain.Slot? = nil, work: String? = nil,
-                  face: String, log: LogView) -> (takes: [Take], wish: Wish, asWished: Bool)? {
+    func findLine(_ room: LineRoom, _ wanted: Moment.Voice? = nil, slot: RulesDecision.Slot? = nil, work: String? = nil,
+                  face: String, log: LogView) -> (takes: [Recording], wish: Wish, asWished: Bool)? {
         var purpose: Purpose?, length: Length?
         switch wanted {
         case .nothing: return nil
@@ -271,7 +271,7 @@ extension MomentOutput {
 
     /// The recording of the one line a sign names by its id
     /// (`TaggedLine.take`), as a remark's and a noticing's do.
-    func namedLine(_ id: String, face: String, mood: String?) -> Take? {
+    func namedLine(_ id: String, face: String, mood: String?) -> Recording? {
         speaks() ? Voice.recordings(.sentence, meaning: id, in: pack).first { Fit.plays($0, face: face, mood: mood) } : nil
     }
 }

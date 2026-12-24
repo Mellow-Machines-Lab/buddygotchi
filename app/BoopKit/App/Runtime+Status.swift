@@ -8,7 +8,7 @@ extension Runtime {
         /// Boop's name, from `IDENTITY.md`.
         public var name: String
         /// What the device shows, and Boop's mood.
-        public var snapshot: StateSnapshot
+        public var snapshot: BoardState
         /// Every session, for the popover's list.
         public var sessions: [SessionSummary]
         public var connected: Bool
@@ -128,13 +128,13 @@ extension Runtime {
         public var anchorGone = false
         /// The agent tools found on this Mac, and what's wrong with the one
         /// Boop thinks with in a person's words, if anything is.
-        public var mindTools: [MindTool] = []
-        /// What each of those last said of itself (`Runtime.checkMindTools`);
+        public var writerTools: [WriterTool] = []
+        /// What each of those last said of itself (`Runtime.checkWriterTools`);
         /// one not in it hasn't said.
-        public var mindReady: [MindTool: MindReadiness] = [:]
-        public var mindTrouble: String?
+        public var writerReady: [WriterTool: WriterReadiness] = [:]
+        public var writerTrouble: String?
         /// That trouble is that you're signed out of it: the popover offers to sign in.
-        public var mindSignedOut = false
+        public var writerSignedOut = false
         /// The pack's souls (`Soul`), and the one Boop talks in: the
         /// pack's own for none chosen, or one the pack no longer has.
         public var souls: [Soul.Choice] = []
@@ -143,7 +143,7 @@ extension Runtime {
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
 
-        public init(name: String, snapshot: StateSnapshot, sessions: [SessionSummary], connected: Bool,
+        public init(name: String, snapshot: BoardState, sessions: [SessionSummary], connected: Bool,
                     device: DeviceInfo?, linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
                     brain: String, listening: Bool = false,
                     micTrouble: String? = nil, growth: Growth? = nil) {
@@ -224,17 +224,17 @@ extension Runtime {
         status.quietUntil = core.quietUntil(at: now).map { Date(timeIntervalSince1970: (Double(wall + $0 - now) / 1000).rounded()) }
         status.uncleanExit = uncleanExit
         status.settings = settings
-        status.settings.mind = mindTool
+        status.settings.writer = writerTool
         status.talk = talk
         status.swears = swears
         status.calls = soul.calls
         status.placing = placing != nil
         status.anchorGone = anchorGone
         status.souls = rig.steering.souls.map(\.choice)
-        status.mindTools = mindToolsFound
-        status.mindReady = mindReady
-        status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
-        status.mindSignedOut = liveMind?.status == .trouble(.signedOut)
+        status.writerTools = writerToolsFound
+        status.writerReady = writerReady
+        status.writerTrouble = lineWriter.flatMap { $0.status.words($0.tool) }
+        status.writerSignedOut = lineWriter?.status == .trouble(.signedOut)
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

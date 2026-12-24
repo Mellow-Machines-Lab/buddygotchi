@@ -73,8 +73,8 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(rig.state.jsonLine.contains(#""calls""#))
         rig.send(.turnEnd, session: "s1", project: "landing")
         XCTAssertEqual(rig.state.list?.first?.doing, "", "resting: no doing")
-        let named = StateSnapshot.Row(id: 9, status: "i", agent: "codex", title: "Hero copy", project: "landing")
-        var snapshot = StateSnapshot(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0, list: [named], unlisted: 2)
+        let named = BoardState.Row(id: 9, status: "i", agent: "codex", title: "Hero copy", project: "landing")
+        var snapshot = BoardState(doing: "idle", mood: "calm", attn: nil, working: 0, vol: 0, list: [named], unlisted: 2)
         XCTAssertEqual(snapshot.jsonLine,
                        #"{"t":"state","base":"idle","mood":"calm","busy":0,"vol":0,"list":[[9,"i",-1,"codex","Hero copy","landing",""]],"unlisted":2}"#)
         snapshot.list = nil
@@ -99,13 +99,13 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual((long.state.list?.count ?? 0) + long.state.unlisted, 7)
         XCTAssertEqual(long.state.pipNames.filter { !$0.isEmpty }, [], "the names went before a row")
         XCTAssertTrue(long.state.fits, "\(long.state.jsonLine.utf8.count) \(long.state.jsonLine)")
-        XCTAssertEqual(Core.rowCuts.first?.title, StateSnapshot.maxTitleBytes)
+        XCTAssertEqual(Core.rowCuts.first?.title, BoardState.maxTitleBytes)
         XCTAssertEqual(Core.rowCuts.last?.project, 0)
 
         let rig = CoreRig(workStream: true)
         for i in 1...6 { rig.send(.turnStart, session: "s\(i)", project: "p\(i)") }
         rig.pipeline.drawer(open: true, at: rig.now)
-        XCTAssertEqual(StateSnapshot.maxRows, 6)
+        XCTAssertEqual(BoardState.maxRows, 6)
         XCTAssertEqual(rig.state.list?.count, 6)
         XCTAssertEqual(rig.state.unlisted, 0)
         rig.send(.turnStart, session: "s7", project: "p7")
@@ -119,8 +119,8 @@ final class DrawerTests: XCTestCase {
         XCTAssertTrue(state.jsonLine.utf8.count < Wire.maxLine)
         XCTAssertEqual((state.list?.count ?? 0) + state.unlisted, 13)
         for row in state.list ?? [] {
-            XCTAssertTrue(row.title.utf8.count <= StateSnapshot.maxTitleBytes)
-            XCTAssertTrue(row.project.utf8.count <= StateSnapshot.maxProjectBytes)
+            XCTAssertTrue(row.title.utf8.count <= BoardState.maxTitleBytes)
+            XCTAssertTrue(row.project.utf8.count <= BoardState.maxProjectBytes)
         }
     }
 
@@ -225,23 +225,23 @@ final class DrawerTests: XCTestCase {
     /// the lanes' words but the watched one's (`fitTheLine`).
     func testTheWorstLineFits() throws {
         let quotes = String(repeating: "\"", count: Core.maxLabelBytes), plain = String(repeating: "p", count: Core.maxLabelBytes)
-        func pips(_ s: inout StateSnapshot, kind: Character, name: String) {
-            s.pips = (0..<6).map { StateSnapshot.Pip(kind: kind, slot: $0 % 4) }
+        func pips(_ s: inout BoardState, kind: Character, name: String) {
+            s.pips = (0..<6).map { BoardState.Pip(kind: kind, slot: $0 % 4) }
             s.watch = 4
             s.watchName = String(repeating: "n", count: Core.maxWatchNameBytes)
             s.pipNames = (0..<6).map { $0 == 4 ? "" : name }
             s.pipIds = (0..<6).map { 2_000_000_000 + $0 }
             s.everyAgent = 20
         }
-        let attn = StateSnapshot.Attention(agent: "codex", project: String(repeating: "x", count: StateSnapshot.maxSignBytes),
-                                           name: String(repeating: "y", count: StateSnapshot.maxSignBytes), more: 3,
+        let attn = BoardState.Attention(agent: "codex", project: String(repeating: "x", count: BoardState.maxSignBytes),
+                                           name: String(repeating: "y", count: BoardState.maxSignBytes), more: 3,
                                            id: 2_000_000_000, kind: .question)
         // A request on the screen, with a project and a thread's name as
         // long as most: everything fits, nothing cut.
         var usual = attn
         usual.project = "buddygotchi-firmware"
         usual.name = "Fix the drawer's scroll on the AMOLED"
-        var asking = StateSnapshot(doing: "working", mood: "focused", attn: usual, working: 6, idle: 2, helpers: 3, vol: 3,
+        var asking = BoardState(doing: "working", mood: "focused", attn: usual, working: 6, idle: 2, helpers: 3, vol: 3,
                                    color: 7, when: ["night", "busy"])
         pips(&asking, kind: "q", name: plain)
         let whole = asking
@@ -253,26 +253,26 @@ final class DrawerTests: XCTestCase {
             pips(&asking, kind: "q", name: name)
             asking.fitTheLine()
             XCTAssertTrue(asking.fits)
-            XCTAssertEqual(asking.pipNames.dropFirst(StateSnapshot.namedPips), ["", ""])
+            XCTAssertEqual(asking.pipNames.dropFirst(BoardState.namedPips), ["", ""])
             if name == plain {
-                XCTAssertEqual(asking.pipNames.prefix(StateSnapshot.namedPips).filter(\.isEmpty).count, 0,
+                XCTAssertEqual(asking.pipNames.prefix(BoardState.namedPips).filter(\.isEmpty).count, 0,
                                "the first four keep theirs, the request's words cut shorter: \(asking.jsonLine)")
             }
-            XCTAssertLessThanOrEqual(asking.attn?.project.utf8.count ?? 99, StateSnapshot.maxNameBytes)
+            XCTAssertLessThanOrEqual(asking.attn?.project.utf8.count ?? 99, BoardState.maxNameBytes)
             print("a request and six pips, cut to \(asking.jsonLine.utf8.count) bytes: \(asking.pipNames)")
         }
         print("a usual request and six pips: \(whole.jsonLine.utf8.count) bytes")
 
         // A request in the row, the front agent's work on the line.
-        var s = StateSnapshot(doing: "working", activity: "typing", mood: "focused", attn: attn,
+        var s = BoardState(doing: "working", activity: "typing", mood: "focused", attn: attn,
                               working: 6, idle: 2, helpers: 3, vol: 3, color: 7, when: ["night", "busy"],
                               todo: .init(done: 3, total: 7),
                               calls: (0..<4).map { .init(slot: $0, count: 999, word: String(repeating: "w", count: WorkStream.maxDoingBytes)) })
         s.attnInRow = true
         s.workAct = .init(kind: "tests", words: "running the tests")
         pips(&s, kind: "w", name: plain)
-        s.card = .init(slot: 2, agent: "claude", result: true, text: String(repeating: "c", count: StateSnapshot.maxSignBytes),
-                       small: String(repeating: "s", count: StateSnapshot.maxSignBytes), over: false, index: 2, count: 3)
+        s.card = .init(slot: 2, agent: "claude", result: true, text: String(repeating: "c", count: BoardState.maxSignBytes),
+                       small: String(repeating: "s", count: BoardState.maxSignBytes), over: false, index: 2, count: 3)
         let before = s.jsonLine.utf8.count
         XCTAssertFalse(s.fits, "\(before)")
         s.fitTheLine()
@@ -281,7 +281,7 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual(s.pipNames, ["", "", "", "", "", ""], "then every name")
         XCTAssertEqual(s.calls.count, 4, "the calls stay")
         XCTAssertEqual(s.calls.first?.word.utf8.count, 24, "the watched lane's word whole")
-        XCTAssertTrue(s.calls.dropFirst().allSatisfy { $0.word.utf8.count >= StateSnapshot.shortWordBytes }, "the others shorter at most")
+        XCTAssertTrue(s.calls.dropFirst().allSatisfy { $0.word.utf8.count >= BoardState.shortWordBytes }, "the others shorter at most")
         XCTAssertEqual(s.pips.count, 6, "and the pips")
         XCTAssertNotNil(s.todo)
         XCTAssertNotNil(s.workAct)
@@ -290,7 +290,7 @@ final class DrawerTests: XCTestCase {
         // More than a day ever sends at once: every tag, the pointer, an
         // energy, a long act, on top of the above. It still goes, the
         // act, the list and the other lanes given up for it at the last.
-        var most = StateSnapshot(doing: "working", activity: "chat_wondering", mood: "affectionate", attn: attn,
+        var most = BoardState(doing: "working", activity: "chat_wondering", mood: "affectionate", attn: attn,
                                  working: 16, idle: 12, helpers: 13, vol: 10, color: 7,
                                  when: ["night", "busy", "late", "long", "weekend", "music", "typing", "scrolling"],
                                  todo: .init(done: 112, total: 115),

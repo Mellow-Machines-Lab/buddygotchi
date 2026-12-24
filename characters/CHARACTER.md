@@ -13,7 +13,7 @@ pack.
 | --- | --- |
 | Change a mood, a face's meaning or how fast a mood fades | §4, §5 |
 | Change how Boop talks, or add a soul | §7 |
-| Change a line on a sign, or what Boop notices | §7, `signs.md` |
+| Change a line on a sign, or what Boop notices | §7, `sign-lines/everyday.md` |
 | Change when a recorded take plays, or an invite | §8 |
 | Draw a face, or know what the board asks of one | §9 |
 | Change how the body moves | §15 |
@@ -50,7 +50,7 @@ The tests failed twice, and now they pass. This is what each side does:
    {"id": "fix", "slots": ["checkFixed"], "clip": "flop",
     "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}}
    ```
-3. **`signs.md` offers the words.** The engine keeps the rows whose tags all
+3. **`sign-lines/everyday.md` offers the words.** The engine keeps the rows whose tags all
    hold, and picks one of those with the most tags:
    ```
    - [aside fix] {what}: green again.
@@ -100,8 +100,8 @@ To change character on a real Boop:
 <pack>/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
-    SOUL.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  dream.md
-    signs.md  replies.md  dreams.md
+    souls/classic.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  memory/nightly-instructions.md
+    sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
   voice/voice.bin         its recordings, for the board's card        §8
   mac/takes.tsv           the table of those recordings               §8
   mac/passing.tsv         the popover's words for what the face does
@@ -115,7 +115,7 @@ To change character on a real Boop:
   LICENSE                 its own licence; without one, the repository's MIT
 ```
 
-Three things are required: `character.json`, `steering/SOUL.md` and
+Three things are required: `character.json`, `steering/souls/classic.md` and
 `firmware/`. Everything else is optional, and a pack without it does less. A
 pack has both `voice/voice.bin` and `mac/takes.tsv`, or neither.
 
@@ -245,23 +245,23 @@ while the app runs.
 
 | File | Needed | Holds | Read by |
 | --- | --- | --- | --- |
-| `SOUL.md` | yes | Who it is, and its own way of talking | The mind, the agents' brief; its front matter, the rules |
+| `souls/classic.md` | yes | Who it is, and its own way of talking | The mind, the agents' brief; its front matter, the rules |
 | `souls/<id>.md` | no | Another way of talking | The mind, the agents' brief |
 | `writer/instructions.md` | no | How the mind answers: what makes a good line, and the JSON | The mind. Without it, the pack has no mind |
 | `mood/<mood>.md` | no | How it is and sounds in one mood, and what wins it back | The mind, when the mood changes. A missing one reads as the resting mood's |
-| `dream.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
-| `signs.md` | no | The captions it holds up, and what it says of a moment | The rules |
-| `replies.md` | no | What it holds up when you talk to it | The rules |
-| `dreams.md` | no | What it holds up as it tells a dream | The rules |
+| `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
+| `sign-lines/everyday.md` | no | The captions it holds up, and what it says of a moment | The rules |
+| `sign-lines/replies.md` | no | What it holds up when you talk to it | The rules |
+| `sign-lines/dreams.md` | no | What it holds up as it tells a dream | The rules |
 
 The rules never read prose. They answer from each event's facts. So a change
-to `SOUL.md`'s text changes what Boop says, never when it reacts. Some files
+to `souls/classic.md`'s text changes what Boop says, never when it reacts. Some files
 have a budget in tokens (`Steering.Budget`). `boopdev check` measures them,
 and the app logs a file that is over and still uses it.
 
 ### A soul
 
-`SOUL.md` and each file in `souls/` have the same parts. A new soul is one new
+`souls/classic.md` and each file in `souls/` have the same parts. A new soul is one new
 file and no code. Cut from `souls/grumpy.md`:
 
 ```markdown
@@ -296,12 +296,12 @@ EXAMPLES
 | `heart` | Optional: `gentle`, `grumpy` or `provocative`. It leans the rules where they have a choice (`Temperament`) |
 | `PERSONALITY` | Who it is. The opening and the "At heart" sentence also go to the agents' brief |
 | `VOICE` | How it sounds, and where it stops |
-| `EXAMPLES` | The same moments as in `SOUL.md`, in this voice, so every answer format is shown |
+| `EXAMPLES` | The same moments as in `souls/classic.md`, in this voice, so every answer format is shown |
 
 A soul changes the words, and its heart leans the rules. The faces, the
 moods, the memory and the recorded voice stay the same.
 
-`SOUL.md` alone also sets the check-ins, in its front matter:
+`souls/classic.md` alone also sets the check-ins, in its front matter:
 `working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`;
 120 to 180 while the mind says the work lines, `Feelings.Speaking.companyPaceMs`)
 and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
@@ -309,7 +309,7 @@ with no agent open).
 
 ### Lines with tags
 
-`signs.md`, `replies.md` and `dreams.md` share one form: `- [tags] words`. A
+`sign-lines/everyday.md`, `sign-lines/replies.md` and `sign-lines/dreams.md` share one form: `- [tags] words`. A
 line fits only when all its tags hold. The words may have slots, such as
 `{words}` (a phrase of yours).
 
@@ -325,7 +325,7 @@ reading is: a fix, frustrated, "still broken". These lines fit:
 Lines with your own words come first (at most three), then tagged lines, then
 plain ones. Up to six are offered, and the rules pick one.
 
-The kinds of line in `signs.md`:
+The kinds of line in `sign-lines/everyday.md`:
 
 | Tag | When Boop uses it | Slots |
 | --- | --- | --- |
@@ -366,7 +366,7 @@ Limits:
 Keep the pack's own lines in printable ASCII. Your phrases may also hold
 [Chinese, Japanese and Korean text](../firmware/README.md#display-text).
 
-### `replies.md` and `dreams.md`
+### `sign-lines/replies.md` and `sign-lines/dreams.md`
 
 **Replies.** When you talk to Boop, its answer is one of 11 replies: yes, no,
 huh, hello, bye, thanks, ouch, comfort, hehe, status or hush. A line's first

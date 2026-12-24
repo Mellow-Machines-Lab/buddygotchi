@@ -67,7 +67,7 @@ final class SpeakingTests: XCTestCase {
     }
 
     /// A cheer gets words about 2 minutes after a sentence or a silence
-    /// the mind chose, later when tired; a small win stays routine.
+    /// the writer chose, later when tired; a small win stays routine.
     func testACheerIsWorthWordsAlmostEveryTime() {
         XCTAssertEqual(Speaking.answer(.cheer, said: [], now: 0).choice, .speak)
         XCTAssertEqual(answer(.cheer, after: Self.minute), .quiet)

@@ -246,13 +246,13 @@ final class SignalSourcesTests: XCTestCase {
         let focus = try reading()
         XCTAssertEqual(focus.facts["category"], .string(FrontAppSource.Group.work.rawValue))
         XCTAssertEqual(focus.since, t0 + 30 * second)
-        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/signs.md")
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/everyday.md")
         let pack = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
-        let seen = Noticings.Seen(.open(since: focus.since), name: "focus", phase: .start, labels: try XCTUnwrap(focus.labels(of: "focus")),
+        let seen = NoticingRules.Seen(.open(since: focus.since), name: "focus", phase: .start, labels: try XCTUnwrap(focus.labels(of: "focus")),
                                   facts: focus.facts, at: focus.since + 61 * minute)
-        let lines = Noticings.lines(pack, seen, .long, n: nil, used: [])
+        let lines = NoticingRules.lines(pack, seen, .long, n: nil, used: [])
         XCTAssertFalse(lines.isEmpty)
-        for line in lines { XCTAssertEqual(pack.first { $0.text == line.row }?.tags, [Noticings.fact, "focus", "long"], line.row) }
+        for line in lines { XCTAssertEqual(pack.first { $0.text == line.row }?.tags, [NoticingRules.fact, "focus", "long"], line.row) }
         let start = try XCTUnwrap(Signal.Report("focus", phase: .start, facts: focus.facts))
         XCTAssertEqual(EventLine.sentence(start), "You settled into your work.")
     }
@@ -376,7 +376,7 @@ final class SignalSourcesTests: XCTestCase {
         }
         // The noticing sees what's open with its labels for its facts.
         let checkIn = Event(at: t0 + 90 * minute, source: .clock, type: .checkIn, specificType: "check_in")
-        let seen = Noticings.seen(at: checkIn, log: Transcript.log().view(now: checkIn.at), open: ["app": social], running: [:],
+        let seen = NoticingRules.seen(at: checkIn, log: Transcript.log().view(now: checkIn.at), open: ["app": social], running: [:],
                                   time: utc)
         XCTAssertEqual(seen.first?.labels.sort, .distraction)
     }

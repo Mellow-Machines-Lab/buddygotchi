@@ -1,7 +1,7 @@
 import Foundation
 
-/// How a line the mind wrote is said with the recorded takes: Lively's
-/// voice with no speech key, or when its speech can't be made. The mind is
+/// How a line the writer wrote is said with the recorded takes: Lively's
+/// voice with no speech key, or when its speech can't be made. The writer is
 /// asked the same either way, so the pick is made here, after its answer,
 /// in three steps, each safer than the one before:
 ///
@@ -25,11 +25,11 @@ public enum NearestRecording {
     /// The takes to say (none at `none`), the step that found them, and at
     /// `match` how near the take was to the line.
     public struct Pick: Equatable, Sendable {
-        public var takes: [Take]
+        public var takes: [Recording]
         public var step: Step
         public var score: Double?
 
-        public init(takes: [Take] = [], step: Step = .none, score: Double? = nil) {
+        public init(takes: [Recording] = [], step: Step = .none, score: Double? = nil) {
             self.takes = takes
             self.step = step
             self.score = score
@@ -68,11 +68,11 @@ public enum NearestRecording {
     }
 
     /// Whether `take` shares a word of meaning with `line`.
-    static func shares(_ line: String, _ take: Take) -> Bool { !meaningWords(line).isDisjoint(with: meaningWords(take.text)) }
+    static func shares(_ line: String, _ take: Recording) -> Bool { !meaningWords(line).isDisjoint(with: meaningWords(take.text)) }
 
     /// Whether a take `score` near to `line` means the line: near and
     /// sharing a word of meaning, or near beyond doubt (`sure`).
-    public static func means(_ line: String, _ take: Take, score: Double) -> Bool {
+    public static func means(_ line: String, _ take: Recording, score: Double) -> Bool {
         score >= sure || (score >= near && shares(line, take))
     }
 
@@ -85,12 +85,12 @@ public enum NearestRecording {
         }.joined(separator: " ")
     }
 
-    /// What Boop says for the mind's `line` (and its short form, `sign`),
+    /// What Boop says for the writer's `line` (and its short form, `sign`),
     /// where `wish` is the kind of line the rules wanted there and `rules`
     /// the takes they chose. With no wish, only those can be said. `title`
     /// is what the soul calls you: a line may match one that says it.
-    public static func pick(line: String, sign: String? = nil, wish: Wish?, rules: [Take] = [], title: AddressTitle? = nil,
-                            lately: RecordingSearch.Lately = .init(), match: TakeMatch?, in pack: CharacterPack = .active,
+    public static func pick(line: String, sign: String? = nil, wish: Wish?, rules: [Recording] = [], title: AddressTitle? = nil,
+                            lately: RecordingSearch.Lately = .init(), match: RecordingMatch?, in pack: CharacterPack = .active,
                             rng: inout SplitMix64) -> Pick {
         if let wish, let match {
             var plain = wish, named = wish

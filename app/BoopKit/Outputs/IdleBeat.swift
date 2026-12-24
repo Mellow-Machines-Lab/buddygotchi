@@ -19,7 +19,7 @@ public enum IdleBeat {
     /// | --- | --- | --- | --- |
     /// | waiting | The notice that an agent has sat idle a while | a Boop day for each agent | yes |
     /// | remembered | A remembered line (`Memory.Felt`) | 14 days for each line | no |
-    /// | musing | An `[idle]` line of `signs.md` | not the sign shown last | no |
+    /// | musing | An `[idle]` line of `sign-lines/everyday.md` | not the sign shown last | no |
     public enum Kind: String, CaseIterable, Sendable {
         case waiting, remembered, musing
 

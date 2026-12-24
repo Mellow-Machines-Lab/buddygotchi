@@ -13,7 +13,7 @@ extension Runtime {
         // A dev line's alert has no card: it shows as soon as it may.
         if report.labels.sort == .alert {
             let key = "\(report.name) \(now)"
-            if askedAlert(report, key: key, at: now) { shownAlert(report, key: key, mindWords: alertMindWords, at: now) }
+            if askedAlert(report, key: key, at: now) { shownAlert(report, key: key, writerWords: alertWriterWords, at: now) }
             return
         }
         let before = openConditions
@@ -23,30 +23,30 @@ extension Runtime {
     }
 
     /// Your alert (`Signal.Sort.alert`), its card about to show on the
-    /// Mac: may it show, and are its words the mind's (`mindWords`, one
+    /// Mac: may it show, and are its words the writer's (`writerWords`, one
     /// voice, `oneVoice`: then the card plays no recorded take, and the
-    /// mind is asked for its line as it shows, `alertShown`)? Only the
+    /// writer is asked for its line as it shows, `alertShown`)? Only the
     /// card's own hush (`Core.agendaHeld`) holds it, and nothing is
     /// logged: a card that never shows leaves no trace. Held, why is said
     /// once for the card (`key`, its own, which says nothing of it), and
     /// the card asks again. From any thread; `answer` on `home`.
-    public func alert(_ report: Signal.Report, key: String, answer: @escaping @Sendable (_ shows: Bool, _ mindWords: Bool) -> Void) {
-        onHome { run, now in answer(run.askedAlert(report, key: key, at: now), run.alertMindWords) }
+    public func alert(_ report: Signal.Report, key: String, answer: @escaping @Sendable (_ shows: Bool, _ writerWords: Bool) -> Void) {
+        onHome { run, now in answer(run.askedAlert(report, key: key, at: now), run.alertWriterWords) }
     }
 
     /// The card of your alert `report` showed (`key`, the card's): its
     /// signal and its record are logged, once for the card, facts only
-    /// (those of the card shown). `mindWords`: the card played no take,
-    /// its words are the mind's (`alert(_:key:answer:)`), which is asked
+    /// (those of the card shown). `writerWords`: the card played no take,
+    /// its words are the writer's (`alert(_:key:answer:)`), which is asked
     /// for a line if the card has a voice at all (`spoken`, the alerts'
-    /// own switch); where the mind fails it (no line, or none in time),
+    /// own switch); where the writer fails it (no line, or none in time),
     /// `fallback` plays the card's recorded take instead. From any thread.
-    /// `settled`: no line of the mind's is owed any more but by
+    /// `settled`: no line of the writer's is owed any more but by
     /// `fallback` (it was said, dropped, or never asked for), so the card
     /// knows how long its line may still play.
-    public func alertShown(_ report: Signal.Report, key: String, mindWords: Bool = false, spoken: Bool = true,
+    public func alertShown(_ report: Signal.Report, key: String, writerWords: Bool = false, spoken: Bool = true,
                            fallback: @escaping @Sendable () -> Void = {}, settled: @escaping @Sendable () -> Void = {}) {
-        onHome { $0.shownAlert(report, key: key, mindWords: mindWords, spoken: spoken, fallback: fallback, settled: settled, at: $1) }
+        onHome { $0.shownAlert(report, key: key, writerWords: writerWords, spoken: spoken, fallback: fallback, settled: settled, at: $1) }
     }
 
     /// Runs `body` on `home`, at the clock's time then, unless the runtime
@@ -59,13 +59,13 @@ extension Runtime {
         }
     }
 
-    /// Whether your alert's words are the mind's: in one voice, where its
+    /// Whether your alert's words are the writer's: in one voice, where its
     /// line is said in live speech. Said with the recorded takes, the
     /// card's own take is the line, at once: it says what the alert is.
-    var alertMindWords: Bool { oneVoice && speaksLive }
+    var alertWriterWords: Bool { oneVoice && speaksLive }
 
     func askedAlert(_ report: Signal.Report, key: String, at now: Int64) -> Bool {
-        guard Noticings.askedFacts(report) != nil else { return false }
+        guard NoticingRules.askedFacts(report) != nil else { return false }
         guard let why = core.agendaHeld(waiting: core.crewWaits(at: now), at: now) else { return true }
         if alertHeld != "\(key) \(why)" {
             alertHeld = "\(key) \(why)"
@@ -74,9 +74,9 @@ extension Runtime {
         return false
     }
 
-    func shownAlert(_ report: Signal.Report, key: String, mindWords: Bool = false, spoken: Bool = true,
+    func shownAlert(_ report: Signal.Report, key: String, writerWords: Bool = false, spoken: Bool = true,
                     fallback: @escaping @Sendable () -> Void = {}, settled: @escaping @Sendable () -> Void = {}, at now: Int64) {
-        guard var facts = Noticings.askedFacts(report), alertShownKey != key else { return settled() }
+        guard var facts = NoticingRules.askedFacts(report), alertShownKey != key else { return settled() }
         alertShownKey = key
         let step = pipeline.signal(report, at: now)
         run(step)
@@ -84,47 +84,47 @@ extension Runtime {
         options.log("alert: \(report.name) shows")
         // Its piece said: the speaking head counts it as said
         // (`Feelings.Speaking.said`), so no musing comes on top of it. In
-        // one voice it said nothing: the mind's line about it, or its
+        // one voice it said nothing: the writer's line about it, or its
         // silence, is what the head counts.
-        if mindWords { facts[Noticings.mindWordsFact] = true }
+        if writerWords { facts[NoticingRules.writerWordsFact] = true }
         run([.record(Event.did("\(name) showed your alert's card on the Mac", for: e.seq,
-                               action: Noticings.askedAction, by: "rule", facts: facts, at: now))])
-        // Its words, the mind's: through the speaking head like any moment,
+                               action: NoticingRules.askedAction, by: "rule", facts: facts, at: now))])
+        // Its words, the writer's: through the speaking head like any moment,
         // as important (you asked for it), from its facts alone. Where the
         // head gives it none (a call, you speaking, a hush), it has none.
-        guard mindWords, spoken, let moment = MindPage.yourAlert(report, name: name), mindSpeaks(.always, at: now) else { return settled() }
+        guard writerWords, spoken, let moment = WriterAnswer.yourAlert(report, name: name), writerSpeaks(.always, at: now) else { return settled() }
         // One owed before it that never came plays its take now.
-        if mindAlertOwed?.fellBack == false { mindAlertFallBack("another alert came") }
-        mindAlertOwed = (e.seq, now, fallback, settled, false)
-        mindConsider(e, facts: [:], left: MomentOutput.Withheld(about: e, routine: false, noticed: moment, kind: .always))
+        if writerAlertOwed?.fellBack == false { writerAlertFallBack("another alert came") }
+        writerAlertOwed = (e.seq, now, fallback, settled, false)
+        writerConsider(e, facts: [:], left: MomentOutput.Withheld(about: e, routine: false, noticed: moment, kind: .always))
     }
 
-    /// The mind failed your alert's line (`mindAlertOwed`): the card's
+    /// The writer failed your alert's line (`writerAlertOwed`): the card's
     /// recorded take plays instead, once, as a reminder's nudge does
-    /// (`mindRemind`), and a line of the mind's that comes later is dropped.
-    func mindAlertFallBack(_ why: String) {
-        guard var owed = mindAlertOwed, !owed.fellBack else { return }
+    /// (`mindRemind`), and a line of the writer's that comes later is dropped.
+    func writerAlertFallBack(_ why: String) {
+        guard var owed = writerAlertOwed, !owed.fellBack else { return }
         owed.fellBack = true
-        mindAlertOwed = owed
-        options.log("mind: no line for it (\(why)), the recorded one plays")
+        writerAlertOwed = owed
+        options.log("writer: no line for it (\(why)), the recorded one plays")
         owed.fallback()
     }
 
     /// An alert whose line hasn't come by `mindRemindMs` falls back now;
     /// one that fell back is forgotten once its line can't come any more
-    /// (`mindFreshMs`). At each tick.
+    /// (`writerFreshMs`). At each tick.
     /// Your alert's line is owed no more, and wasn't fallen back on: said,
     /// or dropped as the moment got no words.
-    func mindAlertSettled() {
-        guard let owed = mindAlertOwed else { return }
-        mindAlertOwed = nil
+    func writerAlertSettled() {
+        guard let owed = writerAlertOwed else { return }
+        writerAlertOwed = nil
         if !owed.fellBack { owed.settled() }
     }
 
-    func mindAlertLate(at now: Int64) {
-        guard let owed = mindAlertOwed else { return }
-        if !owed.fellBack, now - owed.at >= Self.mindRemindMs { mindAlertFallBack("none in time") }
-        if owed.fellBack, now - owed.at > Self.mindFreshMs { mindAlertOwed = nil }
+    func writerAlertLate(at now: Int64) {
+        guard let owed = writerAlertOwed else { return }
+        if !owed.fellBack, now - owed.at >= Self.mindRemindMs { writerAlertFallBack("none in time") }
+        if owed.fellBack, now - owed.at > Self.writerFreshMs { writerAlertOwed = nil }
     }
 
     /// At launch, once what the last run left open is closed: each source

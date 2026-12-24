@@ -13,7 +13,7 @@ extension Runtime {
         let reactions = Reactions()
         var mood: Choice!
         /// The newest snapshot sent to its board.
-        var latest: StateSnapshot?
+        var latest: BoardState?
         /// The transport's `trouble` as the status last had it.
         var linkTrouble: TransportTrouble?
 
@@ -25,7 +25,7 @@ extension Runtime {
     }
 
     /// The buddy's part of the brain: what `brain` registers for it.
-    public struct Mind {
+    public struct BuddySetup {
         public var buddy: Buddy
         public var steering: Steering
         public var reactions: Reactions
@@ -47,7 +47,7 @@ extension Runtime {
         public var company: () -> MemoryReader.Tallies? = { nil }
         /// What its picks of words start from: a launch's own, so no two
         /// launches say the same order. Evals give theirs.
-        public var seed = Mind.launchSeed()
+        public var seed = BuddySetup.launchSeed()
         /// What the event of a `seq` earned (`GrowthStore.earned`), for its
         /// moment's sign.
         public var earned: (Int) -> (source: Growth.Source, xp: Int)? = { _ in nil }
@@ -59,7 +59,7 @@ extension Runtime {
         /// Whether the Mac is locked (`MomentOutput.macLocked`).
         public var macLocked: () -> Bool = { false }
         /// The feelings brain's pick of a whim among those offered, by id,
-        /// at a check-in, working or idle, or nil for none (`RulesBrain.whim`).
+        /// at a check-in, working or idle, or nil for none (`RulesDecision.whim`).
         /// Nil, a buddy with no whims: the evals'.
         public var whim: ((_ log: LogView, _ among: [String], _ working: Bool) -> String?)?
         /// What a skit's remark is picked by (`MomentOutput.Remarking`), or
@@ -68,32 +68,32 @@ extension Runtime {
         /// The Mac keeps quiet now (`MomentOutput.macQuiet`).
         public var macQuiet: () -> Bool = { false }
         /// Ranks lines by meaning (`MomentOutput.meaning`).
-        var meaning: () -> TakeMatch? = { nil }
+        var meaning: () -> RecordingMatch? = { nil }
         /// One voice, and where the words it leaves go (`MomentOutput.oneVoice`,
-        /// `toMind`): off with none, as in the evals.
+        /// `toWriter`): off with none, as in the evals.
         public var oneVoice: () -> Bool = { false }
-        public var toMind: ((MomentOutput.Withheld) -> Void)?
-        /// Whether a status question is the mind's (`MomentOutput.statusMinds`).
-        public var statusMinds: () -> Bool = { false }
-        /// The work line left to the mind (`MomentOutput.workLine`).
+        public var toWriter: ((MomentOutput.Withheld) -> Void)?
+        /// Whether a status question is the writer's (`MomentOutput.statusWriters`).
+        public var statusWriters: () -> Bool = { false }
+        /// The work line left to the writer (`MomentOutput.workLine`).
         public var workLine: ((_ log: LogView) -> String?)?
         /// Whether the brain is asked if a moment gets words (`MomentOutput.asksSpeak`).
         public var asksSpeak: () -> Bool = { false }
-        /// In one voice, whether a moment of a kind gets the mind's words
-        /// now, the speaking head's answer (`Runtime.mindSpeaks`).
-        public var mindSpeaks: (_ kind: Feelings.Speaking.Kind, _ log: LogView) -> Bool = { _, _ in true }
+        /// In one voice, whether a moment of a kind gets the writer's words
+        /// now, the speaking head's answer (`Runtime.writerSpeaks`).
+        public var writerSpeaks: (_ kind: Feelings.Speaking.Kind, _ log: LogView) -> Bool = { _, _ in true }
         /// The conditions true now (`OpenConditions`): none for a buddy
         /// with no sources, the evals'.
         public var open: () -> [String: OpenConditions.Open] = { [:] }
         /// The feelings brain's say-it-or-keep-it for small talk it
-        /// noticed (`Noticings.small`) at an event, or nil with none
-        /// (`RulesBrain.speaks`), which says every one. Saying's share
+        /// noticed (`NoticingRules.small`) at an event, or nil with none
+        /// (`RulesDecision.speaks`), which says every one. Saying's share
         /// rides along for the tools (`boopdev feel`); the runtime reads
         /// only the say.
-        public var speak: (_ n: Noticings.Noticing, _ at: Event, _ log: LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
+        public var speak: (_ n: NoticingRules.Noticing, _ at: Event, _ log: LogView) -> (say: Bool, share: Double)? = { _, _, _ in nil }
         /// The names of the sources whose readers read now, each since
         /// when: a quiet day is only news from one that has read a while
-        /// today (`Noticings`).
+        /// today (`NoticingRules`).
         public var running: () -> [String: Int64] = { [:] }
         /// Writes a line to the app's log.
         public var log: (String) -> Void = { _ in }
@@ -172,7 +172,7 @@ extension Runtime {
             guard let h, let result = MoodOutput.byCloseness(mood, log, closeness: closeness(), pack: pack) else { return }
             h.did(result.message, for: about, action: mood.name, facts: result.facts)
         }
-        let step = { [weak h] (to: Int, about: Event?, log: LogView, eased: MoodMap.Cue?) in
+        let step = { [weak h] (to: Int, about: Event?, log: LogView, eased: MoodRules.Cue?) in
             guard let h, let result = MoodOutput.levelled(mood, to: to, log: log, pack: pack, eased: eased) else { return }
             h.did(result.message, for: about, action: mood.name, facts: result.facts)
         }
@@ -211,14 +211,14 @@ extension Runtime {
                 return
             }
             // In an upset, making up takes steps off its strength while
-            // it's too strong to end (`MoodMap.eased`): a stroke, an
+            // it's too strong to end (`MoodRules.eased`): a stroke, an
             // invite's stroke too, your words, a good turn of the work.
             let id = MoodOutput.value(mood, log, pack: pack)
             guard let count = levels(id) else { return }
             let facts = h.line(e.seq)?.facts ?? [:]
-            var cues = RulesBrain.read(e, facts: facts).cues
+            var cues = RulesDecision.read(e, facts: facts).cues
             if Touch.answering(e)?.soothes == true { cues.insert(.stroke) }
-            if let eased = MoodMap.eased(from: id, cues: cues, level: MoodOutput.level(mood, log)) {
+            if let eased = MoodRules.eased(from: id, cues: cues, level: MoodOutput.level(mood, log)) {
                 return step(eased.to, e, log, eased.cue)
             }
             // What provokes cross takes it a level up.
@@ -238,19 +238,19 @@ extension Runtime {
 
     /// Boop's brain on the pipeline's harness, the app's and the evals', so
     /// the two can't drift apart: its outputs, mood then react. The rules
-    /// read each event and its line's facts (`RulesBrain`), never a prompt,
+    /// read each event and its line's facts (`RulesDecision`), never a prompt,
     /// so Boop adds no sections to the harness's state. Returns the mood. The brain is the caller's to set (`harness.use`).
-    public static func brain(_ pipeline: Pipeline, _ m: Mind) -> Choice {
+    public static func brain(_ pipeline: Pipeline, _ m: BuddySetup) -> Choice {
         let h = pipeline.harness, view = pipeline.view, pack = m.buddy.pack, core = pipeline.core
         // Which signals' ends are rests, for their derived facts: the noticings' say.
-        view.rest = Noticings.rests
+        view.rest = NoticingRules.rests
         // Missing you is offered only while closeness is low.
         // A strong upset offers no way out but the map's (`MoodOutput.held`).
         var made: Choice?
         let mood = MoodOutput.choice(pack: pack, mayMiss: { now, _ in MoodOutput.mayMiss(now, low: core.closeness()?.isLow ?? false) },
                                      held: { [weak h] from, now, log in
                                          guard let now, let mood = made else { return [] }
-                                         let cues = RulesBrain.read(now, facts: h?.line(now.seq)?.facts ?? [:]).cues
+                                         let cues = RulesDecision.read(now, facts: h?.line(now.seq)?.facts ?? [:]).cues
                                          return MoodOutput.held(from: from, level: MoodOutput.level(mood, log, before: now), cues: cues, pack: pack)
                                      })
         made = mood
@@ -389,7 +389,7 @@ extension Runtime {
         moodID: { [mood] log in MoodOutput.value(mood, log, pack: pack) },
         moodLevel: { [mood] log in MoodOutput.level(mood, log) },
         eased: { [mood, weak h] e, log in
-            MoodOutput.eased(mood, log, at: e, cues: RulesBrain.read(e, facts: h?.line(e.seq)?.facts ?? [:]).cues, pack: pack)
+            MoodOutput.eased(mood, log, at: e, cues: RulesDecision.read(e, facts: h?.line(e.seq)?.facts ?? [:]).cues, pack: pack)
         },
         today: m.company, seed: m.seed)
         h.output(mood)
@@ -431,7 +431,7 @@ extension Runtime {
         // pass's Moment sit out (`Harness.force`); held, it stays news.
         let passHeld = { [weak h] (about: Event, log: LogView) -> String? in
             guard let h, TranscriptView.isRuled(about) else { return nil }
-            if let back = log.recent(within: Noticings.afterBackMs).last(where: { TranscriptView.backs.contains($0.kind) }) {
+            if let back = log.recent(within: NoticingRules.afterBackMs).last(where: { TranscriptView.backs.contains($0.kind) }) {
                 return "you came back \((about.at - back.at) / 1000) s ago"
             }
             // As the harness picks its next: one that wakes it, unanswered,
@@ -444,11 +444,11 @@ extension Runtime {
             }
             return pending ? "a pass is under way" : nil
         }
-        // A noticing (`Noticings`) at a prompt signal or a check-in, where Boop
+        // A noticing (`NoticingRules`) at a prompt signal or a check-in, where Boop
         // may start something of its own (`ownStartHeld`, `passHeld`) and
         // Noticings' own limits allow it. One held back is logged, with why, once
         // while the same one stays held; it stays news for the check-ins
-        // after (`Noticings.seen`).
+        // after (`NoticingRules.seen`).
         var lastHeld: String?
         // The last check-in at which nothing was held back: what came
         // after it is fresh. One held back at a check-in keeps it fresh
@@ -456,16 +456,16 @@ extension Runtime {
         var freshFrom: Int?, freshKnown = false
         // What's seen at an event, looked at once however often the
         // event is asked about (a ruled Moment and its pass).
-        var looked: (seq: Int, seen: [Noticings.Seen])?
+        var looked: (seq: Int, seen: [NoticingRules.Seen])?
         // What's due at `about` with small talk said or kept by `speak`:
         // nil with nothing to look at.
-        let due = { [weak react] (about: Event, log: LogView, speak: (Noticings.Noticing) -> Bool) -> Noticings.Outcome? in
+        let due = { [weak react] (about: Event, log: LogView, speak: (NoticingRules.Noticing) -> Bool) -> NoticingRules.Outcome? in
             // Only a signal or a check-in may bring one.
             guard about.type == .signal || about.type == .checkIn else { return nil }
             let time = core.config.time
             let open = m.open()
             if looked?.seq != about.seq {
-                looked = (about.seq, Noticings.seen(at: about, log: log, open: open, running: m.running(), time: time, wall: core.wall,
+                looked = (about.seq, NoticingRules.seen(at: about, log: log, open: open, running: m.running(), time: time, wall: core.wall,
                                                     derived: { view.derived($0, log, signals: $1) }))
             }
             // What came since the last check-in that held nothing back,
@@ -475,7 +475,7 @@ extension Runtime {
                 freshKnown = true
             }
             guard let seen = looked?.seen, !seen.isEmpty else { return nil }
-            var stands = Noticings.Now(at: about.at, time: time, wall: core.wall)
+            var stands = NoticingRules.Now(at: about.at, time: time, wall: core.wall)
             stands.open = open
             stands.lastCheckIn = freshFrom
             stands.quiet = talk() == .quiet
@@ -485,13 +485,13 @@ extension Runtime {
             if m.oneVoice() {
                 stands.words = { [weak react] n in
                     if n.small, react?.routineRoom(at: about) == false { return "no room for the routine now" }
-                    return m.mindSpeaks(n.wordsKind, log) ? nil : "no words for it now"
+                    return m.writerSpeaks(n.wordsKind, log) ? nil : "no words for it now"
                 }
             }
             stands.mood = MoodOutput.value(mood, log, pack: pack)
             stands.level = MoodOutput.level(mood, log)
             stands.name = pack.name
-            return Noticings.due(seen, played: Noticings.played(log, since: Noticings.lookBack(seen, now: stands)), rows: m.steering.signs, now: stands,
+            return NoticingRules.due(seen, played: NoticingRules.played(log, since: NoticingRules.lookBack(seen, now: stands)), rows: m.steering.signs, now: stands,
                                  voiced: { react?.namedLine($0, face: $1, mood: stands.mood) != nil }, roll: UInt64(about.seq), speak: speak)
         }
         // Why a noticing may not start at `about`, or nil.
@@ -508,7 +508,7 @@ extension Runtime {
                 return m.speak(n, about, log)?.say ?? true
             }
             let checkIn = about.type == .checkIn
-            let held: (Noticings.Noticing, String)? = switch outcome {
+            let held: (NoticingRules.Noticing, String)? = switch outcome {
             case .plays(let n)?: why.map { (n, $0) }
             case .held(let n, let why)?: (n, why)
             case .nothing?, nil: nil
@@ -529,9 +529,9 @@ extension Runtime {
         react.macQuiet = m.macQuiet
         react.meaning = m.meaning
         react.oneVoice = m.oneVoice
-        react.toMind = m.toMind
-        react.mindSpeaks = m.mindSpeaks
-        react.statusMinds = m.statusMinds
+        react.toWriter = m.toWriter
+        react.writerSpeaks = m.writerSpeaks
+        react.statusWriters = m.statusWriters
         react.workLine = m.workLine
         react.asksSpeak = m.asksSpeak
         h.output(react, openFor: MomentOutput.openForMs, keepOpen: TranscriptView.heldByPokes)

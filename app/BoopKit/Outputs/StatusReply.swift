@@ -39,14 +39,14 @@ public enum StatusReply {
         public var workingSince: Int64?
         /// While it rests, since when: its last turn's end, or its last event.
         public var restingSince: Int64?
-        public var todo: StateSnapshot.Todo?
+        public var todo: BoardState.Todo?
         /// The latest thing of its that came out one way or another.
         public var result: Result?
         /// What your latest prompt to it asked for, its reading's kind.
         public var asked: PromptReading.Kind?
 
         public init(agent: String, places: [String], needsYou: Bool = false, workingSince: Int64? = nil,
-                    restingSince: Int64? = nil, todo: StateSnapshot.Todo? = nil, result: Result? = nil,
+                    restingSince: Int64? = nil, todo: BoardState.Todo? = nil, result: Result? = nil,
                     asked: PromptReading.Kind? = nil, desk: Int? = nil) {
             self.desk = desk
             self.agent = agent

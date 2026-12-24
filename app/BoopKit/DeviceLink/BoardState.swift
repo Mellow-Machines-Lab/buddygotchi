@@ -2,7 +2,7 @@ import Foundation
 import LinkKit
 
 /// The `state` message: the whole picture the device draws.
-public struct StateSnapshot: Equatable, Sendable {
+public struct BoardState: Equatable, Sendable {
     public struct Attention: Equatable, Sendable {
         public var agent: String
         public var project: String
@@ -507,25 +507,25 @@ public struct StateSnapshot: Equatable, Sendable {
             switch pic.picture {
             case let .plan(done, total, step, left):
                 p = [.string("p"), .int(pic.slot), .string(pic.agent), .int(done), .int(total),
-                     .string(step.map { StateSnapshot.clip($0, max: 24) } ?? "")]
+                     .string(step.map { BoardState.clip($0, max: 24) } ?? "")]
                 if let left { p.append(.int(left)) }
             case let .changes(files):
                 p = [.string("c"), .int(pic.slot), .string(pic.agent)]
-                for f in files { p += [.string(StateSnapshot.clip(f.name, max: 16)), .int(f.added), .int(f.removed)] }
+                for f in files { p += [.string(BoardState.clip(f.name, max: 16)), .int(f.added), .int(f.removed)] }
             case let .helpers(helpers):
                 p = [.string("h"), .int(pic.slot), .string(pic.agent)]
-                for h in helpers { p += [.string(StateSnapshot.clip(h.job, max: 28)), .int(h.done ? 1 : 0)] }
+                for h in helpers { p += [.string(BoardState.clip(h.job, max: 28)), .int(h.done ? 1 : 0)] }
             }
             fields["pic"] = .array(p)
         }
         if let show {
             // {"i": id, "h": headline, "a": slot, "g": agent}; the runtime
             // adds the picture's blob, "b", once it has one.
-            var field: JSONObject = ["i": .int(show.id), "h": .string(StateSnapshot.clip(show.headline, max: 36)),
+            var field: JSONObject = ["i": .int(show.id), "h": .string(BoardState.clip(show.headline, max: 36)),
                                      "a": .int(show.slot), "g": .string(show.agent)]
             // A scene's blob is `s`, 0 till it's there: the board waits for it.
             if show.scene { field["s"] = .int(0) }
-            if let next = show.next { field["n"] = .string(StateSnapshot.clip(next, max: Show.nextMost)) }
+            if let next = show.next { field["n"] = .string(BoardState.clip(next, max: Show.nextMost)) }
             fields["show"] = .object(field)
         }
         if skip > 0 { fields["skip"] = .int(skip) }
@@ -590,7 +590,7 @@ public struct StateSnapshot: Equatable, Sendable {
     /// drawer's rows are cut after this (`Core.list`).
     mutating func fitTheLine() {
         let front = watch.flatMap { $0 < pips.count ? pips[$0].slot : nil }
-        let cuts: [(inout StateSnapshot) -> Void] = [
+        let cuts: [(inout BoardState) -> Void] = [
             { for i in $0.pipNames.indices.dropFirst(Self.namedPips) { $0.pipNames[i] = "" } },
             // The top line names the request's agent (`who`): its project
             // and thread's name are the Mac's, shorter.

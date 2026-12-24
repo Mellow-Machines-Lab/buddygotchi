@@ -16,7 +16,7 @@ final class ExpressiveVoiceTests: XCTestCase {
         output.temperament = { .provocative }
         let said = Event(at: 10, source: .mic, type: .said, specificType: "device", data: ["words": "how's work?"])
         let log = Transcript.log().view(now: 10)
-        func speak(_ reply: String) throws -> Take {
+        func speak(_ reply: String) throws -> Recording {
             sent.removeAll()
             _ = output.run(["react.face": answer("focused"), "react.reply": answer(reply)], now: said, log: log)
             let moment = try XCTUnwrap(sent.first)
@@ -73,7 +73,7 @@ final class ExpressiveVoiceTests: XCTestCase {
         var tickle = false, quiet = false
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, talk: { quiet ? .quiet : .normal },
                                   line: { _ in Line("", facts: ["tickle": .bool(tickle)]) }, seed: 18)
-        func poke(_ at: Int64) throws -> [Take] {
+        func poke(_ at: Int64) throws -> [Recording] {
             sent.removeAll()
             let poke = Event(at: at, source: .device, type: .poke, specificType: "input")
             _ = output.run(["react.face": answer("happy")], now: poke, log: Transcript.log().view(now: at))

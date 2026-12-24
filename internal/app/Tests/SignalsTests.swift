@@ -498,7 +498,7 @@ final class SignalsTests: XCTestCase, HeadlessRig {
     /// The app's readers start at launch, after what the last run left
     /// open is closed; each report is logged on `home`; the names of
     /// those that read are what runs, since when they read with no break
-    /// (`Mind.running`: a quiet day is news only from a source that has
+    /// (`BuddySetup.running`: a quiet day is news only from a source that has
     /// read for hours); and they stop at quit, and a report after is
     /// dropped.
     func testASourceRunsFromLaunchToQuit() throws {

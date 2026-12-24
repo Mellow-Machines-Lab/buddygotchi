@@ -2,7 +2,7 @@ import Foundation
 import MellowHarness
 
 /// What decides: it reads one page and answers multiple-choice questions
-/// about it. The rules are one (`RulesBrain`), and any other can take the
+/// about it. The rules are one (`RulesDecision`), and any other can take the
 /// questions in their place (`PageBrain`): a hosted model or one of your own.
 public protocol DecisionModel: Sendable {
     /// For logs: `rules`, `jev:jev-latest`.
@@ -28,10 +28,10 @@ public struct TextDecisionModel: DecisionModel {
 /// out or picks what wasn't offered costs nothing: theirs stands there.
 public final class PageBrain: ReadingBrain, @unchecked Sendable {
     let model: any DecisionModel
-    let rules: RulesBrain
+    let rules: RulesDecision
     let log: @Sendable (String) -> Void
 
-    public init(_ model: any DecisionModel, rules: RulesBrain, log: @escaping @Sendable (String) -> Void = { _ in }) {
+    public init(_ model: any DecisionModel, rules: RulesDecision, log: @escaping @Sendable (String) -> Void = { _ in }) {
         self.model = model
         self.rules = rules
         self.log = log
@@ -46,7 +46,7 @@ public final class PageBrain: ReadingBrain, @unchecked Sendable {
         var id: String { model.id }
         let model: any DecisionModel
         let page: Page
-        let rules: RulesBrain.Call
+        let rules: RulesDecision.Call
         let log: @Sendable (String) -> Void
 
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {

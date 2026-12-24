@@ -743,7 +743,7 @@ retried once and counted as a link glitch.
    for the scenarios the change touches: the rules brain, free. What a run
    reports is in
    [EVALS.md](EVALS.md) §2.
-   After a change to the dream's prompt (the pack's `dream.md`) or to how its answer is read (`DreamWrite`),
+   After a change to the dream's prompt (the pack's `memory/nightly-instructions.md`) or to how its answer is read (`DreamWrite`),
    `boopdev memory write`, read case by case against each fixture's `accept`: it spends the owner's plan, so
    only when asked.
    The scrubber's own corpora, `must-scrub.tsv` and

@@ -137,7 +137,7 @@ final class OnboardingProgressTests: XCTestCase {
 
         let rig = CoreRig()
         XCTAssertEqual(states(Fx(rig.pipeline.effects(rig.core.setPractice(true, at: rig.now), at: rig.now))).last?.attn,
-                       StateSnapshot.Attention(agent: "practice", project: "Tap me to answer", more: 0, id: Core.practiceRequest))
+                       BoardState.Attention(agent: "practice", project: "Tap me to answer", more: 0, id: Core.practiceRequest))
         rig.send(.turnStart)
         rig.send(.needsYou, tool: "Bash")
         XCTAssertEqual(rig.state.attn?.project, "landing", "a real request shows in its place")

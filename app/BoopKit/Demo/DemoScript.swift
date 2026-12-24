@@ -150,7 +150,7 @@ public struct DemoScript: Sendable {
             /// conversation so far, for it to go on from.
             public var summary: String?
             /// A to-do list's counts.
-            public var todos: StateSnapshot.Todo?
+            public var todos: BoardState.Todo?
             /// The subagent's step, not the main thread's.
             public var byReviewer = false
             /// Which of the agent's sessions it is: nil for the first.
@@ -260,7 +260,7 @@ public struct DemoScript: Sendable {
                 if a.waits, a.ask == nil { throw Problem(description: "\(here): only a run that asks waits") }
                 a.task = string("task"); a.prompt = string("prompt"); a.summary = string("summary")
                 if let text = string("todos") {
-                    guard kind == .todo, let list = StateSnapshot.Todo(text: text) else { throw Problem(description: "\(here): only a todo has todos, like 2/4") }
+                    guard kind == .todo, let list = BoardState.Todo(text: text) else { throw Problem(description: "\(here): only a todo has todos, like 2/4") }
                     a.todos = list
                 }
                 a.byReviewer = string("by") == "reviewer"

@@ -5,7 +5,7 @@ import Foundation
 /// lives in `IDENTITY.md`; the API key lives in the Keychain.
 public struct AppSettings: Codable, Equatable, Sendable {
     /// Standard, or Lively with a tool to think with (`Tier`).
-    public var tier: Tier { mind == nil ? .standard : .lively }
+    public var tier: Tier { writer == nil ? .standard : .lively }
     /// When Boop was last renamed in Settings, in ms since 1970: a rename
     /// waits a week after it (`BuddyName.nextRename`). Nil for never.
     public var renamed: Int64?
@@ -38,9 +38,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public mutating func answerWorld(join: Bool) { (worldShown, worldOff) = (true, !join) }
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0 { didSet { color = max(0, min(BuddyColor.all.count - 1, color)) } }
-    /// The agent tool Boop thinks with (`LiveMind`), on your own plan. Not
+    /// The agent tool Boop thinks with (`LineWriter`), on your own plan. Not
     /// set, none: Boop keeps to its recorded words.
-    public var mind: MindTool?
+    public var writer: WriterTool?
     /// The soul Boop talks in (`Soul`), by its id. Not set, the pack's own.
     public var soul: String?
     /// A dream may ask your own agent tool, once a sleep, to write the
@@ -140,7 +140,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         worldOff = (try? c.decodeIfPresent(Bool.self, forKey: .worldOff)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
-        mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
+        writer = try? c.decodeIfPresent(WriterTool.self, forKey: .writer)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
         dreams = (try? c.decodeIfPresent(Bool.self, forKey: .dreams)) ?? true
         // The personality Lively once had a picker of its own for is a
@@ -157,7 +157,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case temperament, mind, soul, dreams
+        case writer = "mind"
+        case temperament, soul, dreams
         case renamed, volume, board, onboarding, anchor, simulator, worldShown, worldOff, color, tier
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
@@ -173,7 +174,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if worldOff { try c.encode(worldOff, forKey: .worldOff) }
         if color != 0 { try c.encode(color, forKey: .color) }
-        try c.encodeIfPresent(mind, forKey: .mind)
+        try c.encodeIfPresent(writer, forKey: .writer)
         try c.encodeIfPresent(soul, forKey: .soul)
         if !dreams { try c.encode(dreams, forKey: .dreams) }
         try c.encodeIfPresent(weatherCity, forKey: .weatherCity)

@@ -25,7 +25,7 @@ import XCTest
         try requirePack("boop")
         let faces = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
         XCTAssertEqual(AddressTitle.available, [.majesty, .boss, .bro, .bruh, .myMan, .master, .captain, .bestie])
-        func line(_ title: AddressTitle, _ purpose: Purpose, _ facts: Set<Fact>, _ face: String) -> Take? {
+        func line(_ title: AddressTitle, _ purpose: Purpose, _ facts: Set<Fact>, _ face: String) -> Recording? {
             var rng = SplitMix64(seed: 1)
             return RecordingSearch.find(Wish(purpose: purpose, length: .long, facts: facts, face: face, title: title), rng: &rng)?.take
         }

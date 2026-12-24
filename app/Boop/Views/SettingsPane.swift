@@ -105,7 +105,7 @@ struct SettingsPane: View {
                     HStack(alignment: .top, spacing: Theme.gapSnug) {
                         VStack(alignment: .leading, spacing: Theme.hair) {
                             Text(soul.name).font(.boopHeading)
-                            Text("Lively" + (status.settings.mind.map { ", with \($0.title)" } ?? ""))
+                            Text("Lively" + (status.settings.writer.map { ", with \($0.title)" } ?? ""))
                                 .font(.body).foregroundStyle(Theme.inkSoft)
                         }
                         Spacer(minLength: 0)
@@ -113,13 +113,13 @@ struct SettingsPane: View {
                             .accessibilityLabel("Change its personality")
                     }
                     // The tool it thinks with is in trouble: said where its words are.
-                    if status.mindSignedOut || status.mindTrouble != nil {
+                    if status.writerSignedOut || status.writerTrouble != nil {
                         HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-                            Text(status.mindTrouble ?? "\(status.settings.mind?.title ?? "It") is signed out.")
+                            Text(status.writerTrouble ?? "\(status.settings.writer?.title ?? "It") is signed out.")
                                 .font(.detail).foregroundStyle(Theme.clayInk)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            if status.mindSignedOut { Button("Sign in") { model.signInToMind() }.buttonStyle(.row) }
+                            if status.writerSignedOut { Button("Sign in") { model.signInToWriter() }.buttonStyle(.row) }
                         }
                     }
                 }

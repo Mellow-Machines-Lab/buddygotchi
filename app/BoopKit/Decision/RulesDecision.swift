@@ -6,10 +6,10 @@ import MellowHarness
 /// (documentation/wiki.html#brain, layer 1). It answers every pass, and
 /// it answers the questions the outputs ask, so every output's code rules
 /// still apply after it. The mood
-/// moves only by the pack's mood map (`MoodMap`); the move and the size
+/// moves only by the pack's mood map (`MoodRules`); the move and the size
 /// stay `MomentRule`'s. It reads the event's page (`Page`), made as each
 /// call is prepared (`ReadingBrain`): its numbers, never its prose.
-public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable {
+public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendable {
     public let id = "rules"
     /// What makes the page each call reads. With no feelings in it
     /// (`PageBuilder.standing`), the action at a decision point is
@@ -51,7 +51,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         case back, backDays, backMissingYou
         case idle, quick, other
         /// Something Boop noticed of your day (`Signal`): the rules answer
-        /// it with a noticing (`Noticings`), never a face of the slot's.
+        /// it with a noticing (`NoticingRules`), never a face of the slot's.
         case signal
     }
 
@@ -59,7 +59,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     /// reply to your words, and how many pokes in a row.
     public struct Read: Equatable, Sendable {
         public var slot: Slot
-        public var cues: Set<MoodMap.Cue> = []
+        public var cues: Set<MoodRules.Cue> = []
         public var reply: String?
         public var inARow = 1
         /// A signal's labels and the facts the feelings read of it.
@@ -123,7 +123,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     }
 
     /// What `n` pokes or shakes in a row are to the mood.
-    static func rough(_ n: Int) -> Set<MoodMap.Cue> { n >= 3 ? [.twoPokes, .threePokes] : n == 2 ? [.twoPokes] : [] }
+    static func rough(_ n: Int) -> Set<MoodRules.Cue> { n >= 3 ? [.twoPokes, .threePokes] : n == 2 ? [.twoPokes] : [] }
 
     public static func read(_ e: Event, facts f: [String: JSONValue]) -> Read {
         // The last message can carry a finish, as can clearing another
@@ -149,7 +149,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
             return (f["failed_before"]?.int ?? 0) > 0 ? Read(slot: .checkFixed, cues: here ? [.checkFixed] : []) : Read(slot: .other)
         case .prompt?:
             guard let reading = PromptReading(facts: e.data) else { return Read(slot: .prompt) }
-            var cues: Set<MoodMap.Cue> = []
+            var cues: Set<MoodRules.Cue> = []
             let said = reading.phrases.joined(separator: " ").lowercased()
             if said.contains("thank") { cues.insert(.thanks) }
             if reading.tone == .frustrated || reading.tone == .shouting { cues.insert(.frustrated) }
@@ -204,7 +204,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     /// The answers to any question about `page`, and what Boop felt there.
     func call(_ page: Page) -> Call {
         let read = page.read, current = page.mood, level = page.level, style = page.temperament
-        let moodTo = MoodMap.moves(from: current, cues: read.cues, level: level)
+        let moodTo = MoodRules.moves(from: current, cues: read.cues, level: level)
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
         // The feelings lean on the mood the event leaves.
         var felt: Felt?
@@ -221,7 +221,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         let meme = Self.meme(read, facts: page.facts, mood: shown)
         // Your making up with an upset too strong for it to end: the face
         // the upset rests in a step down, never a cheered one.
-        if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
+        if moodTo.isEmpty, let eased = MoodRules.eased(from: current, cues: read.cues, level: level), MoodRules.yours.contains(eased.cue),
            let face = Self.resting(current, level: eased.to) {
             return Call(decisions: decisions, read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, temperament: style, speak: speak)
         }
@@ -333,10 +333,10 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     }
 
     /// Whether Boop says the small talk `n` it noticed at the event `seq`
-    /// (`Noticings.small`), and saying's share, or nil with no feelings
+    /// (`NoticingRules.small`), and saying's share, or nil with no feelings
     /// brain: the feelings' pick (`Feelings.speaks`), by what Boop felt
     /// at that event when its pass read it, else by how it feels now.
-    public func speaks(_ n: Noticings.Noticing, at seq: Int, log: LogView) -> (say: Bool, share: Double)? {
+    public func speaks(_ n: NoticingRules.Noticing, at seq: Int, log: LogView) -> (say: Bool, share: Double)? {
         guard let standing = pages.standing else { return nil }
         let read = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt.feels : nil } }
         guard let feels = read ?? feels(log)?.feels else { return nil }
@@ -404,7 +404,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     ]
 
     /// The face an upset rests in at `level`, as the pack's levels have it
-    /// (character.json; `RulesBrainTests` pins the two against each other).
+    /// (character.json; `RulesDecisionTests` pins the two against each other).
     static func resting(_ mood: String, level: Int) -> String? {
         switch mood {
         case "cross": ["annoyed", "grumpy", "angry"][max(0, min(2, level - 1))]
@@ -583,7 +583,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         /// What Boop feels at this event, or nil with no feelings brain.
         var felt: Felt?
         var temperament: Temperament?
-        /// Whether this event gets words (`RulesBrain.speaks`).
+        /// Whether this event gets words (`RulesDecision.speaks`).
         var speak: (choice: Feelings.Speaking.Choice, p: [Feelings.Speaking.Choice: Double])?
 
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
@@ -594,13 +594,13 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
                     ?? (q.options.first { $0.name == "none" } ?? q.options.first).map { .sure($0.name) }
                 // How hard it asks: a stronger feeling offers.
                 if q.key == Actions.questionKey, let choice = out[q.key]?.choice, choice != Actions.none, let felt = asked(of: q) {
-                    out[RulesBrain.askKey] = .sure(felt.step.rawValue)
+                    out[RulesDecision.askKey] = .sure(felt.step.rawValue)
                 }
             }
             // What the feelings alone would show as the mood, and each
             // feeling's strength: no output's answer, kept in the pass
             // beside the mood the map set, to compare the two.
-            if let felt { out[RulesBrain.feelsKey] = Answer(choice: felt.alone.mood, probabilities: felt.alone.named) }
+            if let felt { out[RulesDecision.feelsKey] = Answer(choice: felt.alone.mood, probabilities: felt.alone.named) }
             return out
         }
 

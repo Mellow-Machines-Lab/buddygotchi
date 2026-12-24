@@ -67,7 +67,7 @@ final class MomentPlayerTests: XCTestCase {
         var voiced: [MomentPlayer.Voiced] { lock.withLock { answers } }
         var trouble: String? { lock.withLock { troubles.last ?? nil } }
 
-        /// Says `line` as the mind's: its voice, then its Moment.
+        /// Says `line` as the writer's: its voice, then its Moment.
         func say(_ line: String, over: Bool = false, until: Int64 = 12_000) {
             let spoken = SpokenLine(words: line, feeling: "smug")
             home.sync {

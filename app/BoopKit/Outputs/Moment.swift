@@ -19,7 +19,7 @@ public struct Moment: Equatable, Sendable {
     public struct Who: Equatable, Sendable {
         /// `claude` or `codex`.
         public var agent: String
-        /// The thread's name, cut as `StateSnapshot.clip` cuts names, to
+        /// The thread's name, cut as `BoardState.clip` cuts names, to
         /// `maxThreadBytes`.
         public var thread: String
         /// Where a tap on the finish opens the thread.
@@ -28,7 +28,7 @@ public struct Moment: Equatable, Sendable {
 
         public init(agent: String, thread: String, opens: ThreadRef? = nil) {
             self.agent = agent
-            self.thread = StateSnapshot.clip(thread, marked: true, max: StateSnapshot.maxThreadBytes)
+            self.thread = BoardState.clip(thread, marked: true, max: BoardState.maxThreadBytes)
             self.opens = opens
         }
     }
@@ -38,9 +38,9 @@ public struct Moment: Equatable, Sendable {
     /// always has one, even with no take: it's the reply that ends
     /// push-to-talk's `listening`.
     public struct Say: Equatable, Sendable {
-        public var takes: [Take]
+        public var takes: [Recording]
 
-        public init(takes: [Take]) {
+        public init(takes: [Recording]) {
             self.takes = Array(takes.prefix(2))
         }
 
@@ -59,14 +59,14 @@ public struct Moment: Equatable, Sendable {
 
     /// How a Moment is said. The decisions set what's `wanted`, and it's
     /// turned into one of the others before the Moment plays: `recorded`, by
-    /// the search (`RecordingSearch`), or, where the mind has the words, a
+    /// the search (`RecordingSearch`), or, where the writer has the words, a
     /// second Moment's `line`. A rule's own reaction, which never speaks,
     /// has none.
     public enum Voice: Equatable, Sendable {
         case nothing
         case wanted(purpose: Purpose?, length: Length?)
         /// The board says these from its card, one after the other.
-        case recorded([Take])
+        case recorded([Recording])
         /// A written line and its sound (`MomentPlayer`), or none: then it's
         /// only shown.
         case line(SpokenLine, Sound?)
@@ -208,7 +208,7 @@ public struct Moment: Equatable, Sendable {
     public var behindFinish = false
     /// The longest it may wait in the device's queue, an invite in flight
     /// or not, or nil for the usual (`Reactions.ttl`): a line of the
-    /// mind's no longer than its moment stays fresh. Not sent.
+    /// writer's no longer than its moment stays fresh. Not sent.
     public var waitsMs: Int?
     /// It answers a touch, a poke or a gesture: it plays at once
     /// (`BoopDevice.play(brain:finishing:)`). Not sent.

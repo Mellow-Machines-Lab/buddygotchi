@@ -13,7 +13,7 @@ final class SkitTests: XCTestCase {
     /// The same, with the clip and the invites the pack gives them (`InviteTests`).
     let invited = [InviteTests.win, InviteTests.upset, Skit(id: "fix", slots: [.checkFixed], clip: "flop", invite: InviteTests.win.invite), InviteTests.back]
 
-    func play(_ slot: RulesBrain.Slot, _ facts: [String: JSONValue] = [:], swears: Bool = true) -> String? {
+    func play(_ slot: RulesDecision.Slot, _ facts: [String: JSONValue] = [:], swears: Bool = true) -> String? {
         Skits.play(slot: slot, facts: facts, swears: swears, in: skits).map { $0.skit.id + ($0.swears ? " swearing" : "") }
     }
 
@@ -36,7 +36,7 @@ final class SkitTests: XCTestCase {
         XCTAssertEqual(play(.checkFailing, ["failed_before": 5], swears: false), "upset")
         // Every slot no skit lists: none.
         let listed = Set(skits.flatMap(\.slots))
-        for slot in RulesBrain.Slot.allCases where !listed.contains(slot) {
+        for slot in RulesDecision.Slot.allCases where !listed.contains(slot) {
             XCTAssertNil(play(slot, ["failed_before": 3, "checks_failed": 3]), "\(slot)")
         }
         XCTAssertNil(Skits.play(slot: .doneLong, facts: [:], swears: true, in: []), "a pack with none: silent")
@@ -49,14 +49,14 @@ final class SkitTests: XCTestCase {
         XCTAssertEqual(Skits.swearsAtChecksFailed, 2)
         XCTAssertEqual(play(.checkFailing, ["failed_before": 2]), "upset swearing")
         XCTAssertEqual(play(.checkFailing, ["failed_before": 2], swears: false), "upset")
-        for slot: RulesBrain.Slot in [.failed, .failedVeryLong, .gaveUp] {
+        for slot: RulesDecision.Slot in [.failed, .failedVeryLong, .gaveUp] {
             XCTAssertEqual(play(slot), "upset", "\(slot): no failed checks")
             XCTAssertEqual(play(slot, ["checks_failed": 1]), "upset", "\(slot): one failed check")
             XCTAssertEqual(play(slot, ["checks_failed": 2]), "upset swearing", "\(slot)")
             XCTAssertEqual(play(slot, ["checks_failed": 4]), "upset swearing", "\(slot)")
             XCTAssertEqual(play(slot, ["checks_failed": 2], swears: false), "upset", "\(slot): swearing off")
         }
-        for slot: RulesBrain.Slot in [.doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou] {
+        for slot: RulesDecision.Slot in [.doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou] {
             XCTAssertEqual(play(slot, ["checks_failed": 3, "failed_before": 3]).map { $0.hasSuffix("swearing") }, false, "\(slot)")
         }
     }
@@ -176,7 +176,7 @@ final class SkitTests: XCTestCase {
     /// none in the face. The fix skit has every word that claims a fix.
     func testEverySkitHasATakeInEveryFaceItPlaysIn() throws {
         let pack = try Self.pack()
-        let takes = Take.all(in: pack).filter { $0.part == .skit }
+        let takes = Recording.all(in: pack).filter { $0.part == .skit }
         XCTAssertFalse(takes.isEmpty, pack.id)
         for skit in pack.skits {
             let own = takes.filter { $0.meaning == skit.id }
@@ -187,7 +187,7 @@ final class SkitTests: XCTestCase {
             for slot in skit.slots {
                 for mood in [pack.defaultMood, "cross", "sad"] {
                     for level in 1...3 {
-                        for face in RulesBrain.colour(RulesBrain.faces[slot] ?? [], mood: mood, level: level) {
+                        for face in RulesDecision.colour(RulesDecision.faces[slot] ?? [], mood: mood, level: level) {
                             XCTAssertTrue(own.contains { $0.kind != .swear && $0.moods.contains(face) },
                                           "\(pack.id): \(skit.id) at \(slot) says nothing in \(face)")
                         }
@@ -225,7 +225,7 @@ final class SkitTests: XCTestCase {
             """).utf8).write(to: file)
         let scenario = try Scenario(file: file)
         // A skit's own takes, or the sentences of its moment's asides.
-        let texts = { (fact: Fact) in Set(Take.saying(fact).map(\.text)) }
+        let texts = { (fact: Fact) in Set(Recording.saying(fact).map(\.text)) }
         for swears in [true, false] {
             let records = try await Self.records(scenario, swears: swears, steering: RuntimeTests.steering)
             // Each record: its line, its message, its skit, what it said and
@@ -245,7 +245,7 @@ final class SkitTests: XCTestCase {
             let (upset, fix, win) = (spoke[1], spoke[2], spoke[3])
             XCTAssertTrue(upset[0].contains("failed"), upset[0])
             XCTAssertTrue(texts(.failed).contains(upset[3]), upset[3])
-            XCTAssertEqual(upset[4] == Take.Kind.swear.rawValue, swears, "the 3rd in a row swears only with swearing on: \(upset)")
+            XCTAssertEqual(upset[4] == Recording.Kind.swear.rawValue, swears, "the 3rd in a row swears only with swearing on: \(upset)")
             XCTAssertTrue(fix[0].contains("passed"), fix[0])
             XCTAssertTrue(fix[3].split(separator: "+").allSatisfy { texts(.fixed).contains(String($0)) }, fix[3])
             XCTAssertTrue(win[0].contains("finished"), win[0])
@@ -264,8 +264,8 @@ final class SkitTests: XCTestCase {
         eval.onPass = { _, pass in
             for out in pass.outputs where out.name == MomentOutput.outputName {
                 let said = (out.result.facts["takes"]?.array ?? []).compactMap(\.string)
-                let texts = said.compactMap { id in Take.all.first { $0.id == id }?.text }
-                let kinds = said.compactMap { id in Take.all.first { $0.id == id && $0.part != .reply }?.kind.rawValue }
+                let texts = said.compactMap { id in Recording.all.first { $0.id == id }?.text }
+                let kinds = said.compactMap { id in Recording.all.first { $0.id == id && $0.part != .reply }?.kind.rawValue }
                 records.add([pass.line ?? "", out.result.message, out.result.facts["skit"]?.string ?? "-",
                              texts.joined(separator: "+"), kinds.joined(separator: "+")].joined(separator: " | "))
             }

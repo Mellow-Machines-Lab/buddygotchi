@@ -1,12 +1,12 @@
 import Foundation
 
-/// What one turn of an agent was about, for the mind alone: what you asked
+/// What one turn of an agent was about, for the writer alone: what you asked
 /// for, the steps the agent named, its result card, its recap and its last
-/// words. Kept while the turn runs, and on the mind's page (AGENT TALK)
+/// words. Kept while the turn runs, and on the writer's page (AGENT TALK)
 /// with the turn's last line, so a line of Boop's can say what was built or
 /// what went wrong, not only that a turn ended.
 ///
-/// Its words are yours and the agent's. They go to the mind's session,
+/// Its words are yours and the agent's. They go to the writer's session,
 /// which is your own agent tool, and nowhere else: never to the brain, the
 /// memory, the world or the daily counts. Every text is scrubbed whole
 /// before it's cut, and code never goes: a fenced block is left out.
@@ -48,8 +48,8 @@ public struct TurnDigest: Equatable, Sendable {
     /// Whether there's anything to say of the turn.
     public var isEmpty: Bool { asked == nil && steps.isEmpty && headline == nil && recap == nil && lastWords == nil }
 
-    /// What the mind is told of the turn at a moment worth words
-    /// (`MindPage.moment`): everything, each within its limit.
+    /// What the writer is told of the turn at a moment worth words
+    /// (`WriterAnswer.moment`): everything, each within its limit.
     public func whole() -> PageFields.AgentTalk {
         let recap = Self.clean(recap, most: Card.recapMost)
         let named = steps.compactMap { Self.clean($0, most: Self.gist) }.suffix(Self.stepsMost)

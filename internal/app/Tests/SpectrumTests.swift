@@ -5,8 +5,8 @@ import XCTest
 
 /// One transcript, one spectrum. All decisions here use seeded local brains.
 final class SpectrumTests: XCTestCase {
-    private func brain(_ seed: UInt64 = 77, style: Temperament? = nil) -> RulesBrain {
-        RulesBrain(seed: seed, facts: { _ in nil }, mood: { _, _ in ("calm", 1) },
+    private func brain(_ seed: UInt64 = 77, style: Temperament? = nil) -> RulesDecision {
+        RulesDecision(seed: seed, facts: { _ in nil }, mood: { _, _ in ("calm", 1) },
                    standing: { _ in Feelings.Standing() }, temperament: { style })
     }
 
@@ -85,7 +85,7 @@ final class SpectrumTests: XCTestCase {
             StatusReply.answer(peers, words: words, at: 60_000, focusedDesk: id).sign
         }
         for words in ["What are you doing?", "Hey, what are you working on?", "What’re you up to?"] {
-            XCTAssertEqual(RulesBrain.Words.read(words).reply, "status")
+            XCTAssertEqual(RulesDecision.Words.read(words).reply, "status")
             XCTAssertEqual(answer(words), "codex: tests")
         }
         XCTAssertEqual(answer("What are you doing?", id: 99), "desk unavailable")
@@ -93,10 +93,10 @@ final class SpectrumTests: XCTestCase {
         XCTAssertEqual(answer("What are you doing on Site?"), "claude needs you")
         XCTAssertEqual(answer("Who needs me?"), "claude needs you")
         XCTAssertEqual(answer("How many are working?"), "claude needs you")
-        XCTAssertEqual(RulesBrain.Words.read("How are you doing?").reply, "hello")
-        XCTAssertEqual(RulesBrain.Words.read("Tell Codex what are you doing").reply, "no")
-        XCTAssertEqual(RulesBrain.Words.read("Hey, be quiet, are you working?").reply, "hush")
-        XCTAssertEqual(RulesBrain.Words.read("I'm sad. What are you doing?").reply, "comfort")
+        XCTAssertEqual(RulesDecision.Words.read("How are you doing?").reply, "hello")
+        XCTAssertEqual(RulesDecision.Words.read("Tell Codex what are you doing").reply, "no")
+        XCTAssertEqual(RulesDecision.Words.read("Hey, be quiet, are you working?").reply, "hush")
+        XCTAssertEqual(RulesDecision.Words.read("I'm sad. What are you doing?").reply, "comfort")
         XCTAssertFalse(StatusReply.isWorkQuestion("What are you doing tomorrow?"))
     }
 

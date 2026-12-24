@@ -106,7 +106,7 @@ final class MomentRuleTests: XCTestCase {
     func testAChatFinishIsSilent() {
         let skits = [Skit(id: "win", slots: [.doneShort, .chat]), Skit(id: "upset", slots: [.failed])]
         for facts in [finish(mode: .chat), finish("failed", mode: .chat), finish(kind: "question"), finish(kind: "stuck", mode: .chat)] {
-            let slot = RulesBrain.finish(facts).slot
+            let slot = RulesDecision.finish(facts).slot
             XCTAssertNil(Skits.play(slot: slot, facts: facts, swears: false, in: skits), "\(facts)")
         }
         XCTAssertEqual(Skits.play(slot: .failed, facts: finish("failed"), swears: false, in: skits)?.skit.id, "upset")
@@ -262,7 +262,7 @@ final class MomentRuleTests: XCTestCase {
     }
 
     /// The brain's pick of none of the reply's signs is kept, as at a sorry
-    /// (`RulesBrainTests.testAReplysSignFitsTheReply`): no line in its place.
+    /// (`RulesDecisionTests.testAReplysSignFitsTheReply`): no line in its place.
     func testAReplyWithNoSignPickedHoldsUpNone() {
         let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, replies: TaggedLine.parse("- [thanks] we rock"))
         let said = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "my bad"])
@@ -377,7 +377,7 @@ final class MomentRuleTests: XCTestCase {
     }
 
     /// What wakes the brain, all of it: a turn's start, your lock and unlock, a
-    /// boop from the world, a session's start, Boop's growth, the mind's
+    /// boop from the world, a session's start, Boop's growth, the writer's
     /// reading of your words and an invite's end have lines at most, and never a pass; nor has the
     /// working check-in; nor has a signal, however big (`SignalsTests`).
     func testWhatWakesTheBrain() {

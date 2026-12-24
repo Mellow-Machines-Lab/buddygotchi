@@ -153,13 +153,13 @@ class VoicegenTests(unittest.TestCase):
     def test_the_real_plan_is_tiers_one_and_two(self):
         """The bank's plan: 180 sentences, each delivery one of the three,
         every face it plays in one of Boop's, and every
-        sentence a line of signs.md names in the plan."""
+        sentence a line of sign-lines/everyday.md names in the plan."""
         plan = json.loads((voicegen.BANK / "plans" / "sentences.json").read_text())
         ids = [s["id"] for s in plan["sentences"]]
         self.assertEqual(len(ids), 180)
         self.assertEqual(len(set(ids)), 180)
         self.assertEqual(sorted(plan["deliveries"]), ["B", "F", "G"])
-        signs = (voicegen.PACK_DIR / "steering" / "signs.md").read_text()
+        signs = (voicegen.PACK_DIR / "steering" / "sign-lines/everyday.md").read_text()
         named = {part[len("take="):].rstrip("]") for line in signs.splitlines() if line.startswith("- ") for part in line.split() if part.startswith("take=")}
         extra = json.loads((voicegen.BANK / "plans/collection.json").read_text())
         more = {e["id"].removeprefix("sentence.") for e in extra["entries"] if e["part"] == "sentence"}

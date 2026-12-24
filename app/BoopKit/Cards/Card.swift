@@ -32,7 +32,7 @@ public struct Card: Equatable, Sendable {
     public var detail: String?
     /// What a tap on a result opens: a web page, or a file.
     public var link: String?
-    /// A result's part in Boop's mind (documentation/wiki.html#brain, layer
+    /// A result's part in Boop's writer (documentation/wiki.html#brain, layer
     /// 2), each optional and each the agent's own: lines Boop might say
     /// about the turn, which Boop picks from or not; how the person seemed;
     /// and one thing about them worth keeping, for the dream to judge. None
@@ -40,9 +40,9 @@ public struct Card: Equatable, Sendable {
     public var lines: [Line] = []
     public var seemed: Seemed?
     public var remember: String?
-    /// A result's account of the turn, the agent's own, for Boop's mind
+    /// A result's account of the turn, the agent's own, for Boop's writer
     /// alone (`TurnDigest`): what got done, what went wrong on the way and
-    /// what is left. It goes to the mind and nowhere else: not to the
+    /// what is left. It goes to the writer and nowhere else: not to the
     /// screen, the transcript or the brain.
     public var recap: String?
 
@@ -112,7 +112,7 @@ public struct Card: Equatable, Sendable {
         func line(_ key: String, _ most: Int) -> String? {
             guard let raw = args[key] as? String else { return nil }
             // As the board's fonts draw it, before it's measured.
-            let words = StateSnapshot.drawable(raw).split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
+            let words = BoardState.drawable(raw).split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
             return words.isEmpty ? nil : cut(words, to: most)
         }
         func number(_ key: String, _ range: ClosedRange<Int>) -> Int? {
@@ -143,7 +143,7 @@ public struct Card: Equatable, Sendable {
     /// A bad suggestion leaves the status intact. Reject long names whole so
     /// a cut can't expose the start of a private value or hide a distinction.
     static func checkedShortName(_ raw: String) -> String? {
-        let name = StateSnapshot.drawable(raw).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let name = BoardState.drawable(raw).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard name.utf8.count <= 4 * shortNameMost, name.count <= shortNameMost,
               name.contains(where: \.isLetter),
               name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }),
@@ -347,7 +347,7 @@ public enum CardTool {
 
     /// Who left a note, as the tool's line names them. Any tool client may
     /// call the tool, and it has already answered "ok", so a name Boop
-    /// doesn't know is kept, made a short plain word; "mind" is Boop's
+    /// doesn't know is kept, made a short plain word; "writer" is Boop's
     /// own, never an agent's.
     static func noteBy(_ by: String?) -> String {
         let word = String((by ?? "").lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }.prefix(20))

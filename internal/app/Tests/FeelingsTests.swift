@@ -170,12 +170,12 @@ final class FeelingsTests: XCTestCase {
 
     /// The ask among what's offered for `pose` in `mood` after `things`,
     /// with none: at a toss-up, each it may be.
-    func ask(_ pose: Skit.Invite.Pose, _ mood: String, _ things: [H], _ slot: RulesBrain.Slot, level: Int = 1,
+    func ask(_ pose: Skit.Invite.Pose, _ mood: String, _ things: [H], _ slot: RulesDecision.Slot, level: Int = 1,
              standing: Feelings.Standing = Feelings.Standing()) -> String {
         let skit = Skit(id: "s", slots: [], invite: Skit.Invite(pose: pose, touch: .stroke, payoff: .purr))
         let offered = Actions.offered(at: skit, mood: mood).map(\.id) + [Actions.none]
         let s = Feelings.anchored(feel(things, standing: standing), mood: mood, level: level)
-        let x = Feelings.moment(RulesBrain.Read(slot: slot), standing: standing, mood: mood, level: level)
+        let x = Feelings.moment(RulesDecision.Read(slot: slot), standing: standing, mood: mood, level: level)
         if ProcessInfo.processInfo.environment["FEELINGS_DUMP"] != nil {
             let all = Feelings.scores(Feelings.asks, s, x).filter { offered.contains($0.key) }.sorted { $0.value > $1.value }
             FileHandle.standardError.write(Data("\(pose) \(mood) \(things): \(all.map { "\($0.key) \(String(format: "%.2f", $0.value))" })\n".utf8))
@@ -185,7 +185,7 @@ final class FeelingsTests: XCTestCase {
     }
 
     /// How hard the pick is asked (`Feelings.askStep`).
-    func step(_ pose: Skit.Invite.Pose, _ mood: String, _ things: [H], _ slot: RulesBrain.Slot, asked: Int = 0, lately: Bool = false, palmUp: Bool = false,
+    func step(_ pose: Skit.Invite.Pose, _ mood: String, _ things: [H], _ slot: RulesDecision.Slot, asked: Int = 0, lately: Bool = false, palmUp: Bool = false,
               standing: Feelings.Standing = Feelings.Standing()) -> Feelings.Step {
         let skit = Skit(id: "s", slots: [], invite: Skit.Invite(pose: pose, touch: .stroke, payoff: .purr))
         let offered = Actions.offered(at: skit, mood: mood).map(\.id) + [Actions.none]
@@ -194,7 +194,7 @@ final class FeelingsTests: XCTestCase {
         var ledger = InviteLedger()
         ledger.askedToday = asked
         stands.ledger = ledger
-        var x = Feelings.moment(RulesBrain.Read(slot: slot), standing: stands, mood: mood)
+        var x = Feelings.moment(RulesDecision.Read(slot: slot), standing: stands, mood: mood)
         if lately { x[.askedLately] = 1 }
         if palmUp { x[.offeredLately] = 1 }
         return Feelings.askStep(s, at: x, ask: Feelings.ask(s, at: x, among: offered, roll: 0)!.choice)
@@ -244,7 +244,7 @@ final class FeelingsTests: XCTestCase {
     /// with it, and so may lonely.
     func testAnUpsetNeverPlays() {
         let playful: Set = [Actions.highFive.id, Actions.nose.id, Actions.pickUp.id]
-        let slots: [RulesBrain.Slot] = [.doneShort, .doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou, .idle, .failed]
+        let slots: [RulesDecision.Slot] = [.doneShort, .doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou, .idle, .failed]
         var rng = SplitMix(7)
         func any() -> Double { Double(rng.next() % 1001) / 1000 }
         func picks(_ mood: String, _ level: Int) -> Set<String> {
@@ -254,7 +254,7 @@ final class FeelingsTests: XCTestCase {
                 // Half of them all or nothing: the corners.
                 let corner = rng.next() % 2 == 0
                 for f in F.allCases { s[f] = corner ? any().rounded() : any() }
-                var x = Feelings.moment(RulesBrain.Read(slot: slots[Int(rng.next() % UInt64(slots.count))]), standing: Feelings.Standing(),
+                var x = Feelings.moment(RulesDecision.Read(slot: slots[Int(rng.next() % UInt64(slots.count))]), standing: Feelings.Standing(),
                                         mood: mood, level: level)
                 for m: Feelings.Moment in [.long, .missedPalm, .missedLean, .missedBack, .missedNose, .missedUp, .answeredPalm, .answeredLean,
                                            .answeredNose, .answeredUp] { x[m] = corner ? any().rounded() : any() }
@@ -301,11 +301,11 @@ final class FeelingsTests: XCTestCase {
 
     /// A signal's event, as the rules read it with its line's `facts`.
     func signalRead(_ name: String, _ phase: Event.Phase? = nil, sort: Signal.Sort? = nil, weight: Signal.Weight? = nil,
-                    facts: [String: JSONValue] = [:]) -> RulesBrain.Read {
+                    facts: [String: JSONValue] = [:]) -> RulesDecision.Read {
         var r = Signal.Report(name, phase: phase)!
         if let sort { r.labels.sort = sort }
         if let weight { r.labels.weight = weight }
-        return RulesBrain.read(r.event(at: 0), facts: facts)
+        return RulesDecision.read(r.event(at: 0), facts: facts)
     }
 
     /// Each label combination is one happening, never by the report's
@@ -335,7 +335,7 @@ final class FeelingsTests: XCTestCase {
         let r = try XCTUnwrap(open.take(XCTUnwrap(Signal.Report(name, phase: phase, facts: facts)), at: at))
         let e = log.append(r.event(at: at), now: at)
         let f = try XCTUnwrap(Derived.facts(e, log.view(before: e), time: LocalTime())).json
-        return Feelings.happenings(RulesBrain.read(e, facts: f))
+        return Feelings.happenings(RulesDecision.read(e, facts: f))
     }
 
     /// One sit-down, one start: focus settling in while the stretch is
@@ -464,11 +464,11 @@ final class FeelingsTests: XCTestCase {
     // MARK: Small talk
 
     /// Saying's lead over keeping, for the feelings `s` at small talk weighed by `w`, as things `stand`.
-    func lead(_ s: Feelings.State = Feelings.State(), _ w: Noticings.Weigh = Noticings.Weigh(),
+    func lead(_ s: Feelings.State = Feelings.State(), _ w: NoticingRules.Weigh = NoticingRules.Weigh(),
               stand: Feelings.Standing = Feelings.Standing()) -> Double {
         let x = Feelings.moment(w, standing: stand, at: 0)
         let scores = Feelings.scores(Feelings.notices, s, x)
-        return scores[Noticings.say]! - scores[Noticings.keep]!
+        return scores[NoticingRules.say]! - scores[NoticingRules.keep]!
     }
 
     /// Each input moves the say-it-or-keep-it row its own way: bright and
@@ -480,14 +480,14 @@ final class FeelingsTests: XCTestCase {
         XCTAssertGreaterThan(plain, 0, "a calm Boop that said nothing yet leans to saying")
         for f in [F.playful, .company, .happy] { XCTAssertGreaterThan(lead(Feelings.State([f: 0.6])), plain, f.name) }
         for f in [F.tired, .cross, .sad, .tense, .focused] { XCTAssertLessThan(lead(Feelings.State([f: 0.6])), plain, f.name) }
-        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(saidToday: 1)), plain, "said today")
-        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(saidToday: 2)), lead(Feelings.State(), Noticings.Weigh(saidToday: 1)))
-        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(sinceLastMs: 10 * Self.minute)),
-                          lead(Feelings.State(), Noticings.Weigh(sinceLastMs: 90 * Self.minute)), "one said lately")
-        XCTAssertEqual(lead(Feelings.State(), Noticings.Weigh(sinceLastMs: 3 * 60 * Self.minute)), plain, "long ago is no matter")
-        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(sameToday: 8)), lead(Feelings.State(), Noticings.Weigh(sameToday: 2)),
+        XCTAssertLessThan(lead(Feelings.State(), NoticingRules.Weigh(saidToday: 1)), plain, "said today")
+        XCTAssertLessThan(lead(Feelings.State(), NoticingRules.Weigh(saidToday: 2)), lead(Feelings.State(), NoticingRules.Weigh(saidToday: 1)))
+        XCTAssertLessThan(lead(Feelings.State(), NoticingRules.Weigh(sinceLastMs: 10 * Self.minute)),
+                          lead(Feelings.State(), NoticingRules.Weigh(sinceLastMs: 90 * Self.minute)), "one said lately")
+        XCTAssertEqual(lead(Feelings.State(), NoticingRules.Weigh(sinceLastMs: 3 * 60 * Self.minute)), plain, "long ago is no matter")
+        XCTAssertLessThan(lead(Feelings.State(), NoticingRules.Weigh(sameToday: 8)), lead(Feelings.State(), NoticingRules.Weigh(sameToday: 2)),
                           "the same thing again and again")
-        XCTAssertLessThan(lead(Feelings.State(), Noticings.Weigh(alertsToday: 6)), lead(Feelings.State(), Noticings.Weigh(alertsToday: 1)),
+        XCTAssertLessThan(lead(Feelings.State(), NoticingRules.Weigh(alertsToday: 6)), lead(Feelings.State(), NoticingRules.Weigh(alertsToday: 1)),
                           "a day busy with your alerts")
         var work = Feelings.Standing()
         work.open = ["focus": .init(since: 0, facts: ["category": "code"])]
@@ -495,20 +495,20 @@ final class FeelingsTests: XCTestCase {
         var busy = Feelings.Standing()
         busy.busy = true
         XCTAssertLessThan(lead(stand: busy), plain, "an agent busy")
-        XCTAssertLessThan(lead(Feelings.State([.playful: 0.6]), Noticings.Weigh(saidToday: 3, sinceLastMs: 20 * Self.minute, sameToday: 13)),
+        XCTAssertLessThan(lead(Feelings.State([.playful: 0.6]), NoticingRules.Weigh(saidToday: 3, sinceLastMs: 20 * Self.minute, sameToday: 13)),
                           -Feelings.tossUp, "after a chatty day, even a bright Boop keeps it")
     }
 
     /// The same small talk at the same event gets the same answer: the
-    /// roll comes from the event and the noticing (`Noticings.roll`).
+    /// roll comes from the event and the noticing (`NoticingRules.roll`).
     func testSmallTalkReplaysTheSame() {
-        let line = Noticings.Line(row: "ooh", text: "ooh", take: nil)
-        let n = Noticings.Noticing(report: "app", pattern: .first, face: "curious", clip: "look-around", line: line, what: "")
-        XCTAssertEqual(Noticings.roll(42, n), Noticings.roll(42, n))
-        XCTAssertNotEqual(Noticings.roll(42, n), Noticings.roll(43, n))
-        let x = Feelings.moment(Noticings.Weigh(saidToday: 2))
-        let picks = (0..<200).map { Feelings.speaks(Feelings.State(), at: x, roll: Noticings.roll($0, n)).say }
-        XCTAssertEqual(picks, (0..<200).map { Feelings.speaks(Feelings.State(), at: x, roll: Noticings.roll($0, n)).say })
+        let line = NoticingRules.Line(row: "ooh", text: "ooh", take: nil)
+        let n = NoticingRules.Noticing(report: "app", pattern: .first, face: "curious", clip: "look-around", line: line, what: "")
+        XCTAssertEqual(NoticingRules.roll(42, n), NoticingRules.roll(42, n))
+        XCTAssertNotEqual(NoticingRules.roll(42, n), NoticingRules.roll(43, n))
+        let x = Feelings.moment(NoticingRules.Weigh(saidToday: 2))
+        let picks = (0..<200).map { Feelings.speaks(Feelings.State(), at: x, roll: NoticingRules.roll($0, n)).say }
+        XCTAssertEqual(picks, (0..<200).map { Feelings.speaks(Feelings.State(), at: x, roll: NoticingRules.roll($0, n)).say })
         XCTAssertTrue(picks.contains(true) && picks.contains(false), "close scores: the roll picks")
     }
 
@@ -551,7 +551,7 @@ final class FeelingsTests: XCTestCase {
     /// The rules brain reads the feelings off the transcript: what
     /// happened lately, by each event's line, and keeps them in the pass
     /// beside the mood.
-    func testTheRulesBrainFeelsTheTranscript() async throws {
+    func testTheRulesFeelTheTranscript() async throws {
         let log = Transcript.log()
         var facts: [Int: Facts] = [:]
         func add(_ e: Event, _ f: Facts) -> Event {
@@ -563,7 +563,7 @@ final class FeelingsTests: XCTestCase {
         _ = add(Event(at: 1000, source: .claude, type: .tool, phase: .end, specificType: ""), check)
         _ = add(Event(at: 2000, source: .claude, type: .tool, phase: .end, specificType: ""), ["topic": "tests", "result": "failed", "failed_before": 1])
         let done = add(Event(at: 3000, source: .claude, type: .turn, phase: .end, specificType: ""), ["outcome": "failed", "length": "short"])
-        let brain = RulesBrain(seed: 7, facts: { facts[$0] }, mood: { _, _ in ("calm", 1) }, standing: { _ in Feelings.Standing() })
+        let brain = RulesDecision(seed: 7, facts: { facts[$0] }, mood: { _, _ in ("calm", 1) }, standing: { _ in Feelings.Standing() })
         XCTAssertEqual(brain.tokens(log.view(now: 3000)).map(\.what), [.checkFailed, .checkFailedAgain, .turnFailed])
         XCTAssertEqual(brain.tokens(log.view(now: 3000), before: done.seq).map(\.what), [.checkFailed, .checkFailedAgain])
         let felt = try XCTUnwrap(brain.feels(log.view(now: 3000)))
@@ -571,12 +571,12 @@ final class FeelingsTests: XCTestCase {
         let q = Question(key: MoodOutput.outputName, text: "?", about: "x", judgeBy: "x", options: ["calm", "cross"].map { Option($0, $0) })
         let answers = try await brain.reading(now: done, log: log.view(now: 3000)).answer(state: "", questions: [q], deadline: .seconds(1))
         XCTAssertEqual(answers[MoodOutput.outputName]?.choice, "cross", "the map's mood")
-        XCTAssertEqual(answers[RulesBrain.feelsKey]?.choice, "cross", "the feelings' own, beside it")
-        XCTAssertEqual(answers[RulesBrain.feelsKey]?.probabilities.count, F.allCases.count)
+        XCTAssertEqual(answers[RulesDecision.feelsKey]?.choice, "cross", "the feelings' own, beside it")
+        XCTAssertEqual(answers[RulesDecision.feelsKey]?.probabilities.count, F.allCases.count)
         // With no feelings brain, the pass has none.
-        let plain = RulesBrain(seed: 7, facts: { facts[$0] }, mood: { _, _ in ("calm", 1) })
+        let plain = RulesDecision(seed: 7, facts: { facts[$0] }, mood: { _, _ in ("calm", 1) })
         let without = try await plain.reading(now: done, log: log.view(now: 3000)).answer(state: "", questions: [q], deadline: .seconds(1))
-        XCTAssertNil(without[RulesBrain.feelsKey])
+        XCTAssertNil(without[RulesDecision.feelsKey])
         XCTAssertTrue(plain.whim(log.view(now: 3000), among: Whims.all.map(\.id), working: false) == nil)
         // A whim from the same feelings: cross and tense, it drums.
         XCTAssertEqual(brain.whim(log.view(now: 4000), among: Whims.all.map(\.id), working: false), "drum")

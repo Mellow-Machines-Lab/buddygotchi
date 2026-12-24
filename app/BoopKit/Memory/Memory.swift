@@ -77,7 +77,7 @@ public final class Memory: @unchecked Sendable {
     weak var harness: Harness?
     let note: (String) -> Void
     let time: LocalTime
-    /// The dream's model and its prompt (the pack's `dream.md`), the memory
+    /// The dream's model and its prompt (the pack's `memory/nightly-instructions.md`), the memory
     /// files and the queue the dream's write lands on (the harness's): with
     /// none, no written memory.
     let writer: (@Sendable () -> DreamModel?)?
@@ -264,7 +264,7 @@ public final class Memory: @unchecked Sendable {
     }
 
     /// A note left for the next dream goes into the day's notes: the
-    /// mind's or an agent's (`noted`), and what an agent's result card
+    /// writer's or an agent's (`noted`), and what an agent's result card
     /// asked Boop to remember.
     func keepNote(_ e: Event) {
         guard let files else { return }
@@ -383,7 +383,7 @@ public final class Memory: @unchecked Sendable {
         keepJSON(shown, as: "notices", "the notice")
     }
 
-    /// Keeps what the mind's line just brought up, by its facts
+    /// Keeps what the writer's line just brought up, by its facts
     /// (`MomentOutput.Withheld.brings`): its Moment is the core's own, with
     /// no `ended` in the log to wait for.
     func keepBrought(_ facts: [String: JSONValue], at ms: Int64) {

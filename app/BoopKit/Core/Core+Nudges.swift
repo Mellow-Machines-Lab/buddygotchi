@@ -13,7 +13,7 @@ extension Core {
         var lately = RecordingSearch.Lately()
         var lastSpoken: Int64?
         private var request: Int?
-        private var kind: StateSnapshot.Attention.Kind?
+        private var kind: BoardState.Attention.Kind?
         private var since: Int64 = 0
         private var roundStart: Int64 = 0
         private var next: Cue?
@@ -44,7 +44,7 @@ extension Core {
 
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
-        mutating func due(_ id: Int?, kind: StateSnapshot.Attention.Kind?, at now: Int64,
+        mutating func due(_ id: Int?, kind: BoardState.Attention.Kind?, at now: Int64,
                           aside: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
             if request != id {
                 request = id
@@ -134,9 +134,9 @@ extension Core {
             facts["ring"] = true
         } else {
             let pointer = cue == .point || cue == .checkIn
-            // One voice: a round's one line is the mind's, at its call;
+            // One voice: a round's one line is the writer's, at its call;
             // the pair's second, the pointer, is left out. The Mac
-            // window's check-in stays, as the mind's patient reminder.
+            // window's check-in stays, as the writer's patient reminder.
             let minded = oneVoice()
             if minded, cue == .point { return }
             var rng = SplitMix64(seed: UInt64(id) &* 7 &+ UInt64(nudges.round * 2 + (pointer ? 1 : 0)))
@@ -169,13 +169,13 @@ extension Core {
         fx.append(.record(did))
     }
 
-    /// A reminder's words left to the mind, in one voice (`oneVoice`): the
+    /// A reminder's words left to the writer, in one voice (`oneVoice`): the
     /// ring, the needs-you screen and its priority stay the rules', at
-    /// once, and the round's spoken line is the mind's, which may say who
+    /// once, and the round's spoken line is the writer's, which may say who
     /// waits, where and for how long, short and patient each time, never
     /// pressing; the Mac window's check-in (`patient`) is gentler still. `take` is
     /// the recorded nudge the rules picked: it plays in the line's place
-    /// if the mind has none in time (`reminded`), so a reminder is never
+    /// if the writer has none in time (`reminded`), so a reminder is never
     /// silent.
     public struct Reminder: Equatable, Sendable {
         /// The request's number, and the event that made it show.
@@ -183,20 +183,20 @@ extension Core {
         public var ref: Int
         /// Which reminder this is: the round, from 1.
         public var nth: Int
-        public var kind: StateSnapshot.Attention.Kind
+        public var kind: BoardState.Attention.Kind
         /// The agent that waits (`claude`, `codex`) and its thread's name.
         public var agent: String
         public var thread: String
         /// How long it has waited on you.
         public var waitedMs: Int64
-        public var take: Take
+        public var take: Recording
         public var at: Int64
         /// The Mac window's check-in, the opening pair's second slot: a
-        /// patient line, never a push (`MindPage.checkIn`).
+        /// patient line, never a push (`WriterAnswer.checkIn`).
         public var patient = false
     }
 
-    /// What a reminder left to the mind plays at `now`: the mind's `line`,
+    /// What a reminder left to the writer plays at `now`: the writer's `line`,
     /// said aloud in `sound`, or with none the recorded `take`. Nothing once the
     /// request no longer waits on you, or isn't the one the screen shows,
     /// or Boop must keep quiet now (the volume, a call, your voice,
@@ -211,7 +211,7 @@ extension Core {
         let by: String
         if let line {
             reaction.voice = .line(SpokenLine(words: line, feeling: ""), sound)
-            facts[MomentOutput.mindAloudFact] = true
+            facts[MomentOutput.writerAloudFact] = true
             facts[MomentOutput.saidByFact] = (sound?.by).map { .string($0) }
             by = "mind"
         } else {

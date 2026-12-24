@@ -23,7 +23,7 @@ extension Decision {
 
     /// The rule: how likely each purpose is at `slot`, and a soul's
     /// `temperament` leans it.
-    static func purposeByRule(_ slot: RulesBrain.Slot?, among offered: [Purpose], temperament: Temperament?, roll: UInt64) -> Purpose? {
+    static func purposeByRule(_ slot: RulesDecision.Slot?, among offered: [Purpose], temperament: Temperament?, roll: UInt64) -> Purpose? {
         let usual: [Purpose: Int] = switch slot {
         case .doneVeryLong: [.relief: 4, .brag: 2, .cheer: 1, .tease: 1, .report: 1]
         case .doneVeryShort, .doneShort, .doneLong: [.cheer: 3, .brag: 2, .report: 2, .relief: 1, .tease: 1]

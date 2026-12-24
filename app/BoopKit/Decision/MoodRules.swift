@@ -2,7 +2,7 @@ import Foundation
 
 /// The mood map as rules: for each lasting mood, which cues move it, and to
 /// which mood. This table is the one place the moves are written; how Boop
-/// is and sounds in a mood is the pack's (`steering/mood/`), for the mind.
+/// is and sounds in a mood is the pack's (`steering/moods/`), for the writer.
 /// An event no row names leaves the mood where it is. How long a mood lasts and how strong it is
 /// stay code's (`MoodOutput.fade`, `MoodOutput.level`). An upset, cross
 /// or sad, has a strength, 1 to 3, and making up takes as much as the
@@ -12,7 +12,7 @@ import Foundation
 /// guard (`MoodOutput.mayMiss`), since it's offered only while closeness is
 /// low, and only closeness ends it (`Runtime.moodRules`).
 /// `MoodMapTests` pins every row.
-public enum MoodMap {
+public enum MoodRules {
     /// What happened.
     public enum Cue: String, CaseIterable, Sendable {
         /// Kind words to Boop; praise or love; cheering it up.

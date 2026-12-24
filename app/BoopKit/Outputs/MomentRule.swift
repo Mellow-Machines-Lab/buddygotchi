@@ -175,7 +175,7 @@ public enum MomentRule {
     }
 
     /// Whether `e` is a win Boop cheers at, medium or bigger, before a low
-    /// mood makes it small: one the mind is steered to say a few words at.
+    /// mood makes it small: one the writer is steered to say a few words at.
     static func cheers(_ e: Event, facts: [String: JSONValue]) -> Bool {
         finish(facts) == .success && size(e, facts: facts, mood: nil) >= medium
     }
@@ -463,7 +463,7 @@ public enum MomentRule {
     /// A quick decision releases a little bounce, an answer gets a warm
     /// glow and a plan review gets a bow. Fall back to the gentler pair
     /// on a repeat, after a long wait or in a quieter mood.
-    static func acknowledgement(_ kind: StateSnapshot.Attention.Kind?, bright: Bool, avoiding last: String?,
+    static func acknowledgement(_ kind: BoardState.Attention.Kind?, bright: Bool, avoiding last: String?,
                                 rng: inout SplitMix64) -> String {
         if let kind {
             let clip: String

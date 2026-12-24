@@ -65,7 +65,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(back.about, "codex/build")
         XCTAssertEqual(back.facts[TranscriptView.missedFact], true)
         let clear = try XCTUnwrap(rig.pipeline.transcript.event(back.seq))
-        XCTAssertEqual(RulesBrain.read(clear, facts: back.facts).slot, .doneShort)
+        XCTAssertEqual(RulesDecision.read(clear, facts: back.facts).slot, .doneShort)
     }
 
     func testOnlyNewWorkOrClosingSupersedesAHeldFinish() throws {
@@ -919,7 +919,7 @@ final class ViewTests: XCTestCase {
                 played += 1
                 pending.finish(.done)
             })
-            let brain = RulesBrain(seed: 1, facts: { [weak harness] in harness?.line($0)?.facts },
+            let brain = RulesDecision(seed: 1, facts: { [weak harness] in harness?.line($0)?.facts },
                                    mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) })
             home.sync { harness.use(brain) }
             return (pipeline, harness, mood, home)

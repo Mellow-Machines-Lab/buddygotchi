@@ -32,13 +32,13 @@ final class WrittenMemoryTests: XCTestCase {
     /// pane, true for each setting: your agents always; and the
     /// tool Boop thinks and dreams with, the first found when none is chosen.
     func testWhoReadsItSaysTrueForEachSetting() {
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [], mind: nil),
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [], writer: nil),
                        "Mochi keeps this on this Mac. Only your agents read it.")
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: nil),
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], writer: nil),
                        "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: .claude),
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], writer: .claude),
                        "Mochi keeps this on this Mac. Only your agents and Claude Code read it.")
-        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], mind: .codex),
+        XCTAssertEqual(WrittenMemory.readers(name: "Mochi", found: [.claude, .codex], writer: .codex),
                        "Mochi keeps this on this Mac. Only your agents and Codex read it.")
     }
 

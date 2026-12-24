@@ -192,7 +192,7 @@ extension Core {
     /// so the board draws "…" even where the cut fits its columns.
     func label(of key: String) -> String {
         guard let (name, _) = name(of: key) else { return "" }
-        return StateSnapshot.clip(name, marked: true, max: Self.maxLabelBytes)
+        return BoardState.clip(name, marked: true, max: Self.maxLabelBytes)
     }
 
     /// The same name, as the board's top line shows the agent the screen
@@ -200,7 +200,7 @@ extension Core {
     /// word where that keeps half of it, ending in "…", never a bare cut.
     func watchLabel(of key: String) -> String {
         guard let (name, _) = name(of: key) else { return "" }
-        let text = StateSnapshot.drawable(name)
+        let text = BoardState.drawable(name)
         guard text.utf8.count > Self.maxWatchNameBytes else { return text }
         let ellipsis = "\u{2026}"
         let cut = WorkStream.clip(text, Self.maxWatchNameBytes - ellipsis.utf8.count)
@@ -251,7 +251,7 @@ extension Core {
         return c
     }
 
-    /// The pip's kind for `key` (`StateSnapshot.Pip`): what its request
+    /// The pip's kind for `key` (`BoardState.Pip`): what its request
     /// asks while it needs you, news you haven't seen, the front agent's
     /// last ending (its top line says "done", "failed" or "replied"),
     /// else working, with a card or not, or idle. A request you dismissed
@@ -288,7 +288,7 @@ extension Core {
     /// The pips, their names and numbers, the watched one and every agent
     /// for the `state`, with one agent or more, while something needs you
     /// too.
-    func watchFields(into snapshot: inout StateSnapshot, at now: Int64) {
+    func watchFields(into snapshot: inout BoardState, at now: Int64) {
         let order = pipOrder(at: now)
         pipsShown = Set(order)
         guard !order.isEmpty else { return }
@@ -297,7 +297,7 @@ extension Core {
         let showing = Set(cards.showing(in: cardOrder(at: now), at: now))
         let watching = watched(at: now)
         tidyUnseen(watching: watching, busy: busy, at: now)
-        snapshot.pips = order.map { StateSnapshot.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
+        snapshot.pips = order.map { BoardState.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
                                                          slot: slot(of: $0)) }
         snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0) }
         snapshot.pipIds = order.map { rows[$0] ?? 0 }

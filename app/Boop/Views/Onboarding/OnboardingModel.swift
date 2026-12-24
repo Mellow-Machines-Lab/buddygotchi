@@ -55,9 +55,9 @@ final class OnboardingModel: ObservableObject {
     // Act 6: what gets added, shown.
     @Published var showHooks = false
 
-    // The mind's act: the agent tool and the soul picked, before they're
+    // The writer's act: the agent tool and the soul picked, before they're
     // saved. No tool picked is the first one found.
-    @Published var mind: MindTool?
+    @Published var mind: WriterTool?
     @Published var soul = Soul.defaultID
 
     // Act 7: the microphone and speech, once asked. The card is left out
@@ -153,17 +153,17 @@ final class OnboardingModel: ObservableObject {
         }
     }
 
-    // MARK: The mind
+    // MARK: The writer
 
     /// The agent tools on this Mac that Boop may think with.
-    var mindTools: [MindTool] { app.status?.mindTools ?? [] }
+    var writerTools: [WriterTool] { app.status?.writerTools ?? [] }
 
     /// The pack's souls, the runtime's, and the one picked.
     var souls: [Soul.Choice] { app.status?.souls ?? [] }
     var pickedSoul: Soul.Choice? { souls.first { $0.id == soul } ?? souls.first }
 
     /// Lively: saves the tool and the soul, and moves on.
-    func bringToLife(with tool: MindTool, soul id: String) {
+    func bringToLife(with tool: WriterTool, soul id: String) {
         app.makeLively(with: tool, soul: id)
         log("onboarding: lively, \(id) with \(tool.rawValue)")
         next()
@@ -345,7 +345,7 @@ final class OnboardingModel: ObservableObject {
 
     /// The window's Boop after the hello: the board's own state, live, so
     /// your agent's work shows on it too. No sound.
-    var live: StateSnapshot {
+    var live: BoardState {
         guard var snapshot = app.status?.snapshot else { return .onboarding(mood: "excited") }
         snapshot.vol = 0
         return snapshot

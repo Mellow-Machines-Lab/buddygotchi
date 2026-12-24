@@ -7,7 +7,7 @@ import XCTest
 /// The lines a few eval scenarios write, pinned (internal/VERIFICATION.md §5, L0):
 /// each of `pinned` runs with a scripted brain that answers from NOW alone, and
 /// every state it's sent (HISTORY and NOW, the harness's, from the
-/// transcript's lines, which are also the rows the mind reads) must match
+/// transcript's lines, which are also the rows the writer reads) must match
 /// Boop's pack's `tests/golden-states/<scenario>.txt` byte for byte. A few,
 /// one for each kind of line, not all. A deliberate change to the lines
 /// rewrites the files:

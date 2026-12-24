@@ -170,7 +170,7 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(queued.last?.mood, "calm", "in the mood's own face")
         XCTAssertNil(queued.last?.anim, "no move but the wave")
         XCTAssertTrue(real.contains("moment (medium), waving, holding up a sign: \"see ya!\""), real)
-        if !Take.all.isEmpty { XCTAssertEqual(queued.last?.say?.takes.isEmpty, false, "with a word") }
+        if !Recording.all.isEmpty { XCTAssertEqual(queued.last?.say?.takes.isEmpty, false, "with a word") }
 
         sinceLast = 5 * minute
         let slight = try play(lock)
@@ -272,9 +272,9 @@ final class LockTests: XCTestCase {
         for (after, second) in [(Int64(10_000), false), (10 * minute, true)] {
             let rig = CoreRig()
             var queued: [Moment] = []
-            let mind = Runtime.Mind(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
+            let writer = Runtime.BuddySetup(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
                                     queue: { r, p in queued.append(r); p.finish(.done) }, speaks: { false }, talk: { .normal })
-            _ = Runtime.brain(rig.pipeline, mind)
+            _ = Runtime.brain(rig.pipeline, writer)
             rig.wait(1000)  // the harness's clock is its inputs'
             rig.pipeline.harness.emit(Event.did("Boop replied bye", for: nil, action: MomentOutput.outputName, by: "brain", facts: ["reply": "bye"], at: rig.now))
             rig.now += after
@@ -290,9 +290,9 @@ final class LockTests: XCTestCase {
     func testALockPlaysWithNoBrain() throws {
         let rig = CoreRig()
         var queued: [Moment] = []
-        let mind = Runtime.Mind(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
+        let writer = Runtime.BuddySetup(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
                                 queue: { r, p in queued.append(r); p.finish(.done) }, speaks: { false }, talk: { .normal })
-        _ = Runtime.brain(rig.pipeline, mind)
+        _ = Runtime.brain(rig.pipeline, writer)
         Runtime.recordsFollowing(on: rig.pipeline.harness)
         rig.pipeline.brain = false
         let step = rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))

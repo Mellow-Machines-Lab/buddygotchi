@@ -130,12 +130,12 @@ public struct MemoryRow: TranscriptRow {
                                           ms: 4200, refused: [Refused(line: "add 4", why: "too long")])
 }
 
-/// `heard`: what your words in the row `about` meant, as the mind read them.
+/// `heard`: what your words in the row `about` meant, as the writer read them.
 public struct HeardRow: TranscriptRow {
-    public var specificType: MindPage.Heard
+    public var specificType: WriterAnswer.Heard
     public var about: Int
     /// Who they were for.
-    public var at: MindPage.Target?
+    public var at: WriterAnswer.Target?
 
     public static let example = HeardRow(specificType: .thanks, about: 12, at: .boop)
 }

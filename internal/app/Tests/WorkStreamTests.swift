@@ -354,7 +354,7 @@ final class WorkStreamTests: XCTestCase {
         rig.send(.turnStart)
         rig.now += 1000
         let first = states(rig.send(call(rig, "1", program: "grep")))
-        XCTAssertEqual(first.last?.calls, [StateSnapshot.Call(slot: 1, count: 1, word: "searching")])
+        XCTAssertEqual(first.last?.calls, [BoardState.Call(slot: 1, count: 1, word: "searching")])
         XCTAssertTrue(first.last!.jsonLine.contains(#""calls":[[1,1,"searching"]]"#), first.last!.jsonLine)
         XCTAssertFalse(first.last!.calls.contains { $0.word.contains("landing") }, "no project's name in a lane")
         XCTAssertEqual(first.last!.watchName, "landing", "the agent the screen follows has its name, on the strip's chip")
@@ -404,7 +404,7 @@ final class WorkStreamTests: XCTestCase {
             rig.now += 300
         }
         // Every lane, not only the front agent's that `state` sends (R3A-1).
-        func lanes() -> [StateSnapshot.Call] { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now) }
+        func lanes() -> [BoardState.Call] { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now) }
         XCTAssertEqual(lanes().map(\.slot), [0, 1, 2, 3], "four lanes, no slot twice")
         rig.send(.turnEnd, session: "s2")
         rig.now += 300
@@ -417,9 +417,9 @@ final class WorkStreamTests: XCTestCase {
     /// many tags, fits the board's 512 bytes with room to spare.
     func testAFullStateFitsTheBoard() {
         let lanes = (0..<WorkStream.maxLanes).map {
-            StateSnapshot.Call(slot: $0, count: 999, word: String(repeating: "w", count: WorkStream.maxDoingBytes))
+            BoardState.Call(slot: $0, count: 999, word: String(repeating: "w", count: WorkStream.maxDoingBytes))
         }
-        let s = StateSnapshot(doing: "working", activity: "analyzing", mood: "determined", attn: nil, working: 12, idle: 9,
+        let s = BoardState(doing: "working", activity: "analyzing", mood: "determined", attn: nil, working: 12, idle: 9,
                               helpers: 20, vol: 10, when: ["evening", "friday", "halloween", "tier3", "pal", "legend", "reading"],
                               todo: .init(done: 99, total: 99), calls: lanes)
         XCTAssertLessThan(s.jsonLine.utf8.count, 440, s.jsonLine)

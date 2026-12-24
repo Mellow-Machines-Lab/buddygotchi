@@ -3,7 +3,7 @@ import MellowHarness
 
 /// What a recorded line says of itself: a row of the pack's
 /// `steering/recordings.jsonl`. The faces it plays in and how long it is
-/// are in the voice's own table (`Take`). A line that suits two different
+/// are in the voice's own table (`Recording`). A line that suits two different
 /// moments has two rows.
 public struct RecordingLabel: CheckedShape, Equatable {
     /// The voice's line, and its words: `{title}` where a line says yours.
@@ -28,8 +28,8 @@ public struct RecordingLabel: CheckedShape, Equatable {
 }
 
 /// A recording Boop can say: a take, and one use of it.
-public struct Recording: Sendable, Equatable {
-    public let take: Take
+public struct LabelledRecording: Sendable, Equatable {
+    public let take: Recording
     public let label: RecordingLabel
 
     public var length: Length {
@@ -42,18 +42,18 @@ public struct Recording: Sendable, Equatable {
 
     /// Every use of every take of `pack`'s voice, by the first fact it
     /// needs, so a search looks only at lines that could be true.
-    static func byFact(_ pack: CharacterPack) -> [Fact: [Recording]] {
+    static func byFact(_ pack: CharacterPack) -> [Fact: [LabelledRecording]] {
         all.get(pack.directory) { _ in
             let labels = Dictionary(grouping: labels(of: pack), by: { [$0.line, $0.words] })
-            var out: [Fact: [Recording]] = [:]
-            for take in Take.all(in: pack) {
-                for label in labels[take.line] ?? [] { out[label.needs[0], default: []].append(Recording(take: take, label: label)) }
+            var out: [Fact: [LabelledRecording]] = [:]
+            for take in Recording.all(in: pack) {
+                for label in labels[take.line] ?? [] { out[label.needs[0], default: []].append(LabelledRecording(take: take, label: label)) }
             }
             return out
         }
     }
 
-    private static let all = PackCache<[Fact: [Recording]]>()
+    private static let all = PackCache<[Fact: [LabelledRecording]]>()
 
     /// Every `say_when` of `pack`, once.
     static func sayWhens(_ pack: CharacterPack) -> [String] {
@@ -78,7 +78,7 @@ public struct Recording: Sendable, Equatable {
     /// shape, a line the voice hasn't got, and one with no label.
     public static func problems(in pack: CharacterPack) -> [String] {
         var out: [String] = [], labelled = Set<[String]>()
-        let voice = Set(Take.all(in: pack).map(\.line))
+        let voice = Set(Recording.all(in: pack).map(\.line))
         for (i, row) in rows(of: pack).enumerated() {
             do {
                 let fields = (try? JSONSerialization.jsonObject(with: Data(row.utf8))).flatMap { JSONValue(foundation: $0).object } ?? [:]
@@ -93,7 +93,7 @@ public struct Recording: Sendable, Equatable {
     }
 }
 
-extension Take {
+extension Recording {
     /// The title it calls you by, for a line that does.
     var title: AddressTitle? {
         let parts = meaning.split(separator: ".")

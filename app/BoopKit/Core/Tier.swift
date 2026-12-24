@@ -3,7 +3,7 @@ import Foundation
 /// The big switch: Standard, or Lively. Standard is whole with nothing to
 /// set up: the rules decide the face, the mood and when Boop speaks, in
 /// the pack's own soul, with its recorded words, and nothing in it calls
-/// your agent tool or a service that costs. Lively has a mind (`LiveMind`,
+/// your agent tool or a service that costs. Lively has a writer (`LineWriter`,
 /// your own agent tool, on your plan) that writes the words, in the soul
 /// you pick (`Soul`), whose heart leans the rules. It says them with the
 /// recorded takes (`NearestRecording`), or, with your own speech key, in a voice

@@ -196,7 +196,7 @@ final class CodexAttentionTests: XCTestCase {
 
     func testSameRequestKindCorrectionDoesNotRestartTheOpeningOrRenewTheBudget() {
         var schedule = Core.Nudges()
-        func due(_ kind: StateSnapshot.Attention.Kind, _ t: Int64) -> Core.Nudges.Cue? {
+        func due(_ kind: BoardState.Attention.Kind, _ t: Int64) -> Core.Nudges.Cue? {
             schedule.due(3, kind: kind, at: t, aside: false, audible: true)
         }
         XCTAssertNil(due(.approve, 0))
@@ -218,7 +218,7 @@ final class CodexAttentionTests: XCTestCase {
         checkIntervals(.plan, first: 55_000...70_000, second: 90_000...110_000)
     }
 
-    private func checkIntervals(_ kind: StateSnapshot.Attention.Kind, first: ClosedRange<Int>, second: ClosedRange<Int>) {
+    private func checkIntervals(_ kind: BoardState.Attention.Kind, first: ClosedRange<Int>, second: ClosedRange<Int>) {
         var sizes = Set<Int>()
         for id in 1...64 {
             var schedule = Core.Nudges()

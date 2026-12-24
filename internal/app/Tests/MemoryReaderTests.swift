@@ -391,7 +391,7 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// A note goes from the transcript into its day's file, by who left
-    /// it: the mind's or an agent's `noted`, and what a result card asked
+    /// it: the writer's or an agent's `noted`, and what a result card asked
     /// Boop to remember. An agent's tool line is checked again as it's read.
     func testNotesGoIntoTheDaysFile() throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
@@ -413,7 +413,7 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// MOOD.md: how Boop feels now and a line for each of the last days,
-    /// written as the mood moves. The mind's seed gets the days before today.
+    /// written as the mood moves. The writer's seed gets the days before today.
     func testMoodMdFollowsTheMood() throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -521,7 +521,7 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(files.written().notes.map(\.text), ["You stroke Boop most mornings."])
     }
 
-    /// The telling offers `dreams.md`'s signs the dream's tags fit, the
+    /// The telling offers `sign-lines/dreams.md`'s signs the dream's tags fit, the
     /// tagged ones first in the file's order (the person's first), then
     /// the plain ones; a line whose tags the day lacks never.
     func testTheTellingOffersTheDreamsSigns() throws {

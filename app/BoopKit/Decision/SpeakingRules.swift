@@ -17,7 +17,7 @@ extension Feelings {
     /// It answers as the brain answers a question: one of `Choice`, with a
     /// share for each. It keeps nothing: the same transcript gives the
     /// same answer. The brain is asked it as a question (`questionKey`)
-    /// wherever a mind writes Boop's words (`MomentOutput.asksSpeak`), and
+    /// wherever a writer writes Boop's words (`MomentOutput.asksSpeak`), and
     /// the rules brain answers with it.
     public enum Speaking {
         /// What a moment is, for words.
@@ -85,23 +85,23 @@ extension Feelings {
                                Option(Choice.quiet.rawValue, "Nothing: it is routine and \(name) spoke lately, or TRUE NOW says the person is on a call, speaking, or asked for quiet.")])
         }
 
-        /// The action of the record kept when the mind was asked for a
+        /// The action of the record kept when the writer was asked for a
         /// line and chose silence: it counts as said, so a silence isn't
         /// asked for again and again.
         public static let silence = "kept quiet"
 
         /// What Boop said lately, oldest first, as the transcript has it:
-        /// each line of the mind's that played and each silence it chose
+        /// each line of the writer's that played and each silence it chose
         /// (`silence`), a reflex when it answered a touch and a work line
         /// when it was company at work; and each piece
         /// it said of your day, a noticing that played or your alert's
-        /// card shown (`Noticings.said`), a sentence: one piece at a time.
-        /// In one voice such a record said nothing (`Noticings.mindWordsFact`):
-        /// the mind's line about it, or its silence, is what counts.
+        /// card shown (`NoticingRules.said`), a sentence: one piece at a time.
+        /// In one voice such a record said nothing (`NoticingRules.writerWordsFact`):
+        /// the writer's line about it, or its silence, is what counts.
         public static func said(_ log: LogView) -> [Said] {
             log.recent(within: windowMs).compactMap { e in
-                if Noticings.said(e) {
-                    return e["ok"]?.bool != false && e[Noticings.mindWordsFact] == nil ? Said(at: e.at) : nil
+                if NoticingRules.said(e) {
+                    return e["ok"]?.bool != false && e[NoticingRules.writerWordsFact] == nil ? Said(at: e.at) : nil
                 }
                 guard e.kind == Event.did, e["by"]?.string == "mind",
                       e["message"]?.string?.isEmpty == false || e.action == silence else { return nil }
@@ -118,8 +118,8 @@ extension Feelings {
         /// after a sentence and a routine moment 30, as the timers before
         /// this had it; an important one passes however talked out Boop is.
         /// A cheer passes about 2 minutes after one, so agents that finish
-        /// together don't each get a line; the mind is steered to take it
-        /// (`MindPage.cheer`), and may still say nothing.
+        /// together don't each get a line; the writer is steered to take it
+        /// (`WriterAnswer.cheer`), and may still say nothing.
         /// A work line passes just under 2 minutes after the last thing
         /// Boop said, a work line too, and takes nothing from what else it
         /// may say: the varied check-in that brings it (`companyPaceMs`)
@@ -166,8 +166,8 @@ extension Feelings {
             faded(since: said.last { !$0.reflex && $0.at <= now }?.at, now: now, halfLife: workHalfLife)
         }
 
-        /// The working check-in's wait while the work lines are the mind's
-        /// (`Runtime.workLinesMinds`), drawn anew each time so the lines
+        /// The working check-in's wait while the work lines are the writer's
+        /// (`Runtime.workLinesWriters`), drawn anew each time so the lines
         /// never come like a clock.
         public static let companyPaceMs = 120_000...180_000
 
@@ -209,28 +209,28 @@ extension Feelings {
         // MARK: Reading the moment
 
         /// The finishes and failures that happen all day.
-        static let everyday: Set<RulesBrain.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .checkFailed, .checkFailing]
+        static let everyday: Set<RulesDecision.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .checkFailed, .checkFailing]
 
         /// The kind of moment the event `e` is, by its line's `facts`: what
-        /// the mind was woken for before this (`MindPage.moment`), sorted.
+        /// the writer was woken for before this (`WriterAnswer.moment`), sorted.
         ///
         /// | The event | Its kind |
         /// | --- | --- |
         /// | your hand on Boop, a single poke too | touch |
         /// | a quiet check-in | muse |
         /// | you back from a break that isn't the first of the day | routine |
-        /// | all else that woke the mind: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix, an agent giving up, a push | always |
+        /// | all else that woke the writer: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix, an agent giving up, a push | always |
         /// | any other win cheered at medium or bigger | cheer |
         /// | any other finish or failure | routine |
         /// | all else: a tool call, progress, a plain prompt, a working check-in | never |
         ///
         /// A working check-in is `work` where the rules leave a work line to
-        /// the mind, which the runtime alone knows (`Runtime.mindWork`).
+        /// the writer, which the runtime alone knows (`Runtime.writerWork`).
         public static func kind(_ e: Event, facts: [String: JSONValue], name: String) -> Kind {
-            let slot = RulesBrain.read(e, facts: facts).slot
-            if Touch(e) != nil || MindPage.touches.contains(slot) { return .touch }
+            let slot = RulesDecision.read(e, facts: facts).slot
+            if Touch(e) != nil || WriterAnswer.touches.contains(slot) { return .touch }
             if e.type == .checkIn { return MomentOutput.isWorkingCheckIn(e) ? .never : .muse }
-            if MindPage.moment(e, facts: facts, name: name) != nil {
+            if WriterAnswer.moment(e, facts: facts, name: name) != nil {
                 let first = facts[TranscriptView.firstTodayFact] != nil
                 return !first && (slot == .back || slot == .backMissingYou) ? .routine : .always
             }

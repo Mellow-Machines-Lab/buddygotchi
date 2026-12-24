@@ -265,7 +265,7 @@ final class InviteTests: XCTestCase {
         let payoffMs: Int64 = 5000, spare: Int64 = 10_000
         let held = Int64(MomentOutput.sizes.map(\.loops).max() ?? 0)
         let loop = try FirmwareTables.gelLongestLoopMs()
-        let longestLine = Int64(max(Take.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
+        let longestLine = Int64(max(Recording.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
         let bubble = try FirmwareTables.bubbleReadMs()
         let longestPlay = max(held * loop, loop + longestLine + bubble)
         XCTAssertGreaterThan(longestPlay, 15_000)

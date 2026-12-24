@@ -144,7 +144,7 @@ extension Runtime {
             }
             options.log("device: invite \(skit) \(end.rawValue)")
             run(step)
-            if let e = harness.log.events.last(where: { $0.type == .invite }), e.at == now { mindInviteEnded(e) }
+            if let e = harness.log.events.last(where: { $0.type == .invite }), e.at == now { writerInviteEnded(e) }
         case "talk_on", "talk_off":
             options.log("device: \(ev.kind)")
             // The device already shows `listening`.
@@ -155,7 +155,7 @@ extension Runtime {
     }
 
     /// A snapshot for `rig`'s device.
-    func show(_ snapshot: StateSnapshot) {
+    func show(_ snapshot: BoardState) {
         rig.latest = snapshot
         let now = options.clock()
         let fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow, link: rig.link,
@@ -179,7 +179,7 @@ extension Runtime {
 }
 
 
-// The Mac's speech on the board's speaker (`BoardSpeech`).
+// The Mac's speech on the board's speaker (`BoardSound`).
 extension Runtime {
     /// Where `SoundPlayer` sends a line's sound: the board on the link, when
     /// it plays speech, asked and sent on `home`.
@@ -188,7 +188,7 @@ extension Runtime {
         return SoundPlayer.Board(
             ready: { [weak self] in
                 await withCheckedContinuation { done in
-                    home.async { done.resume(returning: self.map { BoardSpeech.takes($0.rig.link) } ?? false) }
+                    home.async { done.resume(returning: self.map { BoardSound.takes($0.rig.link) } ?? false) }
                 }
             },
             send: { [weak self] samples in
@@ -200,7 +200,7 @@ extension Runtime {
 
     /// Sends a line's sound to the board: true once it's going. On `home`.
     func speakOnBoard(_ samples: [Int16], fast: Bool = false) -> Bool {
-        guard BoardSpeech.send(samples, on: rig.link, fast: fast, now: options.clock()) != nil else { return false }
+        guard BoardSound.send(samples, on: rig.link, fast: fast, now: options.clock()) != nil else { return false }
         pumpStream()
         return true
     }
@@ -228,10 +228,10 @@ extension Runtime {
     /// "audio_test"}`). The board's report is boop.log's `audio:` line.
     func audioTest(seconds: Double, who: String = "dev") {
         let seconds = max(0.5, min(seconds, 8))
-        guard BoardSpeech.takes(rig.link) else {
+        guard BoardSound.takes(rig.link) else {
             return options.log("\(who): audio test: no board on the link that plays speech")
         }
-        let sent = speakOnBoard(BoardSpeech.testTone(seconds: seconds), fast: true)
+        let sent = speakOnBoard(BoardSound.testTone(seconds: seconds), fast: true)
         options.log("\(who): audio test: \(String(format: "%.1f", seconds)) s of test sound " + (sent ? "going to the board" : "not sent"))
     }
 }

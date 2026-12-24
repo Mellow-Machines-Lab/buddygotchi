@@ -217,7 +217,7 @@ enum BodyCheck {
         let info = DeviceInfo(hello)
         guard info.pack != nil, info.hasThePack else { fail("body: its character pack is \(info.pack ?? "none"), the app's \(DeviceInfo.appPack)") }
         guard let voice = info.voice, voice != "none", info.hasTheVoice else {
-            fail("body: its voice is \(info.voice ?? "none"), the app's \(Take.voiceVersion)")
+            fail("body: its voice is \(info.voice ?? "none"), the app's \(Recording.voiceVersion)")
         }
         guard info.invites, info.newAsks else { fail("body: it doesn't say it knows a board's asks") }
         guard hello.kit == Wire.kit, hello.boot != nil else { fail("body: it says kit \(hello.kit ?? 0) and boot \(hello.boot ?? "none")") }

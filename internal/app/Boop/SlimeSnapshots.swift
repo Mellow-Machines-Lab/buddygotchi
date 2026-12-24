@@ -14,7 +14,7 @@ enum SlimeSnapshots {
     static let panel = NSSize(width: 502, height: 410)
 
     /// `zoomed`, the slime alone, as a small tile shows it.
-    static func image(_ snapshot: StateSnapshot, to output: URL, size: NSSize = panel, zoomed: Bool = false) throws -> NSImage {
+    static func image(_ snapshot: BoardState, to output: URL, size: NSSize = panel, zoomed: Bool = false) throws -> NSImage {
         let feed = SlimeFeed(), container = NSView(frame: NSRect(origin: .zero, size: size))
         let window = NSWindow(contentRect: NSRect(x: -2000, y: 0, width: size.width, height: size.height),
                               styleMask: .borderless, backing: .buffered, defer: false)
@@ -57,7 +57,7 @@ enum SlimeSnapshots {
     /// Whether the board's dbg.state says it shows the snapshot: its base,
     /// act and mood (a mood it doesn't know reads as its startup mood), and
     /// needs you exactly when the snapshot does.
-    static func shows(_ snapshot: StateSnapshot, _ state: [String: Any]) -> Bool {
+    static func shows(_ snapshot: BoardState, _ state: [String: Any]) -> Bool {
         state["base"] as? String == snapshot.doing && state["act"] as? String == snapshot.activity
             && state["mood"] as? String == snapshot.mood
             && state["screen"] as? String == (snapshot.attn == nil ? "face" : "needs_you")

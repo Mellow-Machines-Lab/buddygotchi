@@ -56,7 +56,7 @@ final class CJKDisplayTests: XCTestCase {
         XCTAssertEqual(rig.core.cards.focus.flatMap { rig.core.cards.shown($0, at: rig.now) }.map { [$0.text, $0.small] }, [headline, detail])
         XCTAssertTrue(rig.state.fits)
         let half = String(repeating: "ｱ", count: 16)
-        let clipped = StateSnapshot.clip(half, marked: true, max: StateSnapshot.maxSignBytes, columns: Card.detailMost)
+        let clipped = BoardState.clip(half, marked: true, max: BoardState.maxSignBytes, columns: Card.detailMost)
         XCTAssertEqual(clipped, String(half.prefix(15)) + "..")
         XCTAssertEqual(clipped.utf8.count, 47)
     }
@@ -72,6 +72,6 @@ final class CJKDisplayTests: XCTestCase {
         let title = String(repeating: "あ", count: 20)
         let finish = Moment.Who(agent: "codex", thread: title)
         XCTAssertEqual(finish.thread, String(title.prefix(16)) + "..")
-        XCTAssertEqual(finish.thread.utf8.count, StateSnapshot.maxThreadBytes)
+        XCTAssertEqual(finish.thread.utf8.count, BoardState.maxThreadBytes)
     }
 }

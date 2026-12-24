@@ -3,7 +3,7 @@ import Foundation
 
 /// Plays a line's sound, pitched up and quick as the recorded voice is: on
 /// the board's speaker when the board on the link plays speech
-/// (`BoardSpeech`), else on the Mac. `MomentPlayer` says when.
+/// (`BoardSound`), else on the Mac. `MomentPlayer` says when.
 final class SoundPlayer: @unchecked Sendable {
     /// The pitch and the pace.
     let card: VoiceCard
@@ -23,7 +23,7 @@ final class SoundPlayer: @unchecked Sendable {
     struct Board: Sendable {
         /// Whether a board that plays speech is on the link now.
         var ready: @Sendable () async -> Bool
-        /// Sends the sound (16-bit mono at `BoardSpeech.rate`): true once
+        /// Sends the sound (16-bit mono at `BoardSound.rate`): true once
         /// it's going to the board. Nothing plays on the Mac then, even if
         /// the link drops halfway: heard late on the Mac would be worse.
         var send: @Sendable (_ samples: [Int16]) async -> Bool
@@ -48,9 +48,9 @@ final class SoundPlayer: @unchecked Sendable {
             return
         }
         if let board, await board.ready() {
-            if let samples = render(data, rate: BoardSpeech.rate) {
+            if let samples = render(data, rate: BoardSound.rate) {
                 if await board.send(samples) {
-                    return note(String(format: "full voice: %.1f s sent to the board", Double(samples.count) / Double(BoardSpeech.rate)))
+                    return note(String(format: "full voice: %.1f s sent to the board", Double(samples.count) / Double(BoardSound.rate)))
                 }
             } else {
                 note("full voice: the audio couldn't be made for the board, so it plays on the Mac")

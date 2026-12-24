@@ -43,7 +43,7 @@ final class DecisionTests: XCTestCase {
                                      replies: TaggedLine.parse("- yay! [thanks]\n- hm? [huh]"), line: { _ in Line("x", facts: facts) })
             let at = Decision.Asking(react: react, now: e, about: MomentOutput.about(e, Transcript.log().view(now: e.at)), log: Transcript.log().view(now: e.at))
             for mood in ["calm", "cross"] {
-                let call = RulesBrain(seed: 3, facts: { _ in facts }, mood: { _, _ in (mood, 1) }).reading(now: e, log: at.log) as! RulesBrain.Call
+                let call = RulesDecision(seed: 3, facts: { _ in facts }, mood: { _, _ in (mood, 1) }).reading(now: e, log: at.log) as! RulesDecision.Call
                 for decision in decisions {
                     guard let q = decision.asks(at) else { continue }
                     if q.key != decision.key { found.append("\(decision.key): asks \(q.key)") }
@@ -95,7 +95,7 @@ final class DecisionTests: XCTestCase {
             let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, speaks: { false },
                                      line: { _ in Line("x", facts: facts) })
             react.decisions = decisions
-            let rules = RulesBrain(seed: 3, facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
+            let rules = RulesDecision(seed: 3, facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
             rules.decisions = decisions
             let questions = react.questions(now: e, log: log)
             XCTAssertEqual(questions.contains { $0.key == Self.size.key }, decisions.count > Decisions.all.count)

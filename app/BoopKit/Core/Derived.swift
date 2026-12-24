@@ -44,7 +44,7 @@ public enum Derived {
     /// whom, in ms; none for none in view.
     public static let sinceAlikeEnd = "since_alike_end_ms"
     /// For an end whose start is known, of a report whose end is a rest
-    /// (`Noticings.Override.rest`): how many conditions about other people
+    /// (`NoticingRules.Override.rest`): how many conditions about other people
     /// were open while it was (a call during a break), and how many
     /// distractions started.
     public static let othersDuring = "others_during"

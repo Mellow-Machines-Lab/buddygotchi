@@ -363,8 +363,8 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(change("wounded")?.message, "\(creature)'s mood changed: proud → sad.", "a face's name sets the mood it settles into")
     }
 
-    /// Each mood's file, which the mind reads, opens with its name, and
-    /// none gives minutes or moves: those are code's (`MoodMap`).
+    /// Each mood's file, which the writer reads, opens with its name, and
+    /// none gives minutes or moves: those are code's (`MoodRules`).
     func testEachMoodFileOpensWithItsNameAndGivesNoMinutes() throws {
         for mood in MoodOutput.moods.map(\.name) {
             let text = RuntimeTests.steering.mood(mood)

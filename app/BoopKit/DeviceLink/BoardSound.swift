@@ -8,7 +8,7 @@ import LinkKit
 /// it comes (firmware/src/voice/stream.h). A board whose `hello` names no
 /// such stream (older firmware, the simulator, Boop's body on the screen)
 /// gets none, and the Mac speaks itself.
-public enum BoardSpeech {
+public enum BoardSound {
     public static let channel = "voice"
     /// Samples a second. The board plays at 22.05 kHz, upsampled; 16 kHz
     /// keeps the pitched-up voice's highs (11.025 kHz would cut them at

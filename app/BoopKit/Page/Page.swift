@@ -45,7 +45,7 @@ public struct Page: Sendable {
     let now: Int64
     /// The event's line's facts, and what the rules read in it.
     let facts: [String: JSONValue]
-    let read: RulesBrain.Read
+    let read: RulesDecision.Read
     /// The lasting mood as the event came, and an upset's strength.
     let mood: String, level: Int
     let temperament: Temperament?

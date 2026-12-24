@@ -10,7 +10,7 @@ import MellowHarness
 /// The decision is here, and only here. It goes by a report's labels and
 /// its derived facts (`Derived`), never by its name: a new source needs no
 /// new rule. The one table by name is `overrides`. The pack's lines decide
-/// which situations exist: a pattern plays only where `signs.md` has a
+/// which situations exist: a pattern plays only where `sign-lines/everyday.md` has a
 /// `[noticing <report> <pattern> …]` row for it.
 ///
 /// | Pattern | When | `{n}` |
@@ -66,7 +66,7 @@ import MellowHarness
 /// what's news only right away, `everyMs`; nor does the rest crowd it
 /// out, once `perDay` is spent. A signal whose small talk the brain kept
 /// is kept whole.
-public enum Noticings {
+public enum NoticingRules {
     public enum Pattern: String, CaseIterable, Sendable {
         case burst, again, late
         case endedLong = "ended_long"
@@ -133,14 +133,14 @@ public enum Noticings {
     public static let askedFact = "noticing_asked", askedAction = "alert"
     /// The fact that marks the record of a noticing played, or of your
     /// alert's card shown, in one voice (`Runtime.oneVoice`): it said
-    /// nothing itself, and its words, if any, are the mind's line about it.
+    /// nothing itself, and its words, if any, are the writer's line about it.
     /// The speaking head counts that line, not the record
     /// (`Feelings.Speaking.said`).
-    public static let mindWordsFact = "mind_words"
+    public static let writerWordsFact = "mind_words"
     /// How long after Boop just spoke no noticing plays (your alert's
-    /// card showed, or the mind said a line): no remark right on top of
+    /// card showed, or the writer said a line): no remark right on top of
     /// it. Neither starts `everyMs`. Not in one voice: there a noticing's
-    /// words are the mind's, and when the mind speaks is the speaking
+    /// words are the writer's, and when the writer speaks is the speaking
     /// head's alone (`Feelings.Speaking`), which counts what was just said.
     public static let spokeHoldMs: Int64 = 5 * 60_000
     /// How long after your alert a burst of the same source's (more mail
@@ -416,10 +416,10 @@ public enum Noticings {
             /// Your alert's card (`asked`): no noticing, and none of the
             /// noticings' six; it holds them a while (`spokeHoldMs`).
             case asked
-            /// A line of the mind's (`by: mind`), no noticing: Boop just
+            /// A line of the writer's (`by: mind`), no noticing: Boop just
             /// spoke, so it holds them a while (`spokeHoldMs`), and spends
             /// none of the six and starts no `everyMs`.
-            case mind
+            case writer
         }
 
         public var key: String
@@ -453,7 +453,7 @@ public enum Noticings {
     }
 
     /// The noticings in `log` from `since` on (all, with none), your
-    /// alerts' cards, and the mind's lines, oldest first.
+    /// alerts' cards, and the writer's lines, oldest first.
     public static func played(_ log: LogView, since: Int64? = nil) -> [Played] {
         let events = since.map { log.recent(within: log.now - $0) } ?? log.events
         return events.compactMap { e in
@@ -461,8 +461,8 @@ public enum Noticings {
                 let kind: Played.Kind = e[askedFact]?.bool == true ? .asked : e[smallFact]?.bool == true ? .small : .noticing
                 return Played(key: key, row: e[lineFact]?.string ?? "", at: e.at, kind: kind)
             }
-            // A silence the mind chose (`Feelings.Speaking.silence`) said nothing.
-            return e.kind == Event.did && e["by"]?.string == "mind" && e.action != Feelings.Speaking.silence ? Played(at: e.at, kind: .mind) : nil
+            // A silence the writer chose (`Feelings.Speaking.silence`) said nothing.
+            return e.kind == Event.did && e["by"]?.string == "mind" && e.action != Feelings.Speaking.silence ? Played(at: e.at, kind: .writer) : nil
         }
     }
 
@@ -492,7 +492,7 @@ public enum Noticings {
         /// Talk is quiet.
         public var quiet = false
         /// One voice (`Runtime.oneVoice`), where a noticing's words are
-        /// the mind's: why the mind gives `n` no words now, or nil when it
+        /// the writer's: why the writer gives `n` no words now, or nil when it
         /// may (the speaking head, `Feelings.Speaking`; for small talk the
         /// routine's room too). A noticing with no words now waits, still
         /// news, and plays when they may come. Nil: no one voice.
@@ -501,7 +501,7 @@ public enum Noticings {
         /// neither "Boop just spoke" (`spokeHoldMs`) nor `everyMs` holds a
         /// noticing, and the feelings' say-or-keep isn't asked.
         public var oneVoice: Bool { words != nil }
-        /// The mood, and an upset's level, that colour the face (`RulesBrain.colour`).
+        /// The mood, and an upset's level, that colour the face (`RulesDecision.colour`).
         public var mood = Feelings.calm
         public var level = 1
         /// The buddy's name, for what it noticed.
@@ -536,7 +536,7 @@ public enum Noticings {
 
         public var key: String { "\(report) \(pattern.rawValue)" }
 
-        /// Small talk, which the brain weighs (`Noticings.small`).
+        /// Small talk, which the brain weighs (`NoticingRules.small`).
         public var small: Bool { weigh != nil }
 
         /// The kind of moment its words are for the speaking head, in one
@@ -631,7 +631,7 @@ public enum Noticings {
             // Your alert just said it: more of the same source's is no burst.
             if p == .burst, afterAlert(s, budget) { continue }
             let look = look(p, s)
-            let face = RulesBrain.colour([look.face], mood: now.mood, level: now.level).first ?? look.face
+            let face = RulesDecision.colour([look.face], mood: now.mood, level: now.level).first ?? look.face
             let pool = lines(rows[s.name] ?? [], s, p, n: number(p, s), used: budget.rows, voiced: { voiced($0, face) })
             guard !pool.isEmpty else { continue }
             let line = pool[Int(mixed(roll) % UInt64(pool.count))]
@@ -651,7 +651,7 @@ public enum Noticings {
                 }
                 return spent ?? .held(noticing, why: why)
             }
-            // One voice: it plays only with words of the mind's to come,
+            // One voice: it plays only with words of the writer's to come,
             // the speaking head's answer; with none now it waits, news.
             if let words = now.words {
                 if let why = words(noticing) { return spent ?? .held(noticing, why: why) }
@@ -670,12 +670,12 @@ public enum Noticings {
     /// The noticings played this Boop day, as the limits count them: the
     /// rows shown, small talk and the rest apart, and when the last of
     /// all, and of the rest, played; your alerts' cards shown, and when
-    /// the last did; when the mind last said a line; and when each
+    /// the last did; when the writer last said a line; and when each
     /// source's alerts showed, any day (`afterAlert`).
     struct Budget {
         var rows: Set<String> = []
         var small = 0, rest = 0, alerts = 0
-        var last: Int64?, lastRest: Int64?, lastAlert: Int64?, lastMind: Int64?
+        var last: Int64?, lastRest: Int64?, lastAlert: Int64?, lastWriter: Int64?
         var alertsBySource: [String: [Int64]] = [:]
 
         init(_ played: [Played], since dayStart: Int64) {
@@ -685,7 +685,7 @@ public enum Noticings {
                 }
                 guard p.at >= dayStart else { continue }
                 switch p.kind {
-                case .mind: lastMind = p.at
+                case .writer: lastWriter = p.at
                 case .asked:
                     alerts += 1
                     lastAlert = p.at
@@ -706,7 +706,7 @@ public enum Noticings {
     /// Why no noticing may play now, or nil: on Quiet, on a call or while
     /// you speak, its budget already spent today (`perDay`, or for small
     /// talk `smallPerDay`); and with no one voice, Boop just spoke (your
-    /// alert's card or a line of the mind's, within `spokeHoldMs`), or one
+    /// alert's card or a line of the writer's, within `spokeHoldMs`), or one
     /// played within `everyMs` (small talk starts no such wait for what's
     /// news only right away). In one voice the speaking head spaces them
     /// (`Now.words`), and the day's budgets are the ceilings it doesn't have.
@@ -717,8 +717,8 @@ public enum Noticings {
         if own, let alert = budget.lastAlert, now.at - alert < spokeHoldMs {
             return "your alert showed \((now.at - alert) / 60_000) min ago"
         }
-        if own, let mind = budget.lastMind, now.at - mind < spokeHoldMs {
-            return "Boop spoke \((now.at - mind) / 60_000) min ago"
+        if own, let writer = budget.lastWriter, now.at - writer < spokeHoldMs {
+            return "Boop spoke \((now.at - writer) / 60_000) min ago"
         }
         if small, budget.small >= smallPerDay { return "\(smallPerDay) small ones today already" }
         if !small, budget.rest >= perDay { return "\(perDay) today already" }

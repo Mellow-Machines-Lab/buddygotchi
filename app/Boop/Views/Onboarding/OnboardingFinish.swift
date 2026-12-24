@@ -472,7 +472,7 @@ struct SmallThingsAct: View {
         case .refused(let why): why
         case .allowed: "All set. Hold my button or press Talk, then speak."
         default: "Hold my button, or press Talk in my menu. macOS will ask for the microphone and speech. Your voice stays on this Mac"
-            + (app.status?.mindTools.isEmpty == false ? ". The words go only to your own Claude Code or Codex, if I think with it." : ", and so do the words.")
+            + (app.status?.writerTools.isEmpty == false ? ". The words go only to your own Claude Code or Codex, if I think with it." : ", and so do the words.")
         }
     }
 }

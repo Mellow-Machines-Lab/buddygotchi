@@ -4,7 +4,7 @@ extension Decision {
     /// The face Boop makes, or none: then there is no Moment. The choices
     /// are the pack's faces (`character.json`), and a meme's where the
     /// moment calls for one. The rule's face is picked as the event is
-    /// read (`RulesBrain.faces`, coloured by the mood).
+    /// read (`RulesDecision.faces`, coloured by the mood).
     static let face = Decision(
         key: MomentOutput.emotionKey,
         asks: { at in

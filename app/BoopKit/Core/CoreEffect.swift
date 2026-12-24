@@ -10,7 +10,7 @@ import LinkKit
 /// It never synthesizes speech, writes files or talks to the device.
 public enum CoreEffect: Equatable, Sendable {
     /// A new snapshot, sent because something on it changed.
-    case state(StateSnapshot)
+    case state(BoardState)
     /// The session list changed but the snapshot didn't, as when a second
     /// idle session starts: only the popover and `debug.jsonl`'s `status`
     /// show it.
@@ -38,7 +38,7 @@ public enum CoreEffect: Equatable, Sendable {
     /// Finder. A tap on the card.
     case openLink(String)
     /// One voice: a reminder of a request that waits on you, whose words
-    /// the mind is woken for, with the recorded nudge as its fallback
+    /// the writer is woken for, with the recorded nudge as its fallback
     /// (`Core.Reminder`, `Core.reminded`). Nothing is recorded until one
     /// of them plays.
     case remind(Core.Reminder)

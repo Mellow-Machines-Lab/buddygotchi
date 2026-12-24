@@ -4,7 +4,7 @@ import XCTest
 @testable import BoopKit
 
 /// The recordings' labels and the search that finds the line to say
-/// (`Recording`, `RecordingSearch`), on Boop's own voice.
+/// (`LabelledRecording`, `RecordingSearch`), on Boop's own voice.
 final class RecordingSearchTests: XCTestCase {
     /// The faces that speak: the pack's, and the meme faces a skit may show.
     static let faces = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
@@ -16,7 +16,7 @@ final class RecordingSearchTests: XCTestCase {
     /// Every line of the voice has a label, and every label has a line.
     /// `boopdev check` says the same of any pack.
     func testEveryRecordingHasALabel() {
-        XCTAssertEqual(Recording.problems(in: .active), [])
+        XCTAssertEqual(LabelledRecording.problems(in: .active), [])
     }
 
     /// The labels are strict: a purpose, a fact or a field nobody knows is
@@ -38,7 +38,7 @@ final class RecordingSearchTests: XCTestCase {
 
     /// Each purpose and fact is used, so none is a word that does nothing.
     func testTheVocabularyIsAllInUse() {
-        let labels = Recording.byFact(.active).values.joined().map(\.label)
+        let labels = LabelledRecording.byFact(.active).values.joined().map(\.label)
         XCTAssertEqual(Set(Purpose.allCases).subtracting(labels.map(\.purpose)), [])
         XCTAssertEqual(Set(Fact.allCases).subtracting(labels.flatMap(\.needs)), [])
         XCTAssertEqual(Set(Subject.allCases).subtracting(labels.compactMap(\.subject)).subtracting([.result]), [])
@@ -68,7 +68,7 @@ final class RecordingSearchTests: XCTestCase {
 
     /// The words that claim a fix or a release need one.
     func testAWordThatClaimsAFixNeedsOne() {
-        for r in Recording.byFact(.active).values.joined() {
+        for r in LabelledRecording.byFact(.active).values.joined() {
             let said = r.label.words.lowercased()
             if said.contains("fixed") || said.contains("green again") { XCTAssertTrue(r.label.needs.contains(.fixed), r.label.words) }
             if said.contains("shipped") { XCTAssertTrue(r.label.needs.contains(.shipped), r.label.words) }
@@ -168,7 +168,7 @@ final class RecordingSearchTests: XCTestCase {
     /// never longer than the moment allows.
     func testTheLengthIsAWishAndTheMostIsALimit() throws {
         var rng = SplitMix64(seed: 3)
-        for (length, kind) in [(Length.sound, Take.Kind.sound), (.short, .word), (.long, .phrase)] {
+        for (length, kind) in [(Length.sound, Recording.Kind.sound), (.short, .word), (.long, .phrase)] {
             for _ in 0..<10 {
                 let found = try XCTUnwrap(RecordingSearch.find(Wish(purpose: .cheer, length: length, facts: [.finished], face: "happy"), rng: &rng))
                 XCTAssertEqual(found.take.kind, kind, found.take.text)
@@ -183,7 +183,7 @@ final class RecordingSearchTests: XCTestCase {
     /// is still to be said, and two from other languages never come close
     /// together.
     func testLinesTakeTurns() throws {
-        var rng = SplitMix64(seed: 4), lately = RecordingSearch.Lately(), said: [Take] = []
+        var rng = SplitMix64(seed: 4), lately = RecordingSearch.Lately(), said: [Recording] = []
         for _ in 0..<20 {
             let found = try XCTUnwrap(RecordingSearch.find(Wish(purpose: .report, length: .long, facts: [.finished], face: "happy"), lately: lately, rng: &rng))
             said.append(found.take)
@@ -220,7 +220,7 @@ final class RecordingSearchTests: XCTestCase {
         struct OneLine: LineVectors {
             func vector(_ text: String) -> [Double]? { text.contains("tired") || text.hasPrefix("A task finished") ? [1, 0] : [0, 1] }
         }
-        let match = TakeMatch(OneLine()), wish = Wish(purpose: .cheer, length: .short, facts: [.finished], face: "happy")
+        let match = RecordingMatch(OneLine()), wish = Wish(purpose: .cheer, length: .short, facts: [.finished], face: "happy")
         let fits = RecordingSearch.fitting(wish, in: .active)
         XCTAssertEqual(match.scores(of: Set(fits.map(\.label.sayWhen)), to: wish.happened), [:], "nothing read yet: no wait for it")
         var a = SplitMix64(seed: 6), b = SplitMix64(seed: 6)

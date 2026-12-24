@@ -174,7 +174,7 @@ place and size.
 | resting mood | Calm, where moods settle | default mood | |
 | level | How strong an upset is, 1 to 3. Code counts it | intensity, step | `level` |
 | fade | A mood settling by itself after its minutes in `character.json` | drift | `fade` |
-| mood file | The text for one mood that the mind gets when the mood changes (`steering/mood/`) | | |
+| mood file | The text for one mood that the mind gets when the mood changes (`steering/moods/`) | | |
 | feelings | Ten strengths, 0 to 1, under the one mood. They weight Boop's choices and never show (`Feelings`) | mood | `feels` |
 | energy | How awake Boop is: bright, normal or tired (`Energy`) | sleepiness | `energy` |
 | closeness | How close Boop feels to you: one hidden number (`Closeness`) | hearts, affection bar, hunger | `closeness.state` |

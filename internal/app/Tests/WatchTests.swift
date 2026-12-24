@@ -54,7 +54,7 @@ final class WatchTests: XCTestCase {
         XCTAssertNil(rig.state.today, "a day with nothing yet")
         rig.core.turnsToday = { 3 }
         rig.core.growth = { Growth(xp: 900, today: 45) }
-        XCTAssertEqual(rig.state.today, StateSnapshot.Today(turns: 3, xp: 45))
+        XCTAssertEqual(rig.state.today, BoardState.Today(turns: 3, xp: 45))
         XCTAssertTrue(rig.state.jsonLine.contains(#""today":[3,45]"#), rig.state.jsonLine)
         rig.send(.turnStart, session: "a", project: "web")
         rig.wait(1000)

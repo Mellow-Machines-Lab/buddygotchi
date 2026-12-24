@@ -38,7 +38,7 @@ extension Core {
         case .status: cards.status(card, for: session.key, at: now)
         case .result: cards.result(card, for: session.key)
         }
-        // The agent's part in Boop's mind: its offered lines and its read of
+        // The agent's part in Boop's writer: its offered lines and its read of
         // you stay in the card's event, which no line for the brain reads;
         // a note to remember goes to the dream's journal (`MemoryReader`).
         let row = CardRow(specificType: card.kind == .status ? .status : .result, session: session.id, agent: session.agent.rawValue,
@@ -73,15 +73,15 @@ extension Core {
     }
 
     /// The card Boop holds now, for the `state`.
-    func cardShow(at now: Int64) -> StateSnapshot.CardShow? {
+    func cardShow(at now: Int64) -> BoardState.CardShow? {
         let showing = cards.showing(in: cardOrder(at: now), at: now)
         guard let key = cards.focus, let index = showing.firstIndex(of: key), let shown = cards.shown(key, at: now) else { return nil }
-        return StateSnapshot.CardShow(slot: slot(of: key),
+        return BoardState.CardShow(slot: slot(of: key),
                                       agent: windowTitle(of: key), result: shown.kind == .result,
-                                      text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes,
+                                      text: BoardState.clip(shown.text, marked: true, max: BoardState.maxSignBytes,
                                                                columns: Card.textMost),
                                       small: shown.small.map {
-                                          StateSnapshot.clip($0, marked: true, max: StateSnapshot.maxSignBytes,
+                                          BoardState.clip($0, marked: true, max: BoardState.maxSignBytes,
                                                              columns: Card.detailMost)
                                       }, over: shown.over,
                                       index: index + 1, count: showing.count)

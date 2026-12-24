@@ -2,8 +2,8 @@ import MellowHarness
 
 extension Decision {
     /// Whether the moment gets words at all: a sentence, a reflex or
-    /// nothing (`Feelings.Speaking`). Asked where the mind writes the
-    /// words, so its answer wakes the mind and sets no field of this Moment.
+    /// nothing (`Feelings.Speaking`). Asked where the writer writes the
+    /// words, so its answer wakes the writer and sets no field of this Moment.
     static let speak = Decision(
         key: Feelings.Speaking.questionKey,
         asks: { at in at.now != nil && at.react.asksSpeak() ? Feelings.Speaking.question(name: at.name) : nil },

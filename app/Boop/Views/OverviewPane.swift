@@ -114,10 +114,10 @@ struct OverviewPane: View {
                                   action: micFix(why),
                                   dismiss: { model.dismissMicTrouble() }))
         }
-        if model.status?.mindSignedOut == true, let tool = model.status?.settings.mind {
+        if model.status?.writerSignedOut == true, let tool = model.status?.settings.writer {
             all.append(PaneNotice(icon: "person.crop.circle.badge.exclamationmark", tone: Theme.clayInk, title: "\(tool.title) is signed out",
                                   detail: "\(model.name) can't find its own words until you sign in again. It uses its recorded ones for now.",
-                                  action: ("Sign in", model.signInToMind)))
+                                  action: ("Sign in", model.signInToWriter)))
         }
         if model.restartAgents {
             all.append(PaneNotice(icon: "arrow.clockwise", tone: Theme.inkSoft, title: "Restart your agents",
@@ -213,7 +213,7 @@ struct OverviewPane: View {
     private var moodWhy: String? { model.status?.moodReason?.cause }
 
     /// The slime while the runtime starts, before its first status.
-    private static let waking = StateSnapshot(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
+    private static let waking = BoardState(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
 
     /// How things are and how Boop feels, on one line: "2 need you ·
     /// feeling calm". The mood is in words, the Mood card's own, so it
@@ -368,7 +368,7 @@ struct OverviewPane: View {
     /// fit the device. Its name first, then where it runs, then what it
     /// asks of you, then two buttons: open it where it runs, as a tap on
     /// the board's needs-you screen does, or dismiss it from Boop.
-    private func needsYou(_ attn: StateSnapshot.Attention, _ sessions: [SessionSummary]) -> some View {
+    private func needsYou(_ attn: BoardState.Attention, _ sessions: [SessionSummary]) -> some View {
         // The request the card names: never one dismissed, and the agent's
         // that asks.
         let waiting = sessions.first { $0.status == .waiting && !$0.dismissed && $0.agent == attn.agent }

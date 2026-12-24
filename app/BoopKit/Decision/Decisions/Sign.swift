@@ -56,7 +56,7 @@ extension Decision {
     /// facts for a status), the idle beat held up unless the mood is
     /// cross or low, and a prompt's sign only when it sounds like
     /// something or says the name.
-    private static func signByRule(_ call: RulesBrain.Call, _ q: Question) -> String? {
+    private static func signByRule(_ call: RulesDecision.Call, _ q: Question) -> String? {
         let captions = q.options.filter { $0.name != "none" && $0.name != "facts" }
         let none = q.options.first { $0.name == "none" || $0.name == "facts" }?.name
         if q.options.contains(where: { $0.name == "facts" }) {

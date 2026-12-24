@@ -75,7 +75,7 @@ final class EvalTests: XCTestCase {
         // The third failed check in a row: the upset skit, which swears
         // where the soul may, as the evals' does.
         let said = try XCTUnwrap(result.checks[2].said)
-        XCTAssertTrue(Take.saying(.failed).contains { $0.text == said
+        XCTAssertTrue(Recording.saying(.failed).contains { $0.text == said
             && $0.says(.swears) && $0.moods.contains("determined") }, "determined's: \(said)")
         XCTAssertEqual(result.checks[2].mood, "focused")
         XCTAssertEqual(result.checks[3].mood, "proud", "2 minutes after the last failure: no rule holds a mood")

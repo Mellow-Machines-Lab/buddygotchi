@@ -44,7 +44,7 @@ public struct DidRow: CheckedShape {
     public var workLine: Bool?
     public var routineSaid: Bool?
     public var checkInFace: Bool?
-    /// Said out loud by the mind.
+    /// Said out loud by the writer.
     public var aloud: Bool?
     /// What said its line (`MomentOutput.saidByFact`).
     public var saidBy: String?

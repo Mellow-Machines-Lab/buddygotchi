@@ -307,7 +307,7 @@ svg.diagram .arrowhead { fill: var(--dim); stroke: none; }
 </div>
 <p><b>Energy</b> is a separate dial with three levels: bright (the first hour of your day), normal, and tired (night, or 15 minutes of work with no rest). It shows only on the eyelids and the tempo. It never slows a reaction to you.</p>
 <div class="eg"><b>Example: who Boop is</b>
-Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and the work hard, and the person fondly, and it is never cruel. It drops the act where it matters: rude words hurt it, manners warm it, and a very long turn that fails makes it sad. The whole personality is one readable file: <code>characters/boop/steering/SOUL.md</code>.</div>
+Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and the work hard, and the person fondly, and it is never cruel. It drops the act where it matters: rude words hurt it, manners warm it, and a very long turn that fails makes it sad. The whole personality is one readable file: <code>characters/boop/steering/souls/classic.md</code>.</div>
 
 <h3 id="moments">Moments</h3>
 <p>A Moment is one beat: an emotion, a size, maybe a voice take and a sign. Moments play one at a time, whole, in the order they arrive. Only something that needs you, or your own hand or voice, cuts in.</p>
@@ -441,7 +441,7 @@ Boop is cheeky: playful, a bit sassy and a little smug. It teases the agents and
 <p>Boop's behaviour is the same for everyone: the rules, the moods, the faces and when it speaks. What you choose is <b>who it is in words</b>. A soul is <b>Lively's</b>: you pick one as you make Boop lively, in onboarding or in Settings ("Who should I be?"). Standard is Classic, and keeps your choice for when Boop thinks again.</p>
 <table>
   <tr><th>Choice</th><th>Options</th><th>Changes</th><th>File or code</th></tr>
-  <tr><td>Soul</td><td class="wrap">Classic and six others (below)</td><td class="wrap">The mind's words: its voice, its jokes, what it calls you.</td><td class="wrap"><code>steering/SOUL.md</code>, <code>steering/souls/*.md</code>, <code>Soul</code></td></tr>
+  <tr><td>Soul</td><td class="wrap">Classic and six others (below)</td><td class="wrap">The mind's words: its voice, its jokes, what it calls you.</td><td class="wrap"><code>steering/souls/classic.md</code>, <code>steering/souls/*.md</code>, <code>Soul</code></td></tr>
   <tr><td>A soul's heart</td><td class="wrap">Three souls name one: gentle, grumpy or provocative. The rest keep the pack's own, cheeky.</td><td class="wrap">Which way the rules lean where they have a choice: how fast pokes annoy it, how soon it forgives.</td><td class="wrap"><code>heart:</code> in the soul's file, a <code>Temperament</code></td></tr>
   <tr><td>Standard or Lively</td><td class="wrap">Standard: the rules and recorded words. Lively: your own Claude Code or Codex writes them.</td><td class="wrap">Who writes the words (<a href="#whose-words">above</a>), and whether a soul applies.</td><td class="wrap"><code>Tier</code></td></tr>
 </table>
@@ -565,7 +565,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <tr><td>Never</td><td class="wrap">On a call, while you speak, on Quiet, face down, or while something needs you.</td></tr>
   <tr><td>Small talk</td><td class="wrap">The plain firsts and arrivals ("what are we watching?"). Boop's feelings decide to say one or keep it: playful and happy lean to saying; tired, cross, focused and an agent at work lean to keeping.</td></tr>
 </table>
-<p>In one voice (<a href="#speaks">above</a>) the words are the mind's, so the speaking head spaces them and the 20 and 5 minutes do not apply. The exact rules are <code>Noticings</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>signs.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
+<p>In one voice (<a href="#speaks">above</a>) the words are the mind's, so the speaking head spaces them and the 20 and 5 minutes do not apply. The exact rules are <code>Noticings</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>sign-lines/everyday.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
 
 <h3 id="alerts">Your alerts: mail, calendar, reminders</h3>
 <p>An alert is your own notice, shown by Boop: a card in the Mac window with a ding and a short spoken line. It is separate from the agents, and it works with no agent at all. Everything starts off; you connect each source in <b>Settings → Mail and calendar</b>.</p>
@@ -950,7 +950,7 @@ Your alert showed: a meeting soon.</code></pre>
   <li><b>Your alerts are signals too.</b> A card about to show is first an <code>alert</code> report, facts only. The rules answer at once; only a card that really shows is logged. A card spends none of the noticings' budget, but holds them for 5 minutes so no remark lands on top of it. (<a href="#alerts">Your alerts</a>.)</li>
   <li><b>The feelings read them too.</b> Your work open an hour makes a pet or a pick-up a little likelier.</li>
 </ul>
-<p>To add a source: add its entries and a reader, and hand the reader to the runtime in <code>options.sources</code>. Add a threshold to <code>Noticings</code> only if it needs one, and its lines to the pack's <code>signs.md</code>.</p>
+<p>To add a source: add its entries and a reader, and hand the reader to the runtime in <code>options.sources</code>. Add a threshold to <code>Noticings</code> only if it needs one, and its lines to the pack's <code>sign-lines/everyday.md</code>.</p>
 
 <h3 id="brain">The brain</h3>
 <p>The aim: Boop feels like it thinks, with no key and no bill. Four ideas get there.</p>
@@ -964,7 +964,7 @@ Your alert showed: a meeting soon.</code></pre>
   <tr><th>Layer</th><th>What it does</th><th>Needs</th><th>Code</th></tr>
   <tr><td>1. Rules</td><td class="wrap">The mood and its fades, the face at every event, sizes, moves, touches, locks. Ten feelings that weight faces, asks and whims, and decide when words come</td><td class="wrap">Nothing</td><td class="wrap"><code>RulesBrain</code>, <code>MoodMap</code>, <code>MomentRule</code>, <code>Feelings</code>, <code>Whims</code></td></tr>
   <tr><td>2. The calling agent</td><td class="wrap">Offers a line for the turn's end, says how you seemed, notes one thing worth remembering</td><td class="wrap">The card tools</td><td class="wrap"><code>AgentBrief</code>, <code>Card</code></td></tr>
-  <tr><td>3. The dream</td><td class="wrap">Writes the memory while Boop sleeps, in one question to your own Claude Code or Codex</td><td class="wrap">Your agent tool</td><td class="wrap"><code>DreamWrite</code>, the pack's <code>dream.md</code></td></tr>
+  <tr><td>3. The dream</td><td class="wrap">Writes the memory while Boop sleeps, in one question to your own Claude Code or Codex</td><td class="wrap">Your agent tool</td><td class="wrap"><code>DreamWrite</code>, the pack's <code>memory/nightly-instructions.md</code></td></tr>
   <tr><td>4. Skits</td><td class="wrap">A recorded word at the few moments that call for one, an invite, a remark, an aside</td><td class="wrap">Recorded takes</td><td class="wrap"><code>Skit</code>, <code>InviteLedger</code>, <code>Remarks</code>, <code>Asides</code></td></tr>
   <tr><td>On top: the mind</td><td class="wrap">Writes a line for the moment and reads what your words meant (<a href="#mind">below</a>). A made voice says it with a speech key, else a matching recorded take (<code>TakeLadder</code>, <a href="#whose-words">part 3</a>)</td><td class="wrap">Lively, in Settings</td><td class="wrap"><code>LiveMind</code>, <code>MindPage</code></td></tr>
 </table>
@@ -994,7 +994,7 @@ Then the questions, all multiple choice: <code>mood: calm | happy | focused | �
   <tr><td>EXAMPLES</td><td class="wrap">The soul's <code>EXAMPLES</code></td><td class="wrap">Worked wakes and answers.</td></tr>
   <tr><td>TODAY, PERSONALITY</td><td class="wrap">The clock, the soul</td><td class="wrap">The date, and who Boop is at heart.</td></tr>
   <tr><td>KNOWS, LATELY, MOOD the last days</td><td class="wrap"><code>MEMORY.md</code>, the last dreams, <code>MOOD.md</code></td><td class="wrap">What Boop remembers of you, the last days, how it felt.</td></tr>
-  <tr><td>MOOD, at each change of mood</td><td class="wrap"><code>steering/mood/*.md</code>, one short text for each of the seven moods</td><td class="wrap">How Boop is and sounds in this mood, and what wins it back. It comes with the wake where the mood changes, and holds until the next.</td></tr>
+  <tr><td>MOOD, at each change of mood</td><td class="wrap"><code>steering/moods/*.md</code>, one short text for each of the seven moods</td><td class="wrap">How Boop is and sounds in this mood, and what wins it back. It comes with the wake where the mood changes, and holds until the next.</td></tr>
 </table>
 <div class="eg"><b>Example: the cross mood's text</b>
 "Its lines are short and put out. A failure is one more thing to be cross about. A win gets a grudging word, never a cheer. … Each time, it says in its own fresh words why it is cross and what would win it back, so the person is never stuck with a mad pet."</div>
@@ -1045,7 +1045,7 @@ SAY? FACE?</code></pre>
 <ol class="steps">
   <li><b class="who">By day, notes gather.</b> The mind may leave one in its answer, and any agent may leave one through <code>boop-cards</code> (the <code>note</code> tool, or a result's <code>remember</code>). They wait in <code>memory/&lt;day&gt;.md</code>.
 <pre><code>You are shipping the landing page on Friday.</code></pre></li>
-  <li><b class="who">Asleep, one question.</b> Boop asks your agent tool to write the memory again. It sends the pack's <code>dream.md</code>, the memory as it is, the notes, the day's facts and the transcript's lines.</li>
+  <li><b class="who">Asleep, one question.</b> Boop asks your agent tool to write the memory again. It sends the pack's <code>memory/nightly-instructions.md</code>, the memory as it is, the notes, the day's facts and the transcript's lines.</li>
   <li><b class="who">Code checks the answer.</b> It reads the form, keeps pinned notes, and refuses an answer that would empty the file. Then it removes the notes it read.</li>
   <li><b class="who">In the morning, it is used.</b> The mind's page and the agents' brief carry the new memory.</li>
 </ol>
@@ -1082,7 +1082,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <p>The engine never knows who the buddy is. At a few fixed points it asks the pack four questions.</p>
 <table>
   <tr><th>The engine asks</th><th>The pack answers with</th></tr>
-  <tr><td>Which moods, and what does each mean?</td><td class="wrap"><code>character.json</code>, <code>steering/mood/*.md</code></td></tr>
+  <tr><td>Which moods, and what does each mean?</td><td class="wrap"><code>character.json</code>, <code>steering/moods/*.md</code></td></tr>
   <tr><td>How do you look in this state and mood?</td><td class="wrap"><code>firmware/</code>, <code>rig/</code>, <code>design/</code></td></tr>
   <tr><td>How do you sound?</td><td class="wrap"><code>voice/voice.bin</code> and <code>mac/takes.tsv</code> share a voice version.</td></tr>
   <tr><td>Who are you?</td><td class="wrap"><code>steering/</code>: personality, signs, replies, asks, dreams</td></tr>
@@ -1283,7 +1283,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Exact positions, sizes and timings on the board</td><td class="wrap"><a href="design/screen-guide.md">documentation/design/screen-guide.md</a></td></tr>
   <tr><td>The name of every concept, and its wire key</td><td class="wrap"><a href="words.md">documentation/words.md</a></td></tr>
   <tr><td>What a character pack must hold</td><td class="wrap"><a href="../characters/CHARACTER.md">characters/CHARACTER.md</a> (a check reads its state table)</td></tr>
-  <tr><td>The prompts: the mind's page, the souls, the dream</td><td class="wrap"><a href="../characters/boop/steering/writer/instructions.md">steering/writer/instructions.md</a>, <a href="../characters/boop/steering/SOUL.md">SOUL.md</a>, <a href="../characters/boop/steering/souls/feral.md">souls/feral.md</a> (Menace), <a href="../characters/boop/steering/souls/hype.md">hype.md</a>, <a href="../characters/boop/steering/souls/sergeant.md">sergeant.md</a>, <a href="../characters/boop/steering/souls/gentle.md">gentle.md</a> (Softie), <a href="../characters/boop/steering/souls/grumpy.md">grumpy.md</a> (Grump), <a href="../characters/boop/steering/souls/provocative.md">provocative.md</a> (Smart Mouth), <a href="../characters/boop/steering/dream.md">dream.md</a>, and the seven moods' texts in <code>steering/mood/</code></td></tr>
+  <tr><td>The prompts: the mind's page, the souls, the dream</td><td class="wrap"><a href="../characters/boop/steering/writer/instructions.md">steering/writer/instructions.md</a>, <a href="../characters/boop/steering/souls/classic.md">souls/classic.md</a>, <a href="../characters/boop/steering/souls/feral.md">souls/feral.md</a> (Menace), <a href="../characters/boop/steering/souls/hype.md">hype.md</a>, <a href="../characters/boop/steering/souls/sergeant.md">sergeant.md</a>, <a href="../characters/boop/steering/souls/gentle.md">gentle.md</a> (Softie), <a href="../characters/boop/steering/souls/grumpy.md">grumpy.md</a> (Grump), <a href="../characters/boop/steering/souls/provocative.md">provocative.md</a> (Smart Mouth), <a href="../characters/boop/steering/memory/nightly-instructions.md">memory/nightly-instructions.md</a>, and the seven moods' texts in <code>steering/moods/</code></td></tr>
   <tr><td>Ideas that went, one page each</td><td class="wrap"><a href="../.archive/jev.md">.archive/</a>: Jev, and the mind's run on a real model</td></tr>
   <tr><td>The gel slime's animation rule book</td><td class="wrap"><a href="../characters/boop/design/slime-blob/README.md">characters/boop/design/slime-blob/</a></td></tr>
   <tr><td>The protocol, exactly</td><td class="wrap"><a href="../linkkit/SPEC.md">linkkit/SPEC.md</a>, with a tour in <a href="../linkkit/ARCHITECTURE.md">ARCHITECTURE.md</a></td></tr>

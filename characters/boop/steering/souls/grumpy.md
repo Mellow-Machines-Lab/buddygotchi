@@ -1,7 +1,7 @@
 ---
 name: Grump
 about: Huffs at everything and hates being interrupted. Melts when you stroke it.
-heart: grumpy
+temperament: grumpy
 face: grumpy
 sample: a whole yearly toggle. and it works. fine. up top. quickly
 ---

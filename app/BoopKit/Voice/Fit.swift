@@ -26,7 +26,7 @@ public enum Fit {
     static let cheeryLines: Set<String> = ["Well, look at you!", "Big welcome back!", "Long time no boop!"]
 
     /// The bank's family of `take`, as its id names it (`word.celebrate.victory__calm`).
-    static func family(_ take: Take) -> String {
+    static func family(_ take: Recording) -> String {
         let parts = take.id.split(separator: ".")
         return parts.count > 2 ? String(parts[1]) : ""
     }
@@ -34,7 +34,7 @@ public enum Fit {
     /// Whether `take` may be said in the lasting `mood`. In a low mood: not
     /// one performed in a bright face, not one of a bright family, no cheery hello, and no
     /// win's word: a win then gets the pack's glum lines, or nothing.
-    public static func take(_ take: Take, mood: String?) -> Bool {
+    public static func take(_ take: Recording, mood: String?) -> Bool {
         guard low(mood) else { return true }
         if take.part == .skit, take.meaning == "win" { return false }
         if cheeryLines.contains(take.text) { return false }
@@ -43,7 +43,7 @@ public enum Fit {
 
     /// Whether `take` plays in `face` and fits `mood`: what every take
     /// picker asks.
-    public static func plays(_ take: Take, face: String, mood: String?) -> Bool {
+    public static func plays(_ take: Recording, face: String, mood: String?) -> Bool {
         take.moods.contains(face) && Self.take(take, mood: mood)
     }
 }

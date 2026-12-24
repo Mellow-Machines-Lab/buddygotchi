@@ -143,7 +143,7 @@ final class RuntimeTests: XCTestCase {
     func testEveryHelloGetsTheMoodItself() throws {
         let transport = FakeTransport()
         let runtime = try makeRuntime(transport)
-        let logical = StateSnapshot(doing: "idle", mood: "surprised", attn: nil, working: 0, vol: 6)
+        let logical = BoardState(doing: "idle", mood: "surprised", attn: nil, working: 0, vol: 6)
         let gelHello = FakeTransport.hello.dropLast() + #","face":"gel"}"#
         runtime.home.sync {
             runtime.show(logical)
@@ -229,7 +229,7 @@ final class RuntimeTests: XCTestCase {
         let hello = String(FakeTransport.hello.dropLast()) + #","nudge":1}"#
         try runtime.home.sync {
             XCTAssertNil(runtime.core.nudgeTalk(), "older firmware")
-            runtime.device(hello.replacingOccurrences(of: Take.voiceVersion, with: "none"))
+            runtime.device(hello.replacingOccurrences(of: Recording.voiceVersion, with: "none"))
             XCTAssertNil(runtime.core.nudgeTalk(), "unavailable card")
             runtime.device(hello)
             XCTAssertEqual(runtime.core.nudgeTalk(), .normal)
@@ -1606,7 +1606,7 @@ final class RuntimeTests: XCTestCase {
     /// the talk setting, when a hush ends and the mood's reason, which the
     /// dashboard shows; a line only when something changed.
     func testTheStatusLineCarriesWhatTheDashboardShows() throws {
-        var status = Runtime.Status(name: "Pip", snapshot: StateSnapshot(doing: "idle", mood: "lonely", attn: nil, working: 0, vol: 6),
+        var status = Runtime.Status(name: "Pip", snapshot: BoardState(doing: "idle", mood: "lonely", attn: nil, working: 0, vol: 6),
                                     sessions: [], connected: true, device: nil, brain: "jev", growth: Growth(xp: 1234, today: 18))
         status.moodReason = Narration(cause: "You came back after 26 hours away.")
         var last: String?
@@ -1772,15 +1772,15 @@ final class RuntimeTests: XCTestCase {
     }
 
     /// characters/boop/steering/ has a file per mood, the personality, the dream's
-    /// signs, the signs' captions, the replies' signs, the mind's page, and the page's template for each
+    /// signs, the signs' captions, the replies' signs, the writer's page, and the page's template for each
     /// reader; no talk files, the Talk setting
     /// being code's. The static parts stay within their budgets, and the personality's settings,
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["decision/page-template.md", "dream.md", "dreams.md", "writer/instructions.md", "writer/page-template.md"] + MoodOutput.moods.map { "mood/\($0.name).md" }
-                               + ["SOUL.md", "replies.md", "signs.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
+        XCTAssertEqual(files, (["decision/page-template.md", "memory/nightly-instructions.md", "sign-lines/dreams.md", "writer/instructions.md", "writer/page-template.md"] + MoodOutput.moods.map { "moods/\($0.name).md" }
+                               + ["souls/classic.md", "sign-lines/replies.md", "sign-lines/everyday.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
                                   "souls/sergeant.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])
         XCTAssertGreaterThanOrEqual(Self.steering.dreams.count, 10, "a sign for every kind of day")
@@ -1917,7 +1917,7 @@ final class RuntimeTests: XCTestCase {
     /// answer) names the idle beat it holds up itself, whatever the order
     /// and the cap (`IdleBeat.every`): the pack's musing goes on the wire.
     func testAForcedPassNamesItsIdleBeat() throws {
-        try requirePack("boop")  // its signs.md
+        try requirePack("boop")  // its sign-lines/everyday.md
         let transport = FakeTransport()
         var options = try options(transport)
         let skew = VirtualClock(0)
@@ -2122,7 +2122,7 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(BoopDevice.reactionTTL, 5000, "a reaction waits 5 s in the queue")
     }
 
-    /// Pins R2C-7: a line that may wait only so long (the mind's, while its
+    /// Pins R2C-7: a line that may wait only so long (the writer's, while its
     /// moment is fresh) waits no longer behind an invite in flight, which
     /// would hold it there past its moment.
     func testAFreshLineWaitsNoLongerBehindAnInvite() {
@@ -2176,7 +2176,7 @@ final class RuntimeTests: XCTestCase {
         let held = Int64(MomentOutput.sizes.map(\.loops).max() ?? 0)
         let longestLoop = try FirmwareTables.gelLongestLoopMs()
         // A reaction says one take, or a sound and a word within maxSayMs.
-        let longestLine = Int64(max(Take.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
+        let longestLine = Int64(max(Recording.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
         // The bubble stays up after the take (firmware `Behaviour::kBubbleReadMs`).
         let bubbleRead = try FirmwareTables.bubbleReadMs()
         XCTAssertEqual(bubbleRead, 1200)

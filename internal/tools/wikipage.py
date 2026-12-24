@@ -24,21 +24,21 @@ REPO = "https://github.com/Mellow-Machines-Lab/buddygotchi"
 # The prompts shown whole, in this order: (file, what it is).
 PROMPTS = [
     ("writer/instructions.md", "How the writer answers, whoever Boop is"),
-    ("SOUL.md", "Classic: the pack's own soul, and the rules' PERSONALITY"),
+    ("souls/classic.md", "Classic: the pack's own soul, and the rules' PERSONALITY"),
     ("souls/feral.md", "Menace"),
     ("souls/hype.md", "Hype Man"),
     ("souls/sergeant.md", "Drill Sergeant"),
     ("souls/gentle.md", "Softie"),
     ("souls/grumpy.md", "Grump"),
     ("souls/provocative.md", "Smart Mouth"),
-    ("dream.md", "The dream: how the memory is written again"),
-    ("mood/calm.md", "The calm mood, for the mind"),
-    ("mood/happy.md", "The happy mood, for the mind"),
-    ("mood/focused.md", "The focused mood, for the mind"),
-    ("mood/proud.md", "The proud mood, for the mind"),
-    ("mood/cross.md", "The cross mood, for the mind"),
-    ("mood/sad.md", "The sad mood, for the mind"),
-    ("mood/lonely.md", "The lonely mood, for the mind"),
+    ("memory/nightly-instructions.md", "The dream: how the memory is written again"),
+    ("moods/calm.md", "The calm mood, for the mind"),
+    ("moods/happy.md", "The happy mood, for the mind"),
+    ("moods/focused.md", "The focused mood, for the mind"),
+    ("moods/proud.md", "The proud mood, for the mind"),
+    ("moods/cross.md", "The cross mood, for the mind"),
+    ("moods/sad.md", "The sad mood, for the mind"),
+    ("moods/lonely.md", "The lonely mood, for the mind"),
 ]
 SEARCH = ("Boop's wiki on one page: what the desk buddy is, how it behaves, its UI guidelines, "
           "its architecture with diagrams and worked flows, and where it stands. "

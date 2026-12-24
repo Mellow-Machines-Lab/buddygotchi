@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a buddy may hold up on a sign about your prompt: the pack's
-/// captions (`signs.md`) whose tags the prompt's reading has, each line
+/// captions (`sign-lines/everyday.md`) whose tags the prompt's reading has, each line
 /// with `{words}` filled in once for each of your phrases (`{WORDS}` in
 /// capitals), so your own words come back in the buddy's way: "still
 /// broken :(", "'just', sure". The brain picks one, or none (`react.sign`).
@@ -15,10 +15,10 @@ public enum Signs {
     /// A normal sign has two bytes per column on the wire. Halfwidth
     /// kana take one column but three bytes, so check both limits.
     static func fits(_ text: String) -> Bool {
-        text.utf8.count <= 2 * maxLength && StateSnapshot.width(text) <= maxLength
+        text.utf8.count <= 2 * maxLength && BoardState.width(text) <= maxLength
     }
 
-    /// The signs a dream may hold up (`dreams.md`): the lines whose tags
+    /// The signs a dream may hold up (`sign-lines/dreams.md`): the lines whose tags
     /// the day's `tags` (and the calendar's) all have, those with tags
     /// first, in the file's order, so the lines about the person come
     /// first, each once, at most `maxOffered`.
@@ -42,7 +42,7 @@ public enum Signs {
     /// filled in, that fit a sign: your words in a tagged line first, then
     /// your words as they are, at most `maxYourWords` of them, then the
     /// tagged captions, then the rest, each once, at most `maxOffered`.
-    /// What it may hold up for another buddy's gesture `kind`: `signs.md`'s
+    /// What it may hold up for another buddy's gesture `kind`: `sign-lines/everyday.md`'s
     /// `[world]` lines and those for the kind, `[world cheer]`, the kind's first.
     public static func world(_ lines: [TaggedLine], kind: String) -> [String] {
         let on = Set(["world", kind])
@@ -51,13 +51,13 @@ public enum Signs {
     }
 
     /// The word the board shows by the place to touch when a skit invites
-    /// `touch`: `signs.md`'s first `[invite tap]`, `[invite stroke]` or `[invite lift]` line,
+    /// `touch`: `sign-lines/everyday.md`'s first `[invite tap]`, `[invite stroke]` or `[invite lift]` line,
     /// or nil for none, and then the glow alone.
     public static func invite(_ lines: [TaggedLine], touch: Skit.Invite.Touch) -> String? {
         lines.first { $0.tags == ["invite", touch.rawValue] && fits($0.text) }?.text
     }
 
-    /// What it may hold up for the remark `id` (`Remarks`): `signs.md`'s
+    /// What it may hold up for the remark `id` (`Remarks`): `sign-lines/everyday.md`'s
     /// `[remark fast]` lines, `{n}` filled in with `n`, each at most
     /// `maxLength`, each with the sentence that says it whole, if its row
     /// names one (`TaggedLine.take`). A line with `{n}` and no number is
@@ -70,7 +70,7 @@ public enum Signs {
         }
     }
 
-    /// What it may hold up for the notice `kind`: `signs.md`'s `[notice
+    /// What it may hold up for the notice `kind`: `sign-lines/everyday.md`'s `[notice
     /// waiting]` lines, `{agent}` filled in, each at most `maxLength`, without
     /// the last one held up while another fits.
     public static func notice(_ lines: [TaggedLine], _ kind: String, agent: String? = nil, avoiding: String? = nil) -> [String] {
@@ -81,7 +81,7 @@ public enum Signs {
         return pool.count > 1 ? pool.filter { $0 != avoiding } : pool
     }
 
-    /// The idle musings: `signs.md`'s `[idle]` lines whose other tags the
+    /// The idle musings: `sign-lines/everyday.md`'s `[idle]` lines whose other tags the
     /// calendar and the kept answers (`tags`) all have, their blanks filled
     /// from the day so far, `{turns}` with its turns (a line that needs
     /// them is left out under 2) and `{thread}` with its busiest thread;
@@ -123,7 +123,7 @@ public enum Signs {
     }
 
     /// What a buddy may hold up replying `reply` to what you said: the
-    /// pack's lines for it (`replies.md`) that fit the calendar's and the
+    /// pack's lines for it (`sign-lines/replies.md`) that fit the calendar's and the
     /// moment's tags, only those with the most of the moment's
     /// (`MomentOutput.momentTags`: a `nap` while an agent works beats a
     /// plain one), the calendar's joining the plain ones (a night `bye`
@@ -196,7 +196,7 @@ public enum Signs {
         for s in text.precomposedStringWithCanonicalMapping.unicodeScalars {
             let mark = plain[s] ?? String(s)
             guard mark.unicodeScalars.allSatisfy({ (0x20...0x7E).contains($0.value) || $0.value == 0xB7
-                || (0xC0...0xFF).contains($0.value) || StateSnapshot.isCJK($0) })
+                || (0xC0...0xFF).contains($0.value) || BoardState.isCJK($0) })
             else { return nil }
             out += mark
         }

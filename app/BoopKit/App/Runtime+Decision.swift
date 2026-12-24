@@ -17,7 +17,7 @@ extension Runtime {
         // said without one means none is coming.
         let reaction = pass.outputs.first { $0.name == MomentOutput.outputName && $0.result.ok }
         run(core.passed(about: pass.event?.seq, reacted: reaction != nil, at: now))
-        mindPassed(pass)
+        writerPassed(pass)
         changed()
     }
 
@@ -54,7 +54,7 @@ extension Runtime {
     /// Standard's is the pack's own, and keeps the choice for later.
     var soul: Soul { soul(for: settings) }
 
-    private func tier(for settings: AppSettings) -> Tier { options.tier ?? ((options.mind ?? settings.mind) == nil ? .standard : .lively) }
+    private func tier(for settings: AppSettings) -> Tier { options.tier ?? ((options.writer ?? settings.writer) == nil ? .standard : .lively) }
     func soul(for settings: AppSettings) -> Soul { rig.steering.soul(tier(for: settings) == .lively ? settings.soul : nil) }
 
     /// Whether Boop swears now: this run's, else the soul's.
@@ -80,7 +80,7 @@ extension Runtime {
             brain = other()
             said = brain?.id ?? "none: nothing wakes it"
         } else {
-            let rules = self.rules ?? rulesBrain()
+            let rules = self.rules ?? rulesDecision()
             self.rules = rules
             brain = options.decisionModel.map { PageBrain($0, rules: rules, log: options.log) } ?? rules
             said = options.decisionModel.map { "\($0.id), with the rules behind it" } ?? rules.id
@@ -116,13 +116,13 @@ extension Runtime {
     }
 
     /// The brain in the box, for this buddy. On `home`.
-    func rulesBrain() -> RulesBrain {
+    func rulesDecision() -> RulesDecision {
         var pages = pageBuilder()
         // The page's words are only for a model that reads them.
         if options.decisionModel != nil {
             do { pages.words = try pageWords() } catch { options.log("steering: \(error)") }
         }
-        return RulesBrain(seed: options.seed ^ UInt64(options.clock()), pages: pages)
+        return RulesDecision(seed: options.seed ^ UInt64(options.clock()), pages: pages)
     }
 
     /// How things stand at `now`, for the feelings brain (`Feelings.Standing`): the

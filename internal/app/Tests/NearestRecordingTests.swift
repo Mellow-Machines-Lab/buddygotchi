@@ -4,7 +4,7 @@ import XCTest
 @testable import BoopKit
 
 /// Lively with a live voice and without on one path: the rules decide, the
-/// mind writes, asked the same, and the speech key picks only what says the
+/// writer writes, asked the same, and the speech key picks only what says the
 /// line (`Runtime.speaksLive`). With no live speech the recorded takes say it
 /// (`NearestRecording`): a close match, else the rules' own line, else a sound.
 final class NearestRecordingTests: XCTestCase {
@@ -20,19 +20,19 @@ final class NearestRecordingTests: XCTestCase {
         }
     }
 
-    private func pick(_ line: String, sign: String? = nil, _ wish: Wish?, rules: [Take] = [], title: AddressTitle? = nil,
+    private func pick(_ line: String, sign: String? = nil, _ wish: Wish?, rules: [Recording] = [], title: AddressTitle? = nil,
                       match: Bool = true) -> NearestRecording.Pick {
         var rng = SplitMix64(seed: 7)
         return NearestRecording.pick(line: line, sign: sign, wish: wish, rules: rules, title: title,
-                                     match: match ? TakeMatch(WordVectors()) : nil, rng: &rng)
+                                     match: match ? RecordingMatch(WordVectors()) : nil, rng: &rng)
     }
 
     private func wish(_ purpose: Purpose, _ facts: Set<Fact>, face: String = "happy", mood: String? = nil) -> Wish {
         Wish(purpose: purpose, length: .long, facts: facts, face: face, mood: mood)
     }
 
-    /// In a low mood it says no cheer, whatever the mind's line or the face.
-    func testALowMoodSaysNoCheerForTheMind() throws {
+    /// In a low mood it says no cheer, whatever the writer's line or the face.
+    func testALowMoodSaysNoCheerForTheWriter() throws {
         try requirePack("boop")
         for mood in ["cross", "sad", "lonely"] {
             for (line, purpose, fact) in [("yes! we did it, nailed it", Purpose.cheer, Fact.finished), ("thanks, love it", .thanks, .praised),
@@ -46,13 +46,13 @@ final class NearestRecordingTests: XCTestCase {
         }
     }
 
-    /// Pins R2C-2: a take says the mind's line only when its words mean
+    /// Pins R2C-2: a take says the writer's line only when its words mean
     /// it. The night's Apple-vector scores, from the round-2 coherence
     /// days: five takes that said something else, at 0.58 to 0.70, and
     /// twelve that said the line, from 0.55 up.
     func testAMatchedTakeMeansTheLine() {
-        func take(_ text: String) -> Take {
-            Take(id: "test.\(text)", text: text, part: .sentence, meaning: "test", kind: .phrase, moods: ["calm"], ms: 500)
+        func take(_ text: String) -> Recording {
+            Recording(id: "test.\(text)", text: text, part: .sentence, meaning: "test", kind: .phrase, moods: ["calm"], ms: 500)
         }
         let other: [(String, String, Double)] = [
             ("ouch. that one hurt. a stroke would help", "Mm? I'm up", 0.58),
@@ -110,7 +110,7 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual(far.step, .plain)
         XCTAssertNil(far.score)
         try XCTAssertTrue(XCTUnwrap(far.takes.first).says(.finished))
-        let ruled = Take.named("word.success.done__happy")
+        let ruled = Recording.named("word.success.done__happy")
         XCTAssertEqual(pick("zebra quantum marmalade", wish(.cheer, [.finished]), rules: [ruled]), NearestRecording.Pick(takes: [ruled], step: .plain))
         XCTAssertEqual(pick("hey, there you are", wish(.greet, [.youBack]), match: false).step, .plain, "no matcher on this Mac")
         XCTAssertEqual(pick("thinking, or napping?", nil), NearestRecording.Pick())
@@ -118,12 +118,12 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual(NearestRecording.cleaned("Claude failed 3 times. Ugh, AGAIN"), "failed times. ugh, again", "no agent's name, no number")
     }
 
-    /// The mind may name every face the rules show and the history rows
+    /// The writer may name every face the rules show and the history rows
     /// name (an upset's levels, lonely's), so none it answers is dropped.
-    func testTheMindMayNameEveryFaceTheRulesShow() {
-        let rules = Set(RulesBrain.faces.values.flatMap { $0 } + RulesBrain.variations.values.flatMap { $0 })
-            .union(["cross", "sad", "lonely"].flatMap { m in (1...3).compactMap { RulesBrain.resting(m, level: $0) } })
-        XCTAssertEqual(rules.subtracting(MindPage.faces), [])
+    func testTheWriterMayNameEveryFaceTheRulesShow() {
+        let rules = Set(RulesDecision.faces.values.flatMap { $0 } + RulesDecision.variations.values.flatMap { $0 })
+            .union(["cross", "sad", "lonely"].flatMap { m in (1...3).compactMap { RulesDecision.resting(m, level: $0) } })
+        XCTAssertEqual(rules.subtracting(WriterAnswer.faces), [])
     }
 
     /// The Mac's own vectors, where it has them: a line a take says is
@@ -132,7 +132,7 @@ final class NearestRecordingTests: XCTestCase {
         try requirePack("boop")
         // A Mac with no sentence vectors has no first step: nothing to check.
         guard let vectors = AppleVectors() else { return }
-        let match = TakeMatch(vectors)
+        let match = RecordingMatch(vectors)
         var rng = SplitMix64(seed: 1)
         let near = NearestRecording.pick(line: "there you are!", wish: wish(.greet, [.youBack]), match: match, rng: &rng)
         XCTAssertEqual(near.step, .match, "\(near)")
@@ -150,14 +150,14 @@ final class NearestRecordingTests: XCTestCase {
 
     /// A runtime that thinks with `stub` in `soul`, with a speech key or
     /// none, its speech written to a folder.
-    private func runtime(_ stub: LiveMindTests.Stub, key: Bool = false, soul: String? = nil) throws -> Runtime {
+    private func runtime(_ stub: LineWriterTests.Stub, key: Bool = false, soul: String? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
-        try AppSettings.update(in: dir) { $0.mind = .claude; $0.soul = soul }
+        try AppSettings.update(in: dir) { $0.writer = .claude; $0.soul = soul }
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         var options = Runtime.Options(stateDir: dir, socketPath: dir.appendingPathComponent("unused").path, link: nil, steering: steering)
         options.readSpeechKey = { _ in key ? "a-key" : nil }
         options.speechFolder = dir.appendingPathComponent("speech")
-        options.mindSession = { _, _, _ in stub }
+        options.writerSession = { _, _, _ in stub }
         options.lineVectors = { WordVectors() }
         return try Runtime(options)
     }
@@ -167,36 +167,36 @@ final class NearestRecordingTests: XCTestCase {
         run.home.sync {}
     }
 
-    private func minds(_ run: Runtime) -> [Event] {
+    private func writers(_ run: Runtime) -> [Event] {
         run.home.sync { run.harness.log.events.filter { $0.kind == Event.did && $0["by"]?.string == "mind" && $0["message"]?.string?.isEmpty == false } }
     }
 
-    /// With no speech key nothing reaches the speech service. The mind is
+    /// With no speech key nothing reaches the speech service. The writer is
     /// asked out loud all the same, with one line of steering for the
     /// recorded voice; its line is shown, and a recorded take says
     /// it, which the record keeps with the step.
-    func testWithNoKeyATakeSaysTheMindsLine() throws {
+    func testWithNoKeyATakeSaysTheWritersLine() throws {
         try requirePack("boop")
-        let stub = LiveMindTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#)])
+        let stub = LineWriterTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#)])
         let run = try runtime(stub)
         defer { run.stop() }
         try run.start()
         settle(run)
         run.home.sync {
             XCTAssertFalse(run.speaksLive)
-            XCTAssertTrue(run.oneVoice && run.mindAloud)
+            XCTAssertTrue(run.oneVoice && run.writerAloud)
         }
         run.said("thank you boop, you are the best")
         settle(run)
         let wake = try XCTUnwrap(stub.texts.last)
-        XCTAssertTrue(wake.contains(MindPage.recorded), wake)
-        let said = try XCTUnwrap(minds(run).last)
+        XCTAssertTrue(wake.contains(WriterAnswer.recorded), wake)
+        let said = try XCTUnwrap(writers(run).last)
         XCTAssertEqual(said["message"]?.string, "nice one! love it")
-        XCTAssertNil(said[MomentOutput.mindAloudFact], "not said in live speech")
+        XCTAssertNil(said[MomentOutput.writerAloudFact], "not said in live speech")
         XCTAssertEqual(said["takes"]?.array?.count, 1)
         XCTAssertEqual(said[NearestRecording.stepFact]?.string, NearestRecording.Step.match.rawValue)
         let id = try XCTUnwrap(said["takes"]?.array?.first?.string)
-        XCTAssertTrue(Take.all(in: .active).first { $0.id == id }?.text.lowercased().contains("nice") == true, id)
+        XCTAssertTrue(Recording.all(in: .active).first { $0.id == id }?.text.lowercased().contains("nice") == true, id)
         XCTAssertEqual((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("speech").path)) ?? [], [],
                        "no line's audio was made")
     }
@@ -205,7 +205,7 @@ final class NearestRecordingTests: XCTestCase {
     /// line, and the line is said in live speech.
     func testWithAKeyTheSameLineIsLiveSpeech() throws {
         try requirePack("boop")
-        let stub = LiveMindTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "thanks! love it", "face": "happy"}"#)])
+        let stub = LineWriterTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "thanks! love it", "face": "happy"}"#)])
         let run = try runtime(stub, key: true)
         defer { run.stop() }
         try run.start()
@@ -220,8 +220,8 @@ final class NearestRecordingTests: XCTestCase {
         settle(run)
         let wake = try XCTUnwrap(stub.texts.last)
         XCTAssertTrue(wake.contains("May speak: yes, out loud. Two short sentences at most"), wake)
-        let said = try XCTUnwrap(minds(run).last)
-        XCTAssertEqual(said[MomentOutput.mindAloudFact]?.bool, true)
+        let said = try XCTUnwrap(writers(run).last)
+        XCTAssertEqual(said[MomentOutput.writerAloudFact]?.bool, true)
         XCTAssertNil(said[NearestRecording.stepFact])
         XCTAssertNil(said["takes"])
     }
@@ -234,14 +234,14 @@ final class NearestRecordingTests: XCTestCase {
         let line = #"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#
         func said(_ speech: MomentPlayerTests.Scripted) throws -> Event {
             defer { try? FileManager.default.removeItem(at: dir) }
-            let run = try runtime(LiveMindTests.Stub([.success(line)]), key: true)
+            let run = try runtime(LineWriterTests.Stub([.success(line)]), key: true)
             defer { run.stop() }
             try run.start()
             run.home.sync { run.player.speaker = LiveSpeaker(card: .example, key: { "a-key" }, model: speech, deadline: 0.2) }
             settle(run)
             run.said("thank you boop, you are the best")
             settle(run)
-            return try XCTUnwrap(minds(run).last)
+            return try XCTUnwrap(writers(run).last)
         }
         let spoken = try said(.init())
         XCTAssertEqual(spoken[MomentOutput.saidByFact]?.string, "scripted/one")
@@ -251,13 +251,13 @@ final class NearestRecordingTests: XCTestCase {
         let late = try said(.init(after: 2))
         XCTAssertEqual(late[MomentOutput.saidByFact]?.string, MomentOutput.SaidBy.sign)
         XCTAssertNil(late["takes"])
-        XCTAssertNil(late[MomentOutput.mindAloudFact])
+        XCTAssertNil(late[MomentOutput.writerAloudFact])
         for e in [spoken, broke, late] { XCTAssertEqual(e["message"]?.string, "nice one! love it") }
     }
 
     /// The two wakes differ in that one line and nothing else: one path.
     func testBothVoicesAskTheSameQuestion() {
-        let ask = { LiveMindTests.prompt(["a row"], wish: MindPage.wish("m", words: true, maySpeak: true, aloud: true, recorded: $0)).page.text(for: .writer) }
+        let ask = { LineWriterTests.prompt(["a row"], wish: WriterAnswer.wish("m", words: true, maySpeak: true, aloud: true, recorded: $0)).page.text(for: .writer) }
         let standard = ask(true), lively = ask(false)
         let a = standard.components(separatedBy: "\n"), b = lively.components(separatedBy: "\n")
         XCTAssertEqual(a.count, b.count)
@@ -265,15 +265,15 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual(a.last, "HEARD? AT? SAY? FACE?")
         // Kept quiet or muted, the voice changes nothing at all.
         for (speak, aloud) in [(false, true), (true, false)] {
-            XCTAssertEqual(MindPage.wish("m", words: false, maySpeak: speak, aloud: aloud, recorded: true),
-                           MindPage.wish("m", words: false, maySpeak: speak, aloud: aloud))
+            XCTAssertEqual(WriterAnswer.wish("m", words: false, maySpeak: speak, aloud: aloud, recorded: true),
+                           WriterAnswer.wish("m", words: false, maySpeak: speak, aloud: aloud))
         }
     }
 
-    /// What the soul calls you is on the mind's page, and only its own.
-    func testTheMindIsToldWhatToCallYou() throws {
+    /// What the soul calls you is on the writer's page, and only its own.
+    func testTheWriterIsToldWhatToCallYou() throws {
         try requirePack("boop")
-        let run = try runtime(LiveMindTests.Stub([]), soul: "gentle")
+        let run = try runtime(LineWriterTests.Stub([]), soul: "gentle")
         defer { run.stop() }
         try run.start()
         run.said("hi")
@@ -281,7 +281,7 @@ final class NearestRecordingTests: XCTestCase {
         func page() throws -> String {
             try run.home.sync {
                 let e = try XCTUnwrap(run.harness.log.events.last)
-                return run.mindPrompt(e, MindPage.wish("m", words: false, maySpeak: true), at: run.options.clock()).page.text(for: .writer)
+                return run.writerPrompt(e, WriterAnswer.wish("m", words: false, maySpeak: true), at: run.options.clock()).page.text(for: .writer)
             }
         }
         let told = try page()
@@ -292,10 +292,10 @@ final class NearestRecordingTests: XCTestCase {
     }
 
     /// Whether Boop swears is the soul's: Menace does, and the others'
-    /// words tell the mind not to, at all.
+    /// words tell the writer not to, at all.
     func testOnlyASoulThatSwearsSwears() throws {
         try requirePack("boop")
-        let stub = LiveMindTests.Stub([])
+        let stub = LineWriterTests.Stub([])
         let run = try runtime(stub)
         defer { run.stop() }
         try run.start()
