@@ -616,7 +616,7 @@ Each has a default in `face.h`, so a simple face can leave it out.
 | Say where its body is, so a touch there is Boop's | `bodyAt`, `barTop` | Its last frame's outline, and 12 px round it |
 | Follow a finger, lean into it, slosh with a tilt | `finger`, `lean`, `tilt` | Yes |
 | Draw the agents: the top line, the row, the list | `Strip`, `rowAt`, `drawer` | Yes, as small Boops |
-| Hold an agent's card | `card`, `cardAt` | Yes, as a window in the agent's colour |
+| Hold an agent's card | `card`, `cardAt` | Yes, open on the black: its name, its title, and Boop beside it |
 | Hold up a sign, a low sign, a finished turn's name | `SignShow`, `DoneShow` | Yes |
 | Draw the work stream | `watch` | Yes, on the desk's monitor |
 | Ask harder the longer you wait | `designMs` in needs you | The knock climbs at 20 seconds |

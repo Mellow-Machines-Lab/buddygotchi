@@ -32,8 +32,7 @@ int glowShown(const InviteShow& v) {
   const int ms = int(v.ms);
   // A palm's once it's up on the glass, its back once it's turned (their
   // clips'), the lean's as it comes.
-  if (v.phase == Phase::kPose)
-    switch (v.pose) {
+  if (v.phase == Phase::kPose) switch (v.pose) {
       case InvitePose::kPalm: return ease(ms, 600, 900);
       case InvitePose::kBack: return ease(ms, 1000, 1300);
       case InvitePose::kNose: return ease(ms, 750, 1050);  // its nose on the glass
@@ -159,7 +158,8 @@ PassTime passTime(const InviteShow& v) {
 // distances to the head and to the trail's line, each column's share
 // worked out once.
 void pass(Raster& r, const InvitePass& p) {
-  constexpr int kCols = 256, kWhiteIn = 56;  // the white middle: 56/256ths of its reach, squared
+  constexpr int kCols = 256,
+                kWhiteIn = 56;  // the white middle: 56/256ths of its reach, squared
   if (p.shown <= 0 || p.reach <= 0) return;
   const int x0 = std::max(0, std::min(p.tail, p.head - p.reach));
   const int x1 = std::min({r.s.width, p.head + p.reach + 1, x0 + kCols});
@@ -169,8 +169,9 @@ void pass(Raster& r, const InvitePass& p) {
   // A distance squared times `per`, >> 16, is 256ths of the reach squared.
   const uint32_t perHead = (256u << 16) / uint32_t(p.reach * p.reach);
   struct Column {
-    uint16_t head2, dim;  // its distance to the head, squared; the trail's light here (Q12)
-    uint32_t per;         // the trail's reach here, as `per`
+    uint16_t head2,
+        dim;       // its distance to the head, squared; the trail's light here (Q12)
+    uint32_t per;  // the trail's reach here, as `per`
   } col[kCols];
   for (int x = x0; x < x1; ++x) {
     Column& c = col[x - x0];
@@ -301,7 +302,8 @@ Point inviteSpot(const InviteShow& v, const rig::Anchors& at, const Hand hands[2
     radius = radius * 3 / 4;
     const int top = at.crown.y / 16 - radius * 3 / 2;
     if (hands[0].shown() && hands[1].shown())
-      return {(hands[0].x16 + hands[1].x16) / 32, std::max(radius + 4, std::min(top, (hands[0].y16 + hands[1].y16) / 32))};
+      return {(hands[0].x16 + hands[1].x16) / 32,
+              std::max(radius + 4, std::min(top, (hands[0].y16 + hands[1].y16) / 32))};
     return {at.crown.x / 16, std::max(radius + 4, top)};
   }
   const Point eyes{(at.eyeL.x + at.eyeR.x) / 2, (at.eyeL.y + at.eyeR.y) / 2};
@@ -310,7 +312,8 @@ Point inviteSpot(const InviteShow& v, const rig::Anchors& at, const Hand hands[2
       return {(at.eyeR.x + (at.eyeR.x - at.eyeL.x) * 7 / 16) / 16, (at.eyeR.y + at.mouth.y * 2) / 3 / 16 + 8};
     case InvitePose::kLean:  // its forehead, on the glass
       return {(at.crown.x * 3 + eyes.x * 2) / 5 / 16, (at.crown.y * 3 + eyes.y * 2) / 5 / 16};
-    case InvitePose::kBack:  // its back, the side away from its face (round to its left)
+    case InvitePose::kBack:  // its back, the side away from its face (round to its
+                             // left)
       return {(at.brimL.x * 3 + at.brimR.x * 5) / 8 / 16, (at.brimF.y + at.handF.y) / 2 / 16};
     case InvitePose::kNose:  // between its eyes and its mouth
       return {(eyes.x + at.mouth.x) / 2 / 16, (eyes.y + at.mouth.y) / 2 / 16};
@@ -388,6 +391,8 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
   const int worded = v.held() && invitesStroke(v) ? passTime(v).shown : shown;
   // One it shrugged a touch off says so, where its word was: once more.
   const char* word = v.phase == InviteShow::kPose && v.shrugs > 0 ? "again" : v.label;
+  char said[24];
+  if (word) foldName(word, int(sizeof said) - 1, said, sizeof said), word = said;
   if (word && worded > 0) {
     const Font& f = kSign;
     const int w = glyphCount(word) * f.w, reach = radius * 2;
@@ -464,7 +469,8 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
         const int life = age - 200 - i * 380;
         if (life < 0 || life >= 1000) continue;
         r.alpha = std::min({255, life * 255 / 150, (1000 - life) * 255 / 400});
-        const int x = head.x + (i * 2 - 3) * 22 + 4 * sinTurn(life * 4096 / 600) / 4096, y = head.y - 6 - life * 50 / 1000;
+        const int x = head.x + (i * 2 - 3) * 22 + 4 * sinTurn(life * 4096 / 600) / 4096,
+                  y = head.y - 6 - life * 50 / 1000;
         heart(r, x, y, 9 + life * 4 / 1000, kHeart);
       }
       r.alpha = 255;

@@ -54,5 +54,12 @@ int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes)
 // maxGlyphs - 2, and "..", so it's at most maxGlyphs and never looks
 // whole when it isn't. Returns its width in columns.
 int foldText(const char* text, int maxGlyphs, char* out, size_t n);
+// A piece of work's name, folded, as a person would write it: a folder's or
+// a branch's dashes and underscores are spaces ("landing-page-copy" is
+// "Landing page copy"), and its first letter is a capital. Capitals it has
+// are kept, "iPhone fix" too.
+int foldName(const char* text, int maxGlyphs, char* out, size_t n);
+// A card's title, folded, its first letter a capital as a name's is.
+int foldTitle(const char* text, int maxGlyphs, char* out, size_t n);
 
 }  // namespace render

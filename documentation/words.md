@@ -37,7 +37,7 @@ belong to one of them.
 | Mood | How Boop feels, for minutes. One of 7 lasting moods | a Moment's emotion | `mood` |
 | Moment | One beat on top of Doing: an emotion, a size, and maybe a move, a voice take and a sign | reaction, one-shot | `do` |
 | voice | What Boop says aloud | say | `say` |
-| sign | A caption Boop holds up, at most 18 columns | banner, label | `sign` |
+| sign | A few words in the pill under Boop, at most 18 columns | banner, label | `sign` |
 | narration | The plain words for why Boop did something. The Mac's or the board's, never Boop's own voice (`Narration`) | explanation | `reason` |
 
 ## The agents
@@ -232,8 +232,8 @@ place and size.
 | --- | --- | --- | --- |
 | take | One recorded clip, a `Recording` in code: a sound, a word, a phrase or a whole sentence | line | `take` |
 | the voice file | `voice/voice.bin`, on the board's card | voice pack | |
-| low sign | A card Boop holds up in the row's place: a finish, a ship, a level | ticket | `low`, `gold`, `mark`, `xp` |
-| bubble | The voice's words as text | | |
+| low sign | A sign about a finish, a ship, a level or a remark, with a mark and its XP | ticket | `low`, `gold`, `mark`, `xp` |
+| bubble | The voice's words as text, in the sign's pill | | |
 | remark | How now differs from your usual: "that was fast" (`Remarks`) | comment, quip | `remark` |
 | aside | One sentence about what just happened: "The tests: done at last." (`Asides`) | line, quip, callout | `aside` |
 | routine | A moment that happens all day, such as a normal turn done. It rarely gets words (`Asides.routine`) | | `routine_said` |

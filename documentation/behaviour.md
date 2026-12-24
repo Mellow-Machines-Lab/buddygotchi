@@ -134,7 +134,7 @@ smug "Done, the hard way".
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../characters/boop/tests/golden-gel/xp/finish.png" width="170" alt="Boop with a green sign: api, +5 XP"> | **A small win.** A hop, the thread's name and what it earned. |
+| <img src="../characters/boop/tests/golden-gel/xp/finish.png" width="170" alt="Boop over a sign with a green tick: Api, +5 XP"> | **A small win.** A hop, the thread's name and what it earned. |
 | <img src="../characters/boop/tests/golden-gel/finish/confetti.png" width="170" alt="Boop at its desk with confetti and a trophy"> | **A good one.** Confetti. |
 | <img src="../characters/boop/tests/golden-gel/body/gold.png" width="170" alt="Boop with a trophy on its head and gold rays behind it"> | **A big one.** Gold and a trophy. |
 | <img src="../characters/boop/tests/golden-gel/meme-scream-faint/silent_scream-move.png" width="170" alt="Boop in a silent scream, hands on its cheeks"> | **The third failure in a row.** The silent scream. |
@@ -217,7 +217,7 @@ show, then your own pick, then whoever you spoke to last.
 | Picture | What it shows |
 | --- | --- |
 | <img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="A big Boop with a row of three named small Boops"> | **The front agent and the row.** |
-| <img src="../characters/boop/tests/golden-gel/one-ui/twenty-agents.png" width="170" alt="The row starts with an amber capsule: Shipping needs your OK"> | **Another agent asks.** It moves to the front of the row, in amber. |
+| <img src="../characters/boop/tests/golden-gel/one-ui/twenty-agents.png" width="170" alt="In the row, Shipping is amber with a dot"> | **Another agent asks.** It turns amber in the row, with a dot, and keeps its place. |
 | <img src="../characters/boop/tests/golden-gel/drawer/open.png" width="170" alt="A list of four Boops with what each does"> | **The list.** Pull up from the row to see everyone. |
 
 When an agent in the row finishes, its name turns green, or clay if it failed, until you look at

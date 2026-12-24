@@ -10,7 +10,7 @@ namespace render::gel {
 namespace {
 
 uint16_t inkOf(Outcome o) {
-  return o == Outcome::kSuccess ? rgb565(kSageRgb) : o == Outcome::kFailure ? rgb565(kClayRgb) : rgb565(kEyeRgb);
+  return o == Outcome::kSuccess ? rgb565(kSageRgb) : o == Outcome::kFailure ? rgb565(kClayRgb) : rgb565(kNarrationRgb);
 }
 
 uint32_t isqrt(uint32_t v) {

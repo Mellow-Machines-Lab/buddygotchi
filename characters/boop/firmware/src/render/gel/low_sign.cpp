@@ -1,5 +1,4 @@
 #include "render/gel/low_sign.h"
-#include "render/gel/hands.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -16,22 +15,18 @@
 namespace render::gel {
 namespace {
 
-constexpr int kPad = 16, kMarkWide = 18, kMarkGap = 10, kRim = 2, kRadius = 16, kCornerGap = 4;
-// The rows between the lines, and from them to the card's rim, by the size;
-// the fonts' cells have room of their own above and below.
-constexpr int kLineStep = 27, kTallPad = 4;
-constexpr int kHand = 10;  // the hands on its top corners, as a reaction's sign's
-constexpr uint16_t kFill = rgb565(22, 20, 18);
-// The XP chip: its pad round the words, its height, and the gap before it.
-constexpr int kChipPad = 8, kChipTall = 28, kChipGap = 10;
+// The pill: its ends' radius, its sides' pad, and the gaps between its parts.
+constexpr int kRadius = 25, kPad = 24, kTallPad = 14, kMarkWide = 18, kMarkGap = 10, kXpGap = 12, kCornerGap = 4;
+// One line's height, whatever its font, so it's always the same pill; and
+// what a second line, and a note, add.
+constexpr int kTall = 50, kLineStep = 27, kNoteStep = 20;
 // A medal's metal, and its rim a shade deeper.
 constexpr uint16_t kMedal[3][2] = {{rgb565(242, 196, 86), rgb565(181, 122, 18)},
                                    {rgb565(207, 213, 220), rgb565(143, 152, 163)},
                                    {rgb565(211, 154, 106), rgb565(154, 98, 51)}};
 
-// Where the card's top rests: its hands, a little above it, stay in the
-// lane's rows.
-int topOf(int height) { return height * kLaneTop / kHeight + kHand - 2; }
+// Where the pill's top rests: the lane's.
+int topOf(int height) { return height * kLaneTop / kHeight; }
 
 // A tick, a cross or three dots, 18 px wide, its left at x, its middle on cy.
 void paintMark(Raster& r, LowSign::Mark mark, int x, int cy, uint16_t ink) {
@@ -68,7 +63,7 @@ void paintMark(Raster& r, LowSign::Mark mark, int x, int cy, uint16_t ink) {
     case LowSign::Mark::kRing:
       // Today's ring, full: a circle 18 px across, 4 px thick.
       r.disk16((x + 9) * 16 + 8, cy * 16 + 8, 9 * 16, ink);
-      r.disk16((x + 9) * 16 + 8, cy * 16 + 8, 5 * 16, kFill);
+      r.disk16((x + 9) * 16 + 8, cy * 16 + 8, 5 * 16, rgb565(kPillRgb));
       break;
     case LowSign::Mark::kGold:
     case LowSign::Mark::kSilver:
@@ -85,61 +80,52 @@ void paintMark(Raster& r, LowSign::Mark mark, int x, int cy, uint16_t ink) {
 
 }  // namespace
 
-int lowSignChip(int xp, char* out, int size) {
-  if (xp <= 0 || size < 12) return 0;
-  std::snprintf(out, size_t(size), "+%d XP", std::min(xp, 999));
-  return glyphCount(out) * kLarge.w + 2 * kChipPad;
-}
+void xpWords(int xp, char* out, size_t size) { std::snprintf(out, size, "+%d XP", std::min(xp, 999)); }
 
-LowSignLayout lowSignLayout(int width, int height, int corner, const char* text, bool marked, bool oneLine, int chip,
-                            const char* note) {
+LowSignLayout lowSignLayout(int width, int height, int corner, const LowSign& sign) {
   LowSignLayout l;
   char folded[LowSignLayout::kLineBytes];
-  foldText(text, kLowSignMostGlyphs, folded, sizeof folded);
-  const int frame = 2 * kPad + (marked ? kMarkWide + kMarkGap : 0) + (chip ? chip + kChipGap : 0);
-  const int top = topOf(height);
+  foldText(sign.text, kLowSignMostGlyphs, folded, sizeof folded);
+  if (sign.xp > 0) xpWords(sign.xp, l.xp, sizeof l.xp);
+  const int top = topOf(height), mark = sign.mark == LowSign::Mark::kNone ? 0 : kMarkWide + kMarkGap;
   const Font& small = nameFont();
-  const bool noted = note && *note;
-  // The card's bottom row sets how wide it may be, past the panel's corners.
-  auto room = [&](int tall) {
-    const int edge = Surface::insetOf(width, height, corner, top, top + tall, kRadius) + kCornerGap;
-    return width - 2 * edge - frame;
+  const bool noted = sign.note && *sign.note;
+  const int one = kTall + (noted ? kNoteStep : 0);
+  // The pill's bottom row sets how wide it may be, past the panel's corners.
+  const auto inside = [&](int tall) {
+    return width - 2 * (Surface::insetOf(width, height, corner, top, top + tall, kRadius) + kCornerGap +
+                        (tall > one ? kTallPad : kPad));
   };
-  const int under = noted ? small.h - 2 : 0;  // the note's line
-  const int tallSign = kSign.h + 2 * kTallPad + under, tallSmall = kLarge.h + 2 * kTallPad + under,
-            tallTwo = kLarge.h + kLineStep + 2 * kTallPad;
+  // What's beside the words, in a font.
+  const auto beside = [&](const Font& f) { return mark + (l.xp[0] ? kXpGap + glyphCount(l.xp) * f.w : 0); };
   const int glyphs = glyphCount(folded);
-  int tall;
-  if (!noted && glyphs * kSign.w <= room(tallSign)) {
-    l.large = true, l.lines = 1, tall = tallSign;
+  l.h = one, l.lines = 1, l.large = glyphs * kSign.w <= inside(one) - beside(kSign);
+  const Font& f = l.large ? kSign : kLarge;
+  const int most = (inside(one) - beside(kLarge)) / kLarge.w;
+  if (l.large || glyphs <= most) {
     std::strcpy(l.line[0], folded);
-  } else if (glyphs * kLarge.w <= room(tallSmall)) {
-    l.lines = 1, tall = tallSmall;
-    std::strcpy(l.line[0], folded);
-  } else if (oneLine || noted) {
+  } else if (sign.oneLine || noted) {
     // One line, cut where render::cutAt cuts it, ending "…".
-    tall = tallSmall, l.lines = 1;
-    const int most = room(tallSmall) / kLarge.w;
     const int at = bytesOf(folded, cutAt(folded, most - 1));
     std::memcpy(l.line[0], folded, size_t(at));
     std::memcpy(l.line[0] + at, "\xE2\x80\xA6", 4);
   } else {
-    tall = tallTwo;
-    l.lines = wrapText(folded, room(tallTwo) / kLarge.w, 2, l.line[0], LowSignLayout::kLineBytes);
+    l.h = kTall + kLineStep;
+    l.lines = wrapText(folded, (inside(l.h) - beside(kLarge)) / kLarge.w, 2, l.line[0], LowSignLayout::kLineBytes);
   }
-  const Font& f = l.large ? kSign : kLarge;
-  int widest = 0;
-  for (int i = 0; i < l.lines; ++i) widest = std::max(widest, glyphCount(l.line[i]) * f.w);
+  for (int i = 0; i < l.lines; ++i) l.first = std::max(l.first, glyphCount(l.line[i]) * f.w);
+  l.first += beside(f);
+  int widest = l.first;
   if (noted) {
     char all[LowSignLayout::kLineBytes];
-    foldText(note, kLowSignMostGlyphs, all, sizeof all);
-    const int most = (room(tallSmall) + frame - 2 * kPad) / small.w, n = glyphCount(all);
-    const int at = n <= most ? int(std::strlen(all)) : bytesOf(all, cutAt(all, most - 1));
+    foldText(sign.note, kLowSignMostGlyphs, all, sizeof all);
+    const int cols = inside(one) / small.w, n = glyphCount(all);
+    const int at = n <= cols ? int(std::strlen(all)) : bytesOf(all, cutAt(all, cols - 1));
     std::memcpy(l.note, all, size_t(at));
-    std::strcpy(l.note + at, n <= most ? "" : "\xE2\x80\xA6");
-    widest = std::max(widest, glyphCount(l.note) * small.w + 2 * kPad - frame);
+    std::strcpy(l.note + at, n <= cols ? "" : "\xE2\x80\xA6");
+    widest = std::max(widest, glyphCount(l.note) * small.w);
   }
-  l.w = frame + widest, l.h = tall;
+  l.w = widest + 2 * (l.lines > 1 ? kTallPad : kPad);
   l.x = (width - l.w) / 2, l.y = top;
   return l;
 }
@@ -173,42 +159,30 @@ uint32_t lowSignKey(const LowSign& sign) {
 
 void paintLowSign(Surface& s, const LowSign& sign) {
   if (!s.pixels || !sign.shows()) return;
-  const bool marked = sign.mark != LowSign::Mark::kNone;
-  char chip[12] = "";
-  const int chipW = lowSignChip(sign.xp, chip, sizeof chip);
-  const LowSignLayout l = lowSignLayout(s.width, s.height, s.corner, sign.text, marked, sign.oneLine, chipW, sign.note);
+  const LowSignLayout l = lowSignLayout(s.width, s.height, s.corner, sign);
   const Font& f = l.large ? kSign : kLarge;
   Raster r{s};
   r.limit = s.height;
   const int y = l.y + lowSignDrop(sign, s.height);
-  r.round(l.x, y, l.w, l.h, kRadius, sign.ink);
-  r.round(l.x + kRim, y + kRim, l.w - 2 * kRim, l.h - 2 * kRim, kRadius - kRim, kFill);
-  // Over a note, the first line stands in the middle as a group.
-  const int first = (marked ? kMarkWide + kMarkGap : 0) + glyphCount(l.line[0]) * f.w + (chipW ? kChipGap + chipW : 0);
-  const int in = l.note[0] ? (l.w - first) / 2 : kPad;
-  int x = l.x + in;
-  const int textTop = y + kTallPad;
+  r.round(l.x, y, l.w, l.h, kRadius, rgb565(kPillRgb));
+  // The words, their mark before them and their XP after, in the middle as a
+  // group. Only the mark and the XP have a colour.
   const int linesTall = f.h + (l.lines - 1) * kLineStep;
-  if (marked) {
+  const int textTop = y + (l.h - (l.note[0] ? kNoteStep : 0) - linesTall) / 2;
+  int x = l.x + (l.w - l.first) / 2;
+  if (sign.mark != LowSign::Mark::kNone) {
     paintMark(r, sign.mark, x, textTop + linesTall / 2, sign.ink);
     x += kMarkWide + kMarkGap;
   }
-  for (int i = 0; i < l.lines; ++i) text(r, f, x, textTop + i * kLineStep, l.line[i], sign.ink);
-  if (chipW) {
-    // At its right end, on the middle of its lines: filled in its ink, the
-    // words dark.
-    const int cx = l.x + l.w - in - chipW, cy = textTop + linesTall / 2 - kChipTall / 2;
-    r.round(cx, cy, chipW, kChipTall, kChipTall / 2, sign.ink);
-    text(r, kLarge, cx + kChipPad, cy + (kChipTall - kLarge.h) / 2, chip, kFill);
-  }
+  int right = x;
+  for (int i = 0; i < l.lines; ++i)
+    right = std::max(right, text(r, f, x, textTop + i * kLineStep, l.line[i], rgb565(kEyeRgb)));
+  if (l.xp[0]) text(r, f, right + kXpGap, textTop + (linesTall - f.h) / 2, l.xp, rgb565(kXpRgb));
   if (l.note[0]) {
     const Font& small = nameFont();
-    text(r, small, l.x + (l.w - glyphCount(l.note) * small.w) / 2, textTop + linesTall - 2, l.note, rgb565(kEyeRgb));
+    text(r, small, l.x + (l.w - glyphCount(l.note) * small.w) / 2, y + l.h - small.h - 7, l.note,
+         rgb565(kNarrationRgb));
   }
-  // Boop's hands on its top corners, holding it up.
-  for (int side : {-1, 1})
-    if (handsPlan().has(side, HandsAt::kLowSign))
-      paintHand(r, holdingUp(side < 0 ? l.x + kRadius / 2 : l.x + l.w - kRadius / 2, y + 4, side, kHand));
 }
 
 }  // namespace render::gel

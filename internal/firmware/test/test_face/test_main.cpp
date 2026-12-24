@@ -92,13 +92,16 @@ static void test_every_state_has_a_name() {
     TEST_ASSERT_EQUAL_STRING(names[i], stateName(SceneState(i)));
     TEST_ASSERT_TRUE(stateFromName(names[i]) == SceneState(i));
   }
-  for (const char* other : {"cheer", "busy", "", "Idle"}) TEST_ASSERT_TRUE_MESSAGE(stateFromName(other) == SceneState::kIdle, other);
+  for (const char* other : {"cheer", "busy", "", "Idle"})
+    TEST_ASSERT_TRUE_MESSAGE(stateFromName(other) == SceneState::kIdle, other);
   TEST_ASSERT_TRUE(stateFromName(nullptr) == SceneState::kIdle);
 }
 
 static void test_fonts_are_monospaced_and_utf8_aware() {
   TEST_ASSERT_EQUAL_INT(3 * kSmall.w, stringWidth(kSmall, "abc"));
-  TEST_ASSERT_EQUAL_INT(3 * kLarge.w, stringWidth(kLarge, "a\xC2\xB7" "b"));  // "·" is one glyph
+  TEST_ASSERT_EQUAL_INT(3 * kLarge.w, stringWidth(kLarge,
+                                                  "a\xC2\xB7"
+                                                  "b"));  // "·" is one glyph
   Buf b;
   int end = drawString(b.c, kSmall, 10, 10, "Hi", kInkAmber);
   TEST_ASSERT_EQUAL_INT(10 + 2 * kSmall.w, end);
@@ -107,7 +110,10 @@ static void test_fonts_are_monospaced_and_utf8_aware() {
   // as one "?" per character.
   Buf accented, plain, other, marks;
   TEST_ASSERT_EQUAL_INT(4 * kSmall.w, stringWidth(kSmall, "caf\xC3\xA9"));
-  drawString(accented.c, kSmall, 0, 0, "caf\xC3\xA9 \xC3\x9C" "ber", kInkAmber);
+  drawString(accented.c, kSmall, 0, 0,
+             "caf\xC3\xA9 \xC3\x9C"
+             "ber",
+             kInkAmber);
   drawString(plain.c, kSmall, 0, 0, "cafe Uber", kInkAmber);
   TEST_ASSERT_TRUE(accented.px == plain.px);
   // An unsupported emoji and a truncated character each draw one '?', leaving the next letter intact.
@@ -159,7 +165,7 @@ static void test_cjk_cuts_wraps_and_folds_keep_whole_characters() {
   TEST_ASSERT_EQUAL_STRING("中..", out);
   out[6] = '!';
   TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 6));  // one byte short of room for both and the NUL
-  TEST_ASSERT_EQUAL_STRING("中..", out);                    // cut, never a whole-looking "中"
+  TEST_ASSERT_EQUAL_STRING("中..", out);                   // cut, never a whole-looking "中"
   TEST_ASSERT_EQUAL_INT('!', out[6]);
   TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 7));
   TEST_ASSERT_EQUAL_STRING("中文", out);
@@ -239,8 +245,26 @@ void test_text_folds_and_cuts_to_its_glyphs() {
   TEST_ASSERT_EQUAL_STRING("ab..", out);
 }
 
+// A piece of work's name as a person writes it, and a card's title.
+static void test_a_name_reads_as_a_name() {
+  char out[40];
+  const char* const names[][2] = {{"landing-page-copy", "Landing page copy"},
+                                  {"api", "Api"},
+                                  {"iPhone fix", "iPhone fix"},
+                                  {"Fix the re-index", "Fix the re-index"},
+                                  {"snake_case", "Snake case"},
+                                  {"", ""}};
+  for (const auto& n : names) {
+    foldName(n[0], 30, out, sizeof out);
+    TEST_ASSERT_EQUAL_STRING(n[1], out);
+  }
+  foldTitle("re-indexing", 30, out, sizeof out);
+  TEST_ASSERT_EQUAL_STRING("Re-indexing", out);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_a_name_reads_as_a_name);
   RUN_TEST(test_ease_is_monotonic_from_0_to_1024);
   RUN_TEST(test_palette_ramps_run_from_black_to_the_ink);
   RUN_TEST(test_every_anim_has_a_name);

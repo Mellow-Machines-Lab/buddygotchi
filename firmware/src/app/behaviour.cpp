@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "render/font.h"
 #include "render/maths.h"
 #include "render/tags.h"
 #include "voice/effects.h"
@@ -484,10 +485,10 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       if (say) sign_.ms = std::max(sign_.ms, voice + say_.ms);
       if (in.expr) sign_.ms = std::max(sign_.ms, exprMs_);
       sign_.key = in.key;
-      // A greeting's or a low one's waits until its words end, as a finish's
-      // name does, and the face it came with holds while it's read.
-      if ((in.greeting || in.low) && say) {
-        sign_.at = say_.at + say_.speakMs;
+      // It waits until the words end, which have the same place on the
+      // screen, and the face it came with holds while it's read.
+      if (say) {
+        sign_.at = say_.at + say_.ms;
         sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
         if (in.expr) exprMs_ = std::max(exprMs_, sign_.at + sign_.ms - exprAt_);
       }
@@ -515,8 +516,8 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     }
     if (names) {
       done_ = Done{};
-      copyStr(done_.agent, sizeof(done_.agent), in.whoAgent);
-      copyStr(done_.thread, sizeof(done_.thread), in.whoThread);
+      render::foldName(in.whoAgent, int(sizeof(done_.agent)) - 1, done_.agent, sizeof(done_.agent));
+      render::foldName(in.whoThread, int(sizeof(done_.thread)) - 1, done_.thread, sizeof(done_.thread));
       // A face for a finished turn (another agent's, small) may say how it ended.
       done_.outcome = anim ? reaction_.outcome : in.outcome;
       done_.xp = in.xp;
@@ -859,7 +860,8 @@ void Behaviour::takeDown(uint32_t t) {
 // As its reaction's words end, at once with none, or kFinishSignByMs in.
 void Behaviour::liftFinishSign(uint32_t t) {
   if (!done_.agent[0] || done_.signUp) return;
-  const bool talking = sayDue(t) && say_.key == done_.key;
+  // Its words, then a sign it holds up.
+  const bool talking = (sayDue(t) && say_.key == done_.key) || (signDue(t) && !sign_.low && sign_.key == done_.key);
   if (!talking || int32_t(t - done_.at) >= int32_t(kFinishSignByMs)) done_.signUp = true, done_.signAt = t;
 }
 
@@ -953,6 +955,7 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
   show.on = c.on && screenFree;
   show.result = c.result, show.over = c.over, show.slot = c.slot;
   show.index = c.index, show.count = c.count, show.text = c.text, show.small = c.small, show.agent = c.agent;
+  show.a = c.step, show.b = c.of;
   show.ms = t - cardAt_;
   // A show outranks both, under the same rules: its headline, and its
   // picture once the device has it (Device::cardShow).

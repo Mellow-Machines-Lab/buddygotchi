@@ -75,10 +75,9 @@ class TouchGesture {
   uint32_t restMs(uint32_t t) const { return t - restAt_; }
   // What it was, on release: a gesture names the board's own reaction to it
   // in g, and a swipe the stroke (or the ruffle) it would be, slower.
-  // The nose is `noseDrop` under its usual place (render::Face::noseDrop).
   // One the face leaned into (`leant`) is a lean, however its finger shook,
   // unless it travelled a stroke's way: that stays the stroke it was.
-  Kind up(render::Gesture& g, int noseDrop = 0, bool leant = false) const;
+  Kind up(render::Gesture& g, bool leant = false) const;
   // How fast the finger moved over its last kFlingMs, in px a second; none
   // for a finger that was still.
   void velocity(int& vx, int& vy) const;

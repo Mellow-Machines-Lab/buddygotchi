@@ -83,7 +83,7 @@ extension Core {
                                       small: shown.small.map {
                                           BoardState.clip($0, marked: true, max: BoardState.maxSignBytes,
                                                              columns: Card.detailMost)
-                                      }, over: shown.over,
+                                      }, step: shown.step, of: shown.of, over: shown.over,
                                       index: index + 1, count: showing.count)
     }
 

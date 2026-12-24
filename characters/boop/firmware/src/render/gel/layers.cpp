@@ -58,8 +58,8 @@ void zs(Raster& r, const rig::Anchors& at, int ms) {
   for (int i = 0; i < 3; ++i) {
     const int age = (ms + i * 800) % 2400;
     r.alpha = std::min(age * 255 / 200, 255 - age * 255 / 2400);
-    r.zee(at.brimR.x + 25 * 16 + age * 16 / 40, at.brimR.y - 5 * 16 - age * 16 / 20 - age * 5 * 16 / 2400,
-          7 * 16 + age * 9 * 16 / 2400, kCream);
+    r.zee(at.brimR.x + 25 * 16 + age * 16 / 40, at.brimR.y - 5 * 16 - age * 16 / 34, 7 * 16 + age * 9 * 16 / 2400,
+          kCream);
   }
   r.alpha = 255;
 }
@@ -71,13 +71,14 @@ void zs(Raster& r, const rig::Anchors& at, int ms) {
 void typingTicks(Raster& r, const rig::Anchors& at, int phase, bool fast) {
   for (int side = -1; side <= 1; side += 2) {
     const int p = (phase + (side > 0 ? kBeat : 0)) % (2 * kBeat);  // 0 as this paw comes down
-    const int age = p * 1000 / (2 * kBeat);                      // 0 … 1000 over its two beats
+    const int age = p * 1000 / (2 * kBeat);                        // 0 … 1000 over its two beats
     if (age > 750) continue;
     // Just off its side, low, where the paws reach the keys.
     const Point edge = at.hem[side > 0 ? rig::Anchors::kRingPoints - 1 : 0];
     const int x = edge.x + side * 40 * 16, y = edge.y - 44 * 16;
     r.alpha = age < 350 ? 255 : std::max(0, 255 - (age - 350) * 255 / 400);
-    const int reach = (fast ? 34 : 28) * (500 + age / 2) / 1000, from = 6 + reach / 2;  // px
+    const int reach = (fast ? 34 : 28) * (500 + age / 2) / 1000,
+              from = 6 + reach / 2;  // px
     // Out to the side, out and up, and up: thirty-seconds of a turn from
     // the right, clockwise.
     const int dirs[3] = {side > 0 ? 0 : 16, side > 0 ? 28 : 20, 24};
@@ -85,7 +86,8 @@ void typingTicks(Raster& r, const rig::Anchors& at, int phase, bool fast) {
       const Point d = turn(dirs[k]);
       Point line[2] = {{x + from * d.x / 256, y + from * d.y / 256},
                        {x + (from + reach) * d.x / 256, y + (from + reach) * d.y / 256}};
-      r.stroke16(line, 2, 6 * 16, kCardInk);  // rimmed dark, to read over anything
+      r.stroke16(line, 2, 6 * 16,
+                 kCardInk);  // rimmed dark, to read over anything
       r.stroke16(line, 2, 3 * 16, kShine);
     }
   }
@@ -100,9 +102,7 @@ void typingTicks(Raster& r, const rig::Anchors& at, int phase, bool fast) {
 struct Ears {
   int left, right, y;
 };
-Ears ears(const rig::Anchors& at) {
-  return {at.brimL.x / 16, at.brimR.x / 16, (at.brimF.y + at.eyeL.y) / 2 / 16};
-}
+Ears ears(const rig::Anchors& at) { return {at.brimL.x / 16, at.brimR.x / 16, (at.brimF.y + at.eyeL.y) / 2 / 16}; }
 // How far the body reaches either way, its widest across the rings the
 // anchors know, px: what stands beside it stands clear of this.
 struct Sides {
@@ -181,8 +181,7 @@ void heard(Raster& r, const Engine& e, const rig::Anchors& at, int side, uint32_
   const Hand& hand = handsPlan().moved[side > 0];
   const bool held = e.ear && (e.ear > 0) == (side > 0) && hand.shown();
   const Ears ear = ears(at);
-  const Point to = held ? Point{hand.x16, hand.y16}
-                        : Point{(side > 0 ? ear.right + 6 : ear.left - 6) * 16, ear.y * 16};
+  const Point to = held ? Point{hand.x16, hand.y16} : Point{(side > 0 ? ear.right + 6 : ear.left - 6) * 16, ear.y * 16};
   // Into the palm a little: a wave's caught, not stopped at its edge.
   const int rim16 = held ? hand.drawn16() * 4 / 5 : 8 * 16;
   for (int i = 0; i < 3; ++i) {
@@ -246,41 +245,6 @@ void paintLayers(Surface& s, const Engine& e, const rig::Anchors& at, const rig:
   paintWith(r, e, at);
   r.fade = fade(Layer::kBeside);
   if (content(Layer::kBeside, now.beside) == kZs) zs(r, at, ms);
-}
-
-int signHop(const SignShow& sign) {
-  if (!sign.text || sign.low) return 0;
-  const int in = std::min<int>(sign.ms, kSignRiseMs) * 1000 / int(kSignRiseMs);
-  return SignLayer::kHopPx * ease1000(in, 1000) / 1000 * sign.opacity / 1000;
-}
-
-void paintSign(Surface& s, const SignShow& sign, const rig::Anchors& at, int hop) {
-  if (!s.pixels || !sign.text) return;
-  Raster r{s};
-  r.fade = (sign.opacity * 255 + 500) / 1000;
-  const int bottom = s.height * 4 / 5;  // the lane's top: shapes stop there
-  const Font& f = kSign;
-  // Never narrower than kMinWide, so a short one ("<3") isn't smaller than
-  // the hands that hold it.
-  const int tw = stringWidth(f, sign.text), w = std::max(tw + 2 * SignLayer::kPad, SignLayer::kMinWide), h = f.h + 10;
-  // Centred on its front, held at its hands' ring, never into the lane,
-  // nor past the panel's sides.
-  // A card held under the mouth, which is the deepest an open one reaches, so
-  // nothing of it pokes above the card.
-  // (A wide laugh's open mouth reaches a sixth of the eyes' spacing under its
-  // middle.)
-  const int underMouth = (at.mouth.y + (at.eyeR.x - at.eyeL.x) / 6) / 16 + hop;
-  const int y = std::min(std::max(at.handF.y / 16 + hop - h / 2, underMouth), bottom - SignLayer::kGap - h) +
-                signLift(sign.ms, SignLayer::kRisePx, SignLayer::kBobPx);
-  // (A hand's disk takes the kHand pixels either side of its middle's.)
-  const int edge = s.inset(y, y + h) + SignLayer::kEdge + SignLayer::kHand, most = s.width - 1 - edge - w;
-  const int x = most < edge ? (s.width - w) / 2 : std::clamp(at.handF.x / 16 - w / 2, edge, most);
-  r.round(x, y, w, h, 12, kCardInk);
-  r.ring(x, y, w, h, 12, 2, kCardRim);
-  text(r, f, x + (w - tw) / 2, y + 5, sign.text, kWords);
-  // A hand at either side, gripping it.
-  for (int side : {-1, 1})
-    if (handsPlan().has(side, HandsAt::kSign)) paintHand(r, gripping(side < 0 ? x : x + w, y + h / 2, side, SignLayer::kHand));
 }
 
 }  // namespace render::gel

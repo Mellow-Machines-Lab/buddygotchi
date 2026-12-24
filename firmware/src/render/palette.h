@@ -20,8 +20,8 @@ struct Rgb {
 };
 
 // The Warm Terminal colours.
-constexpr Rgb kGlass = {0, 0, 0};          // the backlit black
-constexpr Rgb kEyeRgb = {246, 244, 238};   // warm white: whose turn it was, the voice's words, the numbers
+constexpr Rgb kGlass = {0, 0, 0};         // the backlit black
+constexpr Rgb kEyeRgb = {246, 244, 238};  // warm white: whose turn it was, the voice's words, the numbers
 // The one accent, and it means needs you only: its dot, its name, the
 // drawer's row, and on the gel the card itself, filled. Gold celebrates (kGoldRgb); neither is ever the voice.
 constexpr Rgb kAmberRgb = {255, 176, 0};
@@ -33,6 +33,8 @@ constexpr Rgb kNarrationRgb = {173, 163, 150};
 constexpr Rgb kGrabberRgb = {112, 104, 96};
 // Celebration: today's ring full, a level, the trophy. A shape's colour, or
 // a celebration's low sign's, never the voice's words.
+constexpr Rgb kPillRgb = {26, 33, 43};  // the pill words stand on
+constexpr Rgb kXpRgb = {61, 214, 203};  // what a turn earned, everywhere: teal
 constexpr Rgb kGoldRgb = {242, 196, 86};
 // The finish's marks on the strip: a success's tick in sage, a failure's
 // cross in clay, the Mac's own inks for them on dark (its Theme).
@@ -60,8 +62,8 @@ enum Ink : uint8_t {
   kInkCount,
 };
 
-constexpr int kLevels = 8;          // coverage 1..8 of 8; 0 is the background
-constexpr int kInkBase = 16;        // ink i, level k at kInkBase + i * 8 + k - 1
+constexpr int kLevels = 8;    // coverage 1..8 of 8; 0 is the background
+constexpr int kInkBase = 16;  // ink i, level k at kInkBase + i * 8 + k - 1
 // Black text on the needs-you screen's amber: a ramp from the amber down to
 // black, level k at kOnAmberBase + k - 1, in the free entries before the
 // ink ramps. Font drawing takes it as the ink kInkOnAmber.
@@ -101,8 +103,7 @@ struct PaletteTable {
 constexpr PaletteTable makePalette() {
   PaletteTable p{};
   const Rgb fixed[kFixedCount] = {
-      {0, 0, 0}, {255, 255, 255}, {255, 0, 0}, {0, 255, 0}, {0, 0, 255},
-      kAmberRgb, {128, 128, 128},
+      {0, 0, 0}, {255, 255, 255}, {255, 0, 0}, {0, 255, 0}, {0, 0, 255}, kAmberRgb, {128, 128, 128},
   };
   for (int i = 0; i < kFixedCount; ++i) p.c[i] = rgb565(fixed[i]);
   for (int ink = 0; ink < kInkCount; ++ink) {

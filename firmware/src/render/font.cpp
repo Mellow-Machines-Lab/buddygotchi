@@ -1,6 +1,7 @@
 #include "render/font.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "fonts.h"
 #include "render/palette.h"
@@ -267,6 +268,20 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   b = size_t(bytesOf(out, keep));
   out[b] = '.', out[b + 1] = '.', out[b + 2] = 0;
   return keep + 2;
+}
+
+int foldTitle(const char* text, int maxGlyphs, char* out, size_t n) {
+  const int columns = foldText(text, maxGlyphs, out, n);
+  if (n && out[0] >= 'a' && out[0] <= 'z' && !(out[1] >= 'A' && out[1] <= 'Z')) out[0] = char(out[0] - 'a' + 'A');
+  return columns;
+}
+
+int foldName(const char* text, int maxGlyphs, char* out, size_t n) {
+  const int columns = foldTitle(text, maxGlyphs, out, n);
+  if (n && out[0] && !std::strchr(out, ' '))
+    for (char* p = out + 1; *p; ++p)
+      if ((*p == '-' || *p == '_') && p[1]) *p = ' ';
+  return columns;
 }
 
 }  // namespace render

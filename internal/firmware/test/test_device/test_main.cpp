@@ -1070,13 +1070,13 @@ static void test_needs_you_shows_and_alerts_once() {
   r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":150000}");
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"attn\":{\"agent\":\"codex\",\"project\":\"site\",\"id\":5}}");
   TEST_ASSERT_EQUAL_STRING("150000", alertOf(r).c_str());
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"attn\":{\"agent\":\"codex\",\"project\":\"site\",\"name\":\"\",\"more\":0,\"id\":5}"));
+  TEST_ASSERT_TRUE(has(r.usb.text, "\"attn\":{\"agent\":\"codex\",\"project\":\"Site\",\"name\":\"\",\"more\":0,\"id\":5}"));
   // The thread's name, when the Mac sends one, is read and shown back; a
   // new name alone is the same needs-you, and doesn't alert again.
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"attn\":{\"agent\":\"codex\",\"project\":\"site\",\"name\":\"Fix the hero\",\"id\":5}}");
   TEST_ASSERT_EQUAL_STRING("150000", alertOf(r).c_str());
   r.usbLine("{\"t\":\"dbg.state\"}");
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"project\":\"site\",\"name\":\"Fix the hero\""));
+  TEST_ASSERT_TRUE(has(r.usb.text, "\"project\":\"Site\",\"name\":\"Fix the hero\""));
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"approve\""));  // none said, none shown back
   // What it asks of you (`attn.kind`) is read and shown back, and an
   // unknown kind is none; the kind alone is the same needs-you.
@@ -3966,7 +3966,7 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_EQUAL_STRING("qwidfa", std::string(s.pipKind, 6).c_str());
   TEST_ASSERT_EQUAL_INT(-1, s.pipSlot[2]);
   TEST_ASSERT_EQUAL_STRING("", s.pipName[0]);
-  TEST_ASSERT_EQUAL_STRING("site", s.pipName[1]);
+  TEST_ASSERT_EQUAL_STRING("Site", s.pipName[1]);
   TEST_ASSERT_TRUE_MESSAGE(std::strlen(s.pipName[2]) <= 12 && !std::strncmp(s.pipName[2], "Cafe", 4), s.pipName[2]);
   TEST_ASSERT_EQUAL_STRING("", s.pipName[4]);  // not a string
   TEST_ASSERT_EQUAL_STRING("", s.pipName[5]);  // past the names sent
@@ -3974,7 +3974,7 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_EQUAL_UINT32(26, s.pipId[5]);
   TEST_ASSERT_EQUAL_INT(11, s.total);
   TEST_ASSERT_EQUAL_INT(0, s.watch);
-  TEST_ASSERT_EQUAL_STRING("codex", s.who);
+  TEST_ASSERT_EQUAL_STRING("Codex", s.who);
   TEST_ASSERT_EQUAL_INT(-1, s.todayTurns);
   // The list's rows: the kind, the status from it, what each does now.
   b.pullOpen();
@@ -4001,7 +4001,7 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_TRUE(one.face->strip.shows());
   TEST_ASSERT_EQUAL_INT(1, one.face->strip.pipCount);
   TEST_ASSERT_EQUAL_INT(1, one.face->strip.total);  // never fewer than the pips
-  TEST_ASSERT_EQUAL_STRING("claude", one.face->strip.who);
+  TEST_ASSERT_EQUAL_STRING("Claude", one.face->strip.who);
   TEST_ASSERT_EQUAL_CHAR(0, one.face->strip.attnKind);
 
   DrawerRig older(
@@ -4222,7 +4222,7 @@ static void test_a_shows_picture_comes_as_a_blob() {
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":0,\"show\":{\"i\":1,\"h\":\"tests pass\",\"a\":0,\"g\":\"claude\"}}");
   render::CardShow c = r.dev.cardShow(r.kit.now());
   TEST_ASSERT_EQUAL('s', c.pic);
-  TEST_ASSERT_EQUAL_STRING("tests pass", c.headline);
+  TEST_ASSERT_EQUAL_STRING("Tests pass", c.headline);
   TEST_ASSERT_NULL(c.picture);
   // A row of 420 of colour 6, then 79380 of none: runs of 271 each.
   std::vector<uint8_t> bytes;

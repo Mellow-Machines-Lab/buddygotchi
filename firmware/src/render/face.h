@@ -138,18 +138,6 @@ struct DoneShow {
   bool whole = false;
   bool shows() const { return agent != nullptr; }
 };
-// How far a sign sits below its place `ms` after it went up, the same on
-// every face: sliding up from `rise` px below, easing out, then lifting
-// `bob` px now and then, a parabola.
-constexpr uint32_t kSignRiseMs = 220, kSignBobEveryMs = 1400, kSignBobMs = 350;
-inline int signLift(uint32_t ms, int rise, int bob) {
-  if (ms < kSignRiseMs) {
-    const int left = int(kSignRiseMs - ms);
-    return rise * left * left / int(kSignRiseMs * kSignRiseMs);
-  }
-  const int n = int((ms - kSignRiseMs) % kSignBobEveryMs);
-  return n < int(kSignBobMs) ? -4 * bob * n * (int(kSignBobMs) - n) / int(kSignBobMs * kSignBobMs) : 0;
-}
 // An invite (the `do`'s `invite`, app/behaviour.h): after a skit, Boop turns
 // to you, comes up to the glass and holds a pose, the place to touch
 // glowing, and waits for one touch; it pays off, or Boop shrugs and turns
@@ -379,9 +367,6 @@ class Face {
   // Whether it holds up the finished turn's name itself (DoneShow::signMs):
   // from then on the strip doesn't repeat it.
   virtual bool holdsUpFinish() const { return false; }
-  // How far below its usual place the nose is now, on the canvas: a face
-  // that draws the body smaller, where it stands, has it lower.
-  virtual int noseDrop() const { return 0; }
   // The agents' drawer (render/drawer.h): whether this face has one, the
   // device's, set before each frame as the stream is, how far a finger
   // pulls it from shut to open (canvas px), the session open under a
@@ -410,7 +395,8 @@ class Face {
   // refused reaction leaves no trace); started is told what played. A
   // finish also says how long it's held (`loops`), which a face may size it
   // by.
-  virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng, int loops = 1) const = 0;
+  virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng,
+                       int loops = 1) const = 0;
   virtual void started(SceneState anim, Mood mood, uint8_t variant, Outcome outcome) = 0;
   // How many times variation `variant` of `anim` plays when it's asked to
   // play `loops` times: a design sized by them plays once.

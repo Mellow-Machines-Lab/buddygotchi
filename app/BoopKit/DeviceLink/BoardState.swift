@@ -431,6 +431,8 @@ public struct BoardState: Equatable, Sendable {
         public var result: Bool
         public var text: String
         public var small: String?
+        /// The step it's on, of how many: a short bar each.
+        public var step: Int?, of: Int?
         public var over: Bool
         public var index: Int
         public var count: Int
@@ -500,6 +502,7 @@ public struct BoardState: Equatable, Sendable {
             var c: JSONObject = ["a": .int(card.slot), "k": .string(card.result ? "r" : "s"), "t": .string(card.text)]
             if !card.agent.isEmpty { c["g"] = .string(card.agent) }
             if let small = card.small { c["d"] = .string(small) }
+            if let step = card.step, let of = card.of { c["n"] = .array([.int(step), .int(of)]) }
             if card.over { c["o"] = .int(1) }
             c["at"] = .array([.int(card.index), .int(card.count)])
             fields["card"] = .object(c)

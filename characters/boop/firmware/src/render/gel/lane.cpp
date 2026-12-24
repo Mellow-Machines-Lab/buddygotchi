@@ -43,34 +43,17 @@ struct Lane {
   int y(int canvasRow) const { return h * canvasRow / kHeight; }
 };
 
-constexpr int kMargin = 18;  // from the panel's edges, as the canvas's 12 px
-// How far what's laid out by the panel's rounded corners keeps from them
+// How far the caption keeps from the panel's sides and its rounded corners
 // (Surface::inset), as their very edge may show dim.
-constexpr int kCornerGap = 4;
-constexpr int kBubblePad = 12;  // from the outline to the text, left and right
-constexpr int kBubbleLine = 2;
-constexpr int kBubbleRadius = 14;
-// The bubble's box: from 16 px under the old rule's row, as tall as the
-// sign's font and its outline, a pixel either side.
-constexpr int kBubbleUnder = 16, kBubbleTall = 44;
-// The inks: a needs-you capsule's dark amber and its rim's, the dark one
-// that keeps the top line readable over a picture, "+N"'s disk and words.
-constexpr uint16_t kAskBack = rgb565(42, 35, 8), kHeadDark = rgb565(8, 10, 12), kMoreBack = rgb565(20, 28, 36),
-                   kMoreInk = rgb565(198, 212, 226);
+constexpr int kMargin = 18, kCornerGap = 4;
+// The inks: needs you's dark amber, and the dark one that keeps the top line
+// readable over a picture; and how bright the small Boops of the agents that
+// are neither in front nor asking are, of 255.
+constexpr uint16_t kAskBack = rgb565(42, 35, 8), kHeadDark = rgb565(8, 10, 12);
+constexpr int kMiniDim = 140;
 
 // The middle of the row's one line: the caption's, "no Mac"'s.
 int rowMiddle(int height) { return height * ((kStripTop + kHeight) / 2) / kHeight; }
-
-// The bubble's rows, and how far in from either side it stands: clear of
-// the panel's rounded corners, its own corners cut away like theirs.
-struct BubbleBox {
-  int top, bottom, margin;
-  explicit BubbleBox(const Surface& s)
-      : top(lineRow(s.height) + kBubbleUnder),
-        bottom(top + kBubbleTall),
-        margin(std::max(kMargin, s.inset(top, bottom, kBubbleRadius) + kCornerGap)) {}
-  int room(int width) const { return width - 2 * (margin + kBubblePad + kBubbleLine); }
-};
 
 // One glyph's 4-bit coverage, its cell's top left at (x, y): only the part
 // of its cell inside the raster's bounds, the surface and above its bottom
@@ -356,27 +339,37 @@ const RowLayout& rowLayout(const Strip& s, const Surface& surface) {
 
 namespace {
 
-// The line in its bubble, on the lane's one row under the rule: a box with
-// round corners, the text centred in the sign's font, or the large one
-// when it doesn't fit its width (on the AMOLED, the longest take, 22, fits
-// the sign's), cut to fit, in warm white: amber is needs you's alone.
-void bubble(Lane& l, const char* line) {
-  const BubbleBox box(l.r.s);
-  const int room = box.room(l.w);
-  const Font& f = glyphCount(line) * kSign.w <= room ? kSign : kLarge;
-  const int tw = std::min(glyphCount(line) * f.w, room);
-  const int bw = tw + 2 * (kBubblePad + kBubbleLine), left = (l.w - bw) / 2;
-  l.r.ring(left, box.top, bw, box.bottom - box.top, kBubbleRadius, kBubbleLine, rgb565(kGrabberRgb));
-  text(l.r, f, (l.w - tw) / 2, (box.top + box.bottom) / 2 - f.h / 2, line, rgb565(kEyeRgb), room);
+// What Boop says, on the sign's pill, at rest while it's said.
+LowSign spoken(const char* line) {
+  LowSign sign;
+  sign.text = line, sign.ms = kLowSignRiseMs;
+  return sign;
+}
+
+// While Boop listens: bars in the row's place, rising and falling as a voice
+// does, the middle ones most; it has the ear, and no word for it.
+void paintListening(Surface& s, int shown, uint32_t ms) {
+  constexpr int kBars = 9, kPitch = 11, kBar = 5, kLeast = 8, kMost = 40;
+  Raster r{s};
+  r.limit = s.height, r.alpha = shown;
+  const int mid = rowMiddle(s.height);
+  for (int i = 0; i < kBars; ++i) {
+    const int off = i - kBars / 2, reach = 4096 - off * off * 170;
+    const int wave =
+        (sinTurn(int(ms % 620) * 4096 / 620 + i * 1500) + sinTurn(int(ms % 1010) * 4096 / 1010 - i * 900) + 8192) / 4;
+    const int tall = (kLeast + (kMost - kLeast) * wave / 4096 * reach / 4096) * s.height / 410;
+    r.round(s.width / 2 + off * kPitch - kBar / 2, mid - tall / 2, kBar, tall, kBar / 2, rgb565(74, 163, 242));
+  }
 }
 
 // The caption: the reaction's reason, the app's narration of why, in the
 // large font and a light grey with no box, on the lane's row, so it reads
 // as a note, not as something said.
 void caption(Lane& l, const char* line) {
-  const BubbleBox box(l.r.s);
-  const int room = box.room(l.w), tw = std::min(glyphCount(line) * kLarge.w, room);
-  text(l.r, kLarge, (l.w - tw) / 2, rowMiddle(l.h) - kLarge.h / 2, line, rgb565(kNarrationRgb), room);
+  const int y = rowMiddle(l.h) - kLarge.h / 2;
+  const int room = l.w - 2 * std::max(kMargin, l.r.s.inset(y, y + kLarge.h) + kCornerGap);
+  const int tw = std::min(glyphCount(line) * kLarge.w, room);
+  text(l.r, kLarge, (l.w - tw) / 2, y, line, rgb565(kNarrationRgb), room);
 }
 
 // A plug on its cord, pointing at nothing, 48 × 36 px, its left at x.
@@ -398,109 +391,43 @@ int rowPoses(const RowLayout& l, const Strip& s, MiniPose* poses) {
 // today's turns, or with no Mac its plug.
 bool rowHasAgents(const Strip& s) { return !s.noApp && s.pipCount >= 1; }
 
-// The front item's mark, the tab picked: a short round bar under it, in its
-// lane's colour, as quiet as its lane dot in the top line.
-void frontMark(Lane& l, const RowLayout& layout, const RowLayout::Item& it, const Strip& s) {
-  const int cx = (it.box.x0 + it.box.x1) / 2, y = it.asks ? it.box.y1 + 4 : layout.markY();
-  l.r.round(cx - 12, y, 24, 4, 2, laneInkOr(s.pipSlot[it.pip], rgb565(kGrabberRgb)));
-}
+// Whether it has something in it: one agent alone has no row, so a card has
+// the lane.
+bool rowTaken(const Strip& s) { return rowHasAgents(s) && std::max(s.total, s.pipCount) > 1; }
 
-// One of the row's items, sprite `slot`: a needs-you capsule with its small
-// Boop, its name and what it asks; else a small Boop and its name, dimmer
-// for an idle one, in green for one finished, clay for one failed and warm
-// white for a reply waiting. Its parts in the order drawn: what's under the
-// small Boop (the capsule), the small Boop, what's over it (the words).
-enum ItemParts { kUnder = 1, kMini = 2, kOver = 4, kWhole = 7 };
-void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s, int parts = kWhole) {
+// One of the row's items, sprite `slot`: a small Boop and its name under it.
+// The front one is whole and its name warm white; one that needs you is
+// whole too, its name amber, an amber dot at its shoulder; the others are
+// dim, their names grey, or green or clay for a turn that finished or failed.
+void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
   const RowLayout::Item& it = layout.items[slot];
   const char kind = s.pipKind[it.pip];
-  const char* name = rowName(s, it.pip);
   const Font& f = nameFont();
   Raster& r = l.r;
-  if (it.front && (parts & kOver)) frontMark(l, layout, it, s);
+  paintMini(r.s, slot, it.miniX, it.miniY, it.front || it.asks ? 255 : kMiniDim, s.pipSlot[it.pip], 0, r.bounds);
   if (it.asks) {
-    if (parts & kUnder) {
-      const int tall = it.box.y1 - it.box.y0;
-      r.round(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, kAskBack);
-      r.alpha = 150;
-      r.ring(it.box.x0, it.box.y0, it.box.x1 - it.box.x0, tall, tall / 2, 2, rgb565(kAmberRgb));
-      r.alpha = 255;
-    }
-    if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, 255, s.pipSlot[it.pip], kAskBack, r.bounds);
-    if (parts & kOver) {
-      text(r, f, it.nameX, it.nameY, name, rgb565(kEyeRgb), it.name);
-      if (!layout.terse) text(r, f, it.nameX, it.askY, askWords(kind), rgb565(kAmberRgb));
-    }
-    return;
+    const int x = it.miniX + layout.miniW - kMiniSide - 2, y = it.miniY + kAskDot / 2 + kAskDotRim;
+    r.disk16(x * 16, y * 16, (kAskDot / 2 + kAskDotRim) * 16, rgb565(kGlass));
+    r.disk16(x * 16, y * 16, kAskDot * 8, rgb565(kAmberRgb));
   }
-  const int alpha = it.front ? 255 : miniAlpha(kind);
-  if (parts & kMini) paintMini(r.s, slot, it.miniX, it.miniY, alpha, s.pipSlot[it.pip], 0, r.bounds);
-  if (!(parts & kOver)) return;
   if (it.pip == s.wonPip && s.wonXp > 0) {
-    // Its turn just finished: what it earned, on its card's green chip, in
-    // the name's place.
+    // Its turn just finished: what it earned, in the name's place.
     char won[12];
-    std::snprintf(won, sizeof won, "+%d XP", std::min(s.wonXp, 999));
-    const int wide = glyphCount(won) * f.w + 12, x = it.miniX + (layout.miniW - wide) / 2;
-    r.round(x, it.nameY + 1, wide, f.h - 2, (f.h - 2) / 2, rgb565(kSageRgb));
-    text(r, f, x + 6, it.nameY, won, rgb565(22, 20, 18));
+    xpWords(s.wonXp, won, sizeof won);
+    text(r, f, it.miniX + (layout.miniW - glyphCount(won) * f.w) / 2, it.nameY, won, rgb565(kXpRgb));
     return;
   }
-  const uint16_t ink = it.front      ? rgb565(kEyeRgb)
+  const uint16_t ink = it.asks       ? rgb565(kAmberRgb)
+                       : it.front    ? rgb565(kEyeRgb)
                        : kind == 'd' ? rgb565(kSageRgb)
                        : kind == 'f' ? rgb565(kClayRgb)
-                       : kind == 'a' ? rgb565(kEyeRgb)
-                                     : rgb565(kNarrationRgb);
-  r.alpha = alpha;
-  text(r, f, it.nameX, it.nameY, name, ink, it.name);
-  r.alpha = 255;
+                                     : rgb565(kGreyRgb);
+  text(r, f, it.nameX, it.nameY, rowName(s, it.pip), ink, it.name);
 }
-
-// What's under each item's small Boop in a kept row (paintItem's kUnder),
-// kept as drawn in its box while the lane's key holds: a small Boop moving
-// lays it on again and draws only itself and the words over it. Made the
-// first time; with no room, drawn each time.
-struct KeptUnder {
-  static constexpr int kMostPixels = 64 * 56;
-  uint32_t key[Surface::kLaneParts] = {};
-  Box box[Surface::kLaneParts];
-  uint16_t* px = nullptr;  // kLaneParts × kMostPixels
-  bool made = false;
-  // Rows of box `b` in surface `s` as kept for part `i` under `k`, laid on;
-  // whether they were.
-  bool paste(Surface& s, int i, uint32_t k, const Box& b) {
-    const Box& o = box[i];
-    if (!px || key[i] != k || o.x0 != b.x0 || o.y0 != b.y0 || o.x1 != b.x1 || o.y1 != b.y1) return false;
-    ++gPastes;
-    const int w = b.x1 - b.x0;
-    for (int y = b.y0; y < b.y1; ++y)
-      std::memcpy(s.pixels + y * s.width + b.x0, px + i * kMostPixels + (y - b.y0) * w, size_t(w) * 2);
-    return true;
-  }
-  void keep(const Surface& s, int i, uint32_t k, const Box& b) {
-    key[i] = 0;
-    const int w = b.x1 - b.x0;
-    if (w * (b.y1 - b.y0) > kMostPixels) return;
-    if (!made) {
-      made = true;
-      const size_t bytes = size_t(Surface::kLaneParts) * kMostPixels * 2;
-#ifdef ARDUINO_ARCH_ESP32
-      px = static_cast<uint16_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-#else
-      px = static_cast<uint16_t*>(std::malloc(bytes));
-#endif
-    }
-    if (!px) return;
-    for (int y = b.y0; y < b.y1; ++y)
-      std::memcpy(px + i * kMostPixels + (y - b.y0) * w, s.pixels + y * s.width + b.x0, size_t(w) * 2);
-    key[i] = k, box[i] = b;
-  }
-};
-KeptUnder keptUnder;
 
 // The part of item `slot` its small Boop's moves change: the sprite's box
 // and the light round its foot, inside the surface. Two parts never meet:
-// items stand at least kRowGapLeast apart.
+// items stand at least kTightPitch apart.
 Box miniBox(const RowLayout& layout, int slot, const Surface& surface) {
   int w = 0, h = 0;
   miniSize(surface, w, h);
@@ -518,25 +445,20 @@ uint32_t partKey(const RowLayout& layout, int slot, const Strip& s) {
          1;
 }
 
-// "+N": a disk with the count in it; in needs you's dark amber, its rim
-// and the count amber, when one it stands for needs you.
+// "+N": a pill with the count in it, in needs you's amber when one it stands
+// for needs you.
 void paintMore(Lane& l, const RowLayout& layout) {
   const Box& b = layout.moreBox;
-  const int d = b.x1 - b.x0;
   Raster& r = l.r;
-  r.disk((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, d / 2, layout.moreAsks ? kAskBack : kMoreBack);
-  if (layout.moreAsks) {
-    r.alpha = 150;
-    r.ring(b.x0, b.y0, d, d, d / 2, 2, rgb565(kAmberRgb));
-    r.alpha = 255;
-  }
+  r.round(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, (b.y1 - b.y0) / 2, layout.moreAsks ? kAskBack : rgb565(kPillRgb));
   char n[8];
   std::snprintf(n, sizeof n, "+%d", std::min(layout.more, 999));
+  const Font& f = nameFont();
   int left, right;
-  inkSides(kLarge, n, left, right);
-  const int tw = glyphCount(n) * kLarge.w;
-  text(r, kLarge, (b.x0 + b.x1 - tw - left + right) / 2, (b.y0 + b.y1) / 2 - kLarge.h / 2, n,
-       layout.moreAsks ? rgb565(kAmberRgb) : kMoreInk);
+  inkSides(f, n, left, right);
+  const int tw = glyphCount(n) * f.w;
+  text(r, f, (b.x0 + b.x1 - tw - left + right) / 2, (b.y0 + b.y1) / 2 - f.h / 2, n,
+       layout.moreAsks ? rgb565(kAmberRgb) : rgb565(kEyeRgb));
 }
 
 // The row: the agents, each a part of the lane that the frame keeps and
@@ -778,8 +700,9 @@ void paintHead(Surface& surface, const HeadLine& head, bool dark, int alpha) {
     r.bounds = within;
     if (capsule) r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, back);
     const int cy = head.textY + kLarge.h / 2 + 1;
-    r.disk(head.dotX, cy, 5, head.dot);
-    if (head.name && *head.name) text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameFit);
+    if (head.name && *head.name)
+      r.disk(head.dotX, cy, 5, head.dot),
+          text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameFit);
     text(r, kLarge, head.phraseX, head.textY, head.phrase, head.phraseInk, head.phraseFit);
   };
   // Over something else (a body lifted into it), an opaque capsule's
@@ -827,8 +750,6 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
   return h ? h : 1;
 }
 
-int bubbleRoom(const Surface& surface) { return BubbleBox(surface).room(surface.width); }
-
 void paintLane(Surface& surface, const char* line, const Strip& s, const char* note, int rowAlpha) {
   if (!surface.pixels) return;
   Lane l{Raster{surface}, surface.width, surface.height};
@@ -838,7 +759,7 @@ void paintLane(Surface& surface, const char* line, const Strip& s, const char* n
   // caption, else the row, which a low sign rising fades (rowAlpha).
   surface.lanePartCount = 0;
   if (line) {
-    bubble(l, line);
+    paintLowSign(surface, spoken(line));
   } else if (note) {
     caption(l, note);
   } else {
@@ -855,8 +776,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
                 const char* note, const CardShow* card) {
   rig::Anchors at;
   // One pair of hands (render/gel/hands.h): the rig's that it has out, a
-  // move's or speaking's at its ear, else a sign's or a card held up, the
-  // low sign's, else the desk's.
+  // move's or speaking's at its ear, else the desk's.
   HandsPlan& hands = handsPlan();
   hands = HandsPlan{};
   // Drawn, each part draws its own again, as it would alone.
@@ -888,16 +808,13 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   };
   gHeadShown = gRowShown = false;
   if (drawer && drawer->shows()) {
-    // The lane's rows are the sheet's: erased, and drawn again after. A paw
-    // over its edge once it's open; under the sheet, the desk's.
-    hands.at[0] = HandsAt::kDesk, hands.at[1] = drawer->paw > 0 ? HandsAt::kDrawer : HandsAt::kDesk;
+    // The lane's rows are the sheet's: erased, and drawn again after.
+    hands.at[0] = hands.at[1] = HandsAt::kDesk;
     tend(true);
     const DrawerPose pose = drawerPose(surface, *drawer);
     paint(surface, e, mouthOpen, dy, 0, &at, rig, layers, t, nullptr, &pose);
-    if (pose.squint)
-      paintSquint(surface, at, pose, DrawerLayout(surface.width, surface.height, surface.corner).top(drawer->open));
     Measure measure(profile.lane);
-    paintDrawer(surface, *drawer, s, at);
+    paintDrawer(surface, *drawer, s);
     return false;
   }
   // A finished turn's name takes the lane from the row; a newer
@@ -905,12 +822,13 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // is the work's, never a card: the monitor and the top line say it.
   LowSign low = won >= 0 ? LowSign{} : finishSign(done);
   if (low.shows() && low.leftMs >= 0 && (line || note)) low = LowSign{};
-  // Something it remembers takes the lane, as words do; its own words have
-  // ended by then, their bubble going with them. A finished turn's name
-  // outranks it.
-  if (sign.low && sign.text && !low.shows()) {
+  // A reaction's sign goes once its words have ended, their pill going with
+  // them; one held up falls as it fades. With a finish it's read first, the
+  // name after it; with a celebration's gold, the gold says it.
+  if (sign.text && !sign.gold && !line && (!sign.low || !low.shows())) {
     low = LowSign{};
-    low.text = sign.text, low.ink = rgb565(kEyeRgb), low.ms = sign.ms, low.leftMs = sign.leftMs, low.xp = sign.xp;
+    low.text = sign.text, low.ms = sign.ms, low.leftMs = sign.leftMs, low.xp = sign.xp;
+    if (sign.opacity < 1000) low.leftMs = kLowSignFallMs * sign.opacity / 1000;
   }
   // A celebration's gold, a little after the sign it may come with: it
   // takes the lane from all of these, its rim glowing gold.
@@ -928,48 +846,46 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   noteLight(gWatchSlot, now);
   if (low.shows()) line = note = nullptr;
   // A show's scene has the whole screen, its next step in the lane.
-  const bool acts = card && card->on && card->scene && !sign.text && !low.shows();
-  if (acts && !line && card->next[0]) note = card->next;
+  const bool acts = card && card->on && card->scene && !low.shows();
   // At rest it covers what's under it, so the row's changes change nothing;
   // rising, the row fades out as it comes.
   const bool laneAtRest = low.shows() && lowSignDrop(low, surface.height) == 0;
   const int rowAlpha = low.shows() ? lowSignStripAlpha(low, surface.height) : 255;
-  const bool rowUp = !line && !note && !laneAtRest && rowAlpha > 0;
+  // While Boop listens its bars have the lane, but not from a sign.
+  const F ear = e.scenes.visible(Scenes::kListeningProp, e.timeMs());
+  const bool listening = ear > F(0), bars = listening && !low.shows() && !line;
+  if (bars) note = nullptr;
+  // The card is Doing's: it gives way to a sign, and comes back. Its line is
+  // in the lane, over its steps, unless the row's there; a show's next step
+  // takes the lane from the row.
+  const bool held = card && card->on && !low.shows();
+  if (held && !line && !note && card->pic == 's' && card->next[0]) note = card->next;
+  if (held && !line && !note && !card->pic && !card->b && card->small[0] && !rowTaken(s)) note = card->small;
+  const bool foot = held && !line && !note && cardHasFoot(*card) && !rowTaken(s);
+  const bool rowUp = !line && !note && !foot && !bars && !laneAtRest && rowAlpha > 0;
   tend(rowUp);
   // A lane that shows what this surface's already shows is kept, not
   // erased and drawn again (Surface::clear): the glow over it too.
   const int glow = s.bare ? 0 : gold.glow;
   uint32_t key = laneAtRest ? 1 : laneKey(line, s, note, rowAlpha);
   if (low.shows()) key = ((key ^ lowSignKey(low)) * 16777619u) | 1;
+  if (foot) key = cardFootKey(*card);
+  if (bars) key = (uint32_t(F(e.timeMs()).integer()) * 16777619u) | 1;
   if (glow) key = ((key ^ uint32_t(glow << 8 | 0x80)) * 16777619u) | 1;
-  // The card is Doing's: it gives way to a sign and to the low sign (a
-  // finished turn's, a remembered line, a celebration's gold), and comes back.
-  const bool held = card && card->on && !sign.text && !low.shows();
-  const int hop = held ? cardHop(*card) : signHop(sign);
   for (int side = 0; side < 2; ++side) {
     HandsAt& who = hands.at[side];
     const bool ear = e.ear && (e.ear > 0) == (side > 0);
     if (rig[rig::hand(side, rig::HandPart::kSize)] > 0)
       who = ear ? HandsAt::kEar : HandsAt::kMove;
-    else if (sign.text && !sign.low)
-      who = HandsAt::kSign;
-    else if (held && !acts)
-      who = HandsAt::kCard;
-    else if (low.shows())
-      who = HandsAt::kLowSign;
     else
       who = HandsAt::kDesk;
   }
-  // The low sign drawn without a hand its move has: its lane is drawn again.
-  if (low.shows() && (hands.at[0] != HandsAt::kLowSign || hands.at[1] != HandsAt::kLowSign))
-    key = ((key ^ uint32_t(int(hands.at[0]) << 4 | int(hands.at[1]))) * 16777619u) | 1;
-  paint(surface, e, mouthOpen, dy - hop, key, &at, rig, layers, t, pastimes, nullptr, stream, now,
-        held ? card : nullptr);
+  paint(surface, e, mouthOpen, dy, key, &at, rig, layers, t, pastimes, nullptr, stream, now, held ? card : nullptr);
   if (pastimes) {
     Measure measure(profile.props);
     paintPastimes(surface, *pastimes, at);
   }
-  if (stream && !acts) {
+  if (stream && !acts && !(held && cardPictured(*card))) {
     Measure measure(profile.stream);
     paintStreamFront(surface, *stream, at, now);
   }
@@ -982,20 +898,22 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     Measure measure(profile.hands);
     Raster r{surface};
     for (int side = 0; side < 2; ++side)
-      if (hands.at[side] == HandsAt::kMove)
-        paintHand(r, hands.moved[side]);
-      else if (hands.at[side] == HandsAt::kEar)
-        paintHand(r, cupped(hands.moved[side], e.ear));
+      if (hands.at[side] == HandsAt::kMove || hands.at[side] == HandsAt::kEar) paintHand(r, hands.moved[side]);
     paintHits(surface, currentMove(e), hands.moved);
   }
   paintInvite(surface, e.invite, at, spot, glowRadius);
-  if (sign.text && !sign.low) paintSign(surface, sign, at, hop);
-  if (held && !acts) paintCard(surface, *card, s.pipCount > 1 ? gSwitchDx : 0);
+  if (held && !acts) paintCard(surface, *card, rowUp && rowTaken(s), s.pipCount > 1 ? gSwitchDx : 0);
   Measure measure(profile.lane);
   const bool lane = surface.laneKey != key;
   if (lane) {
     if (laneAtRest) {
       surface.laneKeyFrom = surface.height * kLaneTop / kHeight;
+    } else if (bars) {
+      surface.lanePartCount = 0, surface.laneKeyFrom = surface.height * kLaneTop / kHeight;
+      paintListening(surface, (ear * 255).integer(), uint32_t(F(e.timeMs()).integer()));
+    } else if (foot) {
+      surface.lanePartCount = 0, surface.laneKeyFrom = surface.height * kLaneTop / kHeight;
+      paintCardFoot(surface, *card);
     } else {
       paintLane(surface, line, s, note, rowAlpha);
     }
@@ -1015,15 +933,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       if (part.key == now_key) continue;
       const Box& b = part.box;
       l.r.bounds = b;
-      // What's under it is the same while the lane's key holds.
-      const uint32_t under = ((key * 16777619u) ^ uint32_t(i)) | 1;
-      if (b.x0 < b.x1 && b.y0 < b.y1 && !keptUnder.paste(surface, i, under, b)) {
-        for (int y = b.y0; y < b.y1; ++y)
-          std::fill(surface.pixels + y * surface.width + b.x0, surface.pixels + y * surface.width + b.x1, uint16_t(0));
-        paintItem(l, layout, i, s, kUnder);
-        keptUnder.keep(surface, i, under, b);
-      }
-      paintItem(l, layout, i, s, kMini | kOver);
+      for (int y = b.y0; y < b.y1 && b.x0 < b.x1; ++y)
+        std::fill(surface.pixels + y * surface.width + b.x0, surface.pixels + y * surface.width + b.x1, uint16_t(0));
+      paintItem(l, layout, i, s);
       l.r.bounds = Raster::kEverywhere;
       fadeBox(surface, b, strength);
       part.key = now_key;
@@ -1033,13 +945,12 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const int glowTo = lane ? surface.height : surface.laneKeyFrom;
   if (glow) paintGlow(surface, glow, rgb565(kGoldRgb), 0, glowTo);
   if (rowUp && rowHasAgents(s)) gRowShown = true;
-  // Over all of it: the top line, but while Boop listens (it takes the
-  // top), with nobody to name, while the front agent's finish plays (its
-  // words, then its sign, carry it: the mark, the name, the XP; the top line
+  // Over all of it: the top line, but while Boop listens, with nobody to
+  // name, while the front agent's finish plays (its words, then its sign,
+  // carry it: the mark, the name, the XP; the top line
   // says "done" or "failed" once the sign has gone), while another agent's
   // plays whole, so its cheer is never under the front agent's name, or
   // while a finish's trophy has the top of the screen.
-  const bool listening = e.scenes.visible(Scenes::kListeningProp, e.timeMs()) > F(0);
   HeadFacts facts;
   facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
   // A finish words the top line only when it is the front agent's.
@@ -1048,12 +959,10 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const HeadLine head =
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
   const bool finishing = facts.finish || (done.shows() && done.whole);
-  // A card that comes up this high has whose it is on its own title bar.
-  const bool covered = held && !acts && cardBox(surface, *card).y0 < head.capsule.y1;
-  if (head.shows && !s.bare && !acts && !covered && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
-    // Over a picture held up or a show, or the body lifted into it, on a
-    // dark capsule; sliding, faded by how far off it is.
-    const bool dark = held || at.crown.y / 16 < head.capsule.y1;
+  if (head.shows && !s.bare && !held && !listening && !finishing && !trophyShows(e.scenes.finishShow())) {
+    // Over the body lifted into it, on a dark capsule; sliding, faded by how
+    // far off it is.
+    const bool dark = at.crown.y / 16 < head.capsule.y1;
     const int slide = 255 - 255 * std::min(std::abs(gSwitchDx), kSwitchPx) / (2 * kSwitchPx);
     paintHead(surface, head, dark, (s.opacity * 255 + 500) / 1000 * slide / 255);
     gHeadShown = head.opens;

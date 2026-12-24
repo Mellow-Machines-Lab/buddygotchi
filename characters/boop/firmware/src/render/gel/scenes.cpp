@@ -59,10 +59,8 @@ const char* Scenes::phaseAt(T age) const {
 }
 bool Scenes::wants(Prop prop) const {
   switch (prop) {
-    case kAlertProp:
-      return route.state == SceneState::kNeedsYou;
-    default:
-      return route.state == SceneState::kListening;
+    case kAlertProp: return route.state == SceneState::kNeedsYou;
+    default: return route.state == SceneState::kListening;
   }
 }
 void Scenes::refresh(Prop prop) {
@@ -81,8 +79,7 @@ void Scenes::refresh(Prop prop) {
       alertProp.known = true;
       break;
     }
-    default:
-      listeningPulse = focus();
+    default: break;  // its bars are the lane's (render/gel/lane.cpp)
   }
 }
 // A prop whose route ends fades out with its last content, so it never
@@ -239,7 +236,8 @@ GEL_HOT void Scenes::advance(T dt, T time, bool grab, Random& random) {
         pickRecipe(time, random);
       }
     } else if (isDesk(route.state) || route.state == SceneState::kListening || route.state == SceneState::kAsleep) {
-      // Asleep picks again after each take, as routine work does, so it can snore.
+      // Asleep picks again after each take, as routine work does, so it can
+      // snore.
       ++iteration;
       pickRecipe(time, random);
     }
@@ -295,26 +293,26 @@ GEL_HOT void Scenes::advance(T dt, T time, bool grab, Random& random) {
   F wave = route.state == SceneState::kListening
                ? q(.65) + q(.35) * sin(ageMs / recipe.duration * pi * 2 * recipe.focus)
                : F(1);
-  F target[] = {
-      recipe.lean * entry() * recovery() * wave + (hasLast ? last.side : 0) * contact * q(.024),
-      -contact * q(.052) +
-          (success   ? q(.036)
-           : failure ? q(-.048)
-                     : F(0)) *
-              reveal +
-          present * q(.018),
-      contact * q(.045) +
-          (success   ? q(.025)
-           : failure ? q(-.035)
-                     : F(0)) *
-              reveal +
-          present * q(.018)};
+  F target[] = {recipe.lean * entry() * recovery() * wave + (hasLast ? last.side : 0) * contact * q(.024),
+                -contact * q(.052) +
+                    (success   ? q(.036)
+                     : failure ? q(-.048)
+                               : F(0)) *
+                        reveal +
+                    present * q(.018),
+                contact * q(.045) +
+                    (success   ? q(.025)
+                     : failure ? q(-.035)
+                               : F(0)) *
+                        reveal +
+                    present * q(.018)};
   // A snore's breath swells the sleeping body a little, rising and falling.
   F swell = 0;
   if (route.quiet && hasLast && last.kind == kBreath && time - last.timeMs < T(slime::kSnoreSwellMs))
     swell = square(sin((time - last.timeMs) / slime::kSnoreSwellMs * pi)) * last.strength * slime::kSnoreSwell;
   const F limits[] = {q(.08), q(.06), q(.05)};
-  for (int i = 0; i < 3; ++i) integrate(activity[i], dt, active ? target[i] : i == 1 ? swell : F(0), 12, 10, limits[i], q(1.2));
+  for (int i = 0; i < 3; ++i)
+    integrate(activity[i], dt, active ? target[i] : i == 1 ? swell : F(0), 12, 10, limits[i], q(1.2));
   const FinishShow finish = finishShow();
   const bool party = finish.on && takesOver(finish.finish);
   prop(desk, dt, (isDesk(route.state) || isDesk(route.baseState)) && !party ? 1 : 0, 10, 14);

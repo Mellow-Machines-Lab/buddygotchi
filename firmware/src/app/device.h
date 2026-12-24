@@ -38,7 +38,7 @@ constexpr const char* kDefaultDeviceId = "b00p-0000";
 // (`lines`), and the last one's timeline as planned, as rendered and as the
 // DAC took it.
 struct AudioOut {
-  bool ready = false;   // there's a DAC and it started
+  bool ready = false;  // there's a DAC and it started
   bool playing = false;
   uint32_t lines = 0;
   int take = -1;        // the last `say`'s first take (voice/player.h)
@@ -175,7 +175,7 @@ class Device : public linkkit::App {
   // picks none. Shut, a touch in the bar (Face::barTop) that goes that far,
   // either way, is decided by it: further across than up, a swipe between
   // agents to its end, the drawer staying shut; else a pull.
-  static constexpr uint32_t kDrawerMs = 380, kDrawerPawMs = 260;
+  static constexpr uint32_t kDrawerMs = 380;
   static constexpr int kDrawerPullPx = 22;
   // A touch on the card that travels this far across, and further across
   // than up or down, is a swipe to the next card; less is a tap on it.
@@ -301,9 +301,9 @@ class Device : public linkkit::App {
     // due.
     uint32_t restKey = 0;
     uint32_t restAt = 0;
-    bool pattern = false;            // dbg.pattern until the next state
-    int patternFill = -1;            // a solid dbg.pattern screen, or -1
-    uint32_t drawnT = 0;             // the time of the last frame
+    bool pattern = false;  // dbg.pattern until the next state
+    int patternFill = -1;  // a solid dbg.pattern screen, or -1
+    uint32_t drawnT = 0;   // the time of the last frame
     // Injected input, held until the clock passes `until`.
     bool injPress = false;
     uint32_t injPressUntil = 0;

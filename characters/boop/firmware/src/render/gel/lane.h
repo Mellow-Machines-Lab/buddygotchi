@@ -73,23 +73,17 @@ struct PastimeShow;
 // at t, the props, the pastime playing (render/gel/pastimes.h), the work
 // stream at `now`, the device's time (render/gel/stream.h: the word
 // forward), the card it holds
-// (render/gel/card.h; true when it drew it) or the sign it holds up
-// (render/gel/layers.h), then the lane, unless this surface already shows it,
-// with the low sign (a finished turn's, render/gel/done.h) in the row's
-// place, then the title over the row and the top line, the work's term in it.
-// While the agents' list shows (render/gel/drawer.h) it takes the lane's
-// place, the body pressed flat above it, and the pastimes, the stream, the sign
-// and the finished turn wait for it to shut.
+// (render/gel/card.h; true when it drew it), then the lane, unless this
+// surface already shows it, with the low sign (render/gel/low_sign.h) or the
+// card's steps in the row's place, then the title over the row and the top
+// line, the work's term in it. While the agents' list shows
+// (render/gel/drawer.h) it takes the lane's place, the body small above it, and
+// the pastimes, the stream, the sign and the finished turn wait for it to shut.
 bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const char* bubble, const SignShow& sign,
                 const Strip& strip, const DoneShow& done = {}, const rig::Channels& rig = rig::kRest,
                 const rig::Layers* layers = nullptr, uint32_t t = 0, const Stream* stream = nullptr, uint32_t now = 0,
                 const PastimeShow* pastimes = nullptr, const Drawer* drawer = nullptr, const char* caption = nullptr,
                 const CardShow* card = nullptr);
-// The widest line the bubble holds on a surface, in px, clear of its
-// rounded corners: on the AMOLED's, the longest take (22 glyphs) in the
-// sign's font (pinned by test_gel).
-int bubbleRoom(const Surface& surface);
-
 // Switching the agent the screen follows: a swipe under way in the bar
 // (dragSwitch, px across) moves the top line and the card a third of the
 // finger's way, at most kSwitchPx; let go, they wait kAnswerMs for the
@@ -116,8 +110,8 @@ bool todayWords(const Strip& s, char* out, size_t n);
 // The row's layout for this strip on this surface, kept from the last
 // call while what it reads is the same.
 const RowLayout& rowLayout(const Strip& s, const Surface& surface);
-// For tests: how many times a kept picture (the top line, the title, an
-// opaque capsule's middle, what's under a small Boop) was laid on again
+// For tests: how many times a kept picture (the top line, an opaque
+// capsule's middle) was laid on again
 // instead of drawn.
 uint32_t lanePastes();
 bool rowShown();

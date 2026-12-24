@@ -29,26 +29,19 @@ size_t uncut(const char* text, bool& cut) {
   return n;
 }
 
-// The columns a capsule's name has: at least its ask's words' over it.
-int askColumns(const Strip& s, int pip, bool terse, int nameCols) {
-  return terse ? nameCols : std::max(glyphCount(askWords(s.pipKind[pip])), kNameCols);
-}
-
-// What of a capsule's name shows: its start, or, where another capsule's of
-// `order` would read the same, its start and its end. A name that came cut
-// has no end to show, and keeps its start.
-Fit askName(const Strip& s, const int* order, int n, int pip, bool terse, int nameCols) {
+// What of pip `pip`'s name shows in `cols` columns: its start, or, where
+// another shown one's (`order`) would read the same, its start and its end. A
+// name that came cut has no end to show, and keeps its start.
+Fit shownName(const Strip& s, const int* order, int n, int pip, int cols) {
   const char* name = rowName(s, pip);
-  const int cols = askColumns(s, pip, terse, nameCols);
   const Fit fit = fitName(name, cols);
   bool came;
   uncut(name, came);
   if (!fit.cut || came) return fit;
   for (int k = 0; k < n; ++k) {
-    const int other = order[k];
-    if (other == pip || !pipAsks(s.pipKind[other])) continue;
-    const char* its = rowName(s, other);
-    const Fit theirs = fitName(its, askColumns(s, other, terse, nameCols));
+    if (order[k] == pip) continue;
+    const char* its = rowName(s, order[k]);
+    const Fit theirs = fitName(its, cols);
     if (theirs.cut && theirs.keep == fit.keep && std::strcmp(name, its) &&
         !std::strncmp(name, its, size_t(bytesOf(name, fit.keep))))
       return fitMiddle(name, cols);
@@ -116,155 +109,56 @@ MiniPose miniPose(char kind) {
   return kind == 'f' ? MiniPose::kFailed : MiniPose::kIdle;
 }
 
-int miniAlpha(char kind) {
-  if (pipAsks(kind)) return 255;
-  return kind == 'i' ? 140 : 217;
-}
-
 RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
     : w(width), h(height), corner(cornerRadius) {
-  const Surface panel{w, h, nullptr, corner};
-  miniSize(panel, miniW, miniH);
-  // Every agent the Mac sent, the front one too: the ones that need you
-  // first, so none has to be hunted for, then the rest, each in the order
-  // sent, which the Mac keeps from one state to the next. Like tabs, picking
-  // another moves nothing; only a request starting or ending moves its
-  // agent. With one agent in all, no row.
+  miniSize(Surface{w, h, nullptr, corner}, miniW, miniH);
+  // Every agent the Mac sent, the front one too, in the order sent, which it
+  // keeps from one state to the next: like tabs, nothing an agent does and no
+  // pick moves another. With one agent in all, no row.
   const int pips = std::min(s.pipCount, int(Strip::kPips)), all = std::max(s.total, pips);
-  int order[Strip::kPips], n = 0;
-  for (bool asks : {true, false})
-    for (int i = 0; i < pips; ++i)
-      if (pipAsks(s.pipKind[i]) == asks) order[n++] = i;
-  count = 0, more = 0;
   if (all < 2) return;
-  // Too many to fit: the last plain ones go first, never the front one or
-  // one that needs you. Still too wide, the capsules go short, the small
-  // Boop and the name without the ask's words, and then, if need be, the
-  // front one goes if it is plain, as the top line names it, so one that
-  // needs you never hides behind "+N" while a plain one shows; still too
-  // wide, the short capsules' names are cut further; then the last that
-  // need you. What stays keeps its order, each as far apart as the room
-  // lets them be.
-  auto keeps = [&](int pip, int step) {
-    const bool front = pip == s.watch, asks = pipAsks(s.pipKind[pip]);
-    return step == 0 ? front || asks : step == 1 ? asks : front;
-  };
-  const int sent = n;
-  int whole[Strip::kPips];
-  std::copy(order, order + n, whole);
-  // Passes: whole capsules; short ones; short ones with their names cut
-  // further. Each pass may drop what the one before kept: plain ones, then
-  // the front one if plain, and only in the last an agent that needs you.
-  for (int pass = 0; pass < 3; ++pass) {
-    terse = pass > 0, askNameCols = pass == 2 ? kTightNameCols : kNameCols, n = sent;
-    std::copy(whole, whole + sent, order);
-    for (;;) {
-      for (int g = kRowGapMost; g >= kRowGapLeast; g -= 4)
-        if (place(s, order, n, all - n, g, g > kRowGapLeast)) {
-          // "+N" says so when one it stands for needs you.
-          for (int i = 0; i < pips; ++i) {
-            bool shown = false;
-            for (int k = 0; k < n; ++k) shown |= order[k] == i;
-            moreAsks |= !shown && pipAsks(s.pipKind[i]);
-          }
-          return;
-        }
-      int drop = -1;
-      for (int step = 0; step <= pass && drop < 0; ++step)
-        for (int k = n - 1; k >= 0 && drop < 0; --k)
-          if (!keeps(order[k], step)) drop = k;
-      if (drop < 0) break;
-      for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
-      --n;
-    }
+  int order[Strip::kPips], n = pips;
+  for (int i = 0; i < pips; ++i) order[i] = i;
+  // Too many: the last plain ones go into "+N", then the front one if it is
+  // plain, then the last that need you.
+  const int room = all > std::min(pips, kRowParts) ? kRowParts - 1 : kRowParts;
+  while (n > room) {
+    int drop = -1;
+    for (int step = 0; step < 3 && drop < 0; ++step)
+      for (int k = n - 1; k >= 0 && drop < 0; --k)
+        if (step == 2 || (!pipAsks(s.pipKind[order[k]]) && (step || order[k] != s.watch))) drop = k;
+    for (int k = drop; k + 1 < n; ++k) order[k] = order[k + 1];
+    --n;
   }
-  count = 0, more = 0;
-}
-
-bool RowLayout::place(const Strip& s, const int* order, int n, int left, int g, bool centred) {
+  more = all - n;
+  // "+N" says so when one it stands for needs you.
+  for (int i = 0; i < pips; ++i) moreAsks |= pipAsks(s.pipKind[i]) && std::find(order, order + n, i) == order + n;
+  const int parts = n + (more ? 1 : 0), cols = parts > kRoomy ? kTightNameCols : kNameCols;
+  pitch = u(parts > kRoomy ? kTightPitch : kPitch);
+  // A part's middle, and its finger's box: down to the panel's foot, up to
+  // the bar's top, half way to its neighbours, the ends to the panel's sides.
+  auto middleOf = [&](int i) { return w / 2 + (2 * i - parts + 1) * pitch / 2; };
+  auto hitOf = [&](int i) {
+    return Box{i ? middleOf(i) - pitch / 2 : 0, barTop(), i < parts - 1 ? middleOf(i + 1) - pitch / 2 : w, h};
+  };
   const Font& f = nameFont();
-  const int top = rowTop(), mid = middle();
-  // A name clear of the corners by the rows its glyphs ink.
-  static int inkTop = -1, inkBottom = 0;
-  if (inkTop < 0) inkRows(f, inkTop, inkBottom);
-  // Each part laid out from x 0, in a slot at least a finger's width with
-  // its gap and what it draws centred in it; then the whole moved to where
-  // it's clear of the panel's corners, centred: the least and most the move
-  // may be.
-  int x = 0, least = -(1 << 20), most = 1 << 20;
-  int slots[Strip::kPips + 1][2], parts = 0;
-  auto clear = [&](Box b, int radius) {
-    const int limit = leftLimit(w, h, corner, b.y0, b.y1, radius);
-    least = std::max(least, limit - b.x0), most = std::min(most, w - limit - b.x1);
-  };
-  // A slot for something `wide` across: where it starts in it.
-  auto slot = [&](int wide) {
-    const int room = std::max(wide, kHitLeast - g);
-    slots[parts][0] = x, slots[parts][1] = x + room, ++parts;
-    const int at = x + (room - wide) / 2;
-    x += room + g;
-    return at;
-  };
-  count = 0;
-  for (int k = 0; k < n; ++k) {
-    Item& it = items[count++];
-    it = Item{};
-    it.pip = order[k];
-    it.asks = pipAsks(s.pipKind[it.pip]);
-    it.front = it.pip == s.watch;
-    const char* name = rowName(s, it.pip);
-    if (it.asks) {
-      const char* ask = askWords(s.pipKind[it.pip]);
-      const int askCols = terse ? 0 : glyphCount(ask);
-      it.name = askName(s, order, n, it.pip, terse, askNameCols);
-      const int textW = std::max(askCols, it.name.cols()) * f.w, tall = u(kAskH);
-      const int body = miniW - 2 * kMiniSide;
-      const int width = kAskInset + body + kAskTextGap + textW + kAskEnd;
-      const int x0 = slot(width);
-      it.box = {x0, mid - tall / 2, x0 + width, mid - tall / 2 + tall};
-      it.miniX = x0 + kAskInset - kMiniSide, it.miniY = mid - miniH / 2 - kMiniLow;
-      it.nameX = x0 + kAskInset + body + kAskTextGap, it.nameY = terse ? mid - f.h / 2 : mid - f.h + u(1);
-      it.askY = mid + u(1);
-      clear(it.box, tall / 2);
-    } else {
-      it.name = fitName(name, kNameCols);
-      const int nameW = it.name.cols() * f.w;
-      const int width = std::max(miniW, nameW), x0 = slot(width);
-      it.miniX = x0 + (width - miniW) / 2, it.miniY = top;
-      it.nameX = x0 + (width - nameW) / 2, it.nameY = top + miniH - u(1);
-      it.box = {x0, top, x0 + width, it.nameY + f.h};
-      clear({it.miniX + kMiniSide, top, it.miniX + miniW - kMiniSide, top + miniH}, 0);
-      clear({it.nameX, it.nameY + inkTop, it.nameX + nameW, it.nameY + inkBottom}, 0);
-    }
+  for (; count < n; ++count) {
+    Item& it = items[count];
+    const int x = middleOf(count);
+    it.pip = order[count];
+    it.asks = pipAsks(s.pipKind[it.pip]), it.front = it.pip == s.watch;
+    it.name = shownName(s, order, n, it.pip, cols);
+    const int nameW = it.name.cols() * f.w, wide = std::max(miniW, nameW);
+    it.miniX = x - miniW / 2, it.miniY = rowTop();
+    it.nameX = x - nameW / 2, it.nameY = it.miniY + miniH + u(3);
+    it.box = {x - wide / 2, it.miniY, x - wide / 2 + wide, it.nameY + f.h};
+    it.hit = hitOf(count);
   }
-  more = left > 0 ? left : 0;
   if (more) {
-    const int d = u(kMoreDisk), x0 = slot(d);
-    moreBox = {x0, mid - d / 2, x0 + d, mid - d / 2 + d};
-    clear(moreBox, d / 2);
+    const int x = middleOf(n), mw = u(kMoreW), mh = u(kMoreH), y = middle() - mh / 2;
+    moreBox = {x - mw / 2, y, x - mw / 2 + mw, y + mh};
+    moreHit = hitOf(n);
   }
-  if (parts) x -= g;
-  const int centre = (w - x) / 2;
-  if (least > most || (centred && (centre < least || centre > most))) return false;
-  const int dx = std::clamp(centre, least, most);
-  gap = g;
-  auto move = [&](Box& b) { b.x0 += dx, b.x1 += dx; };
-  for (int i = 0; i < count; ++i) {
-    Item& it = items[i];
-    move(it.box);
-    it.miniX += dx, it.nameX += dx;
-  }
-  if (more) move(moreBox);
-  // A finger's box: down to the panel's foot and up to the bar's top, and
-  // across its slot and half the gaps beside it, the ends to the panel's
-  // sides.
-  for (int i = 0; i < parts; ++i) {
-    Box& hit = i < count ? items[i].hit : moreHit;
-    const int x0 = i == 0 ? 0 : slots[i][0] + dx - g / 2;
-    const int x1 = i == parts - 1 ? w : slots[i][1] + dx + (g - g / 2);
-    hit = {x0, barTop(), x1, h};
-  }
-  return true;
 }
 
 int RowLayout::at(int x, int y) const {
@@ -337,7 +231,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
     const char* words = facts.unknownAsk ? "needs you" : askWords(s.agent ? s.attnKind : kind);
     phrase = words ? words : "needs you";
     l.phraseInk = rgb565(kAmberRgb);
-    l.dot = s.agent && !watched ? rgb565(kAmberRgb) : l.dot;
+    l.dot = l.phraseInk;
   } else if (facts.finish || kind == 'd' || kind == 'f' || kind == 'a') {
     const Outcome o = facts.finish  ? facts.outcome
                       : kind == 'd' ? Outcome::kSuccess
@@ -360,7 +254,10 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   }
   // The room: inside the panel's corners on the text's rows, and the
   // capsule's, less the dot and the gaps.
-  constexpr int kDot = 11, kDotGap = 14, kPad = 18;
+  // With no name there is no dot: it would say nothing.
+  const bool named = l.name && *l.name;
+  const int dot = named ? kHeadDot : 0, dotGap = named ? 14 : 0;
+  constexpr int kPad = 18;
   l.textY = h * kHeadMiddle / 410 - f.h / 2;
   const int capTop = h * kHeadCapsuleTop / 410, capH = h * kHeadCapsuleH / 410;
   // The text's own rows, those its glyphs ink, against the corners.
@@ -369,8 +266,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   const int textLeft = leftLimit(w, h, corner, l.textY + inkTop, l.textY + inkBottom);
   const int left =
       l.asks ? std::max(textLeft, leftLimit(w, h, corner, capTop, capTop + capH, capH / 2) + kPad) : textLeft;
-  const bool named = l.name && *l.name;
-  const int room = w - 2 * left - kDot - kDotGap - (named ? f.w : 0), cols = room / f.w;
+  const int room = w - 2 * left - dot - dotGap - (named ? f.w : 0), cols = room / f.w;
   const int n = named ? glyphCount(l.name) : 0;
   // A state's words are whole, and the name has the rest. A work's term
   // and its to-do list (" · 3/7", always whole) leave the name kNameKeeps
@@ -398,9 +294,10 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   }
   l.phraseFit = {glyphCount(l.phrase), false};
   const int nameW = l.nameFit.cols() * f.w, phraseW = l.phraseFit.cols() * f.w;
-  l.width = kDot + kDotGap + nameW + (nameW && phraseW ? f.w : 0) + phraseW;
+  if (!named && l.phrase[0] >= 'a' && l.phrase[0] <= 'z') l.phrase[0] -= 'a' - 'A';
+  l.width = dot + dotGap + nameW + (nameW && phraseW ? f.w : 0) + phraseW;
   const int x0 = (w - l.width) / 2 + dx;
-  l.dotX = x0 + kDot / 2, l.nameX = x0 + kDot + kDotGap, l.phraseX = l.nameX + nameW + (nameW ? f.w : 0);
+  l.dotX = x0 + dot / 2, l.nameX = x0 + dot + dotGap, l.phraseX = l.nameX + nameW + (nameW ? f.w : 0);
   l.capsule = {x0 - kPad, capTop, x0 + l.width + kPad, capTop + capH};
   return l;
 }

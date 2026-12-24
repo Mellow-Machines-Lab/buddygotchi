@@ -1,6 +1,6 @@
 // The show (render/face.h's CardShow pic 's'; the engine's
-// documentation/design/screen-guide.md, "The show"): the agent's window,
-// its headline in Boop's words over the picture the agent drew, which
+// documentation/design/screen-guide.md, "The show"): whose it is,
+// its headline over the picture the agent drew, Boop beside it, which
 // comes as a blob (linkkit/SPEC.md §3) the state then names. Until the
 // picture is whole, the headline alone. The picture is what the Mac's
 // ShowPicture made of a small SVG: two bars, the lane's and dim, and
@@ -8,6 +8,7 @@
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"idle","mood":"calm","vol":0,"busy":0,"idle":1,"when":["day"],"show":{"i":1,"h":"search is 2.1x faster","a":0,"g":"claude"}}
+{"clock":500}
 {"clock":1500}
 {"shot":"headline-only"}
 {"t":"blob","id":7,"n":0,"of":5,"size":1434,"d":"D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8P/w//D/8PeC//KA98L/8oD3wv/ygPfC//KA8kIA8JIg8rL/8oDyQgDwckDysv/ygPJCAPByEPLi//KA8kIA8HIQ8uL/8oDyQlBSMEJwQjBSEAIwMkDwwv/ygPJCYDJQMnAyUEJgImDwsv/ygPJCECIQIhAyEFIQUhAyEDIgYhAiIPCi//KA8kIQMhASEDIQUhBSEDIQMhBiIDIQ8KL/8oDyQhAyEBJwUhBSEDIQMhBigPCi//KA8kIQMhACILIQUhAyEDIQYhDxEv/ygPJCEDIQEhCyEFIQMhAyEGIQ8RL/8oDyQhAiIBIQshBSEDIQMhBiIPEC//KA8kIgAiAiMAIgUhBSYE"}
@@ -22,7 +23,7 @@
 {"clock":4500}
 {"shot":"another-blob"}
 // After a finish, with agents in the row: nothing of it till the finish's
-// sign has dropped away, then the window, with no "done" line over its bar.
+// sign has dropped away, then the show, with no "done" line over it.
 {"t":"dbg.reset"}
 {"clock":0}
 {"t":"state","base":"working","mood":"happy","vol":0,"busy":1,"idle":1,"when":["day"],"pips":"w0w1i2","watch":0,"who":"checkout","pipn":["","api","docs"]}

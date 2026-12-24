@@ -1,6 +1,6 @@
 #include "render/gel/face.h"
-#include "render/gel/row.h"
 #include "render/gel/card.h"
+#include "render/gel/row.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -9,13 +9,13 @@
 
 #include "render/gel/geometry.h"
 #include "render/gel/invite.h"
-#include "render/gel/moves.h"
-#include "render/gel/profile.h"
-#include "render/maths.h"
-#include "render/palette.h"
 #include "render/gel/layers.h"
 #include "render/gel/light.h"
+#include "render/gel/moves.h"
+#include "render/gel/profile.h"
 #include "render/gel/sounds.h"
+#include "render/maths.h"
+#include "render/palette.h"
 #include "rig_tables.h"  // the staged pack's (characters/charactergen.py)
 
 namespace render::gel {
@@ -39,12 +39,10 @@ const rig::Clip& clipNamed(const char* name) {
 // The tags of you at the Mac, as bits, found once at compile time: they're
 // read every tick.
 constexpr uint32_t bitOf(const char* name) { return 1u << tagIndex(name); }
-constexpr uint32_t kCallTag = bitOf("oncall"), kScrollingTag = bitOf("scrolling"),
-                   kMusicTag = bitOf("music"), kScrollUpTag = bitOf("scrollup"),
-                   kScrollDownTag = bitOf("scrolldown"), kFastTag = bitOf("typingfast"),
-                   kTypingTag = bitOf("typing"), kMacLeftTag = bitOf("macleft"),
-                   kMacRightTag = bitOf("macright"), kMacUpTag = bitOf("macup"),
-                   kSpeakingTag = bitOf("speaking");
+constexpr uint32_t kCallTag = bitOf("oncall"), kScrollingTag = bitOf("scrolling"), kMusicTag = bitOf("music"),
+                   kScrollUpTag = bitOf("scrollup"), kScrollDownTag = bitOf("scrolldown"),
+                   kFastTag = bitOf("typingfast"), kTypingTag = bitOf("typing"), kMacLeftTag = bitOf("macleft"),
+                   kMacRightTag = bitOf("macright"), kMacUpTag = bitOf("macup"), kSpeakingTag = bitOf("speaking");
 
 }  // namespace
 
@@ -69,9 +67,6 @@ slime::Recipe GelFace::recipe(Mood mood, SceneState state, int variant, Outcome 
   return take(profileFor(mood), row, std::max(0, std::min(takes(row) - 1, variant)));
 }
 
-// Where the nose is now: up by its sign's hop (in the surface's rows, of
-// 410, to the canvas's, of 240).
-int GelFace::noseDrop() const { return -signHop_ * 240 / 410; }
 void GelFace::reset(uint32_t t, linkkit::Rng&) {
   engine_ = std::make_unique<Engine>(kSeed);
   engine_->step(0);
@@ -83,7 +78,6 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   invite_ = {}, inviteAt_ = 0, inviteSounded_ = false;
   move_ = nullptr, moveMs_ = 0;
   finger_ = false;  // the new engine has no drag: a finger still down grabs it afresh
-  signHop_ = 0;
   lean_ = Lean::kNone, breathTake_ = 0;
   pendingCount_ = 0;
   revision_ = cueRevision_ = 0;
@@ -105,7 +99,7 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   along_ = rig::Ramp{};
   tapping_ = typed_ = false, typedAt_ = 0;
   fast_ = fastOn_ = typingTag_ = thought_ = false, thinkAt_ = 0;
-  owners_ = {}, brisk_ = shut_ = rig::Ramp{}, signUp_ = false;
+  owners_ = {}, brisk_ = shut_ = rig::Ramp{};
   beatClip_ = nullptr, called_ = false;
   for (int i = 0; i < 5; ++i) beatFrom_[i] = 0, beatOn_[i] = false;
   for (auto& m : marks_) m = rig::Ramp{};
@@ -263,13 +257,17 @@ void GelFace::showTransition(uint32_t t) {
   const Engine& e = *engine_;
   const auto& facts = e.router.facts;
   const SceneState base = facts.base;
-  const bool taken = finger_ || facts.attention.on || e.scenes.route.reaction || e.router.reacting || e.router.expression >= 0 ||
-                     source_.anim != SceneState::kNone || alone_ || (stream_ && stream_->call.live);
+  const bool taken = finger_ || facts.attention.on || e.scenes.route.reaction || e.router.reacting ||
+                     e.router.expression >= 0 || source_.anim != SceneState::kNone || alone_ ||
+                     (stream_ && stream_->call.live);
   const char* name = nullptr;
   if (lastBase_ != SceneState::kNone && base != lastBase_) {
-    if (base == SceneState::kAsleep) name = "to-sleep";
-    else if (base == SceneState::kWorking && lastBase_ == SceneState::kIdle) name = "to-work";
-    else if (base == SceneState::kIdle && lastBase_ == SceneState::kWorking) name = "to-rest";
+    if (base == SceneState::kAsleep)
+      name = "to-sleep";
+    else if (base == SceneState::kWorking && lastBase_ == SceneState::kIdle)
+      name = "to-work";
+    else if (base == SceneState::kIdle && lastBase_ == SceneState::kWorking)
+      name = "to-rest";
   }
   lastBase_ = base;
   if (transition_ && (taken || !after(transitionEnds_, t))) {
@@ -298,8 +296,10 @@ void GelFace::answerAct(uint32_t t) {
   const bool fresh = result != ActResult::kRunning && (at != actAt_ || actResult_ == ActResult::kRunning);
   actAt_ = at, actResult_ = result;
   if (!fresh || finger_ || !bodyFree()) return;
-  if (result == ActResult::kPass) engine_->jolt(0, q(-1.6), 0);
-  else engine_->jolt(q(-1.2), q(2.4), q(-2), q(.6), 450);
+  if (result == ActResult::kPass)
+    engine_->jolt(0, q(-1.6), 0);
+  else
+    engine_->jolt(q(-1.2), q(2.4), q(-2), q(.6), 450);
 }
 
 void GelFace::passTime(uint32_t t) {
@@ -315,7 +315,8 @@ void GelFace::passTime(uint32_t t) {
   // pastime as chat comes.
   const Chat chat = engine_->router.facts.chat, stage = thinkingStage(chat, low());
   const PastimeInfo& now = info(pastime_);
-  if (playing() && (chat != Chat::kNone ? !fitsThinking(now, chat, low()) : now.chat != Chat::kNone)) endPastime(t, true);
+  if (playing() && (chat != Chat::kNone ? !fitsThinking(now, chat, low()) : now.chat != Chat::kNone))
+    endPastime(t, true);
   if (stage != thinkStage_) {
     thinkStage_ = stage;
     if (stage != Chat::kNone) restUntil_ = t + kThinkFirstMinMs + roll(kThinkFirstMaxMs - kThinkFirstMinMs);
@@ -329,8 +330,10 @@ void GelFace::passTime(uint32_t t) {
   const bool busy = finger_ || card_.on || along_.target() || (o.beatShows && o.beat >= BeatBy::kSpeaking) ||
                     o.eyes == EyesBy::kScroll || (stream_ && stream_->drawn(t) && stream_->call.live);
   if (!shows || pastime_ != Pastime::kNone || busy || after(restUntil_, t)) return;
-  if (chat == Chat::kNone) deal(look, t);
-  else if (stage != Chat::kLean) think(stage, t);
+  if (chat == Chat::kNone)
+    deal(look, t);
+  else if (stage != Chat::kLean)
+    think(stage, t);
 }
 
 // Cross, sad or tired: the slow thinking moves, a stage sooner.
@@ -375,8 +378,7 @@ void GelFace::deal(SceneState look, uint32_t t) {
     const bool yawn = tired && look == SceneState::kIdle && p.id == Pastime::kYawn;
     if (p.chat != Chat::kNone) continue;  // chat's thinking moves are think()'s
     if (p.look != look || !(fits(p, when, lookMs) || yawn) || (p.move && moveWaits) || !hasBody(p)) continue;
-    if ((look == SceneState::kWorking && !types && p.id != Pastime::kStretch))
-      continue;
+    if ((look == SceneState::kWorking && !types && p.id != Pastime::kStretch)) continue;
     // At the desk it yawns only tired: at night, or deep in a long stretch.
     if (p.id == Pastime::kDeskYawn && !tired) continue;
     // The highest tier, then the longest wait, is the newest; one that
@@ -495,7 +497,6 @@ WhatsTrue GelFace::truths(uint32_t t, SceneState* lookOut) const {
   f.light = light(look);
   f.posed = look == SceneState::kWorking && !typingPose();
   f.desk = f.light || look == SceneState::kWorking;
-  f.signUp = signUp_;
   f.keepsFace = slime::kKeepsFaceThroughGestures[e.emotion];
   f.call = when & kCallTag, f.speaking = when & kSpeakingTag, f.music = when & kMusicTag;
   f.typing = when & kTypingTag, f.pointer = pointer_, f.mac = when & (kMacLeftTag | kMacRightTag);
@@ -507,9 +508,7 @@ WhatsTrue GelFace::truths(uint32_t t, SceneState* lookOut) const {
 // Whether going with you is at its light size: at work in a pose of its
 // own, or holding a card. The body is the work's then: the beat rides on
 // it small, the eyes and the paws stay the pose's, and the mark shows.
-bool GelFace::light(SceneState look) const {
-  return card_.on || (look == SceneState::kWorking && !typingPose());
-}
+bool GelFace::light(SceneState look) const { return card_.on || (look == SceneState::kWorking && !typingPose()); }
 
 // Who has what this frame (owners.h), and typing along with you (face.h):
 // while the keys have its hands, its paws type briskly with you. Idle, its
@@ -575,14 +574,16 @@ void GelFace::showWithYou(uint32_t t) {
   }
   // As each ends: a stretch back up after a call, a look round as the
   // music stops. Not over anything else.
-  if (called_ && !call) once(*clips_.stretch, t);
-  else if (musicStopped && !call) once(*clips_.lookAround, t);
+  if (called_ && !call)
+    once(*clips_.stretch, t);
+  else if (musicStopped && !call)
+    once(*clips_.lookAround, t);
   called_ = call;
   // The beat's clip, the jam at the desk's size there, fading in over the
   // last from where its own beat has got to.
-  const rig::Clip* clip = !o.beatShows                             ? nullptr
+  const rig::Clip* clip = !o.beatShows                          ? nullptr
                           : o.beat == BeatBy::kMusic && o.small ? clips_.deskJam
-                                                                   : clips_.beat[int(o.beat)];
+                                                                : clips_.beat[int(o.beat)];
   if (clip != beatClip_) {
     if (beatClip_) mixer_.stop(*beatClip_);
     if (clip) mixer_.play(*clip, kWithFadeMs, t - beatFrom_[int(o.beat)]);
@@ -632,7 +633,8 @@ void GelFace::showWithYou(uint32_t t) {
       to[kFollowSquash] = pointerY_ < 0 ? pointerY_ * kPointerStretch * moreY / 1000 : 0;
       to[kFollowX] = pointerX_ * kPointerSlide * moreX / 10000;
       to[kFollowGazeX] = pointerX_ * kPointerGaze, to[kFollowGazeY] = pointerY_ * kPointerGazeUp;
-      // The turn's to its own right, which is your right as its face goes round.
+      // The turn's to its own right, which is your right as its face goes
+      // round.
       to[kFollowTurn] = (pointerX_ > 0 ? 1 : -1) * edgeX * kEdgeTurn / 1000;
       to[kFollowNod] = (pointerY_ > 0 ? 1 : -1) * edgeY * kEdgeNod / 1000;
     }
@@ -641,8 +643,10 @@ void GelFace::showWithYou(uint32_t t) {
   if (o.beatShows && o.beat == BeatBy::kSpeaking && !o.light) to[kFollowLean] += side * kEarLean;
   // Chat leans it in to the Mac: to its side, else up toward the screen.
   if (o.leans) {
-    if (mac) to[kFollowLean] += mac * kChatLean, to[kFollowX] += mac * kChatSlide, to[kFollowTurn] += mac * kChatTurn;
-    else to[kFollowSquash] -= kChatStretch;
+    if (mac)
+      to[kFollowLean] += mac * kChatLean, to[kFollowX] += mac * kChatSlide, to[kFollowTurn] += mac * kChatTurn;
+    else
+      to[kFollowSquash] -= kChatStretch;
   }
 }
 
@@ -809,13 +813,13 @@ bool GelFace::cardAt(int x, int y) const {
   const Surface s{size_.width, size_.height, nullptr, size_.corner};
   const Box b = cardBox(s, card_);
   const int sx = x * size_.width / 320, sy = y * size_.height / 240;
-  return sx >= b.x0 - 16 && sx < b.x1 + 16 && sy >= b.y0 - 12 && sy < b.y1 + CardLayout::kDotsRow + 8;
+  return sx >= b.x0 && sx < b.x1 && sy >= b.y0 && sy < b.y1;
 }
 
 bool GelFace::cardCloseAt(int x, int y) const {
   if (!cardAt(x, y)) return false;
   const Surface s{size_.width, size_.height, nullptr, size_.corner};
-  return gel::cardCloseAt(s, card_, x * size_.width / 320, y * size_.height / 240);
+  return gel::cardCloseAt(s, x * size_.width / 320, y * size_.height / 240);
 }
 
 // The canvas's (x, y) on the surface, in its sixteenths, and the margin
@@ -872,7 +876,8 @@ void GelFace::finger(bool down, int x, int y) {
     engine_->dragStart(F(x - kMidX) / unit / q(1.1), F(kMidY - y) / unit / q(.91));
     return;
   }
-  if (lean_ != Lean::kNone) leanOn(lean_);
+  if (lean_ != Lean::kNone)
+    leanOn(lean_);
   else {
     const F unit = F(kPxPerUnit);
     engine_->dragMove(F(x - fingerX_) / unit, F(fingerY_ - y) / unit, F(0));
@@ -900,8 +905,10 @@ void GelFace::lookToward(int x, int y, bool finger) {
   const int across = x - kMidX, up = kDeskRow - kEyesOverDesk - y;
   const F dx = F(across), dy = F(up), away = F(root(uint32_t(across * across + up * up)) + kGazeKneePx);
   const F gx = kGazeReach * dx / away, gy = kGazeUpReach * dy / away;
-  if (finger) engine_->lookAt(gx, gy);
-  else engine_->attend(gx, gy);
+  if (finger)
+    engine_->lookAt(gx, gy);
+  else
+    engine_->attend(gx, gy);
 }
 
 // Nothing has the body: no animation, its own face, reaction or needs-you.
@@ -911,9 +918,7 @@ bool GelFace::bodyFree() const {
          !e.router.facts.attention.on;
 }
 
-bool GelFace::leans(uint32_t) const {
-  return finger_ && bodyFree();
-}
+bool GelFace::leans(uint32_t) const { return finger_ && bodyFree(); }
 
 void GelFace::lean(Lean level, uint32_t t) {
   if (!finger_) level = Lean::kNone;
@@ -941,8 +946,8 @@ const char* GelFace::passing(uint32_t t) const {
 void GelFace::tilt(int mg, uint32_t t) {
   if (!mg) return engine_->tilt(0);
   const Engine& e = *engine_;
-  const bool free = !finger_ && bodyFree() && !e.router.listening && !playing() && !transition(t) && !e.acting.current() &&
-                    !(stream_ && stream_->call.live);
+  const bool free = !finger_ && bodyFree() && !e.router.listening && !playing() && !transition(t) &&
+                    !e.acting.current() && !(stream_ && stream_->call.live);
   engine_->tilt(free ? mg : 0);
 }
 
@@ -952,7 +957,8 @@ void GelFace::leanOn(Lean level) {
   // A mood that keeps its own face through a touch shuts its own eyes; the
   // others wear a stroke's, which are shut.
   const bool keeps = slime::kKeepsFaceThroughGestures[engine_->emotion];
-  engine_->lean(int(level), clamp(F(fingerNowX_ - kMidX) / wide, -1, 1), clamp(F(kMidY - fingerNowY_) / tall, -1, 1), keeps);
+  engine_->lean(int(level), clamp(F(fingerNowX_ - kMidX) / wide, -1, 1), clamp(F(kMidY - fingerNowY_) / tall, -1, 1),
+                keeps);
 }
 
 void GelFace::showInvite(uint32_t t) {
@@ -1021,9 +1027,12 @@ void GelFace::land(CallStyle style) {
       // A failure's knock; its dizzy eyes are the stream's to draw. Your
       // no makes it flinch and squeeze its eyes; a timeout lands on it
       // half asleep.
-      if (style == CallStyle::kNo) e.jolt(q(-1.5), q(2.4), q(-2), q(.6), 450);
-      else if (style == CallStyle::kTimeout) e.jolt(q(.6), q(2.8), q(-2), q(.9), 700);
-      else e.jolt(q(1.2), q(3.2), q(-3));
+      if (style == CallStyle::kNo)
+        e.jolt(q(-1.5), q(2.4), q(-2), q(.6), 450);
+      else if (style == CallStyle::kTimeout)
+        e.jolt(q(.6), q(2.8), q(-2), q(.9), 700);
+      else
+        e.jolt(q(1.2), q(3.2), q(-3));
       break;
     case CallMove::kSink: e.jolt(0, q(1.8), 0); break;
     case CallMove::kShatter: e.jolt(0, q(1.4), 0); break;
@@ -1045,9 +1054,8 @@ bool GelFace::factsChanged(const FaceContext& c) const {
   char id[12];
   std::snprintf(id, sizeof id, "%lu", (unsigned long)c.attentionId);
   return old.base != baseOf(c) || old.chat != chatOf(c) || old.act != c.act || old.attention.on != c.attention ||
-         old.attention.id != id ||
-         old.attention.agent != c.agent || old.attention.project != c.project || old.attention.name != c.thread ||
-         old.attention.more != c.more || old.attention.kind != c.attentionKind;
+         old.attention.id != id || old.attention.agent != c.agent || old.attention.project != c.project ||
+         old.attention.name != c.thread || old.attention.more != c.more || old.attention.kind != c.attentionKind;
 }
 
 void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_t t) {
@@ -1058,7 +1066,8 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   if (context.energy == Energy::kBright && energy_ == Energy::kNormal && !context.attention) once(*clips_.stretch, t);
   energy_ = context.energy;
   engine_->energy = context.energy;
-  pointer_ = context.pointer, pointerNear_ = context.pointerNear, pointerX_ = context.pointerX, pointerY_ = context.pointerY;
+  pointer_ = context.pointer, pointerNear_ = context.pointerNear, pointerX_ = context.pointerX,
+  pointerY_ = context.pointerY;
   // The invite: a new phase sounds its payoff afresh, and a pose takes the
   // body from the pastime playing.
   {
@@ -1088,9 +1097,9 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
     f.base = baseOf(context);
     f.chat = chatOf(context);
     f.act = context.act;
-    f.attention = {context.attention, std::to_string(context.attentionId),
-                   context.agent,     context.project,
-                   context.thread,    context.more,
+    f.attention = {context.attention,    std::to_string(context.attentionId),
+                   context.agent,        context.project,
+                   context.thread,       context.more,
                    context.attentionKind};
     // A request the alert hasn't shown: its knocks and ding are new.
     if (f.attention.startsAfter(e.router.facts.attention)) restartCues();
@@ -1239,49 +1248,42 @@ int GelFace::cues(uint32_t, bool, voice::FxEvent* out, bool& changed) {
 void GelFace::showScene(uint32_t t) {
   auto& e = *engine_;
   const Surface s{size_.width, size_.height, nullptr, size_.corner};
-  if (card_.on && card_.scene) {
-    if (sceneId_ != card_.sceneId) sceneId_ = card_.sceneId, sceneAt_ = t;
-    card_.sceneMs = t - sceneAt_;
-    e.scene = scenePose_ = scenePose(s, card_.scene, card_.sceneBytes, card_.sceneMs);
-    return;
+  // Boop moves from wherever a card or a scene had it to where the next has
+  // it, or home.
+  const bool scene = card_.on && card_.scene;
+  const int stands = scene ? card_.sceneId : card_.on ? (cardPictured(card_) ? -2 : -1) : 0;
+  if (stands != stands_) {
+    stands_ = stands, stoodFrom_ = e.scene, stoodAt_ = t;
+    if (scene) sceneAt_ = t;
   }
-  if (sceneId_) sceneId_ = 0, sceneEnded_ = t;
-  const uint32_t since = t - sceneEnded_;
-  e.scene = scenePose_.on && since < kSceneEaseMs ? mixPose(scenePose_, ScenePose{}, int(since) * 4096 / int(kSceneEaseMs))
-                                                 : ScenePose{};
-  e.scene.on = scenePose_.on = scenePose_.on && since < kSceneEaseMs;
+  if (scene) card_.sceneMs = t - sceneAt_;
+  const uint32_t since = t - stoodAt_;
+  const ScenePose to = scene ? scenePose(s, card_.scene, card_.sceneBytes, card_.sceneMs) : cardPose(s, card_);
+  e.scene = since < kSceneEaseMs && stoodFrom_.on ? mixPose(stoodFrom_, to, int(since) * 4096 / int(kSceneEaseMs))
+            : since < kSceneEaseMs && !scene      ? mixPose(ScenePose{}, to, int(since) * 4096 / int(kSceneEaseMs))
+                                                  : to;
+  e.scene.on = to.on || (stoodFrom_.on && since < kSceneEaseMs);
 }
 
 // A card comes up as it first shows, not as the Mac sent it: a finish may
-// have had the screen till now. Gone, the body it lifted settles back, over
-// as long. Returns how much of that lift is left, px.
-int GelFace::followCard(uint32_t t) {
-  if (card_.on) {
-    if (!cardUp_) cardUp_ = true, cardUpAt_ = t;
-    card_.ms = std::min(card_.ms, t - cardUpAt_);
-    cardLift_ = cardHop(card_);
-    return 0;
-  }
-  if (cardUp_) cardUp_ = false, cardDownAt_ = t;
-  const uint32_t since = t - cardDownAt_;
-  if (!cardLift_ || since >= CardLayout::kRiseMs) return cardLift_ = 0;
-  return cardLift_ * (1000 - ease1000(int(since * 1000 / CardLayout::kRiseMs), 1000)) / 1000;
+// have had the screen till now.
+void GelFace::followCard(uint32_t t) {
+  if (card_.on && !cardUp_) cardUpAt_ = t;
+  cardUp_ = card_.on;
+  if (card_.on) card_.ms = std::min(card_.ms, t - cardUpAt_);
 }
 
 // The lane is drawn at the panel's size too (render/gel/lane.h), so the
 // canvas is left to the test pattern.
-bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, const char* bubble,
-                   const char* caption, const SignShow& sign, const DoneShow& done, const Strip& strip, bool) {
+bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, const char* bubble, const char* caption,
+                   const SignShow& sign, const DoneShow& done, const Strip& strip, bool) {
   if (!native || !native->pixels) return false;
   const PastimeShow passing = pastimes(lastTick_);
   size_ = {native->width, native->height, native->corner};
-  signHop_ = signHop(sign);
+  followCard(t);
   showScene(t);
-  const int settling = std::max(0, followCard(t) - signHop_);
-  // A sign held up fills its hands: from the next frame, no keys (owners.h).
-  signUp_ = sign.text && !sign.low;
-  cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy - settling, bubble, sign, strip, done, channels(), &layers_,
-             lastTick_, stream_, t, &passing, drawer_, caption, &card_);
+  cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,
+                          lastTick_, stream_, t, &passing, drawer_, caption, &card_);
   return true;
 }
 
@@ -1290,8 +1292,10 @@ int GelFace::profile(char* out, size_t n, uint32_t frames) {
   if (!frames) return 0;
   int written = std::snprintf(
       out, n,
-      "gel_parts engine_us=%lu sync_us=%lu body_us=%lu art_us=%lu layers_us=%lu props_us=%lu clear_us=%lu "
-      "lane_us=%lu stream_us=%lu behind_us=%lu front_us=%lu hands_us=%lu steps_x100=%lu\n",
+      "gel_parts engine_us=%lu sync_us=%lu body_us=%lu art_us=%lu "
+      "layers_us=%lu props_us=%lu clear_us=%lu "
+      "lane_us=%lu stream_us=%lu behind_us=%lu front_us=%lu hands_us=%lu "
+      "steps_x100=%lu\n",
       (unsigned long)(p.engine / frames), (unsigned long)(p.sync / frames), (unsigned long)(p.body / frames),
       (unsigned long)(p.art / frames), (unsigned long)(p.layers / frames), (unsigned long)(p.props / frames),
       (unsigned long)(p.clear / frames), (unsigned long)(p.lane / frames), (unsigned long)(p.stream / frames),

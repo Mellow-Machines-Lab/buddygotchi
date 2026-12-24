@@ -68,14 +68,14 @@ struct Model {
   // where it is among the cards (`at`).
   struct CardIn {
     bool on = false, result = false, over = false;
-    int slot = render::CardShow::kNoSlot, index = 1, count = 1;
+    int slot = render::CardShow::kNoSlot, index = 1, count = 1, step = 0, of = 0;
     char text[render::CardShow::kTextBytes] = "";
     char small[render::CardShow::kSmallBytes] = "";
     char agent[render::CardShow::kAgentBytes] = "";
     bool same(const CardIn& o) const {
       return on == o.on && result == o.result && over == o.over && slot == o.slot && index == o.index &&
-             count == o.count && !std::strcmp(text, o.text) && !std::strcmp(small, o.small) &&
-             !std::strcmp(agent, o.agent);
+             count == o.count && step == o.step && of == o.of && !std::strcmp(text, o.text) &&
+             !std::strcmp(small, o.small) && !std::strcmp(agent, o.agent);
     }
   } card;
   // A live picture of the watched agent's work (`pic`), in place of a

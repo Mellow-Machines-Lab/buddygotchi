@@ -1,8 +1,10 @@
 // Projected, deforming gel dome. All frame work is integer and allocation-free.
 #include "render/gel/painter.h"
+#include "render/gel/card.h"
 #include "render/gel/drawer.h"
 #include "render/gel/engine.h"
 #include "render/gel/finish.h"
+#include "render/gel/fixed.h"  // GEL_HOT
 #include "render/gel/frame.h"
 #include "render/gel/geometry.h"
 #include "render/gel/hands.h"
@@ -17,7 +19,6 @@
 #include <array>
 #include <cstring>
 #include <new>
-#include "render/gel/fixed.h"  // GEL_HOT
 namespace render::gel {
 namespace {
 using render::helper;
@@ -141,7 +142,8 @@ GEL_HOT void fill(Surface& s, Vertex a, Vertex b, Vertex c, const Level& level, 
 // other edges would end it: a sliver of a triangle on the outline, about to
 // turn away or just turned toward the camera, still draws the fringe beyond
 // it, and the outline doesn't jump as the mesh turns.
-GEL_HOT void triangle(Surface& s, Vertex a, Vertex b, Vertex c, unsigned outline, const Level& level, int from, int to) {
+GEL_HOT void triangle(Surface& s, Vertex a, Vertex b, Vertex c, unsigned outline, const Level& level, int from,
+                      int to) {
   if (!outline) return fill(s, a, b, c, level, from, to);
   int area = edge(a, b, c.x, c.y);
   if (area <= 0) return;
@@ -414,9 +416,9 @@ const int* matrix(int index) {
     m[0] = lr + (c * (4096 - lr) - s * lr) / 4096;
     m[1] = lg + (-c * lg - s * lg) / 4096;
     m[2] = lb + (-c * lb + s * (4096 - lb)) / 4096;
-    m[3] = lr + (-c * lr + s * 586) / 4096;  // 0.143
+    m[3] = lr + (-c * lr + s * 586) / 4096;          // 0.143
     m[4] = lg + (c * (4096 - lg) + s * 573) / 4096;  // 0.140
-    m[5] = lb + (-c * lb - s * 1159) / 4096;  // 0.283
+    m[5] = lb + (-c * lb - s * 1159) / 4096;         // 0.283
     m[6] = lr + (-c * lr - s * (4096 - lr)) / 4096;
     m[7] = lg + (-c * lg + s * lg) / 4096;
     m[8] = lb + (c * (4096 - lb) + s * lb) / 4096;
@@ -534,10 +536,12 @@ void eraseShared(Surface& s, const Surface::Erasing& e, int from, int to) {
   } lower;
   const int middle = (from + to) / 2;
   lower = {&s, &e, middle, to};
-  helper.start([](void* arg) {
-    const auto& l = *static_cast<Lower*>(arg);
-    l.s->erase(*l.e, l.from, l.to);
-  }, &lower);
+  helper.start(
+      [](void* arg) {
+        const auto& l = *static_cast<Lower*>(arg);
+        l.s->erase(*l.e, l.from, l.to);
+      },
+      &lower);
   s.erase(e, from, middle);
   helper.join();
 }
@@ -736,8 +740,9 @@ void paintPatch(Surface& s, const PaintControls& c, rig::Anchors& at) {
   const int hemHalf = (at.hem[rig::Anchors::kRingPoints - 1].x - at.hem[0].x) / 2,
             brimHalf = (at.brimR.x - at.brimL.x) / 2;
   const int brimUp = std::max(1, foot.y - at.brimF.y), up = foot.y - y;
-  const int half = up <= brimUp ? hemHalf + int(int64_t(brimHalf - hemHalf) * up / brimUp)
-                                : brimHalf * std::max(0, foot.y - at.crown.y - up) / std::max(1, foot.y - at.crown.y - brimUp);
+  const int half = up <= brimUp
+                       ? hemHalf + int(int64_t(brimHalf - hemHalf) * up / brimUp)
+                       : brimHalf * std::max(0, foot.y - at.crown.y - up) / std::max(1, foot.y - at.crown.y - brimUp);
   const int middle = foot.x + int(int64_t(at.crown.x - foot.x) * c.patchY / 4096);
   const int x = middle + int(int64_t(half) * c.patchX / 4096);
   at.patch = {x, y};
@@ -756,7 +761,7 @@ void paintPatch(Surface& s, const PaintControls& c, rig::Anchors& at) {
 }
 void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t keepLane, rig::Anchors* anchors,
            const rig::Channels& rig, const rig::Layers* layers, uint32_t t, const PastimeShow* pastimes,
-           const DrawerPose* squeeze, const Stream* stream, uint32_t now, const CardShow* held) {
+           const DrawerPose* peek, const Stream* stream, uint32_t now, const CardShow* held) {
   auto pose = e.pose();
   auto life = e.life();
   PaintControls c;
@@ -781,23 +786,25 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   // Canvas px to the panel's, as the rig's lift and x are drawn; y down.
   c.faceDx16 = e.faceLagX16 * 128 / kPxPerUnit, c.faceDy16 = -e.faceLagY16 * 128 / kPxPerUnit;
   c.nod = e.faceNod;
-  if (squeeze) c.squeezeTop = squeeze->top, c.squeezeBottom = squeeze->bottom, c.widen = squeeze->widen;
-  const bool bodyAlone = squeeze && squeeze->squint;
   // A finish moves, scales and squashes the body, its face with it; under
   // the drawer it waits.
-  const FinishShow finish = squeeze ? FinishShow{} : e.scenes.finishShow();
+  const FinishShow finish = peek ? FinishShow{} : e.scenes.finishShow();
   FinishPose move;
   if (finish.on) {
     move = finishPose(surface, finish.finish, finish.ageMs, finish.revealMs);
     applyMove(c, surface, move);
-  } else if (e.scene.on && !squeeze) {
+  } else if (peek) {
+    applyMove(c, surface, peek->move);
+  } else if (e.scene.on) {
     applyMove(c, surface, e.scene.move);
     c.gaze += e.scene.gazeX * kRigGaze / 1000, c.gazeUp -= e.scene.gazeY * kRigGaze / 1000;
   }
   const CardShow* scene = held && held->scene ? held : nullptr;
+  // Beside a picture Boop stands on its floor, with no desk.
+  const CardShow* picture = held && !scene && cardPictured(*held) ? held : nullptr;
   const uint16_t lane = scene ? laneInkOr(scene->slot, rgb565(0x78, 0xa4, 0xc8)) : 0;
   // Then the glass, whoever brought it there.
-  if (!squeeze) applyGlass(c, surface);
+  if (!peek) applyGlass(c, surface);
   const int open = rig[rig::Channel::kMouthOpen];
   const int mouth = open >= kRigMouthWide ? 4096 + kMouthWide * (open - kRigMouthWide) / (1000 - kRigMouthWide)
                     : mouthOpen || open >= kRigMouthOpen ? 4096
@@ -813,7 +820,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       Measure clear(profile.clear);
       erasing = surface.beginClear(keepLane);
     }
-    const bool behind = scene || (finish.on && drawsBehind(finish.finish));
+    const bool behind = scene || picture || (finish.on && drawsBehind(finish.finish));
     if (behind) {
       Measure measure(profile.behind);
       // Rows a finish covers whole aren't erased first.
@@ -827,10 +834,10 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       if (finish.on)
         paintFinishBehind(surface, finish.finish, finish.ageMs, finish.revealMs, hasTag(e.scenes.when, "night"));
       if (scene) paintScene(surface, *scene, lane, true);
+      if (picture) paintCardFloor(surface, *picture);
     }
-    drawBody(surface, c, anchors, behind ? nullptr : &erasing, !squeeze && !scene);
+    drawBody(surface, c, anchors, behind ? nullptr : &erasing, !peek && !scene && !picture);
   }
-  if (bodyAlone) return;
   paintPatch(surface, c, *anchors);
   // The rig's hands, where the body is now and at its size: the frame
   // draws them (paintFrame), over the face and its layers.
@@ -848,6 +855,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);
   }
+  if ((peek && peek->alone) || picture) return;
   // A scene's props are all there is: no desk, and no marks beside it.
   if (scene) {
     Measure measure(profile.front);

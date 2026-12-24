@@ -16,7 +16,7 @@ in the middle, big. Its little **monitor** shows the kind of work and turns red 
 The **row** holds everyone else.
 
 Things that matter for a moment borrow space and give it back. A finish holds up a **sign** where
-the row was. A live plan sits in Boop's hands. A show takes the whole stage. Only one large thing
+the row was. A live plan puts its step over Boop's head and its bars under the desk. A show takes the whole stage. Only one large thing
 is up at a time.
 
 <details>

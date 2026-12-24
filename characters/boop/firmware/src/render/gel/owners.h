@@ -23,7 +23,6 @@ struct WhatsTrue {
   bool desk = false;       // at work, or a card held: the jam is the desk's
   bool light = false;      // at work in a pose of its own, or a card held (GelFace::light)
   bool posed = false;      // at work in a pose whose clip has the eyes
-  bool signUp = false;     // a sign held up has its hands
   bool keepsFace = false;  // its mood keeps its own face (slime::kKeepsFaceThroughGestures)
   bool mac = false;        // the Mac's side is told (`macleft`, `macright`)
   bool chat = false;       // its own look is chat's: off the desk, leaning in to the Mac
@@ -94,7 +93,7 @@ inline Owners whoHasWhat(const WhatsTrue& f) {
   // The jam's content face goes with its shut eyes: open on you, the mood's.
   o.face = f.moment ? FaceBy::kMoment : o.eyes == EyesBy::kJam && !f.keepsFace ? FaceBy::kJam : FaceBy::kMood;
   // A call is still: its hands rest, as a sign's hold them.
-  o.keys = with && f.typing && !f.signUp && !f.call && !f.chat;
+  o.keys = with && f.typing && !f.call && !f.chat;
   // One mark beside it, through a pastime too.
   const bool beside = f.place && (o.body == BodyBy::kLook || o.body == BodyBy::kPastime);
   o.mark = !beside      ? MarkBy::kNone

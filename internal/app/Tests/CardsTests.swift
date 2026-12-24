@@ -126,16 +126,16 @@ final class CardsTests: XCTestCase {
     func testTheGuessCountsDownAndRunsOver() {
         var cards = Cards()
         cards.status(status("running the tests", step: 2, of: 5, minutes: 2), for: "a", at: 0)
-        XCTAssertEqual(cards.shown("a", at: 0)?.small, "2 of 5 · 2 min left")
-        XCTAssertEqual(cards.shown("a", at: 59_000)?.small, "2 of 5 · 2 min left")
-        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5 · 1 min left")
-        XCTAssertEqual(cards.shown("a", at: 120_000)?.small, "2 of 5 · any minute now")
+        XCTAssertEqual(cards.shown("a", at: 0)?.small, "2 of 5, about 2 min left")
+        XCTAssertEqual(cards.shown("a", at: 59_000)?.small, "2 of 5, about 2 min left")
+        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5, about 1 min left")
+        XCTAssertEqual(cards.shown("a", at: 120_000)?.small, "2 of 5, any minute now")
         XCTAssertEqual(cards.shown("a", at: 120_000)?.over, false)
-        XCTAssertEqual(cards.shown("a", at: 300_000)?.small, "2 of 5 · 3 min over")
+        XCTAssertEqual(cards.shown("a", at: 300_000)?.small, "2 of 5, 3 min over")
         XCTAssertEqual(cards.shown("a", at: 300_000)?.over, true)
         // The same card again, as agents send it, doesn't restart the count.
         cards.status(status("running the tests", step: 2, of: 5, minutes: 2), for: "a", at: 60_000)
-        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5 · 1 min left")
+        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5, about 1 min left")
         // With neither, there's no small line.
         cards.status(status("reading the code"), for: "b", at: 0)
         XCTAssertNil(cards.shown("b", at: 0)?.small)

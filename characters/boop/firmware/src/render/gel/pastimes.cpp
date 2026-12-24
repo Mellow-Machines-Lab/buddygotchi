@@ -160,8 +160,7 @@ void zs(Raster& r, int x, int y, int ms) {
   for (int i = 0; i < 3; ++i) {
     const int age = (ms + i * 900) % 2700;
     r.alpha = a * std::min(age * 255 / 200, 255 - age * 255 / 2700) / 255;
-    r.zee(x * 16 + 16 + age * 16 / 40, y * 16 - 5 * 16 - age * 16 / 22 - age * 5 * 16 / 2700,
-          7 * 16 + age * 9 * 16 / 2700, kCream);
+    r.zee(x * 16 + 16 + age * 16 / 40, y * 16 - 5 * 16 - age * 16 / 36, 7 * 16 + age * 9 * 16 / 2700, kCream);
   }
   r.alpha = a;
 }

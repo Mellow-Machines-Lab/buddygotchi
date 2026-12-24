@@ -1,12 +1,12 @@
-#include "render/gel/painter.h"
 #include "render/gel/engine.h"
 #include "render/gel/hands.h"
-#include "render/gel/pastimes.h"
-#include "render/gel/raster.h"
-#include "render/gel/subpixel.h"
 #include "render/gel/lane.h"
 #include "render/gel/light.h"
+#include "render/gel/painter.h"
+#include "render/gel/pastimes.h"
+#include "render/gel/raster.h"
 #include "render/gel/router.h"
+#include "render/gel/subpixel.h"
 #include "render/palette.h"
 #include "render/tags.h"
 namespace render::gel {
@@ -16,9 +16,7 @@ constexpr int kDeskHandPx = 13;
 // What the desk's monitor shows (paintProps).
 enum class MonitorIcon : uint8_t { kPencil, kGlass, kPrompt, kFlask, kHourglass, kCross, kClock, kTick };
 // A word forward that hit: a failure or a timeout, not your no.
-bool fails(const Stream::Call& c) {
-  return c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo;
-}
+bool fails(const Stream::Call& c) { return c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo; }
 MonitorIcon monitorIcon(const Stream* stream, uint32_t now, Activity activity) {
   if (stream && fails(stream->call) && now - stream->call.at < Stream::kCallMs)
     return stream->call.style == CallStyle::kTimeout ? MonitorIcon::kClock : MonitorIcon::kCross;
@@ -61,8 +59,10 @@ int briskLift(int phase, int side) {
 }
 
 int typeLift(uint32_t ms, int side, bool brisk) {
-  // Each paw taps every other kTypeMs (kBriskMs, brisk), the right's between the left's.
-  const int every = brisk ? kBriskMs : kTypeMs, most = brisk ? kBriskLift : kTypeLift, tap = brisk ? kBriskTapMs : kTapMs;
+  // Each paw taps every other kTypeMs (kBriskMs, brisk), the right's between
+  // the left's.
+  const int every = brisk ? kBriskMs : kTypeMs, most = brisk ? kBriskLift : kTypeLift,
+            tap = brisk ? kBriskTapMs : kTapMs;
   const int period = 2 * every, p = int((ms + (side > 0 ? every : 0)) % period), d = (period - p) % period;
   return d < tap ? most * 4 * d * (tap - d) / (tap * tap) : 0;
 }
@@ -240,25 +240,5 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
         paintHand(r, onKeys(x(500 + side * (78 + flail / 3) + dx), y(yy) - scene, kDeskHandPx));
     }
   }
-  // Each prop's alpha is its ramped visibility; one fading out still draws
-  // the content it last showed.
-  const T now = e.timeMs();
-  r.alpha = 255;
-  if (F listening = s.visible(Scenes::kListeningProp, now); listening > F(0)) {
-    r.alpha = (listening * 255).integer();
-    // The mic and its label in a row over the head, centred together, the
-    // label in the large font to read at arm's length, as the cards' do,
-    // and clear of the dome's top. The ring breathes in sixteenths of a
-    // pixel, two pixels wide, its outer edge 15.5 to 21.5 px out. Half the
-    // scene's lift up, so the crown, lifted, stays clear of it.
-    constexpr int kMic = 372, kLabel = 555;
-    const int up = scene / 2;
-    circle16(r, x(kMic) * 16 + 8, (y(144) - up) * 16 + 8, 15 * 16 - 8 + (s.listeningPulse * 96).integer(), 2 * 16,
-             blue);
-    r.round(x(kMic - 8), y(119) - up, x(16), y(31), x(8), light);
-    r.line({x(kMic), y(153) - up}, {x(kMic), y(164) - up}, 2, blue);
-    r.text("LISTENING", x(kLabel), y(144) - up, light, kLarge);
-  }
-  r.alpha = 255;
 }
 }  // namespace render::gel

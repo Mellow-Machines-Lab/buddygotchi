@@ -1,10 +1,10 @@
 #include "render/gel/drawer.h"
-#include "render/gel/hands.h"
 
 #include <algorithm>
 #include <cstdio>
 
 #include "render/font.h"
+#include "render/gel/frame.h"
 #include "render/gel/lane.h"
 #include "render/gel/painter.h"
 #include "render/gel/raster.h"
@@ -18,15 +18,16 @@ namespace {
 
 // The sheet black, as the lane is; cells a touch lighter, a needs-you one
 // dark amber, the picked one lit as the list shuts.
-constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = rgb565(12, 18, 24), kCellAsks = rgb565(42, 35, 8),
-                   kCellPicked = rgb565(44, 57, 70), kCloseBack = rgb565(20, 28, 36), kCloseInk = rgb565(198, 212, 226),
-                   kEyes = rgb565(8, 36, 72), kCheeks = rgb565(255, 140, 200);
+constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = rgb565(17, 22, 29), kCellAsks = rgb565(43, 32, 6),
+                   kCellPicked = rgb565(44, 57, 70);
 constexpr int kCellRadius = 20, kCornerGap = 4, kMargin = 12;
 // How far the sheet's corners round as it opens, at its whole.
 constexpr int kSheetRadius = 20;
 // A thumb kThumbW × kThumbH beside the cells says how far down the list is.
 constexpr int kThumbW = 3, kThumbH = 40;
 constexpr int kFadeRows = DrawerLayout::kFadeRows;
+// Boop, once it's open: where its foot is, and its size, Q12.
+constexpr int kPeekFoot = 92, kPeekScale = 2400;
 // In a cell: the small Boop's body this far in from the cell's round end,
 // the words a gap after it, and the room after them.
 constexpr int kMiniInset = 10, kMiniGap = 8, kWordsEnd = 12;
@@ -46,10 +47,8 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
 }
 
 // One cell, sprite `slot`: its small Boop, the thread's name and under it
-// what it does now; the front one's marked as in the row, a short bar
-// under its small Boop in `mark`, its lane's colour (0 for none).
-void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot,
-          uint16_t mark) {
+// what it does now.
+void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot) {
   const int cw = l.cellW(), ch = l.cellH();
   const bool asks = pipAsks(row.kind);
   r.round(x, y, cw, ch, kCellRadius, picked ? kCellPicked : asks ? kCellAsks : kCell);
@@ -59,13 +58,12 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
     // Inside the list's rows only, as the rest of the cell.
     const Box list = r.bounds;
     if (y + (ch - mh) / 2 >= list.y0 && y + (ch + mh) / 2 <= list.y1)
-      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, miniAlpha(row.kind), row.slot,
+      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, row.kind == 'i' ? 140 : 255, row.slot,
                 picked ? kCellPicked
                 : asks ? kCellAsks
                        : kCell,
                 list);
   }
-  if (mark) r.round(x + kMiniInset + mw / 2 - kMiniSide - 12, y + ch - 9, 24, 4, 2, mark);
   const Font& f = nameFont();
   const int tx = x + kMiniInset + mw - 2 * kMiniSide + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
   const bool idle = row.status() == Drawer::Status::kIdle && !asks;
@@ -128,40 +126,16 @@ int drawerPoses(const Surface& s, const Drawer& d, MiniPose* poses) {
 
 DrawerPose drawerPose(const Surface& s, const Drawer& d) {
   const DrawerLayout l(s.width, s.height, s.corner);
-  const int restTop = restBodyTop(s.height), restBottom = restBodyBottom(s.height), tall = restBottom - restTop;
+  // Its foot from the floor to kPeekFoot, its size to kPeekScale.
+  const int open = std::clamp(d.open, 0, 1000);
   DrawerPose p;
-  // Pushed up by the sheet's edge until it meets the glass, then flattened.
-  p.bottom = std::min(restBottom, l.top(d.open) + l.u(6));
-  p.top = std::max(l.u(6), p.bottom - tall);
-  const int k = (p.bottom - p.top) * 4096 / tall;  // how tall it still is, Q12
-  p.widen = 4096 + (4096 - k) * 300 / 4096;
-  p.squint = k < 4096 * 62 / 100;
+  p.move.scale = 4096 - (4096 - kPeekScale) * open / 1000;
+  p.move.dy16 = (l.u(kPeekFoot) - floorY(s)) * 16 * open / 1000;
+  p.alone = l.top(d.open) <= floorY(s) - l.u(20);
   return p;
 }
 
-void paintSquint(Surface& s, const rig::Anchors& body, const DrawerPose& pose, int sheetTop) {
-  Raster r{s};
-  r.limit = s.height;
-  const int cx = body.crown.x / 16, ey = (pose.top + std::min(pose.bottom, sheetTop)) / 2 + 2;
-  // Squeezed shut, > <, and a wobbly mouth between them.
-  for (int side : {-1, 1}) {
-    const int x = cx + side * 30;
-    const Point eye[3] = {
-        {(x + side * 6) * 16, (ey - 6) * 16}, {(x - side * 4) * 16, ey * 16}, {(x + side * 6) * 16, (ey + 6) * 16}};
-    r.stroke16(eye, 3, 4 * 16, kEyes);
-    r.alpha = 80;
-    r.round(x + side * 15 - 7, ey + 6, 14, 7, 3, kCheeks);
-    r.alpha = 255;
-  }
-  const Point mouth[5] = {{(cx - 6) * 16, (ey + 7) * 16},
-                          {(cx - 3) * 16, (ey + 10) * 16},
-                          {cx * 16, (ey + 7) * 16},
-                          {(cx + 3) * 16, (ey + 10) * 16},
-                          {(cx + 6) * 16, (ey + 7) * 16}};
-  r.stroke16(mouth, 5, 40, kEyes);
-}
-
-void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anchors& body) {
+void paintDrawer(Surface& s, const Drawer& d, const Strip& strip) {
   const DrawerLayout l(s.width, s.height, s.corner);
   Raster r{s};
   r.limit = s.height;
@@ -191,10 +165,10 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anc
     const Font& f = nameFont();
     text(r, f, x + kLarge.w, cy - f.h / 2 + 2, words, rgb565(kAmberRgb), l.closeX() - DrawerLayout::kCloseRadius - x);
   }
-  r.disk(l.closeX(), cy, DrawerLayout::kCloseRadius, kCloseBack);
+  r.disk(l.closeX(), cy, DrawerLayout::kCloseRadius, rgb565(kPillRgb));
   constexpr int kArm = 7;
-  r.line({l.closeX() - kArm, cy - kArm}, {l.closeX() + kArm, cy + kArm}, 2, kCloseInk);
-  r.line({l.closeX() - kArm, cy + kArm}, {l.closeX() + kArm, cy - kArm}, 2, kCloseInk);
+  r.line({l.closeX() - kArm, cy - kArm}, {l.closeX() + kArm, cy + kArm}, 2, rgb565(kEyeRgb));
+  r.line({l.closeX() - kArm, cy + kArm}, {l.closeX() + kArm, cy - kArm}, 2, rgb565(kEyeRgb));
   r.alpha = 255;
   // The cells, scrolled under the header; a session whose cell hasn't come
   // yet is an empty one till it does.
@@ -202,13 +176,10 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anc
   l.shown(d, first, last);
   r.bounds = {0, l.listTop(d.open), s.width, s.height};
   const int scrolled = l.px(d.scroll);
-  const bool watched = strip.watch >= 0 && strip.watch < strip.pipCount && strip.pipId[strip.watch];
-  const uint32_t front = watched ? strip.pipId[strip.watch] : 0;
-  const uint16_t mark = watched ? laneInkOr(strip.pipSlot[strip.watch], rgb565(kGrabberRgb)) : 0;
   for (int i = first; i <= last; ++i) {
     const int y = l.cellTop(d.open, i) - scrolled, cx = l.cellX(i);
     if (const Drawer::Row* at = d.at(i))
-      cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1, at->id == front ? mark : 0);
+      cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1);
     else
       r.round(cx, y, l.cellW(), l.cellH(), kCellRadius, kCell);
   }
@@ -225,14 +196,6 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anc
     const int most = l.scrollMax(d.total()), span = s.height - kFadeRows - l.listTop(d.open) - kThumbH;
     const int ty = l.listTop(d.open) + (most > 0 ? span * std::clamp(d.scroll, 0, most) / most : 0);
     r.round(s.width - (l.margin() + kThumbW) / 2, ty, kThumbW, kThumbH, 1, rgb565(kGrabberRgb));
-  }
-  // A hand, hung over the edge once it's open, dropping into place.
-  if (d.paw > 0 && handsPlan().has(1, HandsAt::kDrawer)) {
-    // Off to the side of its face, hanging down the sheet's edge.
-    const int px = body.crown.x / 16 + l.u(104), py = top - 6 - (1000 - d.paw) * 14 / 1000;
-    r.alpha = std::min(255, d.paw * 255 / 600);
-    paintHand(r, hung(px, py + 10));
-    r.alpha = 255;
   }
 }
 

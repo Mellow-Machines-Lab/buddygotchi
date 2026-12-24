@@ -1,8 +1,9 @@
-// The low sign: a card Boop holds up in the row's place, its words in two
-// lines at most, the whole face clear above it. It holds a name too long
-// for a reaction's sign (render/gel/layers.h), which crosses the lower face.
-// It's the lane's to draw: it stays inside the lane's rows, so a frame whose
-// sign hasn't moved keeps them and pushes nothing there.
+// The sign: one soft pill in the row's place, always in the same spot, the
+// whole of Boop clear above it. It holds what Boop says, a reaction's words,
+// a finished turn's name, a line it remembers and a celebration's, in warm
+// white; only the mark before them and the XP after them have a colour. It's
+// the lane's to draw: it stays inside the lane's rows, so a frame whose sign
+// hasn't moved keeps them and pushes nothing there.
 // A function of the LowSign alone, so the board, the simulator and the Mac's
 // mirror draw the same frame.
 #pragma once
@@ -17,15 +18,14 @@ struct LowSign {
   enum class Mark : uint8_t { kNone, kTick, kCross, kDots, kStar, kRing, kGold, kSilver, kBronze };
   const char* text = nullptr;  // none: no sign
   Mark mark = Mark::kNone;     // before the words, in `ink`
-  uint16_t ink = 0;            // its rim, its mark and its words
+  uint16_t ink = 0;            // its mark's
   uint32_t ms = 0;             // how long since it began to rise
   int32_t leftMs = -1;         // how long until it has fallen away, -1 for no end yet
   // One line at most, cut.
   bool oneLine = false;
-  // The XP its moment earned, a chip at its right end, "+5 XP": filled in
-  // `ink`, the words dark. 0 for none.
+  // The XP its moment earned, after the words, "+5 XP". 0 for none.
   int xp = 0;
-  // A second line, small and in warm white, one line at most: null for none.
+  // A second line, small and grey, one line at most: null for none.
   const char* note = nullptr;
   bool shows() const { return text && *text; }
 };
@@ -36,23 +36,20 @@ constexpr int kLowSignRiseMs = 280, kLowSignFallMs = 400;
 // as render::cutAt cuts it.
 constexpr int kLowSignMostGlyphs = 50;
 
-// How it lays out `text` on a surface: the font's size, its lines and the
-// card, at rest. Pure, for the tests.
+// How it's laid out on a surface: the font's size, its lines and the pill, at
+// rest. Pure, for the tests.
 struct LowSignLayout {
   static constexpr int kLineBytes = 3 * kLowSignMostGlyphs + 1;
   bool large = false;  // the sign's font, for a short name; else the bubble's
   int lines = 0;
   char line[2][kLineBytes] = {};
-  char note[kLineBytes] = "";
+  char note[kLineBytes] = "", xp[12] = "";
+  int first = 0;  // how wide the words are with their mark and XP
   int x = 0, y = 0, w = 0, h = 0;
 };
-// `chip`: the XP chip's width, px, 0 for none (lowSignChipWidth). `note`:
-// the small second line, null for none.
-LowSignLayout lowSignLayout(int width, int height, int corner, const char* text, bool marked, bool oneLine = false,
-                            int chip = 0, const char* note = nullptr);
-// The chip's words for `xp` ("+5 XP") into `out`, and its width in px; 0 for
-// none.
-int lowSignChip(int xp, char* out, int size);
+LowSignLayout lowSignLayout(int width, int height, int corner, const LowSign& sign);
+// What a turn or a moment earned, as it's written everywhere: "+5 XP".
+void xpWords(int xp, char* out, size_t size);
 
 // How far below its place it is now: 0 at rest.
 int lowSignDrop(const LowSign& sign, int height);

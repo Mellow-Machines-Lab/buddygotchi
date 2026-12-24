@@ -13,13 +13,13 @@
 #pragma once
 #include "render/face.h"
 #include "render/gel/drawer.h"
-#include "render/gel/row.h"
 #include "render/gel/engine.h"
+#include "render/gel/gaze.h"
 #include "render/gel/lane.h"
 #include "render/gel/lively.h"
-#include "render/gel/gaze.h"
 #include "render/gel/painter.h"
 #include "render/gel/pastimes.h"
+#include "render/gel/row.h"
 #include "render/rig/mixer.h"
 #include "render/stream.h"
 namespace render::gel {
@@ -69,7 +69,6 @@ class GelFace final : public Face {
   // lands.
   void watch(const Stream* stream) override { stream_ = stream; }
   bool holdsUpFinish() const override { return true; }
-  int noseDrop() const override;
   // The agents' list, up from the row (render/gel/drawer.h).
   bool hasDrawer() const override { return true; }
   void drawer(const Drawer* drawer) override { drawer_ = drawer; }
@@ -80,7 +79,9 @@ class GelFace final : public Face {
   int drawerScrollMax(int total) const override {
     return DrawerLayout(size_.width, size_.height, size_.corner).scrollMax(total);
   }
-  int drawerSnap(int scroll) const override { return DrawerLayout(size_.width, size_.height, size_.corner).snap(scroll); }
+  int drawerSnap(int scroll) const override {
+    return DrawerLayout(size_.width, size_.height, size_.corner).snap(scroll);
+  }
   // The list's close button (render/gel/drawer.h).
   bool listCloseAt(const Drawer& drawer, int x, int y) const override {
     return drawer.shows() && DrawerLayout(size_.width, size_.height, size_.corner).closeAt(x, y);
@@ -131,7 +132,9 @@ class GelFace final : public Face {
   // itself): for tests and pictures of each.
   void playPastime(Pastime p, uint32_t t);
   // The transition playing at t, or null.
-  const rig::Clip* transition(uint32_t t) const { return transition_ && after(transitionEnds_, t) ? transition_ : nullptr; }
+  const rig::Clip* transition(uint32_t t) const {
+    return transition_ && after(transitionEnds_, t) ? transition_ : nullptr;
+  }
   const rig::Clip* cueing() const { return cueing_; }
   bool playPastime(const char* name, uint32_t t) override;
   // A rig clip of the pack's, by its id, over what's there now: for
@@ -148,9 +151,10 @@ class GelFace final : public Face {
   // With you at the Mac (showWithYou): a beat's clip comes and goes over
   // kWithFadeMs, and the jam shuts the eyes kJamShut (the rig's eyeOpen,
   // thousandths) while it has them. The pointer leans the body its way
-  // kPointerLean a step of its way across (the rig's lean, thousandths), kNearLean at the edge
-  // nearest the board; up its way, it stretches up kPointerStretch a step,
-  // kNearStretch at the edge; and the body follows both over about kLeanMs.
+  // kPointerLean a step of its way across (the rig's lean, thousandths),
+  // kNearLean at the edge nearest the board; up its way, it stretches up
+  // kPointerStretch a step, kNearStretch at the edge; and the body follows both
+  // over about kLeanMs.
   static constexpr uint32_t kWithFadeMs = 600, kLeanMs = 350;
   static constexpr int kJamShut = 450;
   static constexpr int kNearLean = 215, kPointerLean = 19, kPointerStretch = 8, kNearStretch = 68;
@@ -253,8 +257,6 @@ class GelFace final : public Face {
   uint32_t actAt_ = 0;
   ActResult actResult_ = ActResult::kRunning;
   void answerAct(uint32_t t);
-  // How far the sign has lifted the body, as last drawn (signHop).
-  int signHop_ = 0;
   // The move whose cues the face sounds (showMove), and how far into it it
   // was as last seen.
   const rig::Clip* move_ = nullptr;
@@ -298,8 +300,6 @@ class GelFace final : public Face {
   // How far its paws type with you, 0 … 1000, so they go from your beat to
   // the agents' soft typing and back without a jump (Paws::brisk).
   rig::Ramp brisk_;
-  // A sign held up as last drawn: its hands are the sign's.
-  bool signUp_ = false;
   // Where its paws are in their beats (painter.h, briskLift), in
   // thousandths of a phase unit, and when typing fast was last seen.
   uint64_t pawPhaseQ_ = 0;
@@ -461,16 +461,16 @@ class GelFace final : public Face {
   bool cardDrawn_ = false;
   // Whether it's up, since when, or since when it has gone; and how far it
   // lifted the body, px.
-  int followCard(uint32_t t);
+  void followCard(uint32_t t);
   bool cardUp_ = false;
-  uint32_t cardUpAt_ = 0, cardDownAt_ = 0;
-  int cardLift_ = 0;
+  uint32_t cardUpAt_ = 0;
   // The show's scene it acts out (render/gel/show_scene.h): which, from when,
   // and the pose it left it in, which it comes back to its own from.
   void showScene(uint32_t t);
-  int32_t sceneId_ = 0;
-  uint32_t sceneAt_ = 0, sceneEnded_ = 0;
-  ScenePose scenePose_;
+  // Where a card or a scene has Boop (0 home), since when, and from where.
+  int32_t stands_ = 0;
+  uint32_t sceneAt_ = 0, stoodAt_ = 0;
+  ScenePose stoodFrom_;
   // A new revision: the sounds already queued belong to what came before.
   void restartCues();
   bool factsChanged(const FaceContext& context) const;

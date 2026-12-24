@@ -1,9 +1,9 @@
 #pragma once
-#include <cstddef>
 #include "render/rig/layers.h"
 #include "render/rig/rig.h"
 #include "render/stream.h"
 #include "render/surface.h"
+#include <cstddef>
 namespace render {
 struct CardShow;  // render/face.h
 }
@@ -20,11 +20,6 @@ struct PaintControls {
   // A rig clip's eyes (applyRig): their size about their middles, Q12, and
   // how far up they look, in face units (how far across is in gaze).
   int eyeSize = 4096, gazeUp = 0;
-  // Pressed under the agents' drawer (render/gel/drawer.h): the rows the
-  // body fills at rest (restBodyTop, restBodyBottom) mapped onto
-  // [squeezeTop, squeezeBottom), in px, and spread wider by `widen` (Q12);
-  // a squeezeBottom of 0 is none.
-  int squeezeTop = 0, squeezeBottom = 0, widen = 4096;
   // A finish's (render/gel/finish.h): the whole body scaled (Q12) about
   // (anchorX, anchorY) and moved by (offsetX, offsetY), in sixteenths of a
   // pixel, its face and anchors with it.
@@ -126,22 +121,22 @@ constexpr int kRigGaze = 205, kRigMouthOpen = 300, kRigMouthWide = 900, kMouthWi
 // body unit, never into the floor: the whole dome rises), x (canvas px,
 // the whole dome sideways, off the screen if far enough), reach and melt,
 // the lids, shut as far as the more shut eye, and the eyes' size and
-// where they look; the glass and its patch; and the turn. The mouth is paint's, the
-// hands render/gel/hands.h's. At rest, none moves.
+// where they look; the glass and its patch; and the turn. The mouth is paint's,
+// the hands render/gel/hands.h's. At rest, none moves.
 void applyRig(PaintControls& c, const rig::Channels& rig);
 class Engine;
 // The body, the face art, the Zs beside it
 // (render/gel/layers.h) as the layer stack shows them at t (whole in the
 // engine's tags and state with none), then the props, their paws where the
-// pastime playing puts them, with the rig's channels on the engine's controls; a lane that
-// shows `keepLane` is kept
-// from this surface's last frame. Its anchors into `anchors`.
-// Pressed under the agents' drawer (`squeeze`, render/gel/drawer.h), it
-// draws flattened, and with its eyes squeezed shut it draws the body alone.
+// pastime playing puts them, with the rig's channels on the engine's controls;
+// a lane that shows `keepLane` is kept from this surface's last frame. Its
+// anchors into `anchors`. Over the agents' drawer (`peek`, render/gel/drawer.h)
+// it draws small and high, and once the sheet has the desk, the body and its
+// face alone.
 struct DrawerPose;
 void paint(Surface&, const Engine&, bool mouthOpen = false, int dy = 0, uint32_t keepLane = 0,
            rig::Anchors* anchors = nullptr, const rig::Channels& rig = rig::kRest, const rig::Layers* layers = nullptr,
-           uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* squeeze = nullptr,
+           uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* peek = nullptr,
            const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
 // `mouth`: shut (0), else the open mouth's size, Q12.
 void paintArt(Surface&, const Engine&, const PaintControls&, int mouth, rig::Anchors* anchors = nullptr);
