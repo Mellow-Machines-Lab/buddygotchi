@@ -58,9 +58,9 @@ public enum MoodOutput {
     /// mood fades toward it.
     public static var initial: String { CharacterPack.active.defaultMood }
 
-    /// Staying in `mood`: when NOW is no reason MOOD gives to leave it.
+    /// Staying in `mood`: when what just happened is no reason to leave it.
     static func stay(_ mood: String) -> Option {
-        Option(mood, "Stay \(mood): NOW is no reason MOOD gives to leave it, whatever face it gets. No change is fine.")
+        Option(mood, "Stay \(mood): what just happened is no reason to leave it, whatever face it gets. No change is fine.")
     }
 
     /// The mood that's offered only when `mayMiss` says so: missing you
@@ -87,8 +87,8 @@ public enum MoodOutput {
     /// upset doesn't offer there (`held(from:level:cues:pack:)`).
     public static func choice(pack: CharacterPack = .active, mayMiss: @escaping (Event?, LogView) -> Bool = { _, _ in true },
                               held: @escaping (String, Event?, LogView) -> Set<String> = { _, _, _ in [] }) -> Choice {
-        Choice(name: outputName, start: pack.defaultMood, question: "After NOW, what is \(pack.name)'s mood?",
-                      about: "the NOW and HISTORY sections", judgeBy: "the MOOD section, its reason to leave",
+        Choice(name: outputName, start: pack.defaultMood, question: "After what just happened, what is \(pack.name)'s mood?",
+                      about: "the JUST HAPPENED and RECENTLY sections", judgeBy: "the MOOD section, and what each choice says of itself",
                       said: { from, to in "\(pack.name)'s mood changed: \(from) → \(to)." },
                       options: { current, now, log in
                           let from = pack.settled(current) ?? pack.defaultMood

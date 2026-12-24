@@ -1000,6 +1000,7 @@ public final class Runtime: @unchecked Sendable {
             let rig = rig, now = options.clock()
             let reaction = Moment(anim: "task_complete", loops: 2, who: who, outcome: "success")
             options.log("onboarding: a cheer for \(who.agent)'s \(who.thread) on the board")
+            BoardMoment.report(reaction, note: options.log)
             let id = rig.link.do(reaction.name, args: reaction.args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
                                  now: now) { _ in }
             if let id, let thread = who.opens {

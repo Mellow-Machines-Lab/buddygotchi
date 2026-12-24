@@ -188,6 +188,7 @@ extension Runtime {
     func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
         let reaction = calmed(reaction), now = options.clock()
         doSent()
+        BoardMoment.report(reaction, note: options.log)
         // A line said on the Mac with it (the mind's, or growth's), never waited on.
         if let words = reaction.aloud, let speaker = liveSpeaker {
             let feeling = reaction.mood ?? "", volume = core.config.volume
@@ -233,6 +234,7 @@ extension Runtime {
         let play = BoopDevice.play(brain: reaction, finishing: reactions.holdsTouch)
         var sent: Int?
         doSent()
+        BoardMoment.report(reaction, note: options.log)
         // Full voice's line, said on the Mac as the Moment is sent, never
         // waited on: the link says how a `do` ended, never when it starts.
         if let words = reaction.aloud, let speaker = liveSpeaker {

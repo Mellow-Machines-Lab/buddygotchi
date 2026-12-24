@@ -4,7 +4,7 @@ import XCTest
 
 /// The transcript's rows and their strict shapes (`TranscriptRow`). That
 /// every row the app writes fits its own is checked on every test
-/// (`RowMisfits`).
+/// (`Misfits`).
 final class TranscriptRowsTests: XCTestCase {
     /// Each shape's made-up example, with every field filled in, is a row
     /// that fits, comes back as it was, and says no more than its fields.

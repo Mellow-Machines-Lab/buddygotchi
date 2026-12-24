@@ -19,6 +19,8 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     private var lastFace: [Slot: String] = [:]
     private var lastAny: String?
     private var rng: SplitMix
+    /// The rule of each question (`Decision.rule`).
+    var decisions = Decisions.all
 
     public init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000), pages: PageBuilder) {
         self.pages = pages
@@ -221,7 +223,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         // the upset rests in a step down, never a cheered one.
         if moodTo.isEmpty, let eased = MoodMap.eased(from: current, cues: read.cues, level: level), MoodMap.yours.contains(eased.cue),
            let face = Self.resting(current, level: eased.to) {
-            return Call(read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
+            return Call(decisions: decisions, read: read, mood: current, moodTo: [], face: face, instead: nil, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
         }
         // A Boop that misses you is coloured lonely, before its mood says so.
         let face = pickFace(read, mood: read.cues.contains(.missesYou) ? MoodOutput.missing : shown, level: level, meme: meme,
@@ -231,7 +233,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         // finish still plays, with its sign and XP.
         let instead = read.slot == .echo ? "pleased"
             : meme != nil && face == meme ? Self.colour(Self.faces[read.slot] ?? [], mood: shown, level: level, slot: read.slot).first : nil
-        return Call(read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
+        return Call(decisions: decisions, read: read, mood: current, moodTo: moodTo, face: face, instead: instead, roll: lock.withLock { rng.next() }, felt: felt, speak: speak)
     }
 
     /// Whether a moment of `kind` at `at` gets words, the speaking head's
@@ -476,7 +478,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
     /// slot and its line's facts, or nil at every other: the rules show it
     /// there over the slot's own faces, unless it was the last face, and
-    /// the brain is offered it there alone (`MomentOutput.questions`). A
+    /// the brain is offered it there alone (`Decision.face`). A
     /// Moment's emotion only: the mood never moves to one. A `mood` that
     /// wouldn't show it (sad isn't smug) keeps the slot's faces; with none,
     /// the face the moment calls for in any mood.
@@ -569,6 +571,7 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
     /// One call's answers, fixed as it was prepared.
     struct Call: Brain {
         let id = "rules"
+        var decisions: [Decision]
         var read: Read
         var mood: String
         var moodTo: [String]
@@ -584,38 +587,13 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
         func answer(state: String, questions: [Question], deadline: Duration) async throws -> Answers {
             var out: Answers = [:]
             for q in questions {
-                let names = q.options.map(\.name)
-                let pick: String?
-                switch q.key {
-                case MoodOutput.outputName: pick = moodTo.first { names.contains($0) } ?? (names.contains(mood) ? mood : names.first)
-                case MomentOutput.emotionKey:
-                    pick = [face, instead].compactMap { $0 }.first(where: names.contains) ?? (names.contains("none") ? "none" : names.first)
-                case MomentOutput.replyKey: pick = read.reply.flatMap { names.contains($0) ? $0 : nil } ?? (names.contains("huh") ? "huh" : names.first)
-                case Signs.questionKey: pick = sign(q)
-                // The action at a decision point: the feelings brain's pick
-                // among those offered; with none the first offered, which
-                // is the table's pick for the skit and the mood (`Actions.offered`).
-                case Actions.questionKey:
-                    if let felt, let ask = Feelings.ask(felt.feels, at: felt.moment, among: names, roll: roll) {
-                        // How hard it asks: a feeling that isn't strong
-                        // only shows (no ask), a stronger one offers.
-                        let step = Feelings.askStep(felt.feels, at: felt.moment, ask: ask.choice)
-                        let choice = step == .show && names.contains(Actions.none) ? Actions.none : ask.choice
-                        out[q.key] = Answer(choice: choice, probabilities: choice == ask.choice ? ask.p : [choice: 1])
-                        if choice != Actions.none { out[RulesBrain.askKey] = Answer(choice: step.rawValue, probabilities: [step.rawValue: 1]) }
-                        continue
-                    }
-                    pick = names.first
-                case Feelings.Speaking.questionKey:
-                    if let speak, names.contains(speak.choice.rawValue) {
-                        out[q.key] = Answer(choice: speak.choice.rawValue,
-                                            probabilities: Dictionary(uniqueKeysWithValues: speak.p.map { ($0.key.rawValue, $0.value) }))
-                        continue
-                    }
-                    pick = Feelings.Speaking.Choice.quiet.rawValue
-                default: pick = q.options.first { $0.name == "none" }?.name ?? names.first
+                // One that's nobody's decision: nothing, or the first.
+                out[q.key] = decisions[q.key].map { $0.rule(self, q) }
+                    ?? (q.options.first { $0.name == "none" } ?? q.options.first).map { .sure($0.name) }
+                // How hard it asks: a stronger feeling offers.
+                if q.key == Actions.questionKey, let choice = out[q.key]?.choice, choice != Actions.none, let felt = asked(of: q) {
+                    out[RulesBrain.askKey] = .sure(felt.step.rawValue)
                 }
-                if let pick { out[q.key] = Answer(choice: pick, probabilities: [pick: 1]) }
             }
             // What the feelings alone would show as the mood, and each
             // feeling's strength: no output's answer, kept in the pass
@@ -624,27 +602,11 @@ public final class RulesBrain: ReadingBrain, DecisionModel, @unchecked Sendable 
             return out
         }
 
-        /// The sign: a reply's line for the reply it makes (the agents'
-        /// facts for a status), the idle beat held up unless the mood is
-        /// cross or low, and a prompt's sign only when it sounds like
-        /// something or says the name.
-        func sign(_ q: Question) -> String? {
-            let captions = q.options.filter { $0.name != "none" && $0.name != "facts" }
-            let none = q.options.first { $0.name == "none" || $0.name == "facts" }?.name
-            if q.options.contains(where: { $0.name == "facts" }) {
-                guard let reply = read.reply, reply != "status" else { return "facts" }
-                // A sorry is answered by the thanks reply's words, but no
-                // thanks sign answers a sorry ("we rock", "yay!"): none.
-                if read.slot == .wordsSorry { return none }
-                let fits = captions.filter { $0.what.contains(" \(reply) reply") || $0.what.contains(" \(reply) or") || $0.what.contains("or \(reply) reply") }
-                return fits.isEmpty ? none : fits[Int(roll % UInt64(fits.count))].name
-            }
-            guard !captions.isEmpty else { return none }
-            switch read.slot {
-            case .idle: return mood == "cross" || mood == "sad" ? none : captions[Int(roll % UInt64(captions.count))].name
-            case .prompt: return none
-            default: return captions[Int(roll % UInt64(captions.count))].name
-            }
+        /// The feelings' pick of the asks `q` offers, and how hard they
+        /// ask it; nil with no feelings brain.
+        func asked(of q: Question) -> (ask: (choice: String, p: [String: Double]), step: Feelings.Step)? {
+            guard let felt, let ask = Feelings.ask(felt.feels, at: felt.moment, among: q.options.map(\.name), roll: roll) else { return nil }
+            return (ask, Feelings.askStep(felt.feels, at: felt.moment, ask: ask.choice))
         }
     }
 

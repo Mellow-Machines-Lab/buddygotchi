@@ -40,10 +40,8 @@ public final class MomentOutput: Output {
     let pack: CharacterPack
     /// The questions' keys.
     public static let emotionKey = "react.face", replyKey = "react.reply"
-    /// Its questions, built once: none of them changes. What you said gets
-    /// its reply's too (`talkQuestions`).
-    let asked: [Question]
-    let askedOfTalk: [Question]
+    /// What a pass decides about a Moment, each in its own file.
+    var decisions = Decisions.all
     /// Sends a brain reaction, which waits in the device's queue behind
     /// whatever is playing, with the handle to end once the device says how
     /// it ended, or once it never will.
@@ -272,8 +270,6 @@ public final class MomentOutput: Output {
         addresses = Voice.AddressRotation(seed: seed ^ 0xADD2)
         asideRng = SplitMix64(seed: seed ^ 0x11E5)
         self.pack = pack
-        asked = Self.questions(in: pack)
-        askedOfTalk = Self.talkQuestions(asked, in: pack)
         self.queue = queue
         self.blocked = blocked
         self.replyBlocked = replyBlocked
@@ -631,20 +627,6 @@ public final class MomentOutput: Output {
         return musing() ? Skits.quiet : nil
     }
 
-    /// At a decision point, which action Boop asks of you, or none
-    /// (`Actions`): asked only where the rules would let an ask through
-    /// now, so a spent day or a call asks no brain anything.
-    func actionQuestion(_ now: Event?, _ log: LogView) -> Question? {
-        let about = Self.about(now, log)
-        if let about, Self.isTalk(about) { return nil }
-        let facts = about.flatMap { line($0)?.facts } ?? [:]
-        guard inviting != nil,
-              let skit = point(about, facts: facts, musing: { beats(about, log, forced: now == nil).first?.kind == .musing }), let ledger = mayInvite(skit),
-              case .asks = ledger.asking(skit, label: { _ in nil }, xp: nil) else { return nil }
-        return Actions.question(at: skit, mood: moodID(log) ?? pack.defaultMood, newAsks: inviting?.newAsks() ?? false,
-                                busy: inviting?.busy(log.now) ?? false, name: pack.name)
-    }
-
     /// The take an invite's payoff says as your touch lands, in its sound's
     /// place (`Asides.payoff`), by its id: the pack's sentence for it, as
     /// the board's voice has it; nil for the sound, and on Quiet.
@@ -797,16 +779,10 @@ public final class MomentOutput: Output {
         return a.choice
     }
 
-    /// Its questions, the sign's where there's one to pick, and at a
-    /// decision point which action it asks of you (`actionQuestion`).
+    /// Its questions at `now` (`Decision.asks`): the face, and wherever
+    /// they're asked, the reply, the sign, the ask and the words.
     public func questions(now: Event?, log: LogView) -> [Question] {
-        let about = Self.about(now, log)
-        let meme = self.meme(about)
-        return faceAndSign(now: now, log: log).map { q in
-            guard q.key == Self.emotionKey, let meme else { return q }
-            return Question(key: q.key, text: q.text, about: q.about, judgeBy: q.judgeBy, options: q.options + [meme])
-        } + (actionQuestion(now, log).map { [$0] } ?? [])
-            + (now != nil && asksSpeak() ? [Feelings.Speaking.question(name: pack.name)] : [])
+        decisions.questions(Decision.Asking(react: self, now: now, about: Self.about(now, log), log: log))
     }
 
     /// The meme face `about` calls for, as an option of the emotion
@@ -816,52 +792,6 @@ public final class MomentOutput: Output {
         guard let about, !Self.isTalk(about) else { return nil }
         let facts = line(about)?.facts ?? [:]
         return RulesBrain.meme(RulesBrain.read(about, facts: facts), facts: facts).flatMap { pack.memes[$0] }
-    }
-
-    /// The face, and the sign's where there's one to pick: for what you
-    /// said, a prompt's reading or a dream's telling, a
-    /// caption that fits; at an idle check-in, whether to hold up the one
-    /// thing that's due (`IdleBeat`).
-    func faceAndSign(now: Event?, log: LogView) -> [Question] {
-        let about = Self.about(now, log)
-        if let about, Self.isTalk(about) {
-            let asked = askedOfTalk
-            let captions = replyCaptions(about, log)
-            guard !captions.isEmpty else { return asked }
-            return asked + [Question(key: Signs.questionKey,
-                                     text: "Which sign does \(pack.name) hold up with its reply? The one that answers what you said best, of those for the reply it makes. Your own words played back are the best of these, when they fit.",
-                                     about: "the words NOW quotes", judgeBy: "what the person said and meant, then PERSONALITY and MOOD",
-                                     options: [Option("facts", "With a status reply: the agents' facts, none of these.")]
-                                         + captions.map { Option($0.text, "With \(Self.article($0.replies[0])) \($0.replies.joined(separator: " or ")) reply"
-                                                                 + ($0.replies.contains("dunno") ? " (dunno, a huh to a question)." : ".")) })]
-        }
-        // An idle check-in: the one thing that's due, held up or not.
-        let beats = beats(about, log, forced: now == nil)
-        if !beats.isEmpty {
-            return asked + [Question(key: Signs.questionKey,
-                                     text: "Does \(pack.name) hold this up now, or nothing? It's the one thing due, already timed for it (an hour apart at most), whatever face it makes or none: hold it up, unless the moment is wrong for it.",
-                                     about: "NOW, CONTEXT and HISTORY", judgeBy: "PERSONALITY and MOOD",
-                                     options: [Option("none", "Nothing, now and then: MOOD is cross or low and this is playful, or NOW isn't a quiet moment.")]
-                                         + beats.flatMap { beat in beat.signs.map { Self.option($0, for: beat, name: pack.name) } })]
-        }
-        // On Quiet a sign is held up only for a prompt that sounds like
-        // something or says its name.
-        let prompt = about.flatMap { $0.type == .prompt ? PromptReading(facts: $0.data) : nil }
-        if talk() == .quiet, let prompt, prompt.named.isEmpty, prompt.tone == nil || prompt.tone == .calm { return asked }
-        let captions = offered(now, log)
-        guard !captions.isEmpty else { return asked }
-        if let about, told(about) != nil {
-            return asked + [Question(key: Signs.questionKey,
-                                     text: "\(pack.name) tells its dream, under NOW's line. Which sign does it hold up? The one that fits what it dreamed of best, the person's part of it first.",
-                                     about: "the dream NOW tells", judgeBy: "the dream, then PERSONALITY and MOOD",
-                                     options: [Option("none", "No sign: none of these fits what it dreamed of.")]
-                                         + captions.map { Option($0, "A sign for the dream.") })]
-        }
-        return asked + [Question(key: Signs.questionKey,
-                                 text: "If \(pack.name) reacts, does it hold up a sign about your prompt, as PERSONALITY says? Your own words played back in \(pack.name)'s way are the best of these, when they fit the face.",
-                                 about: "the NOW section and the words under it", judgeBy: "PERSONALITY and MOOD, how the person sounds, and CONTEXT's Talk row when it's there",
-                                 options: [Option("none", "No sign: PERSONALITY gives this prompt none, or nothing in it is worth holding up.")]
-                                     + captions.map { Option($0, "A sign that says this.") })]
     }
 
     /// The slot the rules read `about` as, whose line has `facts`, for its
@@ -938,39 +868,6 @@ public final class MomentOutput: Output {
     func replyTags(_ said: Event, _ log: LogView) -> [String] {
         let cheer = Self.isTalk(said) ? RulesBrain.Words.cheer(said["words"]?.string ?? "") : nil
         return calendar(said) + moment(said) + (Fit.low(moodID(log)) ? [Self.lowTag] : cheer.map { [$0] } ?? [])
-    }
-
-    /// The questions asked of what you said, from `asked`: the face, but
-    /// never none, since what you said always gets one, and its reply.
-    static func talkQuestions(_ asked: [Question], in pack: CharacterPack) -> [Question] {
-        let name = pack.name
-        return asked.flatMap { q -> [Question] in
-            switch q.key {
-            case emotionKey:
-                return [Question(key: q.key, text: "Which emotion does \(name) show at what you said? It always shows one.", about: q.about,
-                                 judgeBy: q.judgeBy, options: q.options.filter { $0.name != "none" }),
-                        Question(key: replyKey, text: "What does \(name) reply to what you said? It answers what you meant with its body and a sign, never with words of its own.",
-                                 about: "the words NOW quotes", judgeBy: "what the person meant, then PERSONALITY and MOOD",
-                                 options: replies(of: name))]
-            default: return [q]
-            }
-        }
-    }
-
-    /// Every question, for `pack`'s character: the face.
-    static func questions(in pack: CharacterPack = .active) -> [Question] {
-        let name = pack.name
-        let byBoth = "PERSONALITY and MOOD"
-        return [
-            Question(key: emotionKey, text: "How should \(name) react to NOW, if at all? A moment: it shows one emotion in this mood's way.",
-                     about: "the NOW section", judgeBy: byBoth,
-                     options: [Option("none", "Stay quiet: most check-ins where nothing has happened; nothing in NOW is worth a moment, "
-                                          + "or HISTORY shows \(name) still having the one it calls for, about the same thing (in progress).",
-                                      notFor: "Something new said to \(name), which always gets a moment of its own, even while one plays; "
-                                          + "a turn that finished done or failed, which always gets a moment; "
-                                          + "or anything PERSONALITY reacts to that \(name) isn't already doing.")]
-                         + pack.faces),
-        ]
     }
 
     /// The recorded sentence the pack has for `moment`, one of those said
@@ -1341,12 +1238,18 @@ public final class MomentOutput: Output {
             sign = beat != nil ? holding : holding.flatMap { offered(now, log).contains($0) ? $0 : nil }
         }
         if case .day(let day)? = hello?.extra { sign = day }
-        var reaction = Moment(say: say, mood: choice, loops: size.loops, sign: sign)
+        // The Moment, each field of it from the answer that decides it, as
+        // the rules above let it stand.
+        var reaction = Moment(say: say, loops: size.loops)
+        var decided = answers.mapValues(\.choice)
+        decided[Self.emotionKey] = choice
+        decided[Self.replyKey] = replied?.played
+        decided[Signs.questionKey] = sign
+        decisions.fill(&reaction, from: decided)
         reaction.answersTouch = about.flatMap(Touch.init) != nil
         reaction.gold = ruled?.gold
         reaction.mark = ruled?.mark
         if let sign { lastSign = sign }
-        reaction.reply = replied?.played
         reaction.show = show
         reaction.greeting = hello?.whole == true
         if remembering != nil {

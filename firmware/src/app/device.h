@@ -394,6 +394,7 @@ class Device : public linkkit::App {
     uint32_t saidSeq = 0;
     LastInput last;
   };
+  friend struct ReactionReader;  // the firmware's tests read a `do` through it
   ReactionIn parse(const linkkit::Do& c, uint32_t t);
   void drain();  // Behaviour's end of the reaction it played, to the kit
   void input(const char* k, uint32_t t, int x = -1, int y = -1);

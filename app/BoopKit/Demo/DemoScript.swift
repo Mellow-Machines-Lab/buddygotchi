@@ -536,11 +536,9 @@ extension DemoScript.Step {
 extension DemoScript {
     /// Each question a brain step may answer, and its choices in `pack`.
     public static func choices(in pack: CharacterPack = .active) -> [String: [String]] {
-        var offered = Dictionary(uniqueKeysWithValues: MomentOutput.questions(in: pack).map { ($0.key, $0.options.map(\.name)) })
-        offered[MomentOutput.emotionKey] = ["none"] + pack.faces.map(\.name)
         // What you said is answered with a reply too.
-        offered[MomentOutput.replyKey] = MomentOutput.replies(of: pack.name).map(\.name)
-        return offered
+        [MomentOutput.emotionKey: ["none"] + pack.faces.map(\.name),
+         MomentOutput.replyKey: MomentOutput.replies(of: pack.name).map(\.name)]
     }
 
     /// What in the script `pack` can't play, each with its line: an answer

@@ -44,7 +44,7 @@ public struct Skit: Equatable, Sendable {
         /// pressed to the glass, or both arms up.
         public enum Pose: String, Codable, CaseIterable, Sendable { case palm, lean, back, nose, up }
         /// A tap (on the Mac a poke), a stroke, or a lift off the desk.
-        public enum Touch: String, CaseIterable, Sendable {
+        public enum Touch: String, Codable, CaseIterable, Sendable {
             case tap, stroke, lift
 
             /// The touch it is on the Mac.
@@ -58,7 +58,7 @@ public struct Skit: Equatable, Sendable {
         }
         /// A high five, a purr, a sigh of relief, a giggle, a wiggle in
         /// your hand.
-        public enum Payoff: String, CaseIterable, Sendable { case highfive, purr, sigh, giggle, wiggle }
+        public enum Payoff: String, Codable, CaseIterable, Sendable { case highfive, purr, sigh, giggle, wiggle }
 
         public let pose: Pose
         public let touch: Touch

@@ -225,7 +225,8 @@ public struct Moment: Equatable, Sendable {
     public var name: String { anim ?? Self.react }
 
     /// The `do`'s `args`, in the order the protocol's
-    /// examples give them. Every string is escaped as JSON.
+    /// examples give them. Every string is escaped as JSON. Their strict
+    /// shape, with every field, is `BoardMoment`.
     public var args: JSONObject {
         var args = JSONObject()
         if let outcome { args["outcome"] = .string(outcome) }

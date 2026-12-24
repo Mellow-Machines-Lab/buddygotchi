@@ -1405,11 +1405,11 @@ final class RuntimeTests: XCTestCase {
                        MoodOutput.options(from: "calm", mayMiss: false).map(\.name), "staying calm, then every other mood but lonely")
         XCTAssertEqual(questions.map { $0["key"] as? String }, askedKeys)
         XCTAssertEqual(questions.map { $0["action"] as? String }, askedKeys.map { $0 == "mood" ? "mood" : "react" })
-        XCTAssertEqual(questions[1]["text"] as? String, "How should \(Self.name) react to NOW, if at all? A moment: it shows one emotion in this mood's way.")
+        XCTAssertEqual(questions[1]["text"] as? String, "How should \(Self.name) react to what just happened, if at all? A moment: it shows one emotion in this mood's way.")
         let none = try XCTUnwrap((questions[1]["options"] as? [[String: Any]])?.first)
         XCTAssertEqual(none["name"] as? String, "none")
-        XCTAssertEqual(none["what"] as? String, "Stay quiet: most check-ins where nothing has happened; nothing in NOW is worth a moment, "
-                       + "or HISTORY shows \(Self.name) still having the one it calls for, about the same thing (in progress).")
+        XCTAssertEqual(none["what"] as? String, "Stay quiet: most check-ins where nothing has happened; nothing that just happened is worth a moment, "
+                       + "or RECENTLY shows \(Self.name) still having the one it calls for, about the same thing (in progress).")
         XCTAssertEqual(none["not_for"] as? String, "Something new said to \(Self.name), which always gets a moment of its own, even while one plays; "
                        + "a turn that finished done or failed, which always gets a moment; "
                        + "or anything PERSONALITY reacts to that \(Self.name) isn't already doing.")
@@ -2809,7 +2809,7 @@ final class RuntimeTests: XCTestCase {
         runtime.home.sync {
             XCTAssertEqual(runtime.buddy.name, "Pip")
             let log = runtime.harness.log.view(now: runtime.options.clock())
-            XCTAssertEqual(runtime.mood.questions(now: nil, log: log).first?.text, "After NOW, what is Pip's mood?")
+            XCTAssertEqual(runtime.mood.questions(now: nil, log: log).first?.text, "After what just happened, what is Pip's mood?")
             let state = runtime.harness.prompt(for: runtime.harness.log.events.last { $0.type == .prompt }!)
             XCTAssertTrue(state.contains("NOW (") && state.contains("and said Pip's name."))
         }

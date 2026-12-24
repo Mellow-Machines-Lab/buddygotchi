@@ -78,11 +78,11 @@ extension Feelings {
 
         public static func question(name: String) -> Question {
             Question(key: questionKey,
-                     text: "Does \(name) say something at NOW? Most moments get no words: its face and body already reacted.",
-                     about: "NOW, CONTEXT and HISTORY", judgeBy: "how important or unusual NOW is, and how long ago \(name) last spoke",
-                     options: [Option(Choice.speak.rawValue, "A sentence: NOW is important or unusual, or \(name) has been quiet a good while and this is worth a word."),
+                     text: "Does \(name) say something at what just happened? Most moments get no words: its face and body already reacted.",
+                     about: "JUST HAPPENED, TRUE NOW and RECENTLY", judgeBy: "how important or unusual it is, and how long ago \(name) last spoke",
+                     options: [Option(Choice.speak.rawValue, "A sentence: what just happened is important or unusual, or \(name) has been quiet a good while and this is worth a word."),
                                Option(Choice.reflex.rawValue, "A sound or a few words, as a pet answers a hand: the person touched \(name), and it made no sound just now."),
-                               Option(Choice.quiet.rawValue, "Nothing: NOW is routine and \(name) spoke lately, or CONTEXT says the person is on a call, speaking, or asked for quiet.")])
+                               Option(Choice.quiet.rawValue, "Nothing: it is routine and \(name) spoke lately, or TRUE NOW says the person is on a call, speaking, or asked for quiet.")])
         }
 
         /// The action of the record kept when the mind was asked for a
