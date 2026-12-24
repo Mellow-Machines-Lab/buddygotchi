@@ -7,7 +7,9 @@ extension Decision {
     /// at an idle check-in with something due (`IdleBeat`), as Boop tells
     /// its dream, and for a prompt that sounds like something.
     static let sign = Decision(key: Signs.questionKey, asks: signToPick, rule: { call, q in signByRule(call, q).map(Answer.sure) },
-                               fills: { $1.sign = $0 })
+                               fills: { $1.sign = $0 },
+                               // At a check-in a choice may be a note from Boop's memory.
+                               rulesOnly: { _, page, _ in page.event.type == .checkIn })
 
     @Sendable private static func signToPick(_ at: Asking) -> Question? {
         let react = at.react, name = at.name

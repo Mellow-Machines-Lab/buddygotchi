@@ -248,6 +248,7 @@ The rules are the whole brain. The writer only adds a line and a reading
 | E25 | The calm and the focused face side by side, in the simulator at 1x | Calm has a small smile and focused a small round mouth; you can tell them apart across a desk | `characters/boop/design/slime-blob/expressions.json`, slimegen |
 | E26 | `BOOP_TEST_FILTER=TranscriptRows internal/app/tools/run-tests.sh`, then `PageTemplate` | Green: each kind of row has a full example, and a misspelled or unknown field is named; a template with a field that does not exist fails; the decision's template cannot name the agent talk; the pages match `internal/app/Tests/examples/filled-pages/` | `TranscriptRows`, `PageFields`, `PageTemplate` |
 | E27 | `BOOP_TEST_FILTER=DecisionTests internal/app/tools/run-tests.sh` | Green: each decision fills its own field of the Moment; another model's answers count, and the rules' stand where it is late, fails, leaves one out or picks what was not offered | `Decisions.all`, `PageBrain` |
+| E28 | `BOOP_TEST_FILTER=JevTests internal/app/tools/run-tests.sh`: Jev as the decision model, with a made-up server; no key and no network | Green: the request asks for one version by name, with the page and the questions alone; nothing private is in it; an unsure, late or failed answer leaves the rules'; what is the rules' alone is never asked; a model that is down rests; and no launch has Jev | `JevDecision`, `PageBrain`, `Decision.floor`, `Decision.rulesOnly` |
 
 ### F. Asks, invites and payoffs
 

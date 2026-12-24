@@ -27,6 +27,14 @@ struct Decision: Sendable {
     /// What the rules answer besides, as how hard Boop asks; most add nothing.
     var adds: @Sendable (RulesDecision.Call, Question, Answer) -> Answers = { _, _, _ in [:] }
 
+    // With another decision model in the rules' place (`PageBrain`):
+
+    /// How sure it must be of its answer, 0 to 1. Less sure, the rule's stands.
+    var floor = 0.0
+    /// Where it isn't asked at all, and the rule's answer is the one: the
+    /// rule knows, or the choices say what no such model may be told.
+    var rulesOnly: @Sendable (Question, Page, RulesDecision.Call) -> Bool = { _, _, _ in false }
+
     /// Where a decision is asked.
     struct Asking {
         /// What makes the Moment: the pack, the signs, what may be asked.

@@ -14,7 +14,11 @@ extension Decision {
                             options: MomentOutput.replies(of: at.name))
         },
         rule: { call, q in q.first(of: [call.read.reply, "huh"]) },
-        fills: { $1.reply = $0 })
+        fills: { $1.reply = $0 },
+        // Less sure, it's a guess, which would be shown as a huh.
+        floor: MomentOutput.replyFloor,
+        // How the agents do is a fact, and a hush is an order.
+        rulesOnly: { _, _, call in ["status", MomentOutput.hushReply].contains(call.read.reply) })
 }
 
 /// What each reply means, and the line its word gets. A new reply is a row

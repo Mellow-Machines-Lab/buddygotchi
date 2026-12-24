@@ -33,9 +33,10 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                             mood: @escaping (LogView, Event?) -> (mood: String, level: Int),
                             missesYou: @escaping () -> Bool = { false },
                             standing: ((Int64) -> Feelings.Standing)? = nil,
-                            temperament: @escaping () -> Temperament? = { nil }) {
-        self.init(seed: seed, pages: PageBuilder(facts: facts, seemed: seemed, mood: mood, missesYou: missesYou, standing: standing,
-                                                 temperament: temperament))
+                            temperament: @escaping () -> Temperament? = { nil }, words: PageBuilder.Words? = nil) {
+        var pages = PageBuilder(facts: facts, seemed: seemed, mood: mood, missesYou: missesYou, standing: standing, temperament: temperament)
+        pages.words = words
+        self.init(seed: seed, pages: pages)
     }
 
     // MARK: Reading the event

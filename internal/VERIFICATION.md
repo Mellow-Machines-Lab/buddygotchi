@@ -446,7 +446,7 @@ Each suite says what it pins.
   real and synthetic payloads in its `Fixtures/`.
 - **MellowHarness (`swift test` in `mellowharness/`, run by
   `make -C internal test`):** `MellowHarnessTests`, on its own with toy
-  outputs and no Boop; `JevBrainTests`, a hosted multiple-choice brain's request, answer and retry (Boop uses none);
+  outputs and no Boop; `JevBrainTests`, a hosted multiple-choice brain's request, answer and retry (Boop's own part of it is `JevTests`, with a made-up server);
   `BeaconTests`, the worked example.
 - **LinkKit's host (`swift test` in `linkkit/`, run by
   `make -C internal test`):** `LinkKitTests`, on its own, each test naming
