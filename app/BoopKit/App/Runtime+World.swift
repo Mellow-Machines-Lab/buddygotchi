@@ -6,7 +6,7 @@ import MellowHarness
 extension Runtime {
     /// What the popover shows of the world.
     public struct WorldStatus: Equatable, Sendable {
-        /// In the world now: told of in onboarding, and joined.
+        /// In the world now: joined, and not switched off.
         public var inWorld: Bool
         /// Your UTC offset now, in minutes: "you" on the band.
         public var utcOffset: Int
@@ -34,6 +34,7 @@ extension Runtime {
             tellWeather()
             changed()
         }
+        world.off = settings.worldOff
         self.world = world
         options.log("world: \(url.absoluteString)")
     }
@@ -64,9 +65,7 @@ extension Runtime {
 
     func worldNow(at now: Int64) -> WorldLink.Now { worldNow(at: now, day: options.time.boopDay(options.wallClock())) }
 
-    /// Whether the world may hear from this Mac: once it's told of in
-    /// onboarding.
-    var worldOn: Bool { settings.worldShown }
+    var worldOn: Bool { settings.worldOn }
 
     /// Night, the screen is locked, you're away, it lies face down, or
     /// something needs you (whose events are held from the brain): gestures
@@ -105,17 +104,13 @@ extension Runtime {
         return WorldStatus(inWorld: worldOn && world.status.joined, utcOffset: utcOffset, link: world.status)
     }
 
-    // MARK: From onboarding (any thread)
-
-    /// Onboarding's world screen was shown: from now on the buddy may join.
-    public func worldScreenShown() {
-        home.async { [self] in
-            guard !settings.worldShown else { return }
-            saveSettings { $0.worldShown = true }
-            changed()
-        }
+    /// The world's switch changed: at once, not at the next tick.
+    func worldSwitched(at now: Int64) {
+        world?.off = settings.worldOff
+        worldTick(at: now)
     }
 
+    // MARK: From the popover (any thread)
 
     /// The World tab opened or closed.
     public func worldTab(open: Bool) {

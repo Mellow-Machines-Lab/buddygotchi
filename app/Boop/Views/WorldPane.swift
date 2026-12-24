@@ -15,12 +15,30 @@ struct WorldPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapSection) {
-            if let world = model.status?.world {
+            if model.status?.settings.worldOn == false {
+                out
+            } else if let world = model.status?.world {
                 content(world)
             } else if model.status == nil {
                 NoteCard("\(model.name) isn't running, so there's nothing to show yet.")
             } else {
                 NoteCard("The world isn't reachable from here.")
+            }
+        }
+    }
+
+    /// Not in the world, by your choice or not asked yet: what it is, and the
+    /// way in.
+    private var out: some View {
+        Card(padding: Theme.gutter) {
+            VStack(alignment: .leading, spacing: Theme.gapSnug) {
+                Text("\(model.name) isn't in the world").font(.boopHeading)
+                Text("It's where everyone's Boops wave at each other. Others would see \(model.name)'s name, colour, level and XP, your continent, one word for what it's doing, and counts like tests passed. Never your projects, files or words.")
+                    .font(.body).foregroundStyle(Theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Join the world") { model.change { $0.answerWorld(join: true) } }
+                    .buttonStyle(.rowFilled)
+                    .padding(.top, Theme.gapTight)
             }
         }
     }

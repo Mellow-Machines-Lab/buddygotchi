@@ -203,6 +203,10 @@ enum Snapshots {
                 var nowhere = status()
                 nowhere.world = nil
                 shot("world-unreachable", model(installer, status: nowhere), pane: .overview, tab: .world)
+                var worldless = status()
+                worldless.settings.answerWorld(join: false)
+                shot("world-off", model(installer, status: worldless), pane: .overview, tab: .world)
+                shot("more-world-off", model(installer, status: worldless), pane: .more)
                 shot("world-not-running", model(installer, status: nil), pane: .overview, tab: .world)
                 // What Boop knows: with notes, with a section still empty, with none.
                 shot("memory", model(installer, status: status()), pane: .memory)
@@ -978,6 +982,7 @@ enum Snapshots {
         status.week = zip(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
                           [100, 64, 100, 100, 0, 100, growth?.today ?? 0]).map { .init(day: $0, xp: $1, today: "2026-11-08") }
         status.world = world(name: name)
+        status.settings.answerWorld(join: true)
         status.recently = [.init(day: "2026-10-21", line: "A long day on \"api\"; the tests finally passed. You stroked \(name) 4 times.",
                                  today: "2026-10-22"),
                            .init(day: "2026-10-20", line: "Three turns broke on \"api\". You said \"still broken\".", today: "2026-10-22")]

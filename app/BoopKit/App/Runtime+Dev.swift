@@ -75,9 +75,10 @@ extension Runtime {
         case "dream_preview":
             previewDream()
         case "world":
-            // The popover's world doors, headless: onboarding's screen shown,
+            // The popover's world doors, headless: onboarding's screen
+            // answered (true joins, false is "Not now" or the switch off),
             // the World tab, and a gesture for another buddy.
-            if object["shown"] as? Bool == true { worldScreenShown() }
+            if let join = object["shown"] as? Bool { change { $0.answerWorld(join: join) } }
             if let open = object["tab"] as? Bool { worldTab(open: open) }
             if let to = object["to"] as? String, let kind = (object["gesture"] as? String).flatMap(World.GestureKind.init(rawValue:)) {
                 sendGesture(kind, to: to) { [log = options.log] ok in log("dev: the \(kind.rawValue) \(ok ? "went" : "didn't go")") }

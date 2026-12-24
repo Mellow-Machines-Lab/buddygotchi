@@ -1439,6 +1439,7 @@ public final class Runtime: @unchecked Sendable {
         let now = options.clock()
         // On the board at once, and the colour in the world's next send.
         if settings.color != before.color { run(core.setColor(settings.color, at: now)) }
+        if settings.worldOn != before.worldOn { worldSwitched(at: now) }
         if settings.volume != before.volume { run(core.setVolume(settings.volume, at: now)) }
         if settings.tier != before.tier { options.log("tier \(tier.rawValue)") }
         // The mind's page opens with its soul, so a new one is a new session: the old one ends with what

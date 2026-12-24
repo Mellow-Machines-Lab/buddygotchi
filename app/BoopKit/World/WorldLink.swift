@@ -5,8 +5,8 @@ import MellowHarness
 /// sends the buddy's state on a change, batches the counts, heartbeats,
 /// turns the gestures that come back into `world` events
 /// (`WorldGestures`), and fetches the world while the World tab is open.
-/// Nothing is sent while the world is off, or before onboarding's world
-/// screen was answered. What's sent is `World.State`, and only that. The
+/// Nothing is sent before onboarding's world screen was answered, or while
+/// the world is off, but for the one call that leaves it. What's sent is `World.State`, and only that. The
 /// gestures waiting come back in every send's reply, the heartbeat's
 /// included, and are asked for when you unlock.
 public final class WorldLink {
@@ -157,6 +157,15 @@ public final class WorldLink {
     var pendingSince: Int64?
     var last: Now?
     var lastSentAt: Int64?
+    /// You keep Boop out of the world: a buddy that had joined leaves it, as
+    /// soon as the server can be reached, and nothing is fetched or told.
+    public var off = false {
+        didSet {
+            guard off != oldValue else { return }
+            // Switched by you: tried now, not when an old failure's wait ends.
+            (retryAt, backoff) = (nil, 0)
+        }
+    }
     var busy = false
     var retryAt: Int64?
     var backoff: Int64 = 0
@@ -241,10 +250,11 @@ public final class WorldLink {
             todayDay = today
             status.today = []
         }
-        if on, !quiet { record(gestures.release(at: now)) }
+        if on, !off, !quiet { record(gestures.release(at: now)) }
         fetchIfDue(at: now)
         guard !busy, retryAt.map({ now >= $0 }) ?? true else { return }
-        guard on else { return }
+        if off, let identity { return leave(identity, at: now) }
+        guard on, !off else { return }
         var me = me()
         if asleepDue { me.activity = .asleep }
         guard let identity else { return join(me, at: now) }
@@ -262,6 +272,39 @@ public final class WorldLink {
         asleepDue = false
         guard on, let member, !busy, retryAt.map({ now >= $0 }) ?? true else { return }
         ask(member, quiet: quiet, at: now)
+    }
+
+    /// Leaves the world, for the switch: the server deletes the buddy, and
+    /// then its key goes. Without an answer it's tried again, after a quit
+    /// too, as the key is kept until then.
+    func leave(_ identity: Identity, at now: Int64) {
+        busy = true
+        client.leave(key: identity.key) { [weak self] result in
+            guard let self else { return }
+            busy = false
+            switch result {
+            case .success: left()
+            case .failure(let failure) where failure.forgotten: left()
+            case .failure(let failure): failed(failure, at: now)
+            }
+        }
+    }
+
+    /// Nothing of the buddy that left stays: a later join is a new one.
+    private func left() {
+        log("world: left")
+        identity = nil
+        save()
+        gestures = WorldGestures(waiting: [])
+        saveWaiting()
+        (pending, pendingSince) = (World.Counts(), nil)
+        (last, lastSentAt) = (nil, nil)
+        (retryAt, backoff) = (nil, 0)
+        asleepDue = false
+        status = Status()
+        // On again meanwhile, with the tab open: its league comes afresh.
+        lastFetchAt = nil
+        onChange()
     }
 
     func join(_ me: Now, at now: Int64) {
@@ -327,6 +370,7 @@ public final class WorldLink {
                     status.medals = reply.medals ?? status.medals
                     onChange()
                 }
+                guard !off else { return }  // switched off meanwhile: nothing of it is told
                 if let near = reply.near { onNear(near.place) }
                 let quiet = quiet || quietNow()
                 tellLastWeek(reply.lastWeek, quiet: quiet, at: now)
@@ -351,6 +395,7 @@ public final class WorldLink {
     }
 
     func arrived(_ came: [World.Gesture], quiet: Bool, at now: Int64) {
+        guard !off else { return }
         record(gestures.arrived(came, quiet: quiet, at: now))
         if !came.isEmpty { saveWaiting() }
     }
@@ -438,13 +483,13 @@ public final class WorldLink {
     static let troubleWords = "Can't reach the world right now."
 
     func fetchIfDue(at now: Int64) {
-        guard tabOpen, !fetching, lastFetchAt.map({ now - $0 >= Self.fetchEveryMs }) ?? true else { return }
+        guard tabOpen, !off, !fetching, lastFetchAt.map({ now - $0 >= Self.fetchEveryMs }) ?? true else { return }
         fetching = true
         lastFetchAt = now
         client.league(key: member?.key) { [weak self] result in
             guard let self else { return }
             fetching = false
-            guard tabOpen else { return }
+            guard tabOpen, !off else { return }
             switch result {
             case .success(let league):
                 status.league = league
@@ -471,7 +516,7 @@ public final class WorldLink {
 
     /// A boop, wave, heart or cheer for another buddy. `done` says whether it went.
     public func gesture(_ kind: World.GestureKind, to buddy: String, _ done: @escaping (Bool) -> Void) {
-        guard let member else { return done(false) }
+        guard !off, let member else { return done(false) }
         client.gesture(kind, to: buddy, key: member.key) { done((try? $0.get()) != nil) }
     }
 

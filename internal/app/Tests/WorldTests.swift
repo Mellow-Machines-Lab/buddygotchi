@@ -368,6 +368,83 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(Set(send.body?.keys.map { $0 } ?? []), ["seq", "name", "level", "utc_offset", "activity", "day", "xp_today", "added", "days_in_a_row", "color"])
     }
 
+    /// Switched off, the buddy leaves: the server deletes it, its key and what
+    /// waited go, and nothing else is sent or fetched. With no answer it's
+    /// tried again, by a later launch too. On again, it joins as new.
+    func testSwitchedOffItLeavesTheWorld() throws {
+        let key = dir.appendingPathComponent(WorldLink.fileName).path
+        var world = link()
+        tick(world, 0)
+        tick(world, 1_000)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: key))
+        // The server can't be reached: the key stays, for the next try.
+        Stub.answer = { _, _ in (503, "{}") }
+        Stub.seen = []
+        queue.sync {
+            world.off = true
+            world.tick(Self.me, on: false, quiet: false, today: "2026-11-08", at: 20_000)
+        }
+        settle()
+        XCTAssertEqual(calls(), ["DELETE /v1/buddies/me"])
+        XCTAssertEqual(Stub.seen.last?.auth, "Bearer k1")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: key))
+        // The next launch leaves.
+        setUpStubs()
+        Stub.seen = []
+        world = link()
+        var events: [Event] = []
+        world.onEvents = { events += $0 }
+        for at in [Int64(0), 60_000, 1_200_000] {
+            queue.sync {
+                world.off = true
+                world.tab(open: true, at: at)
+                world.tick(Self.me, on: false, quiet: false, today: "2026-11-08", at: at)
+            }
+            settle()
+        }
+        XCTAssertEqual(calls(), ["DELETE /v1/buddies/me"], "once, and nothing is fetched")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: key))
+        XCTAssertFalse(world.status.joined)
+        XCTAssertEqual(events, [])
+        queue.sync {
+            world.tab(open: false, at: 1_300_000)
+            world.off = false
+        }
+        Stub.seen = []
+        tick(world, 1_300_000)
+        XCTAssertEqual(calls(), ["POST /v1/buddies"])
+    }
+
+    /// Switched off with a send on its way: what its reply brings isn't told.
+    func testAReplyAfterTheSwitchIsntTold() throws {
+        let world = link()
+        var events: [Event] = []
+        world.onEvents = { events += $0 }
+        tick(world, 0)
+        queue.sync {
+            world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 1_000)
+            world.off = true
+        }
+        settle()
+        XCTAssertEqual(events, [])
+    }
+
+    /// "Not now" and the switch are one setting, kept over a restart. A file
+    /// from before it keeps its buddy in the world.
+    func testNotNowIsKept() throws {
+        var settings = AppSettings()
+        XCTAssertFalse(settings.worldOn, "before the screen")
+        settings.answerWorld(join: false)
+        try settings.save(to: dir)
+        XCTAssertFalse(AppSettings.load(from: dir).worldOn)
+        XCTAssertTrue(AppSettings.load(from: dir).worldOff)
+        settings.answerWorld(join: true)
+        try settings.save(to: dir)
+        XCTAssertTrue(AppSettings.load(from: dir).worldOn)
+        try Data(#"{"volume":6,"world":false,"worldShown":true}"#.utf8).write(to: dir.appendingPathComponent(AppSettings.file))
+        XCTAssertTrue(AppSettings.load(from: dir).worldOn)
+    }
+
     /// It sends on a change, not on a clock: the same state again waits for
     /// the heartbeat; a change of activity goes at once, but never within
     /// 10 s of the last; the counts wait up to 3 minutes; gestures in the

@@ -26,9 +26,16 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// turns when something needs you, and where your pointer is from it.
     /// Not set, it doesn't turn or follow.
     public var anchor: Anchor?
-    /// Onboarding's world screen has been shown: nothing goes to the world
+    /// Onboarding's world screen was answered: nothing goes to the world
     /// before it.
     public var worldShown = false
+    /// You said "Not now" to the world, or switched it off: nothing goes to
+    /// it, and a buddy that had joined leaves it.
+    public var worldOff = false
+    /// Whether the world may hear from this Mac.
+    public var worldOn: Bool { worldShown && !worldOff }
+    /// Onboarding's world screen, answered.
+    public mutating func answerWorld(join: Bool) { (worldShown, worldOff) = (true, !join) }
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0 { didSet { color = max(0, min(BuddyColor.all.count - 1, color)) } }
     /// The agent tool Boop thinks with (`LiveMind`), on your own plan. Not
@@ -116,7 +123,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         // anchor (2026-11-16), `voice` and `cloudVoice` from the spoken
         // modes (2026-11-26), gone: the board says recorded sentences, and
         // `typesAlong`, `world` and `agentsThink` from when noticing you at
-        // the Mac, the world and your agent's help each had a switch.
+        // the Mac, the world and your agent's help each had a switch (the
+        // world's is `worldOff` now, which an old file never set).
         // `swearing` and what to call you (`addressTitle`,
         // `addressFrequency`) are the soul's now (`Soul`), `tier` is
         // whether there's a `mind`, `talk`'s quiet is the volume's or a
@@ -130,6 +138,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
+        worldOff = (try? c.decodeIfPresent(Bool.self, forKey: .worldOff)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
         mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
@@ -149,7 +158,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case temperament, mind, soul, dreams
-        case renamed, volume, board, onboarding, anchor, simulator, worldShown, color, tier
+        case renamed, volume, board, onboarding, anchor, simulator, worldShown, worldOff, color, tier
         case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
@@ -162,6 +171,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(anchor, forKey: .anchor)
         if simulator { try c.encode(simulator, forKey: .simulator) }
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
+        if worldOff { try c.encode(worldOff, forKey: .worldOff) }
         if color != 0 { try c.encode(color, forKey: .color) }
         try c.encodeIfPresent(mind, forKey: .mind)
         try c.encodeIfPresent(soul, forKey: .soul)

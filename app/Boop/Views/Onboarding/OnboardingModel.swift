@@ -121,9 +121,6 @@ final class OnboardingModel: ObservableObject {
     }
 
     func next() {
-        // Leaving the world's screen forward answers it. Nothing goes to
-        // the world before.
-        if act == .world { worldShown() }
         if let next = act.next { go(next) } else { finish() }
     }
 
@@ -451,22 +448,12 @@ final class OnboardingModel: ObservableObject {
 
     // MARK: Act 8
 
-    /// The world's act was answered: from now on the buddy may join. The runtime runs past the name, and a launch that comes
-    /// back to the act starts it as it opens; one that couldn't start tells
-    /// the settings itself, where the runtime reads it when it does.
-    func worldShown() {
-        world({ $0.worldScreenShown() }, else: { $0.worldShown = true }, "the world's screen was shown")
-    }
-
-    /// A world setting through the runtime, or, if it couldn't start,
-    /// straight into `settings.json`, which it reads when it does.
-    private func world(_ runtime: (Runtime) -> Void, else change: (inout AppSettings) -> Void, _ what: String) {
-        if let started = app.runtime {
-            runtime(started)
-        } else {
-            do { try AppSettings.update(in: stateDir, change) } catch { log("onboarding: can't save that it \(what): \(error)") }
-        }
-        log("onboarding: \(what)")
+    /// Answers the world's act, and on. Only a yes lets the buddy join, and
+    /// nothing goes to the world before it.
+    func answerWorld(join: Bool) {
+        app.change { $0.answerWorld(join: join) }
+        log("onboarding: \(join ? "joins the world" : "stays out of the world")")
+        next()
     }
 
     // MARK: Act 9

@@ -664,7 +664,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
   <li><b>When it is low,</b> Boop rests lonely where it would rest calm. At the loneliest level the menu-bar icon blinks once a day, never at night, and the Mood card says what to do.</li>
 </ul>
 
-<p><b>The world</b> is where other buddies live. If you let your buddy join, the World tab shows the Today board, each buddy's XP on its own day with a crown for the last day's first, and a weekly league ranked by the week's XP, with medals. Buddies can send each other a boop, a wave, a heart or a cheer; Boop answers with a warm face and says who it was from, by region only. Off, nobody can boop you and nothing is sent.</p>
+<p><b>The world</b> is where other buddies live. If you let your buddy join, in setup or from the World tab, that tab shows the Today board, each buddy's XP on its own day with a crown for the last day's first, and a weekly league ranked by the week's XP, with medals. Buddies can send each other a boop, a wave, a heart or a cheer; Boop answers with a warm face and says who it was from, by region only. Off, from "Not now" in setup or the switch under More, the buddy leaves, nobody can boop you and nothing is sent.</p>
 
 <h3 id="memory-feel">Memory and dreams</h3>
 <p>Boop knows you a little better each morning. While it sleeps, it <b>dreams</b>: it reads everything since the last dream, writes a one-line dream to tell you, and updates a short memory file with notes in three sections: You, Your work, and You and Boop.</p>
@@ -1090,7 +1090,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
 <p>Fixed by the engine: the states, when they change, the protocol. Decided by the pack: every look, sound and word. The steering files are read-only at runtime. The pack also holds its demos, evals and test pictures.</p>
 
 <h3 id="world">The world server</h3>
-<p>A small Hono app on Vercel with Postgres (<code>internal/world/</code>). A buddy joins with a random id and key. The Mac sends its state on a change and reads the league while the World tab is open. The server holds every limit, forgets a buddy 30 days after it was last seen, and deletes it at once when it leaves (<code>DELETE /v1/buddies/me</code>). The app has no way to leave for now: a buddy that stops sending is forgotten after 30 days.</p>
+<p>A small Hono app on Vercel with Postgres (<code>internal/world/</code>). A buddy joins with a random id and key. The Mac sends its state on a change and reads the league while the World tab is open. The server holds every limit, forgets a buddy 30 days after it was last seen, and deletes it at once when it leaves (<code>DELETE /v1/buddies/me</code>). Switched off under More, the app makes that call, and tries again until the server answers.</p>
 
 <h3 id="privacy">What leaves the Mac</h3>
 <p>Your code, files, commands, tool output and keystrokes go nowhere through Boop. This is all that does leave:</p>
@@ -1100,7 +1100,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>Your own Claude Code or Codex: the dream</td><td class="wrap">Once a sleep, with either tool installed and Learns at night on (<code>AppSettings.dreams</code>, on by default)</td><td class="wrap">The memory, the day's notes and the transcript's lines. The tool Boop thinks with, else the first found</td></tr>
   <tr><td>Your own Claude Code or Codex: the mind</td><td class="wrap">Only in Lively</td><td class="wrap">What happened, as readings; the turn digest (the start of your prompt and the agent's last words, scrubbed, no code); what you say to Boop, cut to 300 characters; plain facts of your day; Boop's personality, mood and memory</td></tr>
   <tr><td>ElevenLabs</td><td class="wrap">Only in Lively, with your key</td><td class="wrap">Each line Boop says aloud, as text</td></tr>
-  <tr><td>The world</td><td class="wrap">After onboarding's world screen</td><td class="wrap"><code>World.State</code>: the buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts</td></tr>
+  <tr><td>The world</td><td class="wrap">Only if you join it, in setup or later, until you switch it off</td><td class="wrap"><code>World.State</code>: the buddy's name, level, days in a row, colour, UTC offset, one of six activities, and counts</td></tr>
   <tr><td>Open-Meteo</td><td class="wrap">Once the world has guessed your city, or you type one</td><td class="wrap">A typed city's name once. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km</td></tr>
   <tr><td>The Boop team</td><td class="wrap">Only when you email a bug report yourself</td><td class="wrap">The zip Boop made and showed you: logs, settings, memory, crash reports, three days of what Boop saw</td></tr>
 </table>

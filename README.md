@@ -173,7 +173,7 @@ This is everything that does leave, and what turns it on:
 | **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool and **Learns at night** is on. It is on until you switch it off, in setup or Settings | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
 | **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
 | **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
-| **The world of buddies** | After onboarding's world screen | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
+| **The world of buddies** | Only if you join it, in setup or later. "In the world", under More in Settings, switches it off | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
 | **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
 | **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 
@@ -210,8 +210,9 @@ asked, and the memory stays as it is.
 ### The world, the weather and bug reports
 
 - **The world** tells your buddy apart by a random id and key, and nothing
-  about you. It sees no name of yours, project, code or words. It forgets your
-  buddy 30 days after the last time it was sent
+  about you. It sees no name of yours, project, code or words. Switch it off
+  and the server deletes your buddy, as soon as it can be reached. Otherwise it
+  forgets your buddy 30 days after the last time it was sent
   ([internal/world/README.md](internal/world/README.md)).
 - **The weather** request names only Boop, with no account and no cookie.
   Open-Meteo sees your IP address, as any site does. The guess is the city

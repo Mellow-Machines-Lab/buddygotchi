@@ -8,6 +8,8 @@ struct MorePane: View {
     @ObservedObject var model: AppModel
     var maxHeight: CGFloat
     @FocusState private var nameFocused: Bool
+    /// The world's switch was turned off: it asks before it leaves.
+    @ViewState private var leavingWorld = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -34,6 +36,10 @@ struct MorePane: View {
                 nameRow
                 RowDivider()
                 colorRow
+                if status.world != nil {
+                    RowDivider()
+                    worldRow
+                }
                 // Only Lively speaks live.
                 if status.settings.tier == .lively {
                     RowDivider()
@@ -46,11 +52,40 @@ struct MorePane: View {
         }
     }
 
+    private var worldOff: Bool { model.status?.settings.worldOn == false }
+
+    /// Whether the buddy is in the world. Leaving can't be undone (the
+    /// server deletes the buddy), so it asks first.
+    private var worldRow: some View {
+        let name = model.name
+        return SettingRow(icon: "globe", title: "In the world",
+                          detail: leavingWorld ? "Leave the world? Others stop seeing \(name), and its medals and place there are gone for good. You can join again as new."
+                              : worldOff ? "Off. Nothing is shared, and other buddies can't see \(name)."
+                              : "\(name) is there with everyone's buddies. They see its name, its level and what it's doing, never your work.") {
+            Toggle("In the world", isOn: Binding(get: { !worldOff && !leavingWorld }, set: { on in
+                if on, worldOff { model.change { $0.answerWorld(join: true) } }
+                leavingWorld = !on
+            }))
+            .toggleStyle(.boop).labelsHidden()
+        } below: {
+            if leavingWorld {
+                HStack(spacing: Theme.gutter) {
+                    Button("Leave") {
+                        leavingWorld = false
+                        model.change { $0.answerWorld(join: false) }
+                    }
+                    .buttonStyle(.wordLink(Theme.clayInk))
+                    Button("Stay") { leavingWorld = false }.buttonStyle(.wordLink(Theme.inkSoft))
+                }
+            }
+        }
+    }
+
     /// Where the name is seen: by other buddies in the world, under the
     /// name the world took, and in which region.
     private var nameSeen: String {
         let name = model.name
-        guard let world = model.status?.world else { return "\(name)'s name, here and on its board." }
+        guard !worldOff, let world = model.status?.world else { return "\(name)'s name, here and on its board." }
         if world.link.nameHidden { return "The world didn't take “\(name)”, so other buddies see “a buddy”." }
         let shown = world.link.shownName ?? name
         let region = World.Region(offset: world.utcOffset)?.within
@@ -60,7 +95,7 @@ struct MorePane: View {
     @ViewBuilder private var nameRow: some View {
         if let draft = model.renameDraft {
             SettingRow(icon: "character.cursor.ibeam", title: "Name",
-                       detail: model.renameError ?? BuddyName.issue(draft) ?? "Once a week. Other buddies see the new name too.",
+                       detail: model.renameError ?? BuddyName.issue(draft) ?? (worldOff ? "Once a week." : "Once a week. Other buddies see the new name too."),
                        detailTone: model.renameError ?? BuddyName.issue(draft) == nil ? Theme.inkSoft : Theme.clayInk) {
                 EmptyView()
             } below: {
@@ -92,7 +127,7 @@ struct MorePane: View {
                         nameFocused = true
                     }
                     .buttonStyle(.row)
-                    .help("Give \(model.name) a new name, here, on its board and in the world")
+                    .help("Give \(model.name) a new name")
                 }
             }
         }
@@ -182,7 +217,7 @@ struct MorePane: View {
     private var colorRow: some View {
         let now = model.status?.settings.color ?? 0
         return SettingRow(icon: "paintpalette", title: "Colour",
-                          detail: "\(model.name) is \(BuddyColor.of(now).name.lowercased()). Others in the world see it too.") {
+                          detail: "\(model.name) is \(BuddyColor.of(now).name.lowercased())." + (worldOff ? "" : " Others in the world see it too.")) {
             EmptyView()
         } below: {
             HStack(spacing: Theme.gapSnug) {

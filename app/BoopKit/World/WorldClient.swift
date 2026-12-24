@@ -111,6 +111,12 @@ public final class WorldClient: @unchecked Sendable {
         call("POST", "v1/buddies", body: Join(name: name, utcOffset: utcOffset), as: World.Joined.self, done)
     }
 
+    /// Leaves the world: the server deletes the buddy, its days and its
+    /// gestures at once.
+    public func leave(key: String, _ done: @escaping (Result<Void, Failure>) -> Void) {
+        call("DELETE", "v1/buddies/me", key: key, as: Ok.self) { done($0.map { _ in () }) }
+    }
+
     /// The buddy's state and what it added since its last send; the reply
     /// carries the gestures waiting.
     public func send(_ state: World.State, key: String, _ done: @escaping (Result<World.Reply, Failure>) -> Void) {

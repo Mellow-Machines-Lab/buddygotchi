@@ -1,16 +1,18 @@
 import BoopKit
 import SwiftUI
 
-/// The world's act: it tells, it doesn't ask. Boop lives in a world with
-/// everyone else's buddies; what others see, and what they never do. One
-/// button carries on. Nothing is sent before this act was shown.
+/// The world's act: a world with everyone else's buddies, what others see
+/// there and what they never do, and whether Boop joins it. "Not now" sends
+/// nothing, and the World tab and Settings offer it later. Nothing is sent
+/// before this act is answered.
 struct WorldAct: View {
     @ObservedObject var model: OnboardingModel
 
     var body: some View {
-        ActFrame(kind: .hero, title: "I live in a world of buddies",
-                 lead: "Everyone's Boops live there. We wave at each other, and send a boop or a heart. There's no account, and nobody can write to you.",
-                 bar: ActBar(model: model, next: "Got it")) {
+        ActFrame(kind: .hero, title: "Can I join the world of buddies?",
+                 lead: "Everyone's Boops live there. We wave at each other, and send a boop or a heart. There's no account, and nobody can write to you. Not now? Nothing is shared, and you can change your mind in Settings.",
+                 bar: ActBar(model: model, next: "Join the world", quiet: ("Not now", { model.answerWorld(join: false) }),
+                             action: { model.answerWorld(join: true) })) {
             OnboardingBuddy(model: model, snapshot: model.look, size: ActSize.hero, face: .idle)
         } content: {
             VStack(spacing: Theme.gap) {
