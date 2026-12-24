@@ -41,7 +41,7 @@ where it says:
 - `make -C internal test`, on macOS 26.
 - The Python tests that need only the standard library, on the Mac's own
   Python 3.9: `python3 characters/charactergen.py --check`, and the
-  `unittest` suite in `internal/characters/`, and the Studio's on Node (the part of
+  `unittest` suites in `internal/characters/`, `characters/boop/tests/voice/` and `internal/tools/tests/`, and the Studio's on Node (the part of
   `make -C internal tools-test` without boopctl's venv or the webcam
   recorder).
 - `make -C internal fw-test`, then `make -C internal mirror`, with
@@ -194,9 +194,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   every card and sending none; then a scorecard (`--score DIR` writes it
   again). Each run is a real agent session, so it costs, and only when the
   owner asks. It reads no user settings, so no hooks run.
-- The generators, each in its pack and writing into it, which its
-  repository's `make` runs: `characters/boop/tools/voicegen/voicegen.py`
-  (the voice file and the Mac's take table; SlimeBuddy's `make voice`;
+- The generators, each in the pack and writing into it: `characters/boop/tools/voicegen/voicegen.py`
+  (the voice file, which git ignores and staging makes when it's missing or old, and the Mac's take table;
   beside it `record.py`, which records takes with ElevenLabs, costs, and
   needs `ffmpeg`) and
   `characters/boop/tools/slimegen/slimegen.mjs` (the gel slime's tables
@@ -222,7 +221,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   its hooks reach Boop; `--headless` against a throwaway app.
 
 **A pack's own design checks** live with the pack: Boop's gel slime's in its
-[VALIDATION.md](../characters/boop/design/slime-blob/VALIDATION.md) and
+[CONTINUITY.md](../characters/boop/design/slime-blob/CONTINUITY.md), What checks it, and
 [slimegen's README](../characters/boop/tools/slimegen/README.md), and
 Boop's recorded voice bank's in
 [its README](../characters/boop/design/assets/boop-voice-v1/README.md).
@@ -422,7 +421,7 @@ Each suite says what it pins.
   and renderer), `test_push` (what reaches the AMOLED's panel), `test_voice`,
   `test_effects` (the sound effects) and `test_rig`. In Boop's pack,
   `test_gel`, which holds the gel slime's engine
-  to every rule of its design ([its VALIDATION.md](../characters/boop/design/slime-blob/VALIDATION.md)).
+  to every rule of its design ([its CONTINUITY.md](../characters/boop/design/slime-blob/CONTINUITY.md)).
 - **The Mac app's look**, for Mac UI changes: run
   `.build/debug/Boop --snapshots DIR` and open every PNG and check:
   nothing clipped, no debug data, text readable, the Warm Terminal
@@ -501,7 +500,7 @@ Each suite says what it pins.
   front agent in G15. Speaker timbre and loudness need a physical board.
 - **Recorded voice and titles (beta).** From the repo root run
   `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
-  and `python3 -m unittest internal.characters.test_voice_sentences`.
+  and `python3 -m unittest discover -s characters/boop/tests/voice`.
   The dry run should list zero missing IDs. The tests check the two WAV
   hashes per exact-face take, matching scripts, the active title list,
   steering references, and the IDs and version shared by `mac/takes.tsv`
@@ -770,4 +769,4 @@ sure the finger lifted.
 | An `ended` | The link gives up on it at the `do`'s `ttl` plus 60 s | [linkkit/SPEC.md](../linkkit/SPEC.md) §5 |
 | An output's `run` | Logged if it takes over 300 ms | `outputSlowMs` in `mellowharness/Sources/MellowHarness/Harness.swift` |
 | `state` keepalive | Every 10 s; the device gives up on the app after 30 s | [linkkit/SPEC.md](../linkkit/SPEC.md) §9, `kNoAppMs` in `firmware/src/app/behaviour.h` |
-| Protocol message | At most 512 bytes; Boop caps each text field (`attn.project` 47 bytes, `who.thread` 50, the watched agent's `who` 28, …), so every `state` fits | [linkkit/SPEC.md](../linkkit/SPEC.md) §9 for the 512; Boop's caps in `app/BoopKit/Core/StateSnapshot.swift` (`maxSignBytes`, `maxThreadBytes`) |
+| Protocol message | At most 512 bytes; Boop caps each text field (`attn.project` 47 bytes, `who.thread` 50, the watched agent's `who` 28, …), so every `state` fits | [linkkit/SPEC.md](../linkkit/SPEC.md) §9 for the 512; Boop's caps in `app/BoopKit/DeviceLink/BoardState.swift` (`maxSignBytes`, `maxThreadBytes`) |

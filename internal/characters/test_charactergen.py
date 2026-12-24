@@ -212,6 +212,27 @@ class StudioRuleTests(unittest.TestCase):
         self.assertEqual((gen.STAGE / "firmware-test" / "test_x" / "t.cpp").resolve(), (pack / "tests/firmware/test_x/t.cpp").resolve())
         self.assertEqual(sorted(p.name for p in gen.STAGE.iterdir()), ["firmware", "firmware-test", "pack"])
 
+    def test_the_voice_file_is_made_when_its_missing_or_old(self):
+        """Git ignores voice/voice.bin: the pack's voicegen makes it when it's missing or of another version than
+        mac/takes.tsv, it's left alone when they agree, and takes that make another version are a problem."""
+        tool = """import pathlib, sys
+pack = pathlib.Path(sys.argv[2])
+ran = pack / "ran"
+ran.write_text(ran.read_text() + "x" if ran.exists() else "x")
+(pack / "voice").mkdir(exist_ok=True)
+(pack / "voice/voice.bin").write_bytes(b"BOOPVOX1" + (pack / "now").read_bytes().ljust(16, b"\\0") + b"takes")
+"""
+        pack = self.pack("said", [{"id": "calm", "meaning": "Settled."}],
+                         files=[("mac/takes.tsv", "# a comment\nv1\n"), ("now", "v1"), ("tools/voicegen/voicegen.py", tool)])
+        self.assertEqual(gen.voice(pack), [])
+        self.assertEqual(gen.voice(pack), [])
+        self.assertEqual((pack / "ran").read_text(), "x", "made once, then left alone")
+        write(pack / "mac/takes.tsv", "# a comment\nv2\n")
+        self.assertEqual(len(gen.voice(pack)), 1, "the takes still make v1")
+        write(pack / "now", "v2")
+        self.assertEqual(gen.voice(pack), [])
+        self.assertEqual((pack / "ran").read_text(), "xxx")
+
     def test_each_board_has_a_face(self):
         """CHARACTER.md §9: a pack's firmware has a face, a folder of its src/render/."""
         self.assertEqual(gen.pack_problems(self.pack("plain", [{"id": "calm", "meaning": "Settled."}]), gen.load(self.dir / "plain")), [])

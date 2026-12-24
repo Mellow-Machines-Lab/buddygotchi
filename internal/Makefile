@@ -186,16 +186,20 @@ e2e:
 
 # The tools' own tests, with no board or camera: boopctl's commands (the
 # takes they read from the voice pack), the webcam recorder on synthetic video, charactergen's
-# staging and studio rules (internal/characters/), the studio's own logic
+# staging and studio rules (internal/characters/), Boop's recorded voice
+# (characters/boop/tests/voice/), the wiki's links, the studio's own logic
 # and server (with Node), and that the gel slime's generated tables are
 # fresh; then the Settings page's model and the mail source's rules, each
 # compiled alone, so nothing can ask for a permission.
 tools-test: tools
+	cd $(ROOT) && python3 characters/charactergen.py --stage
 	cd $(ROOT) && internal/tools/.venv/bin/python -m unittest discover -s internal/tools/boopctl_lib/tests
 	cd $(ROOT) && node --test characters/studio/tests/*.test.cjs
 	cd $(ROOT) && python3 -m unittest discover -s internal/tools/webcam/tests
 	cd $(ROOT) && python3 -m unittest discover -s internal/characters
 	cd $(ROOT) && /usr/bin/python3 internal/tools/net/mix.py check
+	cd $(ROOT) && python3 -m unittest discover -s characters/boop/tests/voice
+	cd $(ROOT) && python3 -m unittest discover -s internal/tools/tests
 	cd $(ROOT)/characters/boop && node tools/slimegen/slimegen.mjs --check
 	cd $(ROOT) && sh internal/app/tools/check-calendar-review.sh
 	cd $(ROOT) && sh internal/app/tools/check-mail-signals.sh

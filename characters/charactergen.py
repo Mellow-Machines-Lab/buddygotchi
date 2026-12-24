@@ -14,7 +14,8 @@ as the app loads it.
 root for the builds to read (§2), and two headers it makes for the firmware: moods.h from character.json,
 the mood list in the pack's order with the board's startup mood, and
 rig_tables.h from rig/, the rig's tables. It checks the pack as --check
-does first. firmware/tools/pio.sh runs it before every PlatformIO build.
+does first, and makes the pack's voice file when it's missing or of
+another version than mac/takes.tsv (voice()): git ignores it. firmware/tools/pio.sh runs it before every PlatformIO build.
 
 Both also check the board's states against CHARACTER.md §9 and the
 pack's studio entry (§12), and write characters/studio/pack.js, the studio
@@ -30,6 +31,7 @@ import math
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -672,9 +674,34 @@ def gaps(pack: Path, character: dict) -> list[str]:
     return out
 
 
+def voice(pack: Path) -> list[str]:
+    """Makes voice/voice.bin, which git ignores, from the pack's recorded
+    takes with its own tools/voicegen/voicegen.py (about 7 s), when it's
+    missing or of another version than mac/takes.tsv, which git has. A
+    problem when the takes make another version than that: the table is then
+    written again, to be committed. A pack with no voicegen is left alone."""
+    tool, table, built = pack / "tools/voicegen/voicegen.py", pack / "mac/takes.tsv", pack / "voice/voice.bin"
+    if not tool.is_file() or not table.is_file():
+        return []
+    want = next((l for l in table.read_text().splitlines() if l and not l.startswith("#")), "")
+
+    def have() -> str:
+        if not built.is_file():
+            return ""
+        with built.open("rb") as f:
+            return f.read(24)[8:].rstrip(b"\0").decode("utf-8", "replace")
+
+    if have() == want:
+        return []
+    print(f"charactergen: making {pack.name}'s voice file from its takes", file=sys.stderr)
+    if subprocess.run([sys.executable, str(tool), "--pack", str(pack)], stdout=subprocess.DEVNULL).returncode:
+        return ["its voice file didn't build (tools/voicegen/voicegen.py)"]
+    return [] if have() == want else ["mac/takes.tsv was older than the recorded takes. It's written again: commit it"]
+
+
 def check(pack: Path, reads: Reads | None = None) -> int:
     character = load(pack)
-    problems = pack_problems(pack, character, reads)
+    problems = pack_problems(pack, character, reads) + voice(pack)
     for problem in problems:
         print(f"CHARACTERGEN FAIL: {pack.name}: {problem}", file=sys.stderr)
     if not problems:
@@ -720,6 +747,10 @@ def stage(pack: Path, reads: Reads | None = None) -> int:
     if checked is None:
         return 1
     character = checked
+    for problem in voice(pack):
+        print(f"CHARACTERGEN WARN: {pack.name}: {problem}", file=sys.stderr)
+    if (pack / "mac/takes.tsv").is_file() and not (pack / "voice/voice.bin").is_file():
+        return 1
     STAGE.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=STAGE, prefix=".staging-") as temp:
         new = Path(temp)

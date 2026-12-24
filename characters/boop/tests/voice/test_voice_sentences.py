@@ -13,7 +13,7 @@ import unittest
 import wave
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "characters" / "boop" / "tools" / "voicegen"))
 import record  # noqa: E402
 import voicegen  # noqa: E402

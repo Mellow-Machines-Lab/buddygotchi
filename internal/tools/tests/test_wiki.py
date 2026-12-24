@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-WIKI = Path(__file__).resolve().parents[2] / "documentation" / "wiki.html"
+WIKI = Path(__file__).resolve().parents[3] / "documentation" / "wiki.html"
 
 
 class WikiTests(unittest.TestCase):

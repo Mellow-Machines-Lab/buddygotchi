@@ -447,14 +447,14 @@ and screen control (L9).
 ### M. The release kit
 
 Build and check only. Publishing is the owner's
-([the release skill](skills/release/SKILL.md), step 4).
+([the release skill](skills/release/SKILL.md), step 6).
 
 | # | Do | Pass when | Owns it |
 | --- | --- | --- | --- |
 | M1 | `internal/skills/release/release.sh` (about ten minutes) | Both zips in `.build/release/`, named by `VERSION` | `release.sh` |
 | M2 | Unzip `Boop-*.zip` in `$TP`; `codesign --verify --strict --deep` on the app; `Boop.app/Contents/MacOS/Boop --snapshots $TP/relsnap` | Verified; the pictures render; the version is `VERSION`'s | `app/tools/bundle.sh` |
 | M3 | The same binary: `--headless --state-dir $TP/rel --link usb:$TP/usb.sock --brain rules --demo pack:demo` on Rig S | The shipped app plays a demo whole with no key | |
-| M4 | Unzip `Boop-board-*.zip` | The four images in `firmware/`, `linkkit-flash`, `Flash Boop.command`, `card/boop/voice.bin`, and the card's file is the pack's `voice.bin` byte for byte | the release skill, step 3 |
+| M4 | Unzip `Boop-board-*.zip` | The four images in `firmware/`, `linkkit-flash`, `Flash Boop.command`, `card/boop/voice.bin`, and the card's file is the pack's `voice.bin` byte for byte | the release skill, step 4 |
 | M5 | Board free: `internal/tools/boopctl board hold -- "$TP/kit/Flash Boop.command"`, then `boopctl ping` | It asks which port when several are plugged in; `fw` is `VERSION`; `sha` the release's commit; the face is up within a minute | `Flash Boop.command`, `linkkit-flash` |
 | M6 | After M5: C2, C5 and I1 on the kit's firmware | As there | |
 | M7 | The app's own update: `BOOP_TEST_FILTER=BoardFirmware make -C internal test` | Green: an older board or another pack's build is offered the update; the wrong board is refused before a write | `BoardFirmwareTests`, firmware README "Updating from the app" |
@@ -462,7 +462,7 @@ Build and check only. Publishing is the owner's
 
 Not covered by any agent: a factory-fresh board and a Mac that never had
 Boop, Gatekeeper's "Open Anyway", and notarization
-([RELEASING.md](RELEASING.md) §4).
+([the release skill](skills/release/SKILL.md), Not yet).
 
 ### N. What only the owner can check
 

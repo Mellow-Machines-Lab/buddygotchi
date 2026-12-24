@@ -8,7 +8,7 @@ checks freshness without writing. No dependencies, device or network.
 It reads the slime's design (`characters/boop/design/slime-blob/`:
 `expressions.json` and `sound/`) and the pack's `character.json`, checks it
 (`check.mjs`: what fails is in the design's
-[VALIDATION.md](../../design/slime-blob/VALIDATION.md)), and writes the gel
+[CONTINUITY.md](../../design/slime-blob/CONTINUITY.md), What checks it), and writes the gel
 engine's tables. Its own modules hold what the design
 is as code, the one source of each:
 
@@ -71,6 +71,6 @@ the next build makes it again after a change here to what the board draws.
 After `firmware/tools/pio.sh run -e native`, `internal/tools/boopctl sim`
 checks native RGB565 screenshots against the gel goldens (one
 or two pinned shots a scenario, a set frozen small on purpose until the
-gel's redesign settles; design/slime-blob/VALIDATION.md), and
+gel's redesign settles; design/slime-blob/CONTINUITY.md, What checks it), and
 `make -C internal fw-test` runs `test_gel`, the engine's rules. These
 checks do not measure physical display throughput or speaker quality.

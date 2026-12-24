@@ -52,11 +52,11 @@ flash:
 
 # Every build's output, so the next build starts from nothing: the Swift
 # package's and each package's own (their tests' builds), PlatformIO's
-# (LinkKit's device library's own project too), the staged character pack,
-# the tests' generated runner and the simulator's page, its recorded demos
+# (LinkKit's device library's own project too), the staged character pack
+# and its voice file, the tests' generated runner and the simulator's page, its recorded demos
 # with it. Keeps the tools' venv and PlatformIO's own packages
 # (firmware/.platformio-core), which are installs, not build output.
 clean:
 	rm -rf .build agent-hooks/.build mellowharness/.build linkkit/.build \
-	  firmware/.pio linkkit/device/.pio .character-build \
+	  firmware/.pio linkkit/device/.pio .character-build characters/boop/voice \
 	  internal/app/Tests/GeneratedTestRunner.swift simulator/web/dist

@@ -1,6 +1,6 @@
 """Builds Boop's voice from the recorded voice bank.
 
-The bank, character/design/assets/boop-voice-v1/, has whole recorded
+The bank, characters/boop/design/assets/boop-voice-v1/, has whole recorded
 takes, each a word, a sound, a phrase, a swear or a sentence said in one
 delivery: bright (B), flat (F) or glum (G) in plans/sentences.json, or
 one exact face in plans/addresses.json and plans/collection.json. The latter
@@ -9,10 +9,11 @@ in one voice. Every selected take in the manifest is read from its
 robot-soft WAV (8-bit, 11.025 kHz), the near-silence around it trimmed,
 saturated and normalised so it's as loud on the small speaker, and stored
 as 8-bit unsigned samples. Two files come out, into Boop's pack
-(PACK_DIR), checked in there. Rerun this whenever the bank or a mapping
-changes:
+(PACK_DIR): the table is checked in, and git ignores the voice file, which
+the builds make when it's missing or old (charactergen.py's voice()).
+Rerun this whenever the bank or a mapping changes, and commit the table:
 
-    python3 character/tools/voicegen/voicegen.py [--card /Volumes/CARD] [--wav-dir DIR]
+    python3 characters/boop/tools/voicegen/voicegen.py [--card /Volumes/CARD] [--wav-dir DIR]
 
 - voice/voice.bin: the pack the board plays from its SD card
   (at /boop/voice.bin): every take's samples, bubble text
@@ -360,7 +361,7 @@ def write_pack(path: Path, ver: str, takes: list[dict], clips: list[bytes], mout
         data += [mouths[i], clips[i]]
         at += len(mouths[i]) + len(clips[i])
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")  # its own, as two builds may make it at once
     with open(tmp, "wb") as f:
         f.write(HEADER.pack(MAGIC, ver.encode(), len(takes), RECORD.size, index_at, RATE, MOUTH_MS))
         f.writelines(records)
@@ -516,7 +517,9 @@ def build(bank: Path, pack: Path, complete: bool = True) -> tuple[str, list[dict
             if not (t["part"] == "reply" and t["meaning"] in UNMADE)]
     write_pack(pack / PACK, ver, takes, clips, mouths)
     (pack / TABLE).parent.mkdir(parents=True, exist_ok=True)
-    (pack / TABLE).write_text(write_table(ver, said))
+    table = write_table(ver, said)
+    if not (pack / TABLE).is_file() or (pack / TABLE).read_text() != table:
+        (pack / TABLE).write_text(table)
     return ver, takes, clips, said
 
 

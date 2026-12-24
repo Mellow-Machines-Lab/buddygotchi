@@ -1,47 +1,50 @@
-# VideoG Slime Blob — the gel slime's design
+# The gel slime: what it is
 
-Updated 2026-11-25. Imported from `VideoG-Slime-Blob` on 2026-10-02, this
-is the design of Boop's gel slime: its moods, faces, acting, scenes and
-sounds as data. The slime has one engine, the C++ one the AMOLED runs
-(`characters/boop/firmware/src/render/gel/`), which the simulator,
-also the Boop the Mac app shows, runs too ([CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md)
-§9). [slimegen](../../tools/slimegen/README.md) bakes this design into the
-engine's tables. The JavaScript reference engine it was first written in,
-with its WebGL preview, traces and checks, retired once the engine was the
-C++ one alone; git keeps it.
+Updated 2026-12-24. The design of Boop's gel slime as data: its moods,
+faces, acting, scenes and sounds. This page is the overview.
+[CONTINUITY.md](CONTINUITY.md) has the rules of how it moves and what checks
+each one.
 
-## Start here
+The slime has one engine, the C++ in
+`characters/boop/firmware/src/render/gel/`. The board runs it, and so does
+the simulator, which is also the Boop the Mac app shows
+([CHARACTER.md](../../../CHARACTER.md) §9).
+[slimegen](../../tools/slimegen/README.md) bakes this design into the
+engine's tables. Nothing in this folder ships but
+[sound/sfx.js](sound/sfx.js), which the simulator's page plays.
 
-Build **one living, coherent slime**, not a collection of interchangeable
-emoji pictures. Keep the same blue, softly glowing, semi-translucent body,
-rest silhouette, face placement system and material. Mood retargets its
-face and acting; state retargets its activity. Its spring displacement,
-velocity and animation clock survive both changes. Squash, stretch, tilt,
-local indentation and rebound are allowed; a new silhouette/character,
-full-body color swap or flash to another asset is not.
+## The idea
 
-The personality is overconfident, emotionally transparent, theatrical,
-easily wounded and secretly needy: a tiny dramatic coworker who keeps doing
-the job while expressing how it feels. Negative moods must still be cute,
-not human-looking rage, accusation, coercion, guilt or tool misbehavior.
-Reference images inform the simple rounded facial language—not copied
-Rimuru/Pokémon accessories, exact character identity or licensed artwork.
+**One living slime**, not a set of pictures. It keeps the same blue, softly
+glowing, translucent body, rest shape, face placement and material. A mood
+changes its face and acting, and a state changes what it does. Its springs
+and clock go on through both. It may squash, stretch, tilt, dent and rebound.
+It never gets a new silhouette, another body colour or a flash to another
+picture.
 
-Review it on the board: the [Character Studio](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/studio/README.md)'s
-board is the firmware itself: every rig clip as a move in its group
-(each clip's `group`), every face at rest and the change between two, each
-skit's Moment with its invite answered or missed, and the motion layer's
-switches; and in its **Tools** the review sets (recorded from the board
-as silent clips) and the sound sketches. From the repository root:
+It is overconfident, theatrical, easily wounded and secretly needy: a tiny
+dramatic coworker who keeps doing the job while it shows how it feels. A
+negative mood is still cute, never rage, accusation or guilt.
 
-```sh
-python3 simulator/web/serve.py
-```
+**Mood** is the feeling it has settled into. **State** is what the Mac knows
+is happening. **Variation** is another take of the same state, with its own
+rhythm, never another mood. A grumpy slime that goes from a command to a
+search keeps its desk, its eyes and its springs, and only the work pose
+changes.
 
-Then open `http://127.0.0.1:8206/characters/studio/`. To save the review clips, start the
-server with `--capture-dir DIR` (an empty folder); it saves only the clips
-the pack's [review-sets.json](../../studio/review-sets.json) names, and
-never over a file. After editing this design, bake it and check it:
+## Where things are
+
+| To change | Edit |
+| --- | --- |
+| A face's art, a gesture, a gag, a notice's take, a pastime's body | [expressions.json](expressions.json) |
+| A state's takes | slimegen's `scenes.mjs` |
+| A face's controls or drawing, the dome | slimegen's `face.mjs`, `painter.mjs`, `mesh.mjs` |
+| An idle move, or any other clip | the pack's `rig/clips/` |
+| A sound | [sound/](sound/README.md): `sound-plan.json` and `sfx.js` |
+| How it moves | the engine, `gel/`, with the rule in [CONTINUITY.md](CONTINUITY.md) and its test |
+| The list of moods and faces | the pack's [character.json](../../character.json) |
+
+After an edit, bake it, check it and look at it:
 
 ```sh
 node characters/boop/tools/slimegen/slimegen.mjs
@@ -49,233 +52,69 @@ make -C internal fw-test
 internal/tools/boopctl sim
 ```
 
-None of these launches Boop, installs agent hooks, touches Bluetooth or
-the Keychain, or calls Jev, ElevenLabs or anything paid. What checks what is
-in [VALIDATION.md](VALIDATION.md).
+To look at it live, run `make -C internal simulator` and open the
+[Character Studio](../../../studio/README.md): it plays every clip, face and
+skit on the board's own firmware, and its **Tools** record the review sets
+([review-sets.json](../../studio/review-sets.json)) and play the sound
+sketches.
 
-## What exists, and what you must still build
+## Moods and faces
 
-| Component | Included now | Remaining work |
+The table is the pack's [character.json](../../character.json). Its parts:
+
+- **`lasting`** has the 7 moods Boop settles into: calm, happy, focused,
+  proud, cross, sad and lonely. Each has its meaning, which
+  the brain reads as the `mood` question's option, and its `fade`: the minutes after which
+  the app settles it by itself, and where to. Calm is the resting mood and
+  never fades.
+- **`moods`** has the 19 faces the Mac picks from. A face is the emotion
+  of one Moment; six of them are also the face a mood of the same name
+  rests in. Every other names the mood it `settles` into.
+- **`board_faces`** has six more the board draws, the meme faces:
+  deadpan, side_eye, squint, smug, silent_scream and faint, each with a
+  move of its own ([CONTINUITY.md](CONTINUITY.md), Meme faces). Each is a Moment's
+  emotion at the one rare moment a rule names it for (`RulesDecision.meme`),
+  never a mood's; squint has none yet.
+- **Cross** rests in three faces, its `levels`: annoyed, grumpy, angry.
+  The app counts the level; the brain picks cross and never the level.
+- **Lonely** rests in two faces, its `levels` by closeness's stage: lonely
+  while Boop misses you or is lonely, forlorn at its loneliest. Closeness
+  sets the level; no brain picks it.
+- **Curious, determined, excited, wounded and surprised** are faces only.
+  Excited is happy at a bigger moment; wounded is sad caused by your
+  words; curious and determined are how focused looks at something new or
+  something hard.
+
+There is no mood graph. The brain may move to any mood when what happened
+gives a reason. The rules for the fade and the level are in
+[CHARACTER.md](../../../CHARACTER.md) §5.
+
+## States
+
+The board's 21 states (`kStateNames`, `firmware/src/render/types.cpp`) share
+eight scene families. When each one shows, and who sends it, is in
+[CHARACTER.md](../../../CHARACTER.md) §9.
+
+| Shared scene | States | Distinction to preserve |
 | --- | --- | --- |
-| Body/material | The gel dome, sampled with its blue glow and studio material into a mesh the board deforms and projects every frame (slimegen's `mesh.mjs`) | Art review on the panel |
-| Baseline motion | Accepted V1 springs and timing, their numbers held by `test_gel` | Any change is a named motion revision |
-| Faces | V3 candidate faces for every canonical mood, plus two face alternates (slimegen's `painter.mjs`, baked as vector paths) | Owner review of cuteness/readability at target size |
-| Acting | Three authored gesture recipes per expression; idle comedy: a yawn and a sneeze for every mood, zoomies for excited | Owner review of the comedy on the board |
-| Drag | Bounded local surface pull, face follows body, release wobble | Real touchscreen QA |
-| Mood changes | The face crosses over, and the body gives one of three small beats at a change of mood | Owner review on the board |
-| Activity/state | All 21 states in eight scene families, one set of takes for each state with the mood's timing, persistent desk/cards and factual contexts/outcomes; asleep's snore, a success's hiccups, proud's gift; a gag and a borrowed face for each of the board's ten gestures and the notice's three takes; occasions for idle, typing and sleep | Physical board measurements/review |
-| Sounds | Contact-synchronized cues, sparse and voice-first, cut from procedural sketches (a sneeze and a snore's breath among them) | Speaker review and physical audio latency; the snore's level |
+| Quiet rest | no_app, asleep | Lost app vs no sessions; both quiet, retained mood suppressed visually; only asleep snores now and then |
+| Idle | idle | Available but not working; face/microgesture carries mood, then now and then a yawn or a sneeze (excited has zoomies) |
+| Listen | listening | Actual mic-on, not every input event |
+| Start | wake_up, notice | wake_up (you back after a long break) sinks, stretches up tall with a big yawn, trembles and shakes itself awake, with no card (the rig's clip `wake_up`); notice (you named it) looks up at you, a gag under a borrowed face, with no card |
+| Desk | working, analyzing, terminal, waiting; tool_use, which the desk shows as working; and planning, searching, testing and delegating, which the Mac no longer sends | One computer, four activities, each a pose of the whole body: typing (working, tool_use, planning), looking (analyzing, searching), running (terminal, testing, delegating), waiting (CONTINUITY.md, The four activities). A helper lands in the work stream |
+| Alert | needs_you | Permission/input pending, stable recognizable ding and card |
+| Result | reply_ready, task_complete | Reply vs whole-task success/failure; no card: a failed call hits it in the work stream, and a stop drops its words there |
+| Touch | poked, tap_spam, gesture | Ordinary local response vs repeated-tap response vs the board's own gesture (a stroke, a shake, BOOT's hand-off: a gag each, under a borrowed face, or the mood's own in a low or cross mood) |
 
-**Coverage is earned by execution.** `test_gel` plays every canonical mood
-in every state and each of its takes, a change from every face to every
-other, the interruptions, a finger, and every frame against the bounds
-of what may be drawn ([VALIDATION.md](VALIDATION.md)). The owner approved
-the initial 24-clip representative set before the matrix was filled out.
+What a scene must say truly:
 
-### Folder map
-
-- [MOODS.md](MOODS.md): how the 7 moods and the 24 faces fit; the table
-  itself is the pack's `character.json`.
-- [expressions.json](expressions.json): V3 art profiles, reference mapping,
-  three gesture recipes per expression, the comedy gags idle plays
-  (`gags`, an expression's own `gags`), the board's gestures
-  (`gestures`), the notice's takes (`notices`) and the occasions' bodies,
-  a gag or a take each (`pastimes`: the face's table says when each
-  plays). Edit this, then run slimegen.
-- [STATES.md](STATES.md): the 21 states in their eight scene families, and
-  how the host's events reach them.
-- [CONTINUITY.md](CONTINUITY.md): the persistent actor, layer ownership,
-  the scenes, comedy, gestures, tagged pastimes, the mood beat and the rules of what is
-  drawn, each with the C++ that keeps it.
-- [VALIDATION.md](VALIDATION.md): what checks each rule.
-- [sound/sound-plan.json](sound/sound-plan.json), [sound/README.md](sound/README.md)
-  and [sound/sfx.js](sound/sfx.js): the sound specification and the
-  procedural sketches slimegen cuts the board's effects from.
-- The scenes, faces and dome as slimegen bakes them are its own code:
-  `characters/boop/tools/slimegen/scenes.mjs` (every state's recipes),
-  `face.mjs` (each face's controls), `painter.mjs` (each face's art) and
-  `mesh.mjs` (the dome and its material).
-
-## 1. Mood, state, personality and variation are different things
-
-**Mood** is the feeling the buddy has settled into. **State** is what the
-host knows is happening. **Personality** governs how this character
-interprets events and performs feelings, not which tool may run.
-**Variation** is a local bounded choice of choreography in the same
-mood/state; it is not another mood or an intensity value selected by Jev.
-
-The control vocabulary remains `mood` + `state`. Host-owned facts such as
-`outcome` for completion select compatible designs.
-The runtime may keep clock/seed/physics/variation bookkeeping, but those
-are internal renderer controls, not new LLM-selected emotional axes.
-
-Example: a grumpy slime switches from terminal work to a web search. The
-desk remains, its eyes remain grumpy, velocities continue, and a search
-cue replaces the terminal cue. Its crossness cools by itself, a level at
-a time. A tool change alone neither resets it to calm nor escalates it.
-
-## 2. Moods and faces
-
-The pack's [character.json](../../character.json) is the one source: its
-`lasting` table has the 7 moods Boop settles into, each with its fade, and
-its `moods` the 19 faces the Mac picks from, and its `board_faces` six
-more the board draws, the meme faces. Read it there; nothing here
-restates it. [MOODS.md](MOODS.md) says how the two fit.
-
-What the design holds for each face is in
-[expressions.json](expressions.json): its art, its scenes' timing traits,
-any bit of its own, and its sound profile in `sound/sound-plan.json`. The
-board's own sleeping face is the alternate `calm:asleep`, which is no
-mood. Each lasting mood's idle move is a rig clip, `rig/clips/idle-<mood>.json`
-([CONTINUITY.md](CONTINUITY.md), Idle moves).
-
-There is no mood graph. Jev may move to any mood when what happened gives
-a reason; the app fades a mood by its minutes and counts how cross it is.
-The body gives a small beat when the mood changes
-([CONTINUITY.md](CONTINUITY.md), The mood beat).
-
-## 3. Use the state system, without multiplying scene designs
-
-Preserve every existing semantic state ID and its event meaning. Simplify
-**visual scenes**, not event coverage: [STATES.md](STATES.md) groups the IDs into
-eight reusable scene families. Most work states share one persistent
-computer/keyboard, with small overlays and state-specific behavior.
-There is no need for hundreds of unrelated professions or props.
-
-Every mood/state cell has three takes (idle six or seven, asleep four, a
-successful finish four: the comedy of [CONTINUITY.md](CONTINUITY.md); a
-gesture ten, one for each), each played by `test_gel`. Every one is
-implemented on the board or a justified quiet alias.
-For normal active states, compose its mood face/acting profile with the
-shared state scene and bounded variations. For asleep/no_app, reuse quiet
-resting choreography and suppress dramatic acting/SFX while retaining the
-stored mood. These are deliberate aliases, not angry sleeping faces; asleep
-only snores now and then, a slight swell and a soft breath.
-
-A state has one set of takes; the mood shapes it by its traits alone:
-sad works later and slower and softer, grumpy earlier and firmer. Keep
-them the same blob with the same desk. Visual drama need not add dense audio.
-
-`task_complete` has separate success/failure coverage under the same
-state, and a success comes in three sizes ([CONTINUITY.md](CONTINUITY.md),
-Finishes). Failure must never use the trophy, fanfare or cheer; `error` is an observed
-tool failure, not automatically a failed whole task. `reply_ready` is a
-ready reply, not an accomplishment. See [STATES.md](STATES.md).
-
-The bottom 20% is the host's lane: the board's strip and bubble, softly
-rounded and readable. The scenes keep their props above it. Do not
-shrink an outer frame: there should be no decorative screen frame.
-
-## 4. Continuous animation and variation
-
-See [CONTINUITY.md](CONTINUITY.md) for how it's built. The core
-rule: keep one actor alive, blend target controls, add bounded impulses
-to its current state, and let its residual wobble settle. Never recreate
-the mesh/clock/springs when mood, state or variation changes.
-
-Three variants must differ in action rhythm/intent—not just amplitude.
-Working: short typing burst then think; two irregular bursts then glance;
-lean in, one confirm, relax. Choose non-repeating variants at safe action
-boundaries, with bounded timing/pose jitter. No LLM generates intermediate
-frames or decides each tap. Code owns physical continuity and small
-randomness; Jev only chooses a permissible emotional step.
-
-A change of mood gets one of three small body beats (CONTINUITY.md, The
-mood beat). Semantic face controls retarget from the current interpolated
-pose; body springs keep their motion. State
-transitions use common enter/exit phases while preserving desk props.
-Attention must interrupt decorative actions promptly without destroying
-the body's motion state. Quiet states play no beat.
-
-## 5. Basic slime sounds, not speech
-
-Follow [sound/README.md](sound/README.md). Design wet-but-clean gel squish,
-elastic rebound, soft plop, touch and occasional crisp keyboard contact.
-Do not use background music, robotic mumble, a human sob/laugh recording
-or ElevenLabs in this phase. The sketches are synthesized from code;
-slimegen cuts the board's effects from them.
-
-Synchronize a sound to a **visible physical cue** on the animation clock,
-not a parallel evenly spaced metronome. Select sparse contacts, vary
-which visible bursts sound, and leave most working/idle movement silent.
-Every notification retains the same iconic ding family after its
-mood-shaped taps; play once per new request, never once per loop/mood
-change. Task success/failure have distinct one-shot attention signatures.
-
-The existing quiet, voice-first mix remains the integration reference.
-Future speech may duck routine SFX and use the scene's safe voice window,
-but speech selection/recording is outside this package.
-
-## 6. Current repository integration — read before changing production
-
-This package is **nonshipping design data** under `characters/boop/design/`, in Boop's pack.
-The AMOLED ships the generated native gel catalogs.
-The moods and faces Boop runs are the pack's
-`character.json`, which `characters/boop/tools/slimegen` reads for the faces'
-names and the mood each is of.
-The gel engine has been checked on the board for performance. Owner
-appearance/listening review remains separate.
-
-The repository evolved after the earlier transcript examples:
-
-- [agent-hooks](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/agent-hooks/README.md) normalizes source hooks and
-  tracks sessions/attention. It includes subagent start as well as end.
-- [MellowHarness](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/mellowharness/README.md) owns generic events, logging,
-  multiple-choice questions and output execution—not slime logic.
-- [LinkKit](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/linkkit/README.md) owns state/do/hello/ev and the
-  device's turn/lifecycle. Do not bypass it or put rendering into Jev.
-- Boop's `app/BoopKit/Core/Activity.swift` classifies work; `Core` owns
-  factual priority; `Outputs/MoodOutput.swift` and `Brains/MoodMap.swift` own
-  Boop's emotional choices; `Outputs/MomentOutput.swift` owns reactions.
-- `StateSnapshot.swift` and `DeviceLink/BoopDevice.swift` express Boop's
-  vocabulary over LinkKit. Existing `state.base` is asleep/idle/working;
-  `act`, `attn` and `do` select the other visuals. The design's `state`
-  parameter is not a new wire field.
-- `firmware/src/render/` and `firmware/src/app/` render the selected board
-  face; the gel's is `characters/boop/firmware/src/render/gel/`, whose
-  `face.cpp` turns what the board's Behaviour follows into the engine's
-  facts, mood and moments. `slimegen` builds the gel catalogs and authored vector face paths. The
-  native renderer uses an integer mesh and rasterizer, with no GPU.
-
-The old log's `ts/type/phase` shape is accepted as legacy; current logs
-use `at/kind/data` and MellowHarness self `did`/`ended`. Current events also
-include talk, presence and separate needs_you. Use the current code and
-[LinkKit's spec](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/linkkit/SPEC.md) as contracts, not an old
-copied schema. Coverage of both forms is in [STATES.md](STATES.md).
-
-Gel firmware recognizes every canonical mood. Sending a new
-ID such as `focused` to old firmware does **not** enable its face;
-unknown moods fall back. The Mac maps outgoing IDs using `hello.face`.
-
-The owner chose one face on one board: integer gel on the AMOLED. Never stream frames over the
-control link or claim ESP32 performance without actual board measurements
-(`boopctl ping`'s `draw_us`).
-
-## 7. Handover prompt for the next engineer
-
-> Read this README, MOODS, STATES, CONTINUITY, VALIDATION and
-> sound/README plus the repository AGENTS.md before editing. The slime's
-> design is this package's data and slimegen's scenes, faces and mesh;
-> its one engine is the C++ in characters/boop/firmware/src/render/gel/,
-> held to its rules by test_gel and the gel goldens. Keep the same
-> original blue translucent glowing body and accepted V1 motion. Change a
-> mood's face or acting in expressions.json, a state's choreography in
-> slimegen's scenes.mjs, behaviour in the C++ engine, and pin each rule
-> you change in test_gel. Look at what you changed on the board, in the
-> Character Studio or with boopctl sim.
-> Do not generate voices, spend credits, flash hardware, push, open a PR
-> or merge without the owner's consent.
-
-### Acceptance before production integration
-
-- All canonical moods and reference alternates are cute/readable at the
-  real viewport, including angry, wounded and the new curious; owner art review.
-- Every mood/state cell plays truthfully (`test_gel`); every completion
-  outcome is covered.
-- Every change of face crosses over continuously; state changes preserve
-  mood and springs. Ten-minute working runs contain no reset/flash.
-- Interruptions and rapid event bursts cannot hide attention, replay old
-  dings, claim false success, produce a stuck grab or approve a tool.
-- Sound events follow physical cues; silence/mute and future voice
-  headroom work. Listen on the actual output device.
-- Package QA is not hardware approval.
+- `task_complete` picks its success or failure from the facts, never at
+  random. A sad success is still a success, and a happy failure never shows a
+  trophy. No outcome, or an unknown one, shows none.
+- A tool that failed is not a failed task, and a turn that ended is not a
+  success.
+- `needs_you` always means a real request. A changed face never replays its
+  alert. A denied permission is a normal outcome: no fear, no guilt.
+- A scene never shows a real command, file or query.
+- The bottom 20% of the screen is the host's: the row and the bubble. Props
+  stay above it, and there is no frame round the screen.

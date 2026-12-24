@@ -160,7 +160,7 @@ The owner's steps, once.
 
 1. In Vercel, **import the GitHub repository** as a new project. Set the
    **Root Directory** to `internal/world` and the production branch to the
-   branch you deploy from (`main-v2`). Vercel detects Hono and Node 24 from
+   branch you deploy from (`main`). Vercel detects Hono and Node 24 from
    `package.json`; leave the build settings empty. Or, from the Mac:
    `npx vercel login`, then `npx vercel --cwd internal/world`.
 2. In the project's **Storage** tab, add **Neon Postgres** from the

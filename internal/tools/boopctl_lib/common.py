@@ -133,7 +133,7 @@ def takes() -> tuple[Take, ...]:
     """The takes in the voice file the board plays from its card
     (the character pack's voice/voice.bin), by id."""
     if not VOICE_FILE.exists():
-        raise DeviceError(f"no voice file at {VOICE_FILE}")
+        raise DeviceError(f"no voice file at {VOICE_FILE}: python3 characters/charactergen.py --stage makes it")
     data = VOICE_FILE.read_bytes()
     magic, _, count, size, index, rate, _ = struct.unpack_from("<8s16sIIIII", data)
     if magic != b"BOOPVOX1":

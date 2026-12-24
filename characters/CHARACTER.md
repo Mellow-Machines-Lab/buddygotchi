@@ -97,7 +97,7 @@ characters/boop/
   steering/               who it is, in Markdown                      §7
     souls/classic.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  memory/nightly-instructions.md
     manners.md  feelings.md  feelings.json  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
-  voice/voice.bin         its recordings, for the board's card        §8
+  voice/voice.bin         its recordings, for the board's card; built  §8
   mac/takes.tsv           the table of those recordings               §8
   mac/passing.tsv         the Mac's words for what the face does
   firmware/               its faces' code and art                     §9
@@ -113,8 +113,9 @@ Three things are required: `character.json`, `steering/souls/classic.md` and
 `firmware/`. Everything else is optional, and a pack without it does less. A
 pack has both `voice/voice.bin` and `mac/takes.tsv`, or neither.
 
-A pack commits its built files, so building the engine never needs the pack's
-own tools.
+A pack commits its built files, but for the voice file: it's large, so git
+ignores it and staging makes it from the recorded takes, in seconds, when it's
+missing or of another version than `mac/takes.tsv`.
 
 ### Check the pack
 

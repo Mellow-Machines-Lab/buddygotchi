@@ -16,7 +16,7 @@ name: CI
 
 on:
   push:
-    branches: [main, main-v2]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -75,8 +75,11 @@ jobs:
       - run: /usr/bin/python3 --version
       - name: The pack checks out (its moods, what it uses, its studio entry)
         run: /usr/bin/python3 characters/charactergen.py --check
-      - name: charactergen's tests
-        run: /usr/bin/python3 -m unittest discover -s internal/characters
+      - name: charactergen's tests, Boop's recorded voice's and the wiki's links
+        run: |
+          /usr/bin/python3 -m unittest discover -s internal/characters
+          /usr/bin/python3 -m unittest discover -s characters/boop/tests/voice
+          /usr/bin/python3 -m unittest discover -s internal/tools/tests
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38  # v6
         with:
           node-version: "24"

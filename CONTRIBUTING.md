@@ -18,8 +18,7 @@ tests (`brew install emscripten node`). The
 first firmware build downloads the ESP32 toolchain into the checkout,
 which takes about five minutes.
 
-The character's pack is here, in `characters/boop/`. Pixel, the second
-character, is archived. Its generated files
+The character's pack is here, in `characters/boop/`. Its generated files
 are made again with its own tools: the gel's tables and art with
 `node characters/boop/tools/slimegen/slimegen.mjs` (`--check` only
 checks they're fresh), the voice with
