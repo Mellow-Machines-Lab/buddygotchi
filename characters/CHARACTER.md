@@ -49,17 +49,19 @@ The tests failed twice, and now they pass. This is what each side does:
    {"id": "fix", "slots": ["checkFixed"], "clip": "flop",
     "invite": {"pose": "palm", "touch": "tap", "payoff": "highfive"}}
    ```
-3. **`sign-lines/everyday.md` offers the words.** The engine keeps the rows whose tags all
+3. **`sign-lines/everyday.md` offers the sign.** The engine keeps the rows whose tags all
    hold, and picks one of those with the most tags:
    ```
    - [aside fix] {what}: green again.
-   - [aside fix tests take=fix.tests-pass] Phew. The tests pass!
-   - [aside fix hard tests take=fix.tests-finally] Finally! The tests pass.
+   - [aside fix tests] Phew. The tests pass!
+   - [aside fix hard tests] Finally! The tests pass.
    ```
    Two failures make it `hard`, so the last row wins.
-4. **`mac/takes.tsv` finds the recording.** The row names `fix.tests-finally`,
-   and the table has it for the face that shows. The board plays that take from
-   `voice/voice.bin`.
+4. **`recordings.jsonl` finds the recording.** Its label for
+   `sentence.fix.tests-finally` needs a check fixed after two or more failures,
+   which is true now. `mac/takes.tsv` has that take for the face that
+   shows, and the board plays it from `voice/voice.bin`. A sentence said aloud
+   shows as the bubble, in place of step 3's sign.
 5. **`rig/clips/flop.json` moves the body.** Boop goes flat against the glass
    and slides down in relief.
 6. **`firmware/` draws it all,** in the face the engine asked for, then holds
@@ -95,7 +97,7 @@ To see a change to the pack on a real Boop:
 characters/boop/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
-    souls/classic.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  memory/nightly-instructions.md
+    souls/classic.md  souls/<id>.md  writer/instructions.md  moods/<mood>.md  memory/nightly-instructions.md
     manners.md  feelings.md  feelings.json  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
   voice/voice.bin         its recordings, for the board's card; built  §8
   mac/takes.tsv           the table of those recordings               §8
@@ -170,7 +172,7 @@ Boop's, cut to two of its 7 lasting moods, two of its 19 faces and one skit:
 | `startup_mood` | no | What the board shows before the Mac sends a mood. Without it, `default_mood` |
 | `lasting` | yes | The moods the buddy settles into (§5) |
 | `moods` | yes | Every face the Mac may ask for (§5). The order is the firmware's `Mood` order |
-| `board_faces` | no | The rare meme faces, after `moods` in that order. A Moment shows one only where a rule names it (`RulesDecision.meme`) |
+| `board_faces` | no | The rare meme faces, after `moods` in that order. A Moment shows one only where a rule names it (`RulesDecision.meme`). No rule names `squint` yet |
 | `skits` | no | The moments with takes of their own (§8). Without it, only replies and waves have words |
 | `acts` | no | What the pack draws while the tests, a push or a build run, in a sentence the brain reads. By kind, then `start`, `pass` and `fail`. `{name}` is the creature's |
 | `studio` | no | Its preview in the Character Studio (§12) |
@@ -229,7 +231,9 @@ Each mood in `lasting`:
 | `eased_hint` | no | What the card says when a stroke or a word helped and was not enough |
 
 A mood named `lonely` belongs to closeness: it can begin only while closeness
-is low, and code alone sets its level and ends it.
+is low, closeness sets its level, and it ends when closeness is no longer low.
+Two other things end it sooner. Kind words make Boop happy. A very long turn
+that fails, or an agent that gives up, makes it sad.
 
 ## 7. Steering
 
@@ -280,8 +284,8 @@ Where it has a take, it shows:
 
 VOICE
 A small grump of a pet: a tiny old man in a blob's body…
-- Put out, dry, fond underneath: "codex broke the login test. again. of course it did. go look".
-Where it stops. No swearing beyond damn and hell. No slurs, ever…
+- Put out, dry, fond underneath: "codex broke login. again. of course it did".
+Where it stops. No swearing, not even damn or hell. No slurs, ever…
 
 EXAMPLES
 (worked moments: what the writer is told, and the line this soul answers with)
@@ -359,7 +363,8 @@ The kinds of line in `sign-lines/everyday.md`:
 | `aside <moment>` | One sentence about what just happened (below) | `{what}`, `{n}` |
 | `noticing <report> <pattern>` | It notices something of your day (below) | `{n}` |
 
-Any row may name its recorded sentence with `take=<id>` (§8). The calendar's
+A remark's or a noticing's row may name its recorded sentence with `take=<id>`
+(§8). What Boop says at any other moment is found by its label. The calendar's
 tags work in every file: `morning`, `night`, `friday` and the special days.
 
 **An aside** is held low. `{what}` is the check ("the tests") or what the turn
@@ -487,18 +492,22 @@ The pack does not load if one of these is wrong. The skit says which kind of
 moment may ask. Which action Boop asks there, or none, follows its mood
 (`Actions`).
 
-**How often Boop invites** is code's (`InviteLedger`): at most 10 a day, never
-on a call or while something needs you. After 3 misses in a row of a pose, it
-skips every second one. It waits 6 seconds, or 12 the very first time. The
+**How often Boop invites** is code's (`Feelings.asksADay`, `InviteLedger`): 2
+full asks a day, an hour apart. Past that, a strong wish is only an *offer*: the
+pose for 3 seconds, with no word, and no miss if it goes by. For 20 minutes
+after an ask or an offer, Boop asks nothing. Whatever decides, 10 asks a day is
+the most, and there are none on a call or while something needs you. After 3
+misses in a row of a pose, it skips every second ask of it. An ask waits 6
+seconds, or 12 the very first time. The
 label shows until you have answered that pose 5 times. The board says how each
 ended: `answered`, `missed`, `late` or `cut`.
 
 ### Sentences
 
-A take of part `sentence` is a whole line. Where the board's voice has a row's
-sentence in the face that shows, only such rows are picked from. The board
-says that sentence and shows that row's text, so the voice and the sign
-always agree.
+A take of part `sentence` is a whole line. For a remark or a noticing, where
+the board's voice has a row's sentence in the face that shows, only such rows
+are picked from. The board says that sentence and shows that row's text, so the
+voice and the sign agree.
 
 Boop remembers its last 12 spoken choices and prefers others. After a phrase
 from abroad ("Yatta!"), it prefers ordinary ones for the next six.

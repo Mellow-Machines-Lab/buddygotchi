@@ -48,7 +48,7 @@ belong to one of them.
 | session | One conversation, with its thread's name and its project | thread (for the conversation) | `session` |
 | turn | From your prompt to its finish: done, failed, stopped or answering | | `turn` |
 | chat mode | A turn that has made or run nothing. Every turn starts here (`TurnMode`) | chat turn (fine in prose), reply | `mode`: `chat` |
-| work mode | A turn from its first edit, command or helper, or from one minute in once it has made a call | | `mode`: `work` |
+| work mode | A turn from its first edit, helper or command that does more than look, or from one minute in once it has made a call | | `mode`: `work` |
 | call | One tool use | tool call | `call` |
 | check | A test or build run, which passes or fails | | |
 | helper | A subagent | subagent (in prose) | `subagent` |
@@ -72,7 +72,7 @@ belong to one of them.
 | dismiss | Hold a finger on the needs-you screen, to put the request off | | `dismiss` |
 | face down | Do not disturb: Moments are refused, Doing goes on | | `facedown` |
 | presence | You at the Mac, away, or back | | `presence_start`, `presence_end` |
-| lock, unlock | The Mac's screen locking and unlocking. An away starts only after 10 minutes | | `lock_start`, `lock_end` |
+| lock, unlock | The Mac's screen locking and unlocking. An away starts after 10 minutes locked or asleep, or 30 with nobody touching the Mac | | `lock_start`, `lock_end` |
 
 **What you do at the Mac.** Plain facts, never what you type or read.
 
@@ -112,7 +112,7 @@ belong to one of them.
 | --- | --- | --- | --- |
 | your alert | A notice of your day, a card in the Mac window or a Moment on the board: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail | notification, noticing | `calendar_alert`, `mail_alert` |
 | alert voice | The short recorded line an alert may play. It never says a title or a sender | spoken message contents | |
-| morning briefing | The first alert of a morning: what is left of today, as counts and the first item | an agent request | |
+| morning briefing | The alert, once a morning, of what is left of today, as counts and the first item. Any other alert goes first | an agent request | |
 
 **Where Boop's body is.**
 

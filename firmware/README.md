@@ -241,8 +241,8 @@ round the gel's dome: half a turn is its back, a whole one a spin.
 
 The front request's `attn.kind` selects its opening. Permission and
 untyped requests knock at 900 and 1200 ms and climb after 20 seconds.
-A question tilts with one softer tap at 900 ms. A plan shows a document
-and rests its chin without knocking. All ring at 1440 ms. Questions and
+A question tilts with one softer tap at 900 ms. A plan taps its chin, then
+looks along the ceiling, without knocking. All ring at 1440 ms. Questions and
 plans quietly repeat the pose at 20 seconds. The same scene clock drives
 these contacts across interruptions. A new request drops pending hits.
 

@@ -1,6 +1,6 @@
 # <a id="status"></a>Status and what is next
 
-As of 2026-12-22, on main. This part goes stale first: update it when a feature lands.
+As of 2026-12-24, on the local branch `feature/tonight-2026-12-23`, which is not on main yet. This part goes stale first: update it when a feature lands.
 
 ## Where things stand
 
@@ -13,15 +13,15 @@ As of 2026-12-22, on main. This part goes stale first: update it when a feature 
 | Release | v1.0.0 out | Released 2026-12-05 as an ad hoc signed app and a board kit. Not yet tried on a factory-fresh board or a clean Mac. Developer ID signing and notarization come later. |
 | Watching agents | built | Claude Code and Codex on this Mac. Cloud sessions are not seen, because they run no local hooks. |
 | Codex approvals from its sidebar | built, check with a real one | Off until you turn it on. Not yet seen with a real approval. |
-| Chat mode and work mode | built, check on the board | On main. Not yet measured on the real board. |
+| Chat mode and work mode | built, check on the board | Not yet measured on the real board. |
 | The rules | built | Boop is whole with no key. |
 | Feelings and whims | built | The rules weight faces, asks and whims by Boop's feelings, and they bend when it speaks. Whims ran on the board on 2026-12-13. No new clips yet: a whim plays one the rig has. |
-| Skits, invites, remarks, asides | built | Held invites and two more occasions are on main, to be checked on the board. |
-| The voice | beta | The 4,194 active takes include 3,666 shared recordings, 94 of them the noticings' lines. The [source bank](../characters/boop/design/assets/boop-voice-v1/README.md) keeps 4,722 takes. Full listening review and physical speaker checks remain open. |
+| Skits, invites, remarks, asides | built | Held invites and two more occasions are built, to be checked on the board. |
+| The voice | beta | The 4,218 active takes include 3,690 shared recordings, 94 of them the noticings' lines. The [source bank](../characters/boop/design/assets/boop-voice-v1/README.md) keeps 4,722 takes. Full listening review and physical speaker checks remain open. |
 | Titles | beta | Three souls call you something now and then (`calls`). Eight active titles have 528 takes in all: a welcome, an acknowledgement and a successful finish per speaking face. Eight more titles stay in the archive. |
 | Cards, held pictures, the show | built | Tried with Claude Code only. Codex is untested. |
 | Chinese, Japanese and Korean text | check on the board | The app and [shared renderer](design/guidelines.md#ui-words) support mixed scripts. Check the smallest labels, cuts and wrapping on the AMOLED. |
-| XP, ring, league | built | A hidden closeness between you and Boop scales work XP by 1 to 2 (`Closeness`); no bar or number shows it. |
+| XP, ring, league | built | A hidden closeness between you and Boop scales work XP by 1 to 2 (`Closeness`). The Boop tab says it in words, with what it does to XP; no page shows the number itself. |
 | Memory and the dream | built | The dream writes `MEMORY.md` again in one question to your own agent tool (`DreamWrite`), in either tier. |
 | Standard and Lively | built, check in the app | Lively is a tool to think with, with a soul. With no speech key a recorded take says the writer's line (the ladder). Not yet heard on a board, and the match limit (`NearestRecording.near`) is a first guess, to tune from the records' `ladder` steps. |
 | Full voice | prototype, Lively with a key | Boop says the line the writer wrote out loud, made by ElevenLabs as it speaks (about 1 s a line), on a developer's key. A board whose firmware takes speech plays it on its own speaker, streamed over Bluetooth or USB (`BoardSound`). Open: the board's speech by ear, its speed over Bluetooth, and who pays for speech. |

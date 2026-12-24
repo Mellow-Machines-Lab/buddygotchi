@@ -136,7 +136,7 @@ over it. A finger there is the bar's, never Boop's body.
 
 With one agent there is no row: the top line says it all. With no agent, the
 row's place says what today came to: "3 turns today · 45 XP". With no Mac, it
-shows the plug and "no Mac".
+shows the plug and "no Mac", but only while Boop is awake.
 
 ### The order
 
@@ -230,10 +230,10 @@ goes in this table, at the sizes of What the rules rest on.
 | The front agent's own item | Opens its thread on the Mac, as the top line does | The same | Yes |
 | "+N" | Opens the list | The same, at its place in the row | Yes |
 | The top line | Opens the front agent's thread on the Mac | 502×58 px, not on the body | Yes |
-| The bar, any place | A swipe across goes to the next or the previous agent; a pull up opens the list after 22 px | 502×106 px | Yes |
+| The bar, any place | A swipe across goes to the next or the previous agent; a pull up opens the list after about 38 px | 502×106 px | Yes |
 | A card, a show | A tap opens it; a swipe across goes to the next card; a swipe down puts it away | The whole card, 200 px wide at least | Yes |
 | The × on a card or a show | Puts it away. Nothing opens | 65×60 px at least, to the card's corner | Yes |
-| A finished turn, needs you | A tap anywhere above the bar | The screen above y 304 | Yes |
+| A finished turn, needs you | A tap anywhere above the bar opens the thread. On needs you, a finger held for a second puts the request off | The screen above y 304 | Yes |
 | An invite's palm | A tap | 85 px across, with a 30 px glow | Yes, just |
 | A cell in the list | Its agent becomes the front one, and the list shuts | Half the screen wide by 80 px: every pixel of the list is a cell's | Yes |
 | The list's close button | The list shuts | 72×64 px round its 44 px disk | Yes |
@@ -284,12 +284,12 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 | Working, with a picture | What it does now, on a dark capsule | Up, holding | Hidden | Yes | Every agent, the front one marked | Light; the picture bobs |
 | A failure lands | The failure, in clay | Flinch | Red, 2.5 s | Stays | Every agent, the front one marked | Light |
 | A turn finished | Hidden while its finish plays; then "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
-| Needs you | What it asks, in the amber capsule | Knocks on the glass; climbs if nobody comes | Stays | Put down | Every agent, the front one marked | Off |
-| Listening | Hidden; LISTENING over Boop | To you | Stays | Stays | Stays | Off |
+| Needs you | What it asks, in the amber capsule | An approval: knocks on the glass, and climbs if nobody comes. A question: a tilt and one soft tap. A plan: a hand at its chin, then a look up. No knock | Stays | Put down | Every agent, the front one marked | Off |
+| Listening | Hidden; LISTENING over Boop | To you | Stays | Put down, then back | Stays | Off |
 | On a call | Goes on | Still and silent | Goes on | Stays, no bob | Goes on | Off |
-| Face down | Dimmed | Dimmed | Dimmed | Dimmed | Dimmed | Off |
+| Face down | Dimmed, but a request lights the screen in full | Dimmed | Dimmed | Put down | Dimmed | Off |
 | Asleep | As idle; none with no agent | Dim, eyes closed | Dark | No | As idle | Off |
-| No Mac | No | Resting, then asleep | Dark | No | "no Mac" | Off |
+| No Mac | No | Resting, then asleep | Dark | No | "no Mac" while awake, nothing asleep | Off |
 
 ## Boop's shape
 
@@ -336,10 +336,13 @@ on a window. A hit on it adds a ring and a small shake.
 | --- | --- | --- |
 | Palm up | The `win` skit's invite | A hop, then one palm flat on the glass beside its right eye, about 85 px across, the glow round it and "tap" under it. A tap: a ring, a hop and a wobble. No tap: it looks at its palm and lowers it off the glass, then goes back to what it was doing with the palm still up at its side, small, a soft glow round it, until a tap, the next finished turn or 30 minutes |
 | The lean | The `back` skit's invite | It perks up and rests its cheek on the glass, a streak of light passing across its brow, above its eyes, again and again, as a finger stroking, "pet" over it. A stroke: a fast small purr, eyes shut |
-| The knock | Needs you | A fist knocks twice on the glass at the body's upper right. If nobody comes it climbs: a bigger fist, three knocks; both fists by turns; then its forehead on the glass, palms sliding down |
+| The knock | Needs you, for an approval or a request of no known kind | A fist knocks twice on the glass at the body's upper right. If nobody comes it climbs: a bigger fist, three knocks; both fists by turns; then its forehead on the glass, palms sliding down |
 | The flop | A check passes after failing: the `fix` skit's Moment names it (`clip`) | Flat against the glass, both palms on it, sliding down, then peels off |
 | The back | The `upset` skit's invite | A stomp, then it turns its back, a streak of light passing across most of its back again and again, as a finger stroking, "pet" under it. Now and then it looks over its shoulder, one eye at the rim in side-eye, and turns away again. A stroke: a sigh as it comes round. No stroke: a huff, and it comes round by itself |
 | The spin | The high five | All the way round during its hop |
+
+The skits named here are each invite's usual moment. Boop's mood and feelings
+pick the invite, and may pick another one or none.
 
 Turning round: the dome is round, so turning moves only the face across it, and
 the eye nearer the rim narrows on its own as it goes round. Turned half
@@ -358,8 +361,8 @@ true has the screen:
 
 | | What | What it takes |
 | --- | --- | --- |
-| 1 | **Needs you** | The front agent is the oldest that needs you, in the amber capsule. It puts a held picture down |
-| 2 | **Listening** | LISTENING and the mic over Boop. The top line hides. Nothing below it moves |
+| 1 | **Listening** | LISTENING and the mic over Boop, over a request too. The top line hides, and a held picture or a show goes until it ends. The reply to your words also shows over a request |
+| 2 | **Needs you** | The front agent is the oldest that needs you, in the amber capsule. It puts a held picture down |
 | 3 | **A show** | The screen above the row, once, for the agent that finished |
 | 4 | **A low sign** | The row's place |
 | 5 | **News from another agent** | Its name in the row turns green, clay or warm white, 2 minutes at most, counted while you are at the Mac |
@@ -384,7 +387,7 @@ The details that matter:
 
 **A swipe or a stroke?** A finger that starts off Boop's body and travels is a
 swipe. One that starts on the body is always a stroke. In the bar, the first
-22 px decide: more across than up is a swipe, more up is the list's pull.
+35 px across or 38 px up decide: more across than up is a swipe, more up is the list's pull.
 While you swipe, the top line and the card follow a third of your finger's
 way, 90 px at most. On a switch they slide in over 0.32 s while Boop stays.
 
@@ -641,7 +644,7 @@ and at work.
 | --- | --- | --- | --- | --- |
 | Bright | The first hour after the day's first hello | Wide | Quick sway | The first hello is a stretch and a yawn |
 | Normal | The day | Normal | Normal | |
-| Tired | Night (the `night` tag), or `tier3`: 15 min and more of work without a rest | Heavy: about half height, flat on top | Slow: about half speed | A yawn now and then. At work, a droop between calls. A little dimmer |
+| Tired | Night (the `night` tag), or `tier3`: 15 min and more of work without a rest | Heavy: about half height, flat on top | Slow at rest: 70% | A yawn now and then. A little dimmer |
 
 Energy never changes the monitor, the top line, the row or a held picture, and it never
 slows a reaction to you.
@@ -658,7 +661,7 @@ sleepy." The droop between calls is not built yet.
 | --- | --- | --- |
 | Nightcap | Cut | Energy says the time of day |
 | Tiers: looks by time worked or idle | Fold into energy | One dial, not two systems |
-| Busy and frantic typing | Cut | The tempo is yours |
+| Busy and frantic typing | Cut, but not yet: work still plays at 125% with 2 or 3 agents at work and 160% with 4 or more | The tempo is yours |
 | The "copied" pose | Cut | Tiny, and it says nothing |
 | Music | Keep | It is you, on your channel |
 | A video | Cut: its sound is music | A screen beside it needed decoding |
