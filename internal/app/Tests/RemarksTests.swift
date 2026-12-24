@@ -309,7 +309,7 @@ final class RemarksTests: XCTestCase {
             var facts = early
             facts[extra] = value
             let rig = rig()
-            let result = try XCTUnwrap(rig.run(Self.cameBack(), facts))
+            let result = try XCTUnwrap(rig.run(Self.cameBack(), facts, sign: extra == TranscriptView.daySignFact ? value.string : nil))
             let sign = rig.sent.last?.sign ?? ""
             if extra == TranscriptView.daySignFact {
                 XCTAssertNil(result.facts[Normals.remarkFact], extra)
@@ -407,8 +407,10 @@ final class RemarksTests: XCTestCase {
                 runtime.device(i >= ids.count - last ? FakeTransport.ended(id, how, why) : FakeTransport.ended(id, "done"))
             }
         }
-        func pass() {
-            _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)
+        func pass(sign: String? = nil) {
+            var choices = [MomentOutput.emotionKey: "happy"]
+            choices[Signs.questionKey] = sign
+            _ = runtime.harness.force(choices, by: Runtime.forcedBy)
         }
         func args(_ line: String) -> [String: Any] {
             let o = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
@@ -498,7 +500,7 @@ final class RemarksTests: XCTestCase {
                                             minutes: time.minutesIntoBoopDay(came.at), quiet: false), "early")
             }
             let before = transport.dos.count
-            pass()
+            pass(sign: day)
             played()
             let backs = moments(from: before)
             XCTAssertEqual(backs.count, 1)

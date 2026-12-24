@@ -71,6 +71,36 @@ final class SignTests: XCTestCase {
         XCTAssertEqual(Signs.offered([], reading: deploy, calendar: []), [], "a pack with no sign-lines/everyday.md holds up none")
     }
 
+    /// On a special day's hello the pack's `[special]` lines say what Boop
+    /// may hold up, by its mood: Boop's own let the day go by in a low one,
+    /// and a pack with other lines does otherwise, with no code of its own.
+    func testTheLinesSayHowASpecialDayIsGreeted() throws {
+        let poke = Event(at: 0, source: .device, type: .poke, specificType: "input"), log = Transcript.log().view(now: 0)
+        func held(_ mood: String, _ signs: [TaggedLine]) -> String? {
+            var sent: Moment?
+            let facts: [String: JSONValue] = [TranscriptView.firstTodayFact: true, TranscriptView.daySignFact: "happy holidays!"]
+            let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false }, signs: signs,
+                                     line: { _ in Line("", facts: facts) }, moodID: { _ in mood })
+            var answers: Answers = [MomentOutput.emotionKey: Answer(choice: "curious")]
+            // The rules take any line offered: "none" is there for a model.
+            if let q = react.questions(now: poke, log: log).first(where: { $0.key == Signs.questionKey }) {
+                XCTAssertEqual(q.options.first?.name, "none")
+                answers[Signs.questionKey] = Answer(choice: q.options[1].name)
+            }
+            _ = react.run(answers, now: poke, log: log)
+            XCTAssertEqual(sent?.greeting, true, "\(mood): still the day's hello")
+            return sent?.sign
+        }
+        let own = try Steering(directory: CharacterPackTests.repo.appendingPathComponent("characters/boop/steering")).signs
+        for mood in ["calm", "happy", "proud", "focused"] { XCTAssertEqual(held(mood, own), "happy holidays!", mood) }
+        for mood in ["sad", "cross", "lonely"] {
+            XCTAssertNil(held(mood, own), mood)
+            XCTAssertEqual(held(mood, TaggedLine.parse("- [special] {day}")), "happy holidays!", "no low line: the plain one")
+            XCTAssertEqual(held(mood, TaggedLine.parse("- [special] {day}\n- [special low] oh. today.")), "oh. today.")
+        }
+        XCTAssertNil(held("calm", []), "a pack with no line for it")
+    }
+
     /// Only a prompt's reading gets the sign question, and the sign the brain
     /// picks rides on the reaction (`do`'s `sign`) and in HISTORY's line;
     /// a caption it wasn't offered is dropped.
@@ -104,7 +134,7 @@ final class SignTests: XCTestCase {
         let pack = "boop"
         var tags: [String] = PromptReading.Kind.allCases.map(\.rawValue)
         tags += PromptReading.Tone.allCases.map(\.rawValue)
-        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "world", "notice"]
+        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "world", "notice", "special"] + MomentOutput.momentTags
         tags += Notices.Kind.allCases.map(\.rawValue) + World.GestureKind.allCases.map(\.rawValue)
         tags += ["invite"] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
         tags += Remarks.all + Days.calendarTags
@@ -117,7 +147,7 @@ final class SignTests: XCTestCase {
         for line in signs where line.tags.first != "aside" && line.tags.first != NoticingRules.fact {
             let filled = line.text.replacingOccurrences(of: "{words}", with: "ok").replacingOccurrences(of: "{WORDS}", with: "OK")
                 .replacingOccurrences(of: "{turns}", with: "12").replacingOccurrences(of: "{thread}", with: "api")
-                .replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")
+                .replacingOccurrences(of: "{day}", with: "happy valentine's").replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")
             XCTAssertLessThanOrEqual(filled.count, Signs.maxLength, "\(pack): \(line.text)")
             XCTAssertTrue(filled.unicodeScalars.allSatisfy { (32...126).contains($0.value) }, "\(pack): \(line.text)")
             XCTAssertTrue(Set(line.tags).isSubset(of: known), "\(pack): \(line.tags)")

@@ -88,6 +88,11 @@ public final class MomentOutput: Output {
     func hello(_ e: Event, mood: String? = nil) -> MomentRule.Hello? {
         MomentRule.hello(e, facts: line(e)?.facts ?? [:], mood: mood)
     }
+    /// The words of the special day an event's hello may greet, or nil on any other.
+    func specialDay(_ e: Event) -> String? {
+        if case .day(let words)? = hello(e)?.extra { return words }
+        return nil
+    }
     /// The tags of the dream an event's hello tells, or nil when it tells none.
     func told(_ e: Event) -> [String]? {
         if case .telling(let tags)? = hello(e)?.extra { return tags }
@@ -721,7 +726,7 @@ public final class MomentOutput: Output {
         guard let about = Self.about(now, log) else { return [] }
         // The line that tells the dream: a sign the dream's tags fit.
         recall(log)
-        return Self.unrepeated(offering(about), last: lastSign)
+        return Self.unrepeated(offering(about, log), last: lastSign)
     }
 
     /// `captions` without the last sign held up, while another fits.
@@ -729,7 +734,8 @@ public final class MomentOutput: Output {
         captions.count > 1 ? captions.filter { $0 != last } : captions
     }
 
-    func offering(_ about: Event) -> [String] {
+    func offering(_ about: Event, _ log: LogView) -> [String] {
+        if let day = specialDay(about) { return Signs.specialDay(signs, words: day, tags: replyTags(about, log)) }
         if let tags = told(about) { return Signs.dreams(dreams, tags: tags + calendar(about)) }
         guard about.type == .prompt, let reading = PromptReading(facts: about.data) else { return [] }
         return Signs.offered(signs, reading: reading, name: pack.name, calendar: calendar(about))

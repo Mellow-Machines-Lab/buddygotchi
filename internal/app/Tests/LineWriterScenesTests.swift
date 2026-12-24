@@ -364,7 +364,17 @@ final class LineWriterScenesTests: XCTestCase {
             return [win, Scene(label: "\(mood.0) poke", rows: ["[1\(i):30] " + EventLine.poke(inARow: 1, name: name)],
                                event: ev(.poke), facts: ["in_a_row": 1], heart: feeling, routine: false)]
         })
-        return [a, b, c, d, e, f]
+        // A holiday's first hello and a poke in each mood: only a bright one
+        // may wish you one (`writer/instructions.md`).
+        let g = Session(id: "G", today: "Friday 2026-12-25", notes: [], lately: [], moods: [], scenes: feels.filter { $0.0 != "focused" && $0.0 != "proud" }
+            .enumerated().flatMap { i, mood in
+                let feeling = heart(mood.0, level: mood.1, mood.2)
+                return [Scene(label: "holiday hello, \(mood.0)", rows: ["[0\(i + 5):10] " + EventLine.back(ms: 14 * 3_600_000)], event: ev(.presence, .end),
+                              facts: [TranscriptView.firstTodayFact: true, "away_ms": .int(14 * 3_600_000)], heart: feeling),
+                        Scene(label: "holiday poke, \(mood.0)", rows: ["[0\(i + 5):30] " + EventLine.poke(inARow: 1, name: name)],
+                              event: ev(.poke), facts: ["in_a_row": 1], heart: feeling, routine: false)]
+            })
+        return [a, b, c, d, e, f, g]
     }
 
     func testLineWriterScenes() async throws {

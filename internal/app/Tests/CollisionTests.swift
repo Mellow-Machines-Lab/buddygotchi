@@ -14,9 +14,9 @@ final class CollisionTests: XCTestCase {
 
     /// One moment from `react` about `about`, as the board is sent it.
     private func moment(_ about: Event, firstToday: Bool = false, told: [String]? = nil, daySign: String? = nil,
-                        sign: String? = nil, dreams: [TaggedLine] = []) -> Moment? {
+                        sign: String? = nil, dreams: [TaggedLine] = [], signs: [TaggedLine] = []) -> Moment? {
         var sent: Moment?
-        let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false }, dreams: dreams,
+        let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false }, signs: signs, dreams: dreams,
                                  line: { _ in
                                      var facts: [String: JSONValue] = firstToday ? [TranscriptView.firstTodayFact: true] : [:]
                                      if let told { facts["dream_tags"] = .array(told.map { .string($0) }) }
@@ -56,11 +56,13 @@ final class CollisionTests: XCTestCase {
         XCTAssertNil(moment(back)?.args["greeting"], "and it's on the wire only then")
     }
 
-    /// A special day's sign is code's, on your hello, over the brain's:
-    /// The brain still picks the feeling and the words.
-    func testASpecialDaysSignIsCodes() {
+    /// A special day's sign is one of the pack's lines, on your hello, and
+    /// no other sign takes its place.
+    func testASpecialDaysSignIsThePacks() {
         let dreams = TaggedLine.parse("- had a dream")
-        XCTAssertEqual(moment(back, firstToday: true, daySign: "Day 50!")?.sign, "Day 50!")
+        let signs = TaggedLine.parse("- [special] {day}")
+        XCTAssertEqual(moment(back, firstToday: true, daySign: "Day 50!", sign: "Day 50!", signs: signs)?.sign, "Day 50!")
+        XCTAssertNil(moment(back, firstToday: true, daySign: "Day 50!", sign: "had a dream", dreams: dreams, signs: signs)?.sign)
         XCTAssertEqual(moment(back, firstToday: true, told: [], sign: "had a dream", dreams: dreams)?.sign, "had a dream", "an ordinary day")
     }
 

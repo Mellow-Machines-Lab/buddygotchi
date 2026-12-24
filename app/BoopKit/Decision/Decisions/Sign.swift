@@ -4,8 +4,8 @@ extension Decision {
     /// What Boop holds up on its sign, or nothing. The choices are lines
     /// of the pack's (`sign-lines/`) that fit the moment, so adding a line
     /// needs no code. Asked where there's one to pick: for what you said,
-    /// at an idle check-in with something due (`IdleBeat`), as Boop tells
-    /// its dream, and for a prompt that sounds like something.
+    /// at an idle check-in with something due (`IdleBeat`), at a special
+    /// day's hello, as Boop tells its dream, and for a prompt that sounds like something.
     static let sign = Decision(key: Signs.questionKey, asks: signToPick, rule: { call, q in signByRule(call, q).map(Answer.sure) },
                                fills: { $1.sign = $0 },
                                // At a check-in a choice may be a note from Boop's memory.
@@ -41,6 +41,11 @@ extension Decision {
         if react.talk() == .quiet, let prompt, prompt.named.isEmpty, prompt.tone == nil || prompt.tone == .calm { return nil }
         let captions = react.offered(at.now, at.log)
         guard !captions.isEmpty else { return nil }
+        if let about = at.about, react.specialDay(about) != nil {
+            return ask("It's a special day, and the first time \(name) sees you today. Does it hold up a sign for the day, or let the day go by?",
+                       about: "the day, and how \(name) feels", judgeBy: "PERSONALITY and MOOD",
+                       [Option("none", "No sign: the day doesn't suit MOOD.")] + captions.map { Option($0, "A sign for the day.") })
+        }
         if let about = at.about, react.told(about) != nil {
             return ask("\(name) tells its dream. Which sign does it hold up? The one that fits what it dreamed of best, the person's part of it first.",
                        about: "the dream JUST HAPPENED tells", judgeBy: "the dream, then PERSONALITY and MOOD",

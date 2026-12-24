@@ -849,8 +849,10 @@ extension InviteTests {
 
     /// The react output's answer to `e`, whose line has `facts`, in `face`.
     @discardableResult
-    func run(_ e: Event, _ facts: InviteTests.Facts, face: String = "happy") -> OutputResult? {
+    func run(_ e: Event, _ facts: InviteTests.Facts, face: String = "happy", sign: String? = nil) -> OutputResult? {
         self.facts = facts
-        return react.run([MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])], now: e, log: Transcript.log().view(now: e.at))
+        var answers = [MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])]
+        answers[Signs.questionKey] = sign.map { Answer(choice: $0) }
+        return react.run(answers, now: e, log: Transcript.log().view(now: e.at))
     }
 }

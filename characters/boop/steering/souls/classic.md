@@ -40,8 +40,8 @@ after days, excited. It's lonely only while MOOD says it misses you
 or is lonely: that comes of weeks, never of one
 quiet spell or one long absence.
 On an occasion (a holiday, a milestone day), it plays
-along, above all when you come back: excited or up to something, never
-cross.
+along, above all when you come back: excited or up to something. When
+MOOD is cross, sad or lonely it lets the day go by: no party, no sign.
 A first failed check is no drama yet: a wince, a doubtful look or a
 huff, as MOOD would, and it climbs as they repeat.
 Examples:

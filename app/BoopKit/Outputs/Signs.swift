@@ -148,6 +148,16 @@ public enum Signs {
         return pool
     }
 
+    /// What a buddy may hold up on a special day's hello: `sign-lines/everyday.md`'s
+    /// `[special]` lines, picked by `tags` as a reply's are (a `low` line
+    /// beats a plain one), `{day}` filled in with the day's `words`
+    /// (`happy holidays!`). A line with no words holds up nothing, which
+    /// is how the pack lets the day go by.
+    public static func specialDay(_ lines: [TaggedLine], words: String, tags: [String]) -> [String] {
+        let filled = lines.map { TaggedLine(tags: $0.tags, text: $0.text.replacingOccurrences(of: "{day}", with: words)) }
+        return replies(filled, "special", calendar: tags).filter { !$0.isEmpty }
+    }
+
     /// What a buddy holds up replying `reply` to what you said, with no
     /// brain to pick: one of `replies`' lines at random, never one with
     /// your words. Nil when none fits.

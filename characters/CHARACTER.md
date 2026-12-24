@@ -335,6 +335,7 @@ The kinds of line in `sign-lines/everyday.md`:
 | a prompt's reading: `fix`, `frustrated`, `named`, `essay`… | It reacts to your prompt | `{words}`, `{WORDS}` |
 | `idle` | A musing, in a quiet stretch | `{turns}`, `{thread}` |
 | `notice waiting` | An agent has sat idle | `{agent}` |
+| `special` | The first hello of a special day. A line with no words holds up nothing, as `[special low]` does | `{day}` |
 | `world`, `world boop`, `world wave`, `world heart`, `world cheer` | Another buddy reaches out | |
 | `invite tap`, `invite stroke`, `invite lift` | The word beside the place to touch | |
 | `remark <which>` | How now differs from your usual: `fast`, `slow`, `run`, `five`, `ten`, `best`, `lateOne`, `first`, `early`, `late`, `soon`, `longBreak` | `{n}` |

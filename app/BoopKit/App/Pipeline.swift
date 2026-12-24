@@ -69,7 +69,6 @@ public final class Pipeline {
         view.daySign = { core.daySign(at: $0) }
         view.holdsScreen = { core.needsYouShowing }
         view.feelsClose = { (core.closeness()?.stage ?? .content) >= .close }
-        view.feelsLow = { Fit.low(core.mood()) }
         view.note = note
         var options = Harness.Options()
         // No words on how to read HISTORY and NOW: the rules read an event's

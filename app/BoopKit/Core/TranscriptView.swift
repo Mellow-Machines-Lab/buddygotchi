@@ -522,8 +522,8 @@ public final class TranscriptView {
     /// (`firstTodayFact`): that hello plays whole, and the narration leads
     /// with the day's count, and is marked again while Boop feels close to
     /// you (`closeFact`). And at most one extra, the first that's there:
-    /// on that first time, a special day's sign (`daySignFact`), unless its
-    /// mood is low; else the
+    /// on that first time, a special day's words (`daySignFact`), which
+    /// the pack's steering says or lets go by (`Signs.specialDay`); else the
     /// dream not yet told (`told`); else what happened while you were away,
     /// which your coming back's line already carries (`noticedFact`).
     ///
@@ -551,7 +551,7 @@ public final class TranscriptView {
     private func greeted(_ line: inout Line, _ e: Event, first: Bool) -> Line? {
         if first { line.facts[Self.firstTodayFact] = true }
         if first, feelsClose() { line.facts[Self.closeFact] = true }
-        if first, !feelsLow(), let sign = daySign(e.at) {
+        if first, let sign = daySign(e.at) {
             line.facts[Self.daySignFact] = .string(sign)
             line.facts[Self.noticedFact] = nil
             return line
@@ -571,16 +571,12 @@ public final class TranscriptView {
     /// sets it, from the core's closeness.
     var feelsClose: () -> Bool = { false }
 
-    /// Whether Boop's mood is low now (`Fit.low`), when a cheerful day's
-    /// sign would be untrue on it: the pipeline sets it.
-    var feelsLow: () -> Bool = { false }
-
     /// A line's fact: Boop feels close to you at the first hello of its
     /// day, which is then a size bigger (`MomentRule.hello`).
     public static let closeFact = "close"
 
     /// A line's facts: it's the first time you show up today, and the
-    /// special day's sign that hello holds up.
+    /// special day's words that hello may hold up.
     public static let firstTodayFact = "first_today", daySignFact = "day_sign"
 
     /// A line's fact: this first hello of the day comes later than you did,

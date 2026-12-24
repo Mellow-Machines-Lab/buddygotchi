@@ -166,7 +166,6 @@ extension MomentOutput {
             // The idle beat's sign, or a caption the brain picked of those offered.
             d.sign = d.beat != nil ? d.holding : d.holding.flatMap { offered(d.now, log).contains($0) ? $0 : nil }
         }
-        if case .day(let day)? = d.hello?.extra { d.sign = day }
     }
 
     /// The Moment, each field of it from the answer that decides it, as
@@ -410,7 +409,7 @@ extension MomentOutput {
         // Every word and sound of Boop's own voice is the writer's; this
         // Moment keeps the rest. The writer is woken where these words were.
         if oneVoice, let about = d.about {
-            let status: String? = if d.reply == "status" || d.hello.map({ if case .day = $0.extra { true } else { false } }) == true {
+            let status: String? = if d.reply == "status" || d.remarked == nil && specialDay(about) != nil {
                 d.reaction.sign
             } else {
                 d.earnedSign

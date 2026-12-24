@@ -213,15 +213,6 @@ final class DaysTests: XCTestCase {
         XCTAssertEqual(signs(rig.poke()), [], "once")
     }
 
-    /// A sad Boop holds up no "happy halloween!": its first hello is a plain one.
-    func testALowMoodKeepsTheDaysSignDown() {
-        let rig = CoreRig(start: ms(2026, 10, 31, 14))
-        rig.core.mood = { MomentRule.sad }
-        let first = events(rig.poke()).first { $0.type == .poke }?.facts ?? [:]
-        XCTAssertEqual(first[TranscriptView.firstTodayFact]?.bool, true)
-        XCTAssertNil(first[TranscriptView.daySignFact])
-    }
-
     /// An agent needs you as you sit down: its request holds the screen, so
     /// the day's hello and its sign are kept for the next time you show up,
     /// and say nothing of when your day starts.
