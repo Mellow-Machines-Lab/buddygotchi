@@ -28,6 +28,7 @@ class Lived(D.Day):
     def __init__(self, net, *a, **k):
         super().__init__(*a, **k)
         self.net, self.did, self.whims, self.stills, self.last = net, [], [], [], None
+        self.dice = random.Random(self.r.random())  # its own, so two nets can live the same day
 
     def looks(self, share):
         return 1  # every one, as in the app
@@ -48,7 +49,7 @@ class Lived(D.Day):
         b = N.batch([s])
         with torch.no_grad():
             out = N.livelier(self.net(b), self.lively)
-        roll = lambda q: N.HEADS[q][self.r.choices(range(len(N.HEADS[q])), N.choices(out, b, q)[0].tolist())[0]]
+        roll = lambda q: N.HEADS[q][self.dice.choices(range(len(N.HEADS[q])), N.choices(out, b, q)[0].tolist())[0]]
         at_work = s["work"] is not None
         if "face" in s["options"]:
             self.did.append(("face", roll("face"), self.t, at_work))
@@ -64,7 +65,7 @@ class Lived(D.Day):
                 self.offered_at = self.t
                 if hard:
                     self.asked, self.asked_at = self.asked + 1, self.t
-                if self.r.random() < 0.5:
+                if self.dice.random() < 0.5:
                     self.answered[POSE[what]] = min(3, self.answered[POSE[what]] + 1)
                     self.missed[POSE[what]] = 0
                     self.feel("answered")
