@@ -416,7 +416,6 @@ final class ReasonsTests: XCTestCase {
     /// Every pastime and transition the gel has has words for the popover.
     func testThePopoverHasWordsForAllThatPassesTheTime() throws {
         let pack = CharacterPack.active
-        guard pack.id == "boop" else { return }
         let source = try String(contentsOf: CharacterPackTests.repo.appendingPathComponent("characters/boop/firmware/src/render/gel/pastimes.cpp"), encoding: .utf8)
         let row = try NSRegularExpression(pattern: #"\{Pastime::k\w+, Body::k\w+, "([^"]+)""#)
         let names = row.matches(in: source, range: NSRange(source.startIndex..., in: source)).map { String(source[Range($0.range(at: 1), in: source)!]) }

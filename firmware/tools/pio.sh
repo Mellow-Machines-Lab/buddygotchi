@@ -21,7 +21,7 @@ if [ "${1:-}" = test ] && [ -z "${PLATFORMIO_WORKSPACE_DIR:-}" ]; then
   export PLATFORMIO_WORKSPACE_DIR='${PROJECT_DIR}/.pio/test'
 fi
 cd "$firmware_dir"
-# The chosen character pack's firmware, staged into ../.character-build/
+# The character pack's firmware, staged into ../.character-build/
 # (characters/CHARACTER.md §2), which platformio.ini builds from.
 python3 "$firmware_dir/../characters/charactergen.py" --stage
 

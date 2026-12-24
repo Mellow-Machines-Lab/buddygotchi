@@ -2,7 +2,7 @@
 
 What a machine can check, from the board's dbg.ping: it runs the
 firmware VERSION says, it didn't last restart after trouble, its card
-reads, the voice on the card is the chosen pack's, Bluetooth advertises,
+reads, the voice on the card is the app's, Bluetooth advertises,
 and its heap is above the floor. Then, unless --auto, a person checks what
 only a person can: the bring-up pattern on the screen, a take from the
 speaker, and a tap and BOOT poking back. Muted until the speaker check,

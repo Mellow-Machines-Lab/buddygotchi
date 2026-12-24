@@ -77,20 +77,13 @@ let usage = """
     (boop \(BoopVersion.current))
     """
 
-/// The character pack bundled with the app: the one the build staged
-/// (characters/CHARACTER.md §2), which the bundle's `packs/chosen` names
-/// among every pack it holds. `BOOP_CHARACTER`, a pack's folder, comes
-/// first, as for the tests and boopdev, so one build plays any pack's demo.
+/// The character pack bundled with the app, as the build staged it
+/// (characters/CHARACTER.md §2).
 func bundledCharacter() -> CharacterPack {
-    if let path = ProcessInfo.processInfo.environment["BOOP_CHARACTER"], !path.isEmpty {
-        do { return try CharacterPack(directory: URL(fileURLWithPath: path).standardizedFileURL) } catch { fail("BOOP_CHARACTER: \(error)") }
-    }
-    guard let packs = bundledPacks,
-          let chosen = (try? String(contentsOf: packs.appendingPathComponent("chosen"), encoding: .utf8))?
-              .trimmingCharacters(in: .whitespacesAndNewlines) else {
+    guard let folder = bundledPack else {
         fail("the character pack is missing from the app: build it with make dev, or make bundle, which stage it")
     }
-    do { return try CharacterPack(directory: packs.appendingPathComponent(chosen)) } catch { fail("the app's character pack is broken: \(error)") }
+    do { return try CharacterPack(directory: folder) } catch { fail("the app's character pack is broken: \(error)") }
 }
 
 /// The folder of the character pack the app holds. In `Boop.app` it's in
@@ -99,9 +92,9 @@ func bundledCharacter() -> CharacterPack {
 /// app, where code signing allows nothing, and when that fails falls back
 /// to the build folder, which on the Mac that built it would quietly
 /// work. A bare binary uses SwiftPM's resource bundle beside it.
-let bundledPacks = AboutThisMac.isApp()
-    ? Bundle.main.url(forResource: "packs", withExtension: nil)
-    : Bundle.module.url(forResource: "packs", withExtension: nil)
+let bundledPack = AboutThisMac.isApp()
+    ? Bundle.main.url(forResource: "pack", withExtension: nil)
+    : Bundle.module.url(forResource: "pack", withExtension: nil)
 
 /// The steering folder of a character pack, the app's by default.
 func bundledSteering(_ pack: CharacterPack = .active) -> Steering {

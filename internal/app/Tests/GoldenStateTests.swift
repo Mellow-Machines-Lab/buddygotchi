@@ -14,8 +14,6 @@ import XCTest
 /// `BOOP_GOLDEN_RECORD=1 BOOP_TEST_FILTER=Golden .build/debug/BoopTests`,
 /// and the diff shows what changed.
 final class GoldenStateTests: XCTestCase {
-    override func setUpWithError() throws { try requirePack("boop") }
-
     /// In the pack's own folder, where recording writes.
     static let folder = CharacterPack.active.directory.appendingPathComponent("character.json").resolvingSymlinksInPath()
         .deletingLastPathComponent().appendingPathComponent("tests/golden-states")

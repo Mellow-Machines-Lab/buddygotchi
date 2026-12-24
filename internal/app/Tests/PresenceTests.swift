@@ -259,7 +259,6 @@ final class PresenceTests: XCTestCase {
     /// greetings, four or more in every face: a small hello is a sound or
     /// the nearest, a greeting in a happy face.
     func testEveryFaceCanSayHello() throws {
-        try requireVoice()
         let greetings: Set = ["Hello", "Hey", "Hi", "Howdy", "Salut", "Hello hello", "Oh, hello", "Hey hey", "Hullo"]
         XCTAssertEqual(CharacterPack.active.skits.first { $0.slots.contains(.back) }?.id, "back")
         let hello = Recording.all.filter { $0.part == .skit && $0.meaning == "back" }

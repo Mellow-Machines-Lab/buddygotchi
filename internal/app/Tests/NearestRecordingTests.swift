@@ -33,7 +33,6 @@ final class NearestRecordingTests: XCTestCase {
 
     /// In a low mood it says no cheer, whatever the writer's line or the face.
     func testALowMoodSaysNoCheerForTheWriter() throws {
-        try requirePack("boop")
         for mood in ["cross", "sad", "lonely"] {
             for (line, purpose, fact) in [("yes! we did it, nailed it", Purpose.cheer, Fact.finished), ("thanks, love it", .thanks, .praised),
                                           ("hey, there you are", .greet, .youBack), ("ow, stop it", .tease, .playful), ("done", .cheer, .highFive)] {
@@ -86,7 +85,6 @@ final class NearestRecordingTests: XCTestCase {
     /// First: a line a recording says is said by that recording, of those
     /// true at the moment and in the face's mood.
     func testALineATakeSaysIsSaidByIt() throws {
-        try requirePack("boop")
         let back = pick("hey, there you are", wish(.greet, [.youBack]))
         XCTAssertEqual(back.step, .match)
         XCTAssertEqual(back.takes.count, 1)
@@ -105,7 +103,6 @@ final class NearestRecordingTests: XCTestCase {
     /// or the search's for the same wish. With no wish (a musing), only the
     /// rules' could be said.
     func testALineNoTakeIsNearGetsTheRulesOwn() throws {
-        try requirePack("boop")
         let far = pick("zebra quantum marmalade", wish(.cheer, [.finished]))
         XCTAssertEqual(far.step, .plain)
         XCTAssertNil(far.score)
@@ -129,7 +126,6 @@ final class NearestRecordingTests: XCTestCase {
     /// The Mac's own vectors, where it has them: a line a take says is
     /// near it, past the limit, and a line about something else isn't.
     func testTheMacsOwnVectorsFindTheTake() throws {
-        try requirePack("boop")
         // A Mac with no sentence vectors has no first step: nothing to check.
         guard let vectors = AppleVectors() else { return }
         let match = RecordingMatch(vectors)
@@ -176,7 +172,6 @@ final class NearestRecordingTests: XCTestCase {
     /// recorded voice; its line is shown, and a recorded take says
     /// it, which the record keeps with the step.
     func testWithNoKeyATakeSaysTheWritersLine() throws {
-        try requirePack("boop")
         let stub = LineWriterTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#)])
         let run = try runtime(stub)
         defer { run.stop() }
@@ -204,7 +199,6 @@ final class NearestRecordingTests: XCTestCase {
     /// With a key and the same answer: the same question but for that one
     /// line, and the line is said in live speech.
     func testWithAKeyTheSameLineIsLiveSpeech() throws {
-        try requirePack("boop")
         let stub = LineWriterTests.Stub([.success(#"{"heard": "thanks", "at": "boop", "say": "thanks! love it", "face": "happy"}"#)])
         let run = try runtime(stub, key: true)
         defer { run.stop() }
@@ -230,7 +224,6 @@ final class NearestRecordingTests: XCTestCase {
     /// out and the nearest recording says it; a voice that's late leaves
     /// the sign; and each record says how the line was said.
     func testWhatSaysTheLineWhenItsVoiceFails() throws {
-        try requirePack("boop")
         let line = #"{"heard": "thanks", "at": "boop", "say": "nice one! love it", "sign": "nice one, demo luck", "face": "happy"}"#
         func said(_ speech: MomentPlayerTests.Scripted) throws -> Event {
             defer { try? FileManager.default.removeItem(at: dir) }
@@ -272,7 +265,6 @@ final class NearestRecordingTests: XCTestCase {
 
     /// What the soul calls you is on the writer's page, and only its own.
     func testTheWriterIsToldWhatToCallYou() throws {
-        try requirePack("boop")
         let run = try runtime(LineWriterTests.Stub([]), soul: "gentle")
         defer { run.stop() }
         try run.start()
@@ -294,7 +286,6 @@ final class NearestRecordingTests: XCTestCase {
     /// Whether Boop swears is the soul's: Menace does, and the others'
     /// words tell the writer not to, at all.
     func testOnlyASoulThatSwearsSwears() throws {
-        try requirePack("boop")
         let stub = LineWriterTests.Stub([])
         let run = try runtime(stub)
         defer { run.stop() }

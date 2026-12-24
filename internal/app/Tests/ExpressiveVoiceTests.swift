@@ -7,7 +7,6 @@ final class ExpressiveVoiceTests: XCTestCase {
     private func answer(_ choice: String) -> Answer { Answer(choice: choice, probabilities: [choice: 1]) }
 
     func testSpokenRepliesKeepTheirMeaningAndTiming() throws {
-        try requirePack("boop")
         var sent: [Moment] = []
         var quiet = false
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil },
@@ -50,7 +49,6 @@ final class ExpressiveVoiceTests: XCTestCase {
     }
 
     func testReplyContextExcludesInapplicablePhrases() throws {
-        try requirePack("boop")
         let output = MomentOutput(queue: { _, _ in }, blocked: { nil })
         func words(_ reply: String, _ words: String, tags: [String] = []) -> Set<String> {
             let room = output.room(reply: reply, tags: tags, words: words, night: false)
@@ -68,7 +66,6 @@ final class ExpressiveVoiceTests: XCTestCase {
     }
 
     func testTouchRotationHonoursRestAndQuiet() throws {
-        try requirePack("boop")
         var sent: [Moment] = []
         var tickle = false, quiet = false
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, talk: { quiet ? .quiet : .normal },
@@ -96,7 +93,6 @@ final class ExpressiveVoiceTests: XCTestCase {
     }
 
     func testTouchRestSurvivesRelaunch() throws {
-        try requirePack("boop")
         let log = Transcript.log()
         let first = try XCTUnwrap(Voice.recordings(.reply, meaning: "ouch", in: .active).first {
             $0.text == "Hey!" && $0.moods.contains("happy")
@@ -118,7 +114,6 @@ final class ExpressiveVoiceTests: XCTestCase {
     /// A soul that talks back says "Rude" to a poke now and then; a gentle
     /// one never.
     func testOnlyASoulThatTalksBackSaysRude() throws {
-        try requirePack("boop")
         func sample(_ temperament: Temperament) -> Set<String> {
             var sent: [Moment] = []
             let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, seed: 4)

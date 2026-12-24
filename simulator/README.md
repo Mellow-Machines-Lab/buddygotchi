@@ -25,8 +25,8 @@ the character's moves, faces and moments. The studio's board is this
 board). It is the studio's only server: with `--capture-dir DIR` it saves
 the review clips a pack's tools record, only from its own page, and closes
 an upload gone quiet for 15 s (`--upload-quiet SECONDS`);
-`--characters DIR` serves another folder of packs, and `--voice FILE` puts
-another voice file on the board's card than the chosen pack's.
+`--characters DIR` serves another folder as `/characters/`, and `--voice FILE` puts
+another voice file on the board's card than the character pack's.
 
 **On your screen.** In the Mac app the simulator can be Boop's
 body: a small board on the screen, the size a board is on a desk, over
@@ -213,7 +213,7 @@ and `tests/test_parity.py` fails when one is added and not listed:
 | Sound | `say`, `hush`, `effect`, `stopEffects`, `audioOut`, `ampOn`: the DAC and its amp | The firmware's own samples (`app/sound.h`, the code the boards' sound task runs), at the pace a DAC plays them. A browser plays nothing until a click, so the first touch of the board, its screen or BOOT, turns it on, as Sound on does; once Sound on or off is clicked, that's the choice |
 | Speech | `stream`: the ring the Mac's speech plays from (LinkKit's stream on channel "voice") | None: the simulator's hello names no stream, so the Mac speaks Boop's made-up lines itself, as it does with an older board |
 | Backlight | `setBacklight` | The screen dims as the firmware dims it |
-| Card | `cardState`, `copyBegin`, `copyAppend`, `copyEnd`: the microSD | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the chosen character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
+| Card | `cardState`, `copyBegin`, `copyAppend`, `copyEnd`: the microSD | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
 | Power, reset | `bootId`, `resetReason` | Power off and Reset, each power-on a new boot, its reason always `power`. The card stays in its slot through both |
 | Clock | `realMs` | The Mac's clock. The page runs the board's loop every 4 ms, or at the `pace` it's given (33 ms on your screen, a board's 30 frames a second), on a timer of a worker's when it must keep time hidden (`awake`) |
 | Who it is | `deviceId`, `fwVersion`, `gitSha`, `boardName`: its Bluetooth address, its build's version and commit, and which board it is | `b00p-0000` (or `board-id`), `sim` for both versions, and no board's name: it's built with the app that carries it, which offers it no firmware and shows its own version alone |
@@ -284,18 +284,18 @@ Mac app plays, and the app can't run in a browser, so the page plays a
 **recording** of it: every message the app sent the board, with when,
 so the firmware in the page does what it did, with no app behind it.
 The screen is still the firmware's own drawing, and you can still poke
-it. The page opens at `http://127.0.0.1:8206/?demo=boop/finishes` (the
+it. The page opens at `http://127.0.0.1:8206/?demo=finishes` (the
 pack, then the name), and `?demos=all` plays every one, one after
 another, with a list to jump to one.
 
 `tools/demos.py` (`make demo`) does it all: it asks which demo and where,
 lists them, plays them and records them. A recording is checked in beside
-its script, `characters/PACK/demo/recordings/NAME.json`. It's made by
+its script, `characters/boop/demo/recordings/NAME.json`. It's made by
 playing the script through the real headless app
 (`Boop --headless --demo SCRIPT --record FILE`) with the Mac build's board
 as its device, and takes as
 long as the demo runs; `make -C internal demos` records several at once.
-To play, `demos.py` lays the recording out in `web/dist/demo/PACK/`, with
+To play, `demos.py` lays the recording out in `web/dist/demo/`, with
 `NAME-voice.bin`, a voice file with only the takes it says, cut from the
 pack's voice then (`tools/voice_subset.py`: about 70 KB for a minute's
 demo, where the whole voice is 5 MB).
@@ -490,8 +490,6 @@ make -C internal sim-test
   in it, and nothing else; and every move the board's motion sensor can
   feel (`motion_gesture.h`) has a move of `Hand` for it. `make -C internal
   mirror` runs it too.
-
-The sound and card tests need the chosen pack to have a voice file, and skip without one.
 
 - **`tests/live.test.mjs`**, the Boop in the app's own windows, on the real
   core with a clock the test moves: it draws only while shown, at the

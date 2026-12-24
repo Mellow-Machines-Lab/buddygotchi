@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds Boop.app, the app as it ships: a release build for Apple silicon
 # and Intel, with agent-hook and boop-cards beside the binary (where the
-# app copies them from), the character packs, the icon, each board's firmware (which
+# app copies them from), the character pack, the icon, each board's firmware (which
 # the app updates a board with, firmware/tools/package.py) and the page of
 # Boop's body on the screen, for anyone without a board
 # (app/tools/simulator.sh), in Resources,
@@ -35,8 +35,8 @@ $build --product Boop
 $build --product agent-hook
 $build --product boop-cards
 bin=$($build --show-bin-path)
-packs=$(find "$bin/Boop_Boop.bundle" -maxdepth 3 -type d -name packs | head -1)
-[ -n "$packs" ] || { echo "bundle: no packs in $bin/Boop_Boop.bundle" >&2; exit 1; }
+pack=$(find "$bin/Boop_Boop.bundle" -maxdepth 3 -type d -name pack | head -1)
+[ -n "$pack" ] || { echo "bundle: no character pack in $bin/Boop_Boop.bundle" >&2; exit 1; }
 # The board's firmware, with the same character pack.
 boards=amoled206
 for board in $boards; do
@@ -55,7 +55,7 @@ for arch in arm64 x86_64; do
   printf '%s\n' "$loads" | grep -A3 'cmd LC_BUILD_VERSION' | grep -q 'minos 14\.0$' \
     || { echo "bundle: $arch: the minimum macOS isn't 14.0" >&2; exit 1; }
 done
-cp -R "$packs" "$app/Contents/Resources/packs"
+cp -R "$pack" "$app/Contents/Resources/pack"
 cp app/Boop/AppIcon.icns firmware/assets/CJK-OFL.txt "$app/Contents/Resources/"
 for board in $boards; do python3 firmware/tools/package.py "$board" "$app/Contents/Resources/firmware"; done
 # Boop's body on the screen: its page.

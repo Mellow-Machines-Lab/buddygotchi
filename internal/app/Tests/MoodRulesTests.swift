@@ -11,7 +11,6 @@ final class MoodRulesTests: XCTestCase {
     private let minute: Int64 = 60_000
 
     private func rig() throws -> (rig: CoreRig, harness: Harness, mood: Choice) {
-        try requirePack("boop")
         let rig = CoreRig()
         let (harness, mood) = Runtime.harness(pipeline: rig.pipeline, steering: RuntimeTests.steering, queue: { _, _ in })
         rig.wait(1000)  // the pipeline's clock is its inputs': one, so a change is logged at the rig's time

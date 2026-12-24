@@ -93,7 +93,6 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertTrue(Set(MomentOutput.replyMoves.keys).isDisjoint(with: MomentOutput.scenes.keys))
         for clip in MomentOutput.replyMoves.values { XCTAssertTrue(Skit.fits(clip, Skit.clipBytes), "\(clip) reaches the board whole") }
         let pack = CharacterPack.active
-        guard pack.id == "boop" else { return }
         for clip in MomentOutput.replyMoves.values {
             let path = CharacterPackTests.repo.appendingPathComponent("characters/boop/rig/clips/reply-\(clip).json").path
             XCTAssertTrue(FileManager.default.fileExists(atPath: path), "the pack plays reply-\(clip)")

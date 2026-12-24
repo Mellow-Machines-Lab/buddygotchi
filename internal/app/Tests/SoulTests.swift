@@ -22,7 +22,6 @@ final class SoulTests: XCTestCase {
     /// it, a PERSONALITY with its heart, a VOICE and EXAMPLES. The rules
     /// read only the pack's own PERSONALITY, as before there were souls.
     func testThePacksSoulsAreItsOwnFirstThenFeral() throws {
-        try requirePack("boop")
         let steering = try Self.steering
         XCTAssertEqual(steering.souls.map(\.id), [Soul.defaultID, "feral", "gentle", "grumpy", "hype", "provocative", "sergeant"])
         XCTAssertEqual(steering.souls.map(\.name), ["Classic", "Menace", "Softie", "Grump", "Hype Man", "Smart Mouth", "Drill Sergeant"])
@@ -58,7 +57,6 @@ final class SoulTests: XCTestCase {
     /// A soul the pack doesn't have (a file taken out since it was chosen)
     /// is the pack's own; so is none.
     func testAnUnknownSoulIsThePacksOwn() throws {
-        try requirePack("boop")
         let steering = try Self.steering
         XCTAssertTrue(steering.soul("gone").isDefault)
         XCTAssertTrue(steering.soul(nil).isDefault)
@@ -93,7 +91,6 @@ final class SoulTests: XCTestCase {
     /// The page has the chosen soul at its top and in its examples, and
     /// nothing of the other.
     func testTheSeedCarriesTheChosenSoulAndNotTheOther() throws {
-        try requirePack("boop")
         let steering = try Self.steering
         let text = try XCTUnwrap(steering.files["writer/instructions"])
         func seed(_ soul: Soul) -> String {
@@ -120,7 +117,6 @@ final class SoulTests: XCTestCase {
     /// Every example answer of every soul reads as the writer's answer must:
     /// a line it may say, a sign a board draws, a face it knows.
     func testEverySoulsExamplesAreAnswersTheWriterTakes() throws {
-        try requirePack("boop")
         for soul in try Self.steering.souls {
             let answers = soul.examples.split(separator: "\n").filter { $0.hasPrefix("{\"") }
             XCTAssertGreaterThanOrEqual(answers.count, 10, soul.id)
@@ -139,7 +135,6 @@ final class SoulTests: XCTestCase {
     /// are `WriterAnswer.alert`'s, and a finished turn never says it worked,
     /// since that it ended is all the rules know.
     func testTheExamplesWakesSayWhatAWakeSays() throws {
-        try requirePack("boop")
         for soul in try Self.steering.souls {
             let wakes = soul.examples.split(separator: "\n").filter { $0.hasPrefix("NOW: ") }
             let alerts = wakes.filter { $0.contains("An alert") }
@@ -202,7 +197,6 @@ final class SoulTests: XCTestCase {
     /// without the rows the old one read. The memory doesn't change, and
     /// the agents' brief is in the new soul at once.
     func testANewSoulStartsTheWriterOverAndLeavesTheMemory() throws {
-        try requirePack("boop")
         let gate = DispatchSemaphore(value: 0)
         let old = LineWriterTests.Stub([.success(#"{"say": "a line in the old voice", "face": "happy"}"#)], gate: gate)
         let new = LineWriterTests.Stub([.success(#"{"say": "", "face": "happy"}"#)])
@@ -264,7 +258,6 @@ final class SoulTests: XCTestCase {
     /// and drops the line on its way. So with everything about you; You and
     /// Boop stays. Pinning one leaves the session be.
     func testForgettingReachesTheAgentsBriefAndTheWriter() throws {
-        try requirePack("boop")
         let gate = DispatchSemaphore(value: 0)
         let old = LineWriterTests.Stub([.success(#"{"say": "how is the api", "face": "happy"}"#)], gate: gate)
         let quiet = { LineWriterTests.Stub([.success(#"{"say": "", "face": "happy"}"#)]) }
@@ -320,7 +313,6 @@ final class SoulTests: XCTestCase {
     /// A stored soul the pack doesn't have is the pack's own, in the seed
     /// and in Settings.
     func testAStoredSoulThePackLacksIsItsOwn() throws {
-        try requirePack("boop")
         let sessions = Sessions([LineWriterTests.Stub([.success(#"{"say": ""}"#)])])
         let run = try runtime(sessions, soul: "gone")
         defer { run.stop() }

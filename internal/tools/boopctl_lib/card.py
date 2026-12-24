@@ -102,7 +102,7 @@ def copy(link: Link, voice: Path = VOICE_FILE, force: bool = False, fresh: bool 
          say: Callable[[str], None] = print) -> int:
     """`boopctl card`: copies the voice file unless the board already has it."""
     if not voice.exists():
-        raise DeviceError(f"no voice file at {voice}: the chosen character pack has no voice")
+        raise DeviceError(f"no voice file at {voice}")
     data = voice.read_bytes()
     want = voice_version(data)
     ping = link.request({"t": "dbg.ping"})

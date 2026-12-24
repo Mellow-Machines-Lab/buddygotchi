@@ -214,7 +214,6 @@ static void test_answering_on_the_mac_goes_back() {
 // While something needs you, no animation plays and no
 // `say` shows.
 static void test_needs_you_wins_over_reactions() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("working"));
   r.react(SceneState::kTaskComplete);
@@ -293,7 +292,6 @@ static ReactionIn animated(SceneState a, int variant = 0, const char* take = nul
 // they come round again at 49.7 days: resting, then asleep, with no old `say`
 // or press dip.
 static void test_no_app_holds_for_weeks() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("working"));
   r.at(1000);
@@ -357,7 +355,6 @@ static void test_push_to_talk_listens_then_waits() {
 // Any reaction with a `say` is the reply: it ends listening, then plays as
 // it would have, its finish and its face included.
 static void test_listening_holds_until_the_reply() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.talkOn();
@@ -462,7 +459,6 @@ static void test_listening_plays_while_something_needs_you() {
 // stop_listening (empty) ends listening and does nothing
 // else. It never ends a finish, a poke or a `say`.
 static void test_the_empty_reaction_ends_only_listening() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.react(SceneState::kListening);  // from the Mac: its own mic is on
@@ -642,7 +638,6 @@ static void test_a_cheer_plays_its_loops() {
 // take's length, and the mouth is an "o" while the take is loud (its mouth
 // frames, voice::mouthOpen), shut once it's said.
 static void test_a_take_moves_the_mouth() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   ReactionIn m;
@@ -666,7 +661,6 @@ static void test_a_take_moves_the_mouth() {
 // A `say` of two takes shows both words, speaks for both
 // and the gap between them, and moves the mouth for each.
 static void test_a_say_of_two_takes() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   ReactionIn m;
@@ -693,7 +687,6 @@ static uint32_t firstOpen(const char* id) {
 // face is showing and doesn't change it. The bubble stays for the take
 // and 1.2 s to read.
 static void test_a_say_alone_plays_over_the_face() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("working"));
   r.at(1000);
@@ -737,7 +730,6 @@ static void test_a_say_alone_plays_over_the_face() {
 // on under it. While something needs you, or with no app, it's skipped.
 static std::string ended(Rig& r);
 static void test_a_face_alone_plays_its_loops() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.at(1000);
@@ -796,7 +788,6 @@ static ReactionIn expressive(render::Mood mood, const char* take = kGo, int loop
 }
 
 static void test_an_expression_holds_its_loops() {
-  NEEDS_VOICE_PACK();
   Rig r;
   Model m = base("working");  // happy, the working design's clock from 0
   r.state(m);
@@ -930,7 +921,6 @@ static void test_an_expression_over_the_cheer_and_across_a_look_change() {
 }
 
 static void test_an_expression_ends_with_its_reaction() {
-  NEEDS_VOICE_PACK();
   render::Mood e;
   // A new `say` without a mood replaces the `say`, and the expression.
   Rig r;
@@ -1043,7 +1033,6 @@ static void test_a_reason_is_the_lanes_caption() {
 // A spoken reaction shows its words in the bubble and its reason as the
 // caption under it, both at once.
 static void test_a_spoken_reaction_shows_its_words_and_its_caption() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.at(1000);
@@ -1060,7 +1049,6 @@ static void test_a_spoken_reaction_shows_its_words_and_its_caption() {
 // lasts kSignMinMs past its words, as a face with one row for both shows the
 // bubble first.
 static void test_a_spoken_reactions_caption_outlasts_its_words() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.at(1000);
@@ -1230,7 +1218,6 @@ static void test_a_sign_shows_while_its_reaction_plays() {
 }
 
 static void test_a_waited_reaction_says_how_it_ended() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));  // the idle design's clock from 0
   r.at(1000);
@@ -2126,7 +2113,6 @@ static void test_a_rules_reaction_plays_once() {
 // design, drawn in the brain's mood, on its own clock, which ends when it
 // would have.
 static void test_a_face_plays_over_a_rules_reaction() {
-  NEEDS_VOICE_PACK();
   for (SceneState a : {SceneState::kWakeUp, SceneState::kPoked}) {
     Rig r;
     r.state(base("working"));
@@ -2236,7 +2222,6 @@ static void test_what_shows_first() {
 // resting on its last frame, rather than the `say` being hurried. The
 // expression holds as long. A `say` on its own starts at once.
 static void test_a_finishs_say_waits_for_its_voice_window() {
-  NEEDS_VOICE_PACK();
   using render::Mood;
   Rig r;
   Model m = base("idle");
@@ -2708,7 +2693,7 @@ static void test_a_greeting_plays_whole_then_the_work_stream() {
     greet(r, false);
     TEST_ASSERT_TRUE(r.b.signUp(r.t));
   }
-  if (voicefile::open()) {  // Words: as they end, for as long as a sign is read, the face held.
+  {  // Words: as they end, for as long as a sign is read, the face held.
     Rig r;
     r.at(1000);
     r.state(base("idle"));
@@ -2785,7 +2770,6 @@ static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
   TEST_ASSERT_EQUAL_size_t(41, app::kSignTextBytes);
   const char* line = "you stay up very late on fridays, boss!!";
   TEST_ASSERT_EQUAL_size_t(40, std::strlen(line));
-  if (!voicefile::open()) return;
   Rig r;
   r.at(1000);
   r.state(base("idle"));
@@ -2917,7 +2901,7 @@ static void test_a_finishs_sign_lifts_as_its_words_end() {
     r.at(r.t + 500);
     TEST_ASSERT_EQUAL_INT32(500, r.b.done(r.t).signMs);
   }
-  if (voicefile::open()) {
+  {
     {  // Short words: as they end.
       Rig r;
       r.at(1000);
@@ -2934,7 +2918,7 @@ static void test_a_finishs_sign_lifts_as_its_words_end() {
       TEST_ASSERT_TRUE(r.b.done(t).signMs >= 0 && r.b.done(t).signMs <= 16);
     }
   }
-  if (voicefile::open()) {  // The latest: kFinishSignByMs, the words going on.
+  {  // The latest: kFinishSignByMs, the words going on.
     Rig r;
     r.at(1000);
     r.state(base("idle"));
@@ -3128,7 +3112,7 @@ static void test_no_app_is_silent_and_wears_no_tags() {
 
 int main() {
   UNITY_BEGIN();
-  if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
+  if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_listening_hides_an_act_and_it_resumes);
   RUN_TEST(test_the_work_streams_newest_word);
   RUN_TEST(test_a_gesture_leaves_a_named_finish_alone);

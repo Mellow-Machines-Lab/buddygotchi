@@ -17,26 +17,15 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 MAGIC = b"BOOPVOX1"
+# The character pack's voice (characters/CHARACTER.md §8).
+VOICE = REPO / "characters" / "boop" / "voice" / "voice.bin"
+
 # The voice file's layout, as voice/player.cpp reads it: a 64-byte header (magic,
 # version, count, record size, where the index is, rate, mouth ms), then a
 # 128-byte record a take, sorted by id (id, text, samples at, their length,
 # mouth at, its frames), then the mouths and samples.
 HEADER = struct.Struct("<8s16sIIIII20x")
 RECORD = struct.Struct("<72s36sIIII4x")
-
-
-def chosen_voice() -> Path:
-    """The voice of the character pack in use (characters/CHARACTER.md §2,
-    §8), by charactergen's rule."""
-    sys.path.insert(0, str(REPO / "characters"))
-    from charactergen import in_use
-    sys.path.pop(0)
-    return in_use() / "voice" / "voice.bin"
-
-
-def pack_voice(name: str) -> Path:
-    """The voice of the pack named, in characters/."""
-    return REPO / "characters" / name / "voice" / "voice.bin"
 
 
 def subset(pack: bytes, ids: list) -> bytes:
@@ -64,7 +53,7 @@ def subset(pack: bytes, ids: list) -> bytes:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("recording", type=Path, nargs="+", help="a demo's recording; several share one voice file")
-    ap.add_argument("--pack", type=Path, default=chosen_voice(), help="the whole voice (the chosen character pack's voice/voice.bin)")
+    ap.add_argument("--pack", type=Path, default=VOICE, help="the whole voice (the character pack's voice/voice.bin)")
     ap.add_argument("--out", type=Path, required=True, help="the voice file to write")
     args = ap.parse_args()
     ids = []

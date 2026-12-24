@@ -21,7 +21,7 @@ what the board says it shows: its reply to a `dbg.state` the server sends
 it, as a tool on the cable would, or null with no board.
 
 With --capture-dir it saves, only from its own page, the review clips the
-packs' studio entries name (`captures`, a JSON file of {cases:[{id}]},
+pack's studio entries name (`captures`, a JSON file of {cases:[{id}]},
 each saved as <id>.webm), never over one.
 
 Only this Mac can reach it: the page is served on 127.0.0.1 and the socket
@@ -52,7 +52,7 @@ from urllib.parse import unquote, urlsplit
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(REPO / "simulator" / "tools"))
-from voice_subset import chosen_voice  # noqa: E402  the pack in use's voice
+from voice_subset import VOICE  # noqa: E402
 sys.path.pop(0)
 
 
@@ -330,7 +330,7 @@ CLIP = re.compile(r"[a-z][a-z0-9_.-]{1,80}")
 
 
 def capture_names(characters: Path) -> set:
-    """The review clips the packs' studio entries name, as files: each
+    """The review clips the pack's studio entries name, as files: each
     entry's `captures` list's cases, <id>.webm."""
     names = set()
     for card in sorted(characters.glob("*/character.json")):
@@ -371,9 +371,9 @@ def main() -> int:
     parser.add_argument("--cable", action="append", default=[], metavar="NAME=SOCKET",
                         help="a board of its own, its USB at /usb/NAME and SOCKET; once for each board, in place of --socket")
     parser.add_argument("--dist", default=str(HERE / "dist"), help="the built page (simulator/web/dist)")
-    parser.add_argument("--voice", default=str(chosen_voice()), help="the voice file on the board's card (the chosen character pack's, if it has one)")
-    parser.add_argument("--characters", default=str(REPO / "characters"), help="the character packs and the studio, at /characters/ (characters/)")
-    parser.add_argument("--capture-dir", help="lets the packs' studio tools save their named review clips here; never overwrites")
+    parser.add_argument("--voice", default=str(VOICE), help="the voice file on the board's card (the character pack's)")
+    parser.add_argument("--characters", default=str(REPO / "characters"), help="the character pack and the studio, at /characters/ (characters/)")
+    parser.add_argument("--capture-dir", help="lets the pack's studio tools save their named review clips here; never overwrites")
     parser.add_argument("--upload-quiet", type=float, default=UPLOAD_QUIET_S, metavar="SECONDS",
                         help=f"closes a clip's upload gone quiet this long ({UPLOAD_QUIET_S})")
     args = parser.parse_args()
@@ -513,7 +513,7 @@ def main() -> int:
             super().do_GET()
 
         def translate_path(self, path):
-            # /characters/: the packs and the Character Studio, as they are in
+            # /characters/: the pack and the Character Studio, as they are in
             # the repository; tidied first, so a .. can't climb out of it.
             tidy = posixpath.normpath(unquote(path.split("?", 1)[0].split("#", 1)[0]))
             if tidy.startswith("/characters/"):

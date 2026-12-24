@@ -17,7 +17,6 @@ final class StudioMomentTests: XCTestCase {
     /// invite has the pack's word, the wait after the very first and care's
     /// XP. Every skit of the pack is in the file, and each Moment speaks.
     @MainActor func testTheStudiosMomentsAreTheMacs() throws {
-        try requirePack("boop")
         let file = CharacterPackTests.repo.appendingPathComponent("characters/studio/tests/moments.json")
         let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         let moments = try XCTUnwrap(fixture["moments"] as? [[String: Any]])

@@ -11,7 +11,6 @@ final class EvalTests: XCTestCase {
 
     /// Boop's eval scenarios, which these tests read: Boop's pack's own.
     static func scenarios() throws -> URL {
-        try requirePack("boop")
         return CharacterPack.active.directory.appendingPathComponent("evals")
     }
 

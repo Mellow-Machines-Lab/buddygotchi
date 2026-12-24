@@ -114,7 +114,6 @@ import XCTest
     /// day's asks spent, with nothing to ask by, at a short turn (no skit)
     /// or at a prompt.
     func testAskedOnlyWhereAnAskMayGoThrough() throws {
-        try requirePack("boop")
         XCTAssertEqual(action(output(Self.won, sent: Sent()))?.options.map(\.name), ["high five", "pet", "none"])
         XCTAssertEqual(action(output(Self.failed, sent: Sent()))?.options.map(\.name), ["back turned", "pet", "none"])
         XCTAssertEqual(action(output(Self.won, mood: "sad", sent: Sent()))?.options.map(\.name), ["pet", "high five", "none"], "sad: a pet first")
@@ -133,7 +132,6 @@ import XCTest
     /// high five; `pet` asks the lean in its place, on the same skit;
     /// `none` asks nothing, and the Moment still plays.
     func testThePickDecidesTheAsk() throws {
-        try requirePack("boop")
         func invite(_ choice: String?, mood: String = "calm") -> (pose: String?, played: Bool, fact: String?) {
             let sent = Sent()
             var answers: Answers = [MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1])]
@@ -156,7 +154,6 @@ import XCTest
     /// A board that knows the newer asks: the nose's tap, the lift and the
     /// grumpy back's two strokes go out as the invite's fields.
     func testTheNewerAsksGoToABoardThatKnowsThem() throws {
-        try requirePack("boop")
         func invite(_ choice: String, _ facts: Facts, mood: String) -> Moment.Invite? {
             let sent = Sent()
             _ = output(facts, mood: mood, sent: sent, newAsks: true)

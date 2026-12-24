@@ -5,7 +5,7 @@ mellowharness-emit (README.md here).
 
     internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py [--out DIR] [boop moods popover watch beacon]
 
-The face's pictures are the pack in use's, its
+The face's pictures are the character pack's, its
 name in the captions; --out puts them and the popover's somewhere else
 than documentation/media/, a character repository's media/ (its make media).
 """
@@ -29,7 +29,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "internal" / "tools"))
 
 from boopctl_lib.cli import SIM_PROGRAM, build_sim  # noqa: E402
-from boopctl_lib.common import checkout_tmp, chosen_pack  # noqa: E402
+from boopctl_lib.common import PACK, checkout_tmp  # noqa: E402
 from boopctl_lib.device import Sim  # noqa: E402
 from boopctl_lib.image import to_image  # noqa: E402
 
@@ -100,8 +100,8 @@ def device(screen: Image.Image, caption: str, pad: int = 22) -> Image.Image:
 
 
 def faces() -> list[str]:
-    """The faces the pack in use draws, by name."""
-    return [m["id"] for m in json.loads((chosen_pack() / "character.json").read_text())["moods"]]
+    """The faces the pack draws, by name."""
+    return [m["id"] for m in json.loads((PACK / "character.json").read_text())["moods"]]
 
 
 WORKING_FACE = "focused"
@@ -123,7 +123,7 @@ STORY = [  # (at ms, message, caption from then on; {name} is the pack's)
 
 
 def boop_gif() -> None:
-    name = json.loads((chosen_pack() / "character.json").read_text())["name"]
+    name = json.loads((PACK / "character.json").read_text())["name"]
     frames = record([(at, m) for at, m, _ in STORY])
     out = []
     for i, f in enumerate(frames):
@@ -132,7 +132,7 @@ def boop_gif() -> None:
     save_gif(out, [STEP_MS] * len(out), OUT / "boop.gif")
 
 
-# Eight faces to show, of those the pack in use draws.
+# Eight faces to show, of those the pack draws.
 MOODS = [m for m in ("excited", "proud", "curious", "calm", "grumpy", "sad", "tired", "wounded", "focused") if m in faces()][:8]
 
 

@@ -30,12 +30,11 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(gen.firmware_acts(), ["terminal", "tool_use", "analyzing", "waiting"])
         self.assertLess(set(gen.firmware_acts()), set(gen.firmware_states()))
 
-    def test_every_pack_here_is_clean(self):
-        self.assertEqual(gen.studio_problems(gen.local_packs()), [])
+    def test_boops_pack_is_clean(self):
+        self.assertEqual(gen.studio_problems(gen.PACK), [])
         self.assertEqual(gen.state_problems(), [])
-        for pack in gen.local_packs():
-            self.assertEqual(gen.pack_problems(pack, gen.load(pack)), [], pack.name)
-            self.assertEqual(gen.read_rig(pack)[1], [], pack.name)
+        self.assertEqual(gen.pack_problems(gen.PACK, gen.load(gen.PACK)), [])
+        self.assertEqual(gen.read_rig(gen.PACK)[1], [])
 
     def test_a_pack_builds_only_with_moods_and_a_startup_mood(self):
         """moods.h needs the pack's moods and its startup mood; whether they play is boopdev check's."""
@@ -93,8 +92,8 @@ class StudioRuleTests(unittest.TestCase):
             write(self.dir / name / path, value)
         return self.dir / name
 
-    def problems(self, *packs):
-        return gen.studio_problems(list(packs), self.studio, self.firmware)
+    def problems(self, pack):
+        return gen.studio_problems(pack, self.studio, self.firmware)
 
     def test_a_pack_without_a_studio_entry_is_fine(self):
         self.assertEqual(self.problems(self.pack("plain", [{"id": "calm"}])), [])
@@ -102,7 +101,7 @@ class StudioRuleTests(unittest.TestCase):
     def test_states_must_match_the_board(self):
         """A state the board has and the studio doesn't fails the check."""
         write(self.firmware, 'constexpr const char* kStateNames[3] = {"idle", "working", "asleep"};')
-        [problem] = self.problems()
+        [problem] = self.problems(self.pack("plain", [{"id": "calm"}]))
         self.assertIn("missing ['asleep']", problem)
 
     def test_declared_files_must_exist(self):
@@ -117,16 +116,15 @@ class StudioRuleTests(unittest.TestCase):
         art = self.pack("art", [{"id": "calm", "meaning": "Settled."}, {"id": "sad"}],
                         [{"id": "art", "scripts": ["studio/a.js"]}], files=[("studio/a.js", "")])
         plain = self.pack("plain", [{"id": "calm", "family": "settled"}])
-        data = gen.studio_data([art, plain], plain, self.studio)
-        self.assertEqual(data["chosen"], "plain")
+        data = gen.studio_data(plain, self.studio)
         self.assertEqual((data["frame_ms"], data["states"]["acts"]), (40, gen.firmware_acts()),
                          "the board's frames 40 ms apart, and the acts it draws while working")
-        self.assertEqual(data["packs"]["art"]["studio"][0],
+        self.assertEqual(gen.studio_data(art, self.studio)["pack"]["studio"][0],
                          {"id": "art", "scripts": ["../art/studio/a.js"], "styles": []})
         board = {"id": "board-face", "label": "Face on the board", "about": "its firmware, in WebAssembly", "icon": "board.svg",
                  "board": "face", "scripts": [], "styles": []}
         self.assertEqual(data["move_groups"], list(gen.MOVE_GROUPS))
-        self.assertEqual(data["packs"]["plain"], {"name": "Plain", "default_mood": "calm", "moods": [{"id": "calm", "meaning": "Settled.", "family": "settled"}],
+        self.assertEqual(data["pack"], {"id": "plain", "name": "Plain", "default_mood": "calm", "moods": [{"id": "calm", "meaning": "Settled.", "family": "settled"}],
                                                   "faces": [{"id": "calm", "family": "settled", "face": "A face."}], "moves": [],
                                                   "skits": [], "takes": [], "words": {}, "motion": [], "studio": [board]},
                          "only what the page shows: the moods' meanings and families, the faces, moves, skits and motion "
@@ -142,7 +140,7 @@ class StudioRuleTests(unittest.TestCase):
                                 ("mac/takes.tsv", "# a comment\nv1\nw.1\tDone\tskit\twin\tword\tcalm proud\t\t900\n"
                                                   "r.1\tYes\treply\tyes\tword\tcalm\t\t500\n"),
                                 ("firmware/src/render/gel/lively.h", 'constexpr RuleInfo kRules[kRuleCount] = {\n    {"stretch", true}, {"face", false}};\n')])
-        data = gen.studio_data([pack], pack, self.studio)["packs"]["full"]
+        data = gen.studio_data(pack, self.studio)["pack"]
         self.assertEqual(data["faces"], [{"id": "calm", "family": None, "face": "A face."},
                                          {"id": "deadpan", "family": "settled", "face": "Flat.", "board": True}])
         self.assertEqual(data["skits"][0]["invite"]["payoff"], "highfive")
@@ -154,7 +152,7 @@ class StudioRuleTests(unittest.TestCase):
     def test_a_board_for_each_face(self):
         """The studio's own preview of each face a pack's firmware has, once each, by name."""
         pack = self.pack("two", [{"id": "calm"}], faces=("gel", "dot"))
-        self.assertEqual([e["id"] for e in gen.studio_data([pack], pack, self.studio)["packs"]["two"]["studio"]], ["board-dot", "board-gel"])
+        self.assertEqual([e["id"] for e in gen.studio_data(pack, self.studio)["pack"]["studio"]], ["board-dot", "board-gel"])
         clash = self.pack("clash", [{"id": "calm"}], [{"id": "board-face"}])
         self.assertEqual(self.problems(clash), ["clash: each of its studio entries needs an id of its own"])
 
@@ -163,7 +161,7 @@ class StudioRuleTests(unittest.TestCase):
         pack = self.pack("own", [{"id": "calm"}], [{"id": "board-gel", "board": "gel", "scripts": ["studio/a.js"]}],
                          files=[("studio/a.js", "")], faces=("dot", "gel"))
         self.assertEqual(self.problems(pack), [])
-        cards = gen.studio_data([pack], pack, self.studio)["packs"]["own"]["studio"]
+        cards = gen.studio_data(pack, self.studio)["pack"]["studio"]
         self.assertEqual([e["id"] for e in cards], ["board-gel", "board-dot"])
         self.assertEqual(cards[0], {"id": "board-gel", "label": "Gel on the board", "about": "its firmware, in WebAssembly",
                                     "icon": "board.svg", "board": "gel", "scripts": ["../own/studio/a.js"], "styles": []})
@@ -184,23 +182,11 @@ class StudioRuleTests(unittest.TestCase):
         staged = sorted(p.relative_to(gen.STAGE).as_posix() for p in gen.STAGE.rglob("*") if p.is_file())
         self.assertEqual([n for n in staged if not n.startswith("firmware-test/")],
                          ["firmware/include/cjk16.inc", "firmware/include/face.h", "firmware/include/moods.h", "firmware/include/rig_tables.h",
-                          "firmware/src/render/face/face.cpp", "packs/chosen", "packs/solo/character.json",
-                          "packs/solo/mac/takes.tsv", "packs/solo/steering/souls/classic.md"])
+                          "firmware/src/render/face/face.cpp", "pack/character.json",
+                          "pack/mac/takes.tsv", "pack/steering/souls/classic.md"])
         moods = (gen.STAGE / "firmware" / "include" / "moods.h").read_text()
         self.assertIn('kMoodNames[kMoodCount] = {"calm"}', moods)
         self.assertIn('kPackId = "solo"', moods)
-
-
-    def test_staging_bundles_only_the_chosen_pack(self):
-        """CHARACTER.md §2: the app holds the chosen pack alone, which packs/chosen names."""
-        self.pack("lender", [{"id": "calm", "meaning": "Settled."}], files=[("steering/souls/classic.md", "")])
-        self.pack("other", [{"id": "calm", "meaning": "Settled."}], files=[("mac/takes.tsv", "t"), ("steering/souls/classic.md", "")])
-        pack = self.pack("chosen-one", [{"id": "calm", "meaning": "Settled."}], files=[("steering/souls/classic.md", "")])
-        stage, gen.STAGE = gen.STAGE, self.dir / "stage"
-        self.addCleanup(setattr, gen, "STAGE", stage)
-        self.assertEqual(gen.stage(pack), 0)
-        self.assertEqual((gen.STAGE / "packs" / "chosen").read_text().strip(), "chosen-one")
-        self.assertEqual(sorted(p.name for p in (gen.STAGE / "packs").iterdir() if p.is_dir()), ["chosen-one"])
 
     def test_staging_again_changes_only_what_differs(self):
         """A build may be reading the staged files while another stages them: an unchanged file stays the same file
@@ -224,26 +210,13 @@ class StudioRuleTests(unittest.TestCase):
         self.assertNotEqual(after["art.h"].st_ino, before["art.h"].st_ino)
         self.assertGreaterEqual(after["art.h"].st_mtime_ns, (pack / "firmware/include/art.h").stat().st_mtime_ns)
         self.assertEqual((gen.STAGE / "firmware-test" / "test_x" / "t.cpp").resolve(), (pack / "tests/firmware/test_x/t.cpp").resolve())
-        self.assertEqual(sorted(p.name for p in gen.STAGE.iterdir()), ["firmware", "firmware-test", "packs"])
+        self.assertEqual(sorted(p.name for p in gen.STAGE.iterdir()), ["firmware", "firmware-test", "pack"])
 
     def test_each_board_has_a_face(self):
         """CHARACTER.md §9: a pack's firmware has a face, a folder of its src/render/."""
         self.assertEqual(gen.pack_problems(self.pack("plain", [{"id": "calm", "meaning": "Settled."}]), gen.load(self.dir / "plain")), [])
         none = self.pack("none", [{"id": "calm", "meaning": "Settled."}], faces=())
         self.assertEqual(gen.pack_problems(none, gen.load(none)), ["firmware/src/render/ has no face's folder"])
-
-    def test_the_pack_in_use(self):
-        """CHARACTER.md §2: the environment's pack, else Boop's."""
-        import os
-        from unittest import mock
-        other = self.pack("other", [{"id": "calm", "meaning": "Settled."}])
-        env = {k: v for k, v in os.environ.items() if k != "BOOP_CHARACTER"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            characters, gen.CHARACTERS = gen.CHARACTERS, self.dir
-            self.addCleanup(setattr, gen, "CHARACTERS", characters)
-            self.assertEqual(gen.in_use(), self.dir / "boop")
-            os.environ["BOOP_CHARACTER"] = str(other)
-            self.assertEqual(gen.in_use(), other.resolve())
 
 
 class GapTests(unittest.TestCase):

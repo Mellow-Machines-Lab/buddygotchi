@@ -64,13 +64,13 @@ build/
 *.tsbuildinfo
 internal/app/Tests/GeneratedTestRunner.swift
 
-# The chosen character pack, staged for the builds, and the local choice
+# The character pack, staged for the builds, and the local choice
 # (characters/CHARACTER.md §2)
 .character-build/
 .character
 
-# The studio page's data, which characters/charactergen.py writes for the packs here
-characters/studio/packs.js
+# The studio page's data, which characters/charactergen.py writes
+characters/studio/pack.js
 
 # The simulator, built for a browser (simulator/web/build.sh)
 simulator/web/dist/

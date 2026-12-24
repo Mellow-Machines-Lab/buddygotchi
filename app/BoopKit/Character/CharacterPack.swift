@@ -3,11 +3,9 @@ import MellowHarness
 
 /// The character pack the engine runs (characters/CHARACTER.md): who the
 /// creature is, its faces and its lasting moods. The engine takes every mood
-/// from here and names none itself. There's one per process, chosen at
-/// start (§2):
-/// - The app loads its bundled pack with `use(_:)`.
-/// - Anything that reads `active` before that (the tests, `boopdev`) gets
-///   the pack at `BOOP_CHARACTER`, else the repo's `characters/boop/`.
+/// from here and names none itself. There's one per process: the app loads
+/// its bundled pack with `use(_:)`, and anything that reads `active` before
+/// that (the tests, `boopdev`) gets the repo's `characters/boop/`.
 public struct CharacterPack: Sendable {
     /// One face the board draws (CHARACTER.md §5), under the name the wire
     /// calls a mood: the emotion of a Moment, or a lasting mood's look.
@@ -349,8 +347,8 @@ extension CharacterPack {
 }
 
 extension CharacterPack {
-    /// The process's character: the one `use(_:)` set, else the pack at
-    /// `BOOP_CHARACTER`, else the repo's `characters/boop/`. It stops the
+    /// The process's character: the one `use(_:)` set, else
+    /// the repo's `characters/boop/`. It stops the
     /// process if that one doesn't load: nothing works without moods.
     public static var active: CharacterPack { store.get() }
 
@@ -372,19 +370,9 @@ extension CharacterPack {
         return copy
     }
 
-    /// The pack a process uses when nothing chose one, by charactergen's
-    /// rule for the pack in use (CHARACTER.md §2): `BOOP_CHARACTER`'s, else
-    /// `characters/boop/` in the repo this file was built from.
-    static var defaultDirectory: URL {
-        if let path = ProcessInfo.processInfo.environment["BOOP_CHARACTER"], !path.isEmpty {
-            return URL(fileURLWithPath: path)
-        }
-        return repo.appendingPathComponent("characters/boop")
-    }
-
-    /// The repo this file was built from.
-    private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("../../..").standardizedFileURL
+    /// The pack in the repo this file was built from.
+    private static let inRepo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../../../characters/boop").standardizedFileURL
 
     private static let store = Store()
 
@@ -396,7 +384,7 @@ extension CharacterPack {
             lock.withLock {
                 if let character { return character }
                 do {
-                    let loaded = try CharacterPack(directory: CharacterPack.defaultDirectory)
+                    let loaded = try CharacterPack(directory: CharacterPack.inRepo)
                     character = loaded
                     return loaded
                 } catch {
@@ -409,8 +397,8 @@ extension CharacterPack {
     }
 }
 
-/// What's read from a pack's files, read once per pack: several buddies
-/// may run different packs in one process.
+/// What's read from a pack's files, read once for each folder: the tests
+/// load small packs of their own beside Boop's.
 final class PackCache<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Value] = [:]

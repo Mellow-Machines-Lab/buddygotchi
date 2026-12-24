@@ -182,7 +182,6 @@ final class DeviceLinkTests: XCTestCase {
     /// animation is `react`, and still has a `say`: the reply that ends
     /// push-to-talk's listening. The longest one fits in a line.
     func testDoLinesMatchTheProtocol() throws {
-        try requireVoice()
         XCTAssertEqual(Moment(say: .done, mood: "proud", loops: 1).line(id: 558386700, play: .next),
                        #"{"t":"do","id":558386700,"name":"react","play":"next","ttl":5000,"args":{"say":{"take":"word.success.done__happy"},"mood":"proud","loops":1}}"#)
         XCTAssertEqual(Moment(say: .init(takes: []), mood: "calm", loops: 1).line(id: 5, play: .next),
@@ -213,7 +212,6 @@ final class DeviceLinkTests: XCTestCase {
     /// too old for the kit still gets its `state` but no `do`, and the
     /// popover says to flash it.
     func testTheLinkTakesBoopsFirmware() throws {
-        try requireVoice()
         let transport = FakeTransport()
         transport.start(onLine: { _ in }, onConnection: { _ in })
         let link = BoopDevice.link(transport)

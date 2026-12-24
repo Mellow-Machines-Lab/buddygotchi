@@ -89,7 +89,6 @@ final class NoticesTests: XCTestCase {
     }
 
     func testTheLinesFit() throws {
-        try requirePack("boop")
         let lines = RuntimeTests.steering.signs
         for kind in Notices.Kind.allCases {
             let pool = Signs.notice(lines, kind.rawValue, agent: "claude")
@@ -106,7 +105,6 @@ final class NoticesTests: XCTestCase {
 
     /// A run with the expect brain.
     func run(_ json: String) async throws -> Eval.Result {
-        try requirePack("boop")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notice-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

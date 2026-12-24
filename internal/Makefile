@@ -15,7 +15,7 @@ PIO := firmware/tools/pio.sh
 # SWIFT_CHECK makes importing a target that isn't a declared dependency an
 # error, not a warning, so app/ can't reach internal/ code (internal/README.md).
 # `test` runs this target, then the tests. Both targets first stage the
-# chosen character pack for the app to bundle (characters/charactergen.py
+# character pack for the app to bundle (characters/charactergen.py
 # --stage, characters/CHARACTER.md §2), and last put the page of Boop's
 # body on the screen beside the app (app/tools/simulator.sh).
 SWIFT_CHECK := --explicit-target-dependency-import-check error
@@ -60,23 +60,17 @@ quick:
 
 # Every check that needs no board or camera, one after another:
 # the Swift tests, the firmware's, the tools', the simulator's scenarios
-# against the goldens and the Boop the Mac app shows. Some stage Boop's
-# pack, which they're written against, so the chosen one is staged again
-# at the end.
+# against the goldens and the Boop the Mac app shows.
 check: test fw-test tools-test sim mirror
-	cd $(ROOT) && python3 characters/charactergen.py --stage
 
 # The board's firmware, as CI builds it, with Boop's pack: apart from
-# `check`, as it takes minutes, and then the chosen pack staged again.
+# `check`, as it takes minutes.
 boards:
 	cd $(ROOT) && $(PIO) run -e amoled206
-	cd $(ROOT) && python3 characters/charactergen.py --stage
 
 # Swift unit tests through the XCTest shim (there's no Xcode here):
 # `build` (one `swift build` of the whole package, the tests' runner
-# included), then the runner, with Boop's pack, which they're written
-# against (its name, steering and goldens) whichever pack is chosen;
-# every pack's own files are checked by CharacterPackTests. Then the own tests of agent-hooks, mellowharness
+# included), then the runner. Then the own tests of agent-hooks, mellowharness
 # and linkkit, which use Swift Testing and so run under `swift test`, each
 # in a build folder of its own. That build now and then fails with "plugin
 # for module 'TestingMacros' not found", a toolchain flake, so that
@@ -115,8 +109,8 @@ tools/.venv/.ok: tools/requirements.txt
 	touch $@
 
 # Firmware unit tests on the Mac: the engine's (internal/firmware/test/,
-# on the stub face in internal/firmware/stub_face.h, whatever the pack)
-# and the chosen pack's own (its tests/firmware/), which pio.sh stages
+# on the stub face in internal/firmware/stub_face.h)
+# and the pack's own (its tests/firmware/), which pio.sh stages
 # side by side, then LinkKit's device library's own
 # (linkkit/device/platformio.ini).
 fw-test:
@@ -166,7 +160,7 @@ body:
 	$(MAKE) app
 	cd $(ROOT) && .build/debug/Boop --body-check
 
-# Each pack's demos recorded again where the script has changed since its
+# The demos recorded again where the script has changed since its
 # recording, or has none (simulator/tools/demos.py record), several at
 # once, each as long as it runs: the recordings the simulator's page plays,
 # checked in beside their scripts. Nothing fails on a stale one:

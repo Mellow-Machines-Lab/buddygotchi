@@ -319,7 +319,6 @@ final class InviteTests: XCTestCase {
     /// (`MomentOutput.payoffWord`): the high five "Boom!", the stroke after a failure
     /// "Thanks. Better.", the purr nothing; on Quiet, the sound.
     @MainActor func testThePayoffsWord() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         XCTAssertEqual(rig.react.payoffWord(.highfive), "sentence.payoff.boom__happy")
         XCTAssertEqual(rig.react.payoffWord(.sigh), "sentence.payoff.better__calm")
@@ -339,7 +338,6 @@ final class InviteTests: XCTestCase {
     /// skit's pose, touch and payoff, the pack's word, care's XP while it
     /// has room, and the record says the pose, and HISTORY reads it.
     func testAWinInvites() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
         let result = try XCTUnwrap(rig.run(Self.finish, Self.won))
@@ -418,7 +416,6 @@ final class InviteTests: XCTestCase {
     /// 10, with no ledger, or with nothing to ask it by; one blocked plays
     /// nothing at all. The Moment is then as it was.
     func testWhenNoInviteIsAsked() throws {
-        try requirePack("boop")
         // A rig of its own each time: the same takes, from the same seed.
         func played(_ setUp: (InviteRig) -> Void) -> (Moment?, OutputResult?) {
             let rig = InviteRig()
@@ -457,7 +454,6 @@ final class InviteTests: XCTestCase {
     /// Moment and one record, the line held low once its words end and the
     /// pose after it all. HISTORY has none of the agent's words.
     func testTheInviteFollowsTheAgentsLine() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
         var card = Card(kind: .result, text: "shipped the nav")
@@ -598,7 +594,6 @@ final class InviteTests: XCTestCase {
     /// an end of another invite than the one asked last is dropped; a
     /// stroke answering an invite soothes cross a level.
     func testThroughTheRuntime() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-inv-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -704,7 +699,6 @@ extension InviteTests {
     /// leaves it out, so the next is still the very first. (A Moment behind
     /// a finish, with its own record, is `RemarksTests.testThroughTheRuntime`'s.)
     func testASkippedMomentAsksNoInvite() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-skp-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -773,7 +767,6 @@ extension InviteTests {
     /// the ring's gold after a win that invites isn't skipped late. Once
     /// the inviting `do` ends, a rule's Moment waits its own ttl again.
     func testAMomentQueuedBehindAnInviteWaitsForIt() throws {
-        try requirePack("boop")
         let face = try String(contentsOf: FirmwareTables.root.appendingPathComponent("firmware/src/render/face.h"), encoding: .utf8)
         let payoff = try XCTUnwrap(face.firstMatch(of: /kPayoffMs = (\d+), kShrugMs = (\d+)/))
         XCTAssertEqual(BoopDevice.payoffMs, Int(payoff.1), "the board's payoff")

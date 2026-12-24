@@ -39,7 +39,6 @@ import XCTest
     /// A win says a line of its own, whole, and once: with the Mac quiet the
     /// sign has the words instead. The record keeps what was wished.
     func testAWinIsSaidWhole() throws {
-        try requirePack("boop")
         let rig = rig()
         let result = try XCTUnwrap(rig.run(AsidesTests.finish, win(), face: "proud"))
         let said = try XCTUnwrap(rig.sent.first?.say?.takes.first)
@@ -59,7 +58,6 @@ import XCTest
     /// The answers choose the kind of line: what it's for and how long. No
     /// answer gets past the room: a short win stays a word.
     func testTheAnswersChooseTheKindOfLine() throws {
-        try requirePack("boop")
         func say(_ purpose: String, _ length: String, _ facts: Facts) -> Recording? {
             let rig = rig()
             rig.facts = facts
@@ -79,7 +77,6 @@ import XCTest
 
     /// Hellos fit how long you were away, and take turns.
     func testHellosFitHowLongYouWereAway() throws {
-        try requirePack("boop")
         for (minutes, wrong) in [(10, [Fact.awayHour, .awayDays]), (30, [.awayShort, .awayHour, .awayDays]), (200, [.awayShort, .awayDays]),
                                  (3000, [.awayShort, .awayHour])] as [(Int64, [Fact])] {
             let rig = rig(), facts = RemarksTests().back(minutes: minutes)
@@ -95,7 +92,6 @@ import XCTest
 
     /// Wins and hellos in turn: neither says its last line again.
     func testNothingComesBackSoon() throws {
-        try requirePack("boop")
         let rig = rig()
         var all: [String] = []
         for _ in 0..<6 {
@@ -108,7 +104,6 @@ import XCTest
 
     /// What it said before a launch counts too: no other language again soon.
     func testALaunchKeepsBorrowedPhrasesApart() throws {
-        try requirePack("boop")
         let rig = rig(), log = Transcript.log()
         let first = try XCTUnwrap(Recording.all.first { $0.id.hasPrefix("sentence.globe.back.") && $0.moods.contains("happy") })
         _ = log.append(Event.did("Greeted.", for: nil, action: MomentOutput.outputName, by: "brain",
@@ -121,7 +116,6 @@ import XCTest
 
     /// Picked up, or woken: a sentence of its own, never the same twice.
     func testLiftedAndWokenHaveTheirOwnLines() throws {
-        try requirePack("boop")
         let rig = rig()
         for asleep in [false, true] {
             var phrases: Set<String> = []
@@ -138,7 +132,6 @@ import XCTest
     /// second failed check is routine: within 30 minutes of a routine
     /// moment that spoke, its aside shows in silence.
     func testACheckSaysItsOwnLine() throws {
-        try requirePack("boop")
         for (topic, other) in [("tests", Subject.build), ("build", .tests)] {
             let rig = rig()
             let take = try said(rig, Self.check, tests("failed", before: 0, topic: topic), face: "determined")
@@ -161,7 +154,6 @@ import XCTest
     /// soon: its text is held up instead. On a faded day it gives way
     /// to a short word.
     func testARemarkSaysItsSentence() throws {
-        try requirePack("boop")
         let rig = rig(remarks: true), facts = AsidesTests().win(minutes: 2)
         try XCTAssertEqual(said(rig, AsidesTests.finish, facts).meaning, "win.quick")
         XCTAssertNil(rig.sent.last?.sign, "said once, in the bubble: the sign names the turn")
@@ -180,7 +172,6 @@ import XCTest
 
     /// Short work gets one word, with no high five, and not the same again.
     func testShortWorkGetsOneWordWithoutInvitingOrRepeating() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.inviting()
         rig.react.address = { .majesty }
@@ -207,7 +198,6 @@ import XCTest
     }
 
     func testShortWorkHonoursSilenceAndBlockedReactions() throws {
-        try requirePack("boop")
         let rig = rig(), short = AsidesTests().win(minutes: 0)
         rig.inviting()
         rig.blocked = "needs you"
@@ -224,7 +214,6 @@ import XCTest
     }
 
     func testNoWinForChatQuestionsErrorsOrEchoes() throws {
-        try requirePack("boop")
         let rig = rig()
         let cases: [Facts] = [["outcome": "failed"], ["outcome": "stopped"], ["mode": "chat"], ["message": ["kind": "question"]],
                               ["message": ["kind": "stuck"]], ["reacted_to_fix": true]]
@@ -243,7 +232,6 @@ import XCTest
     /// You back in the middle of the day, after a short away, is routine:
     /// its line now and then, the move alone in between.
     func testARoutineBackGreetsInSilence() throws {
-        try requirePack("boop")
         let facts = RemarksTests().back(minutes: 20)
         XCTAssertFalse(MomentRule.backSpeaks(facts))
         let rig = rig()
@@ -256,7 +244,6 @@ import XCTest
 
     /// Quiet, a call (the board keeps quiet) and swearing gate as ever.
     func testTheGatesHold() throws {
-        try requirePack("boop")
         let quiet = rig(talk: .quiet)
         quiet.run(Self.check, tests("failed", before: 0), face: "determined")
         XCTAssertEqual(quiet.sent.first?.say?.takes ?? [], [])

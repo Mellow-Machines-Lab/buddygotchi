@@ -21,7 +21,7 @@ dev:
 
 # Boop.app, as it ships, in .build/Boop.app (app/tools/bundle.sh): a release
 # build for Apple silicon and Intel, with the firmware for each board the
-# chosen pack has a face for, to update them with, signed ad hoc until
+# pack has a face for, to update them with, signed ad hoc until
 # there's a Developer ID (SIGN_IDENTITY=…). BUNDLE_OUT puts it elsewhere.
 # Open it to run it; that's Bluetooth, so the owner's, until its body on
 # the screen is chosen. Needs Emscripten.
@@ -37,7 +37,7 @@ demo:
 
 # The harness eval scenarios (internal/EVALS.md) with the rules brain: no key,
 # no network. While developing, run .build/debug/boopdev eval --only TEXT.
-# Builds boopdev alone, with the chosen pack staged, not the rest of
+# Builds boopdev alone, with the pack staged, not the rest of
 # `make -C internal build`.
 eval:
 	python3 characters/charactergen.py --stage

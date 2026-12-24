@@ -13,11 +13,9 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dist = path.join(repo, 'simulator/web/dist');
-// The voice of the character pack in use (characters/CHARACTER.md §2, §8).
-const inUse = execFileSync('python3', [path.join(repo, 'characters/charactergen.py'), '--which'], { encoding: 'utf8' }).trim();
-const voice = path.join(inUse, 'voice/voice.bin');
+// The character pack's voice (characters/CHARACTER.md §8).
+const voice = path.join(repo, 'characters/boop/voice/voice.bin');
 const skip = existsSync(path.join(dist, 'boop-sim.wasm')) ? false : 'the page isn\'t built: simulator/web/build.sh';
-const needsVoice = skip || (existsSync(voice) ? false : 'the chosen character pack has no voice');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const WORKING = { t: 'state', base: 'working', mood: 'calm', busy: 1, vol: 6 };
@@ -203,7 +201,7 @@ test('the board is the AMOLED: a motion sensor, a lift ends a touch', { skip }, 
   assert.deepEqual([touch.down, touch.lifts], [false, 1], 'let go is lifted, so the touch ends on the next look');
 });
 
-test('a line plays for as long as its samples last, from the card in the slot', { skip: needsVoice }, async () => {
+test('a line plays for as long as its samples last, from the card in the slot', { skip }, async () => {
   const b = await board();
   await b.run(20);
   assert.equal(b.parts.card, 'no card');
@@ -236,7 +234,7 @@ test('a line plays for as long as its samples last, from the card in the slot', 
 // A card in or out is another voice, or none, so the board says its hello
 // again to the host it heard, as after dbg.card: a host that asked before
 // the card went in learns its voice.
-test('a card in or out says the hello again, with its voice', { skip: needsVoice }, async () => {
+test('a card in or out says the hello again, with its voice', { skip }, async () => {
   const b = await board();
   const first = await b.request({ t: 'hello' });
   assert.equal(first.voice, 'none', 'no card yet');
@@ -483,7 +481,7 @@ test('a recording plays into the board in order, and knows nothing of what its l
   assert.throws(() => new DemoPlayer(fake, { ...recording, version: 2 }), /version 2/);
 });
 
-test('a voice file cut down to a demo is one the board plays from', { skip: needsVoice }, async () => {
+test('a voice file cut down to a demo is one the board plays from', { skip }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'bsim-voice-'));
   const recording = path.join(dir, 'demo.json'), small = path.join(dir, 'voice.bin');
   writeFileSync(recording, JSON.stringify({ takes: ['word.success.done__happy', 'nonverbal.frustration.tsk__sad'] }));

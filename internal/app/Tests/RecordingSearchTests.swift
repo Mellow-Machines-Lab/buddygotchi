@@ -9,12 +9,10 @@ final class RecordingSearchTests: XCTestCase {
     /// The faces that speak: the pack's, and the meme faces a skit may show.
     static let faces = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
 
-    override func setUpWithError() throws { try requirePack("boop") }
-
     // MARK: The labels
 
     /// Every line of the voice has a label, and every label has a line.
-    /// `boopdev check` says the same of any pack.
+    /// `boopdev check` says the same.
     func testEveryRecordingHasALabel() {
         XCTAssertEqual(LabelledRecording.problems(in: .active), [])
     }
@@ -99,7 +97,6 @@ final class RecordingSearchTests: XCTestCase {
     /// In a low mood a win and a fix are still said, quietly, in every face
     /// the rules show there: a short one in one plain word.
     func testALowMoodStillSaysItsWinsQuietly() throws {
-        try requirePack("boop")
         let wins: [RulesDecision.Slot: Set<Fact>] = [.doneLong: [.finished], .doneVeryLong: [.finished, .finishedLong], .checkFixed: [.fixed]]
         for mood in ["cross", "sad", "lonely"] {
             for (slot, facts) in wins {

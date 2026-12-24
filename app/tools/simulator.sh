@@ -1,7 +1,7 @@
 #!/bin/sh
 # Puts the page of Boop's body on the screen in DEST, for the app's window
 # (app/Boop/BoardWindow.swift): the page (desk.html), the simulator's core
-# and script from simulator/web/dist/, and the chosen pack's voice.
+# and script from simulator/web/dist/, and the pack's voice.
 # Boop.app carries it in its Resources (bundle.sh); a debug build finds it
 # beside its binary (.build/debug/simulator: `make -C internal build` and
 # `app` put it there).
@@ -41,7 +41,4 @@ mkdir -p "$dest"
 cp "$dist/desk.html" "$dist/quiet.html" "$dist/live.js" "$dist/crew.js" "$dist/crew-agenda.js" "$dist/crew-sfx.js" \
    "$dist/crew-voices.js" "$dist/work.bin" "$dist/work.json" "$dist/notifications.bin" "$dist/notifications.json" \
    "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
-pack=$(python3 characters/charactergen.py --which)
-rm -f "$dest/voice.bin"
-[ -f "$pack/voice/voice.bin" ] && cp "$pack/voice/voice.bin" "$dest/voice.bin"
-exit 0
+cp characters/boop/voice/voice.bin "$dest/voice.bin"

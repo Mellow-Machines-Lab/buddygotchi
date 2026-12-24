@@ -7,7 +7,6 @@ import XCTest
     /// A soul's `calls` is a title the pack has takes for, and Classic,
     /// which Standard talks in, calls you nothing.
     func testTheSoulPicksTheTitle() throws {
-        try requirePack("boop")
         let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
         XCTAssertNil(steering.soul(nil).calls)
         XCTAssertEqual(steering.soul("gentle").calls, .bestie)
@@ -22,7 +21,6 @@ import XCTest
     }
 
     func testAllThreeLinesInEverySpeakingFace() throws {
-        try requirePack("boop")
         let faces = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
         XCTAssertEqual(AddressTitle.available, [.majesty, .boss, .bro, .bruh, .myMan, .master, .captain, .bestie])
         func line(_ title: AddressTitle, _ purpose: Purpose, _ facts: Set<Fact>, _ face: String) -> Recording? {
@@ -46,7 +44,6 @@ import XCTest
     }
 
     func testItsNowAndThenAndNeverTwiceRunning() throws {
-        try requirePack("boop")
         var picker = AddressRotation(seed: 254)
         var last = false, count = 0
         for _ in 0..<100 {
@@ -59,7 +56,6 @@ import XCTest
     }
 
     func testWholeMomentUsesOneTakeAndKeepsTheOriginalGesture() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         rig.react.address = { .majesty }
         rig.react.addresses = .init(seed: 0, often: 100)
@@ -83,7 +79,6 @@ import XCTest
     }
 
     func testQuietCallsFailuresAndDeclinedSpeech() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
         rig.react.address = { .majesty }

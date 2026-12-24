@@ -74,7 +74,7 @@ var packageTargets: [Target] = [
     // a bare binary has no use for.
     // The character pack is bundled as `make -C internal build` stages it
     // (characters/charactergen.py --stage, characters/CHARACTER.md §2):
-    // the chosen pack, from .character-build/packs.
+    // .character-build/pack.
     .executableTarget(
         name: "Boop",
         dependencies: ["BoopKit", agentHooks, mellowharness, linkKit],
@@ -86,7 +86,7 @@ var packageTargets: [Target] = [
                   "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/BoardPage.swift", "app/Boop/AgendaController.swift",
                   "app/Boop/MenuBarItem.swift", "app/Boop/StackWindow.swift",
                   "app/Boop/CalendarReader.swift", "app/Boop/MeetingsReader.swift", "app/Boop/MailSignal.swift", "app/Boop/Views", "internal/app/Boop"],
-        resources: [.copy(".character-build/packs")],
+        resources: [.copy(".character-build/pack")],
         linkerSettings: [.linkedFramework("WebKit"), .linkedFramework("EventKit"), .unsafeFlags([
             "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
             "-Xlinker", Context.packageDirectory + "/app/Boop/Info.plist",

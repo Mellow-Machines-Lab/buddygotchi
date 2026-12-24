@@ -502,7 +502,6 @@ final class RulesDecisionTests: XCTestCase {
     /// is the one exception. The reverse spot check: a good mood at a win
     /// never sulks.
     func testALowMoodNeverCheersAtAnyMoment() async throws {
-        try requirePack("boop")
         let cheers: Set = ["Ta-da", "Hooray", "Victory", "Nailed it", "Yay", "Love you too", "Haha", "Lol", "You're funny", "Happy circuits",
                            "On a roll!", "Cheers", "Success", "We did it", "Woohoo", "Look at us go!", "Quick! Thanks", "Thanks for the hand!"]
         let tool = event(.tool, .end, "PostToolUse"), end = event(.turn, .end, "Stop")
@@ -724,7 +723,6 @@ final class RulesDecisionTests: XCTestCase {
     /// (the upset skit, a silent scream), the fix (smug) and the turn done
     /// after it, the fix's echo.
     func testAMemeFaceReachesTheMoment() async throws {
-        try requireVoice()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("memes-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }

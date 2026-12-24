@@ -10,7 +10,6 @@ final class CharacterPackTests: XCTestCase {
     static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardizedFileURL
 
     func testBoopsPackIsTheOneInUse() throws {
-        try requirePack("boop")
         let pack = try CharacterPack(directory: Self.repo.appendingPathComponent("characters/boop"))
         XCTAssertEqual(pack.id, "boop")
         XCTAssertEqual(pack.name, "Boop")
@@ -71,7 +70,6 @@ final class CharacterPackTests: XCTestCase {
     /// after its minutes, calm never; and a face that's no mood's own
     /// settles into one, which a word for it (a log from before) reads as.
     func testBoopHasSevenMoodsAndNineteenFaces() throws {
-        try requirePack("boop")
         let pack = CharacterPack.active
         XCTAssertEqual(pack.lasting.map(\.id), ["calm", "happy", "focused", "proud", "cross", "sad", "lonely"])
         XCTAssertEqual(pack.moods.map(\.id), ["calm", "focused", "happy", "excited", "pleased", "proud", "amused", "affectionate", "mischievous",
@@ -104,7 +102,6 @@ final class CharacterPackTests: XCTestCase {
     /// The pack stands alone: every file the engine reads is in its own
     /// folder, its voice (the table and its pack) included.
     func testThePackStandsAlone() throws {
-        try requirePack("boop")
         let folder = Self.repo.appendingPathComponent("characters/boop")
         for path in ["mac/takes.tsv", "voice/voice.bin", "mac/passing.tsv"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path), path)

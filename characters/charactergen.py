@@ -1,34 +1,26 @@
 #!/usr/bin/env python3
-"""Builds and stages character packs (characters/CHARACTER.md).
+"""Builds and stages Boop's character pack, characters/boop/ (characters/CHARACTER.md).
 
-    characters/charactergen.py --check [PACK]
-    characters/charactergen.py --stage [PACK]
-    characters/charactergen.py --which
+    characters/charactergen.py --check
+    characters/charactergen.py --stage
 
---check checks that a pack builds: its character.json has the moods and
+--check checks that the pack builds: its character.json has the moods and
 the startup mood moods.h needs, and an id and version that fit the board's hello (§10); and its rig/
 (§15) has no unknown key, channel or name, and every value in its range.
-Without PACK, every pack in characters/. Whether a pack plays, its moods
-and their graph included, is `boopdev check`'s, as the app loads it.
+Whether it plays, its moods and their graph included, is `boopdev check`'s,
+as the app loads it.
 
---stage lays the chosen pack's files out in .character-build/ at the repo
+--stage lays the pack's files out in .character-build/ at the repo
 root for the builds to read (§2), and two headers it makes for the firmware: moods.h from character.json,
 the mood list in the pack's order with the board's startup mood, and
 rig_tables.h from rig/, the rig's tables. It checks the pack as --check
 does first. firmware/tools/pio.sh runs it before every PlatformIO build.
 
---which prints the folder of the pack in use: the one everything that runs
-after a build reads (in_use()).
-
-Every form but --which also checks the board's states
-against CHARACTER.md §9 and each pack's studio entry (§12), and writes characters/studio/packs.js, the studio page's data for
-the packs in this checkout, which git ignores. --check fails on a problem
-with any of them; --stage only warns. --check also prints each pack's
+Both also check the board's states against CHARACTER.md §9 and the
+pack's studio entry (§12), and write characters/studio/pack.js, the studio
+page's data, which git ignores. --check fails on a problem
+with any of them; --stage only warns. --check also prints the pack's
 gaps, what it lacks that doesn't stop it (gaps()), and passes with them.
-
-PACK is a pack's folder. Without one, the chosen pack is the first of:
-$BOOP_CHARACTER (a folder, as the tests and demos set it) and
-characters/boop/. That is the pack in use too.
 """
 from __future__ import annotations
 
@@ -44,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CHARACTERS = ROOT / "characters"
+PACK = CHARACTERS / "boop"
 STAGE = ROOT / ".character-build"
 STUDIO = CHARACTERS / "studio"
 FIRMWARE_STATES = ROOT / "firmware" / "src" / "render" / "types.cpp"
@@ -51,20 +44,6 @@ FIRMWARE_ACTS = ROOT / "firmware" / "src" / "app" / "behaviour.cpp"
 # The rig's channels, and the tags (a tier's among them), as the firmware has them.
 RIG_H = ROOT / "firmware" / "src" / "render" / "rig" / "rig.h"
 TAGS_H = ROOT / "firmware" / "src" / "render" / "tags.h"
-
-
-def chosen() -> Path:
-    """The pack: $BOOP_CHARACTER's folder, as the tests and demos set it,
-    else characters/boop/."""
-    if os.environ.get("BOOP_CHARACTER"):
-        return Path(os.environ["BOOP_CHARACTER"]).resolve()
-    return CHARACTERS / "boop"
-
-
-def in_use() -> Path:
-    """The pack the tools, tests and simulator read: the chosen one. The
-    Swift and C++ code keeps the same rule."""
-    return chosen()
 
 
 def camel(mood: str) -> str:
@@ -405,7 +384,7 @@ FRAME_MS = 40  # 25 fps: the board's frames that a pack's studio tools record
 
 
 class Reads:
-    """Each pack's rig/ (read_rig()), read once for as long as one of these
+    """A pack's rig/ (read_rig()), read once for as long as one of these
     is kept: main() keeps one for its run and hands it on, and a call given
     none reads afresh."""
 
@@ -457,28 +436,26 @@ def firmware_acts(source: Path = FIRMWARE_ACTS) -> list[str]:
     return [re.sub(r"(?<!^)(?=[A-Z])", "_", e).lower() for e in re.findall(r"case SceneState::k(\w+):", match.group(1))]
 
 
-def studio_problems(packs: list[Path], studio: Path = STUDIO, source: Path = FIRMWARE_STATES, reads: Reads | None = None) -> list[str]:
+def studio_problems(pack: Path, studio: Path = STUDIO, source: Path = FIRMWARE_STATES, reads: Reads | None = None) -> list[str]:
     """What's wrong with the studio's data: the states it lists against the
-    board's, and each pack's declared files."""
+    board's, and the pack's declared files."""
     problems, reads = [], reads or Reads()
     table = states(studio)
     ids, board = state_ids(table), firmware_states(source)
     if sorted(ids) != sorted(board) or len(ids) != len(set(ids)):
         missing, extra = sorted(set(board) - set(ids)), sorted(set(ids) - set(board))
         problems.append(f"{studio / 'states.json'} doesn't list the board's states (missing {missing}, extra {extra})")
-    for pack in packs:
-        character = load(pack)
-        entries = previews(character)
-        names = [e.get("id") for e in entries + boards(pack, character)]
-        if None in names or len(names) != len(set(names)):
-            problems.append(f"{pack.name}: each of its studio entries needs an id of its own")
-            continue
-        faces = set(render_faces(pack))
-        for entry in entries:
-            if entry.get("board") and (entry["board"] not in faces or entry.get("id") != f"board-{entry['board']}"):
-                problems.append(f"{pack.name}: studio entry {entry.get('id')} is for a board, so its id is board-<face> for one of its faces ({', '.join(sorted(faces))})")
-            absent = [n for n in files(entry) if not (pack / n).is_file()]
-            problems += [f"{pack.name}: studio file {name} doesn't exist" for name in absent]
+    character = load(pack)
+    entries = previews(character)
+    names = [e.get("id") for e in entries + boards(pack, character)]
+    if None in names or len(names) != len(set(names)):
+        return problems + [f"{pack.name}: each of its studio entries needs an id of its own"]
+    faces = set(render_faces(pack))
+    for entry in entries:
+        if entry.get("board") and (entry["board"] not in faces or entry.get("id") != f"board-{entry['board']}"):
+            problems.append(f"{pack.name}: studio entry {entry.get('id')} is for a board, so its id is board-<face> for one of its faces ({', '.join(sorted(faces))})")
+        absent = [n for n in files(entry) if not (pack / n).is_file()]
+        problems += [f"{pack.name}: studio file {name} doesn't exist" for name in absent]
     return problems
 
 
@@ -570,65 +547,57 @@ def motion_rules(pack: Path) -> list[str]:
     return names
 
 
-def studio_data(packs: list[Path], chosen_pack: Path, studio: Path = STUDIO, reads: Reads | None = None) -> dict:
+def studio_data(pack: Path, studio: Path = STUDIO, reads: Reads | None = None) -> dict:
     """The studio page's data: the engine's states, with the acts the board
-    draws while working; the frames' interval; the staged pack; and, for
-    each pack, its moods, every face its board draws, its moves, its
+    draws while working; the frames' interval; and the pack: its moods,
+    every face its board draws, its moves, its
     skits with their takes and the words by an invite, its motion rules,
     and its studio entries (its own and a board for each face), with
     paths from the page."""
-    reads = reads or Reads()
-    data = {"chosen": chosen_pack.name, "staged": chosen_pack.name,
-            "states": {**states(studio), "acts": firmware_acts()}, "move_groups": list(MOVE_GROUPS), "frame_ms": FRAME_MS,
-            "packs": {}}
-    page = lambda path: Path(os.path.relpath(path, studio)).as_posix()
-    for pack in packs:
-        character = load(pack)
-        entries = [(pack, e) for e in previews(character)]
-        for i, (home, entry) in enumerate(entries):
-            for key in ("scripts", "styles"):
-                entry[key] = [page(home / name) for name in entry.get(key, [])]
-            if entry.get("icon"):
-                entry["icon"] = page(home / entry["icon"])
-            entry.pop("captures", None)
-            if entry.get("board"):  # its board's card, with what the pack adds
-                entries[i] = (home, {**board(entry["board"]), **entry})
-        data["packs"][pack.name] = {
+    character = load(pack)
+    page = lambda name: Path(os.path.relpath(pack / name, studio)).as_posix()
+    entries = previews(character)
+    for i, entry in enumerate(entries):
+        for key in ("scripts", "styles"):
+            entry[key] = [page(name) for name in entry.get(key, [])]
+        if entry.get("icon"):
+            entry["icon"] = page(entry["icon"])
+        entry.pop("captures", None)
+        if entry.get("board"):  # its board's card, with what the pack adds
+            entries[i] = {**board(entry["board"]), **entry}
+    means = {l["id"]: l["meaning"] for l in character.get("lasting", [])}
+    return {
+        "states": {**states(studio), "acts": firmware_acts()}, "move_groups": list(MOVE_GROUPS), "frame_ms": FRAME_MS,
+        "pack": {
+            "id": character["id"],
             "name": character["name"],
             "default_mood": character["default_mood"],
             # Each face, with the meaning of the lasting mood it's the own face of.
             "moods": [{k: v for k in ("id", "meaning", "family", "settles") if (v := m.get(k, means.get(m["id"]) if k == "meaning" else None))}
-                      for means in [{l["id"]: l["meaning"] for l in character.get("lasting", [])}] for m in character["moods"]],
+                      for m in character["moods"]],
             # The Mac's faces, then the board's own (§4).
             "faces": [{"id": m["id"], "family": m.get("family"), **({"face": m["face"]} if m.get("face") else {}),
                        **({"board": True} if own else {})}
                       for own, rows in ((False, character["moods"]), (True, character.get("board_faces", []))) for m in rows],
-            "moves": moves(reads.rig(pack)[0]),
+            "moves": moves((reads or Reads()).rig(pack)[0]),
             "skits": character.get("skits", []),
             "takes": skit_takes(pack),
             "words": invite_words(pack),
             "motion": motion_rules(pack),
-            "studio": [entry for _, entry in entries] + boards(pack, character),
-        }
-    return data
-
-
-def local_packs(also: Path | None = None) -> list[Path]:
-    packs = [p.parent for p in sorted(CHARACTERS.glob("*/character.json"))]
-    if also and also not in packs and (also / "character.json").exists():
-        packs.append(also)
-    return packs
+            "studio": entries + boards(pack, character),
+        },
+    }
 
 
 def write_studio(pack: Path, check: bool, reads: Reads | None = None) -> int:
-    """Checks the studio's data and writes characters/studio/packs.js, which
-    opens on `pack`. Problems fail --check and only warn otherwise."""
-    packs, reads = local_packs(pack), reads or Reads()
-    problems = studio_problems(packs, reads=reads) + state_problems()
+    """Checks the studio's data and writes characters/studio/pack.js.
+    Problems fail --check and only warn otherwise."""
+    problems = studio_problems(pack, reads=reads) + state_problems()
     for problem in problems:
         print(("CHARACTERGEN FAIL: " if check else "charactergen: warning: ") + problem, file=sys.stderr)
-    data = json.dumps(studio_data(packs, pack, reads=reads), indent=1)
-    (STUDIO / "packs.js").write_text(f"// Generated by characters/charactergen.py. Do not edit.\nwindow.StudioData = {data};\n")
+    data = json.dumps(studio_data(pack, reads=reads), indent=1)
+    (STUDIO / "packs.js").unlink(missing_ok=True)  # its name before
+    (STUDIO / "pack.js").write_text(f"// Generated by characters/charactergen.py. Do not edit.\nwindow.StudioData = {data};\n")
     return 1 if check and problems else 0
 
 
@@ -717,7 +686,7 @@ def check(pack: Path, reads: Reads | None = None) -> int:
 
 def bundle(view: Path, dest: Path) -> None:
     """A pack as the Mac app bundles it, with what the app reads and
-    no more, in dest (.character-build/packs/<name>/): its demos' scripts,
+    no more, in dest (.character-build/pack/): its demos' scripts,
     say, and not their recordings, which only the simulator's page plays."""
     shutil.copytree(view, dest,
                     ignore=shutil.ignore_patterns(".git", "firmware", "voice", "Makefile", "tools", "tests", "design", "evals",
@@ -739,8 +708,8 @@ def stage(pack: Path, reads: Reads | None = None) -> int:
     firmware's files (firmware/) with the generated moods.h and
     rig_tables.h, the firmware's test suites, the engine's and the pack's,
     linked in one folder (firmware-test/), and the pack as the Mac app
-    bundles it, with what the app reads and no more (packs/<name>/), with
-    packs/chosen naming it. Everything else reads the pack's own folder.
+    bundles it, with what the app reads and no more (pack/). Everything
+    else reads the pack's own folder.
 
     It's all laid out afresh in a folder of its own, and then only what
     differs changes in .character-build (sync()): a build reading the
@@ -752,13 +721,10 @@ def stage(pack: Path, reads: Reads | None = None) -> int:
         return 1
     character = checked
     STAGE.mkdir(exist_ok=True)
-    # Named by its id, whatever its folder's called.
-    name = character["id"]
     with tempfile.TemporaryDirectory(dir=STAGE, prefix=".staging-") as temp:
         new = Path(temp)
         firmware_from(pack, pack, character, new / "firmware")
-        bundle(pack, new / "packs" / name)
-        (new / "packs" / "chosen").write_text(f"{name}\n")
+        bundle(pack, new / "pack")
         # The firmware's test suites: the engine's, then the pack's
         # (tests/firmware/test_*), linked so an edit lands in the real file.
         tests = new / "firmware-test"
@@ -769,13 +735,10 @@ def stage(pack: Path, reads: Reads | None = None) -> int:
                 if (tests / suite.name).is_symlink():
                     (tests / suite.name).unlink()
                 (tests / suite.name).symlink_to(suite)
-        for part in ("firmware", "packs", "firmware-test"):
+        for part in ("firmware", "pack", "firmware-test"):
             sync(new / part, STAGE / part)
-        for old in ("staged", "pack"):  # what staging made before the builds read the pack itself
-            if (STAGE / old).is_dir():
-                shutil.rmtree(STAGE / old, ignore_errors=True)
-            else:
-                (STAGE / old).unlink(missing_ok=True)
+        for old in ("staged", "packs"):  # what staging made before
+            shutil.rmtree(STAGE / old, ignore_errors=True)
     return 0
 
 
@@ -833,24 +796,13 @@ def main(argv: list[str]) -> int:
     if "--help" in argv or "-h" in argv:
         print(__doc__.strip())
         return 0
-    rest = [a for a in argv if not a.startswith("--")]
-    pack = Path(rest[0]).absolute() if rest else in_use() if "--which" in argv else chosen()
-    if not (pack / "character.json").exists():
-        print(f"charactergen: {pack} isn't a character pack (no character.json)", file=sys.stderr)
-        return 1
-    if "--which" in argv:
-        print(pack)
-        return 0
-    reads = Reads()  # each pack's rig/, read once this run
-    if "--stage" in argv:
-        return stage(pack, reads) | write_studio(pack, False, reads)
-    if "--check" not in argv:
-        print(__doc__.strip().split("\n\n")[1], file=sys.stderr)
-        return 2
-    status = 0
-    for each in ([pack] if rest else [p.parent for p in sorted(CHARACTERS.glob("*/character.json"))]):
-        status |= check(each, reads)
-    return status | write_studio(pack, True, reads)
+    reads = Reads()  # the pack's rig/, read once this run
+    if argv == ["--stage"]:
+        return stage(PACK, reads) | write_studio(PACK, False, reads)
+    if argv == ["--check"]:
+        return check(PACK, reads) | write_studio(PACK, True, reads)
+    print(__doc__.strip().split("\n\n")[1], file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

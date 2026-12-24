@@ -47,7 +47,6 @@ final class OneVoiceTests: XCTestCase {
     /// voice, the same finish, face and invite at once, with no take, no
     /// words on the sign and no payoff word, and the writer is woken once.
     @MainActor func testOneVoiceKeepsTheFaceAndLeavesTheWords() throws {
-        try requirePack("boop")
         let facts = AsidesTests().win(minutes: 20)
         let off = Rig(oneVoice: false), on = Rig(oneVoice: true)
         off.run(AsidesTests.finish, facts)
@@ -72,7 +71,6 @@ final class OneVoiceTests: XCTestCase {
     /// Another agent's finish that matters leaves its words to the writer as
     /// the front agent's does; a routine one is a nod, and wakes nothing.
     @MainActor func testAnotherAgentsFinishThatMattersWakesTheWriter() throws {
-        try requirePack("boop")
         let rig = Rig(oneVoice: true)
         rig.rig.who = Moment.Who(agent: "codex", thread: "docs")
         rig.react.front = { _ in false }
@@ -88,7 +86,6 @@ final class OneVoiceTests: XCTestCase {
     /// The writer is told whose finish it is when that agent isn't in front,
     /// and nothing more when it is.
     func testTheWriterIsToldWhichAgentFinished() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: true, clock: clock)
@@ -125,7 +122,6 @@ final class OneVoiceTests: XCTestCase {
     /// a third failed check always wakes. None says a word of the rules'.
     /// (Its palm is only offered: a high five asked is never routine.)
     @MainActor func testACheerWakesTheWriterAndTheRoutineNowAndThen() throws {
-        try requirePack("boop")
         let cheer = AsidesTests().win(minutes: 3), small = AsidesTests().win(minutes: 0)
         for spoken in [3, 100_000] {
             let on = Rig(oneVoice: true, spoken: spoken, asks: false)
@@ -164,7 +160,6 @@ final class OneVoiceTests: XCTestCase {
     /// rest, with the thanks take the rules picked (Standard's line), and
     /// the wake keeps the thanks short. It starts no routine rest.
     @MainActor func testInOneVoiceYourAnswerGetsItsThanks() throws {
-        try requirePack("boop")
         var end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
                         data: ["agent": "claude", "outcome": "done"])
         end.seq = AsidesTests.check.seq
@@ -184,7 +179,6 @@ final class OneVoiceTests: XCTestCase {
     /// A poke: off, "Hey!"; in one voice, the face alone and a wake, then
     /// the touch's own rest holds the next.
     @MainActor func testAPokeIsAReflexForTheWriter() throws {
-        try requirePack("boop")
         let off = Rig(oneVoice: false)
         off.run(Self.poke(1000), [:], face: "curious")
         XCTAssertEqual(Self.takes(off.sent).map { $0.says(.poked) }, [true])
@@ -201,7 +195,6 @@ final class OneVoiceTests: XCTestCase {
 
     /// A status sign isn't Boop's words: a fix's "fixed" with its XP stays.
     @MainActor func testAStatusSignStays() throws {
-        try requirePack("boop")
         let on = Rig(oneVoice: true)
         on.react.earned = { _ in (.fixes, 5) }
         on.run(AsidesTests.check, AsidesTests().check("ok", before: 2))
@@ -319,7 +312,6 @@ final class OneVoiceTests: XCTestCase {
     /// fact told to the writer, and its line the one answer. With no line, the
     /// status card shows after all, once. In Standard the card shows at once.
     func testAStatusQuestionGetsOneAnswer() throws {
-        try requirePack("boop")
         for (tier, answer) in [(Tier.lively, #"{"say": "babysitting claude", "face": "amused"}"#), (.lively, #"{"say": ""}"#), (.standard, #"{"say": ""}"#)] {
             try? FileManager.default.removeItem(at: dir)
             let clock = VirtualClock(harnessT0), stub = LineWriterTests.Stub([.success(answer), .success(answer), .success(answer)])
@@ -356,7 +348,6 @@ final class OneVoiceTests: XCTestCase {
     /// is on the sign, so the rules' own sign ("no idea!") waits, and shows
     /// only when no line comes. A hush is answered at once.
     func testMutedYourWordsGetOneAnswer() throws {
-        try requirePack("boop")
         for (words, line) in [("what's your name?", "mochi. obviously"), ("what's your name?", ""), ("shh", "fine")] {
             try? FileManager.default.removeItem(at: dir)
             let answer = Result<String, WriterError>.success(#"{"say": "\#(line)"}"#)
@@ -405,7 +396,6 @@ final class OneVoiceTests: XCTestCase {
     /// One voice on: a pick-up plays its face with no take and wakes the
     /// writer as a reflex; the next touch inside 30 s doesn't, one after does.
     func testInOneVoiceYourHandIsAReflexEvery30Seconds() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": "whoa!"}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: true, clock: clock)
@@ -436,7 +426,6 @@ final class OneVoiceTests: XCTestCase {
     /// sign is a musing's, 12 minutes after the last, and a silence the
     /// writer chose counts as said.
     func testMutedYourHandWakesTheWriterAsAMusing() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: false, clock: clock)
@@ -460,7 +449,6 @@ final class OneVoiceTests: XCTestCase {
     /// Boop dozes off with an idle agent open and you at the Mac: an idle
     /// check-in then wakes no writer, so nothing talks with its eyes shut.
     func testNoMusingWhileItDozes() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<20).map { .success("{\"say\": \"thought number \($0)\"}") })
         let run = try runtime(stub, speech: true, clock: clock)
@@ -523,7 +511,6 @@ final class OneVoiceTests: XCTestCase {
     /// the kind of work alone; its line is said live and kept as a work
     /// line, which isn't the day's speech, and the next one rests.
     func testInOneVoiceAWorkLineIsTheWriters() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<20).map { .success("{\"say\": \"\($0) taps and counting\"}") })
         let run = try runtime(stub, speech: true, clock: clock)
@@ -547,7 +534,6 @@ final class OneVoiceTests: XCTestCase {
     /// The writer's work lines come 2 to 3 minutes apart, never at one fixed
     /// gap; a check-in that shows something else instead may leave one out.
     func testWorkLinesComeEveryTwoToThreeMinutes() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<40).map { .success("{\"say\": \"\($0) taps and counting\"}") })
         let run = try runtime(stub, speech: true, clock: clock)
@@ -570,7 +556,6 @@ final class OneVoiceTests: XCTestCase {
     /// Signed out at launch, the popover hears of it before a moment is
     /// lost, the rules keep the voice, and signing in brings the writer back.
     func testSignedOutShowsAndSigningInBringsTheWriterBack() throws {
-        try requirePack("boop")
         final class Tool: @unchecked Sendable {
             let lock = NSLock()
             var on = false, asked = 0
@@ -596,7 +581,6 @@ final class OneVoiceTests: XCTestCase {
 
     /// A work line whose work ended while the writer thought is dropped.
     func testAWorkLineAfterTheWorkIsDropped() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<20).map { _ in .success(#"{"say": "still at it, huh"}"#) })
         let run = try runtime(stub, speech: true, clock: clock)
@@ -620,7 +604,6 @@ final class OneVoiceTests: XCTestCase {
     /// Said with the recorded takes, the Mac window's own work lines go on,
     /// and the writer isn't asked for one.
     func testWithNoLiveSpeechTheRecordedWorkLinesGoOn() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<20).map { _ in .success(#"{"say": ""}"#) })
         let run = try runtime(stub, speech: false, clock: clock)
@@ -635,7 +618,6 @@ final class OneVoiceTests: XCTestCase {
     /// Hushed, nothing wakes the writer for words, not a long turn's win;
     /// with the hush over, the next long win does.
     func testAHushLeavesNoRoomForWords() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": "finally!"}"#)])
         let run = try runtime(stub, speech: true, clock: clock)
@@ -657,7 +639,6 @@ final class OneVoiceTests: XCTestCase {
     /// voiced, wakes the writer as a cheer and asks for words; the next a
     /// minute later doesn't, one 3 minutes later does; none plays a take.
     func testInOneVoiceACheerAsksTheWriterForWords() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: true, clock: clock)
@@ -679,7 +660,6 @@ final class OneVoiceTests: XCTestCase {
     /// A writer that answers too late gives the moment no voice: no line, and
     /// no recorded take played late in its place.
     func testALateAnswerLeavesTheMomentSilent() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let gate = DispatchSemaphore(value: 0)
         let stub = LineWriterTests.Stub([.success(#"{"say": "whoa!"}"#)], gate: gate)
@@ -704,7 +684,6 @@ final class OneVoiceTests: XCTestCase {
     /// kind having played meanwhile (a poke after the pick-up it was
     /// woken for), is dropped, fresh or not; one of the same kind is not.
     func testALineWhoseMomentIsOverIsDropped() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let gate = DispatchSemaphore(value: 0), log = Lines()
         let stub = LineWriterTests.Stub([.success(#"{"say": "whee, up!"}"#)], gate: gate)
@@ -793,7 +772,6 @@ final class OneVoiceTests: XCTestCase {
     /// where, for how long and which reminder it is; its line is said, and
     /// no recorded take plays.
     func testInOneVoiceAReminderIsTheMindsLine() throws {
-        try requirePack("boop")
         let writer = Minder(line: "claude wants a yes on jetpack")
         let (run, transport, clock) = try waiting(writer)
         defer { run.stop() }
@@ -816,7 +794,6 @@ final class OneVoiceTests: XCTestCase {
     /// A writer too slow for the reminder: its recorded nudge plays at
     /// `writerRemindMs`, and the line that comes after is dropped.
     func testALateReminderFallsBackToTheRecordedOneOnce() throws {
-        try requirePack("boop")
         let gate = DispatchSemaphore(value: 0)
         let writer = Minder(line: "hey, claude is waiting", gate: gate)
         let (run, transport, clock) = try waiting(writer)
@@ -840,7 +817,6 @@ final class OneVoiceTests: XCTestCase {
     /// reminder's line, at once, and the writer is never woken for it: the
     /// nudge says who needs what, which no nearer take would.
     func testWithNoLiveSpeechTheRecordedReminderPlays() throws {
-        try requirePack("boop")
         let writer = Minder(line: "never said")
         let (run, _, clock) = try waiting(writer, speech: false)
         defer { run.stop() }
@@ -961,7 +937,6 @@ final class OneVoiceTests: XCTestCase {
     /// the palm waits the longer wait; off, the payoff's recorded word rides
     /// the invite.
     @MainActor func testAHighFiveAskIsTheWritersToWord() throws {
-        try requirePack("boop")
         let facts = AsidesTests().win(minutes: 20)
         let off = Rig(oneVoice: false), on = Rig(oneVoice: true)
         off.run(AsidesTests.finish, facts)
@@ -983,7 +958,6 @@ final class OneVoiceTests: XCTestCase {
     /// A palm held up is never wordless: the ask is a moment that always
     /// speaks, however lately Boop spoke, where a plain finish can be quiet.
     func testAPalmHeldUpAlwaysGetsItsWords() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let run = try runtime(Minder(line: ""), speech: true, clock: clock)
         defer { run.stop() }
@@ -1017,7 +991,6 @@ final class OneVoiceTests: XCTestCase {
     /// payoff, a miss for a small line or silence; an offer, a cut or
     /// another pose wakes nothing. Off (muted), nothing wakes.
     func testTheHighFivesEndWakesTheWriterInOneVoice() throws {
-        try requirePack("boop")
         for speech in [true, false] {
             let clock = VirtualClock(harnessT0)
             let writer = Minder(line: "")
@@ -1066,7 +1039,6 @@ final class OneVoiceTests: XCTestCase {
     /// head counts the writer's line, not the face. Its facts still count it
     /// against its limits. Off, the same noticing speaks as it always did.
     func testInOneVoiceANoticingsWordsAreTheWriters() throws {
-        try requirePack("boop")
         let take = "noticing.app-first-design-1"
         let faces = ["curious", "happy", "excited", "surprised", "pleased", "calm", "mischievous", "affectionate", "amused"]
         let face = try XCTUnwrap(faces.first { face in Voice.recordings(.sentence, meaning: take, in: .active).contains { $0.moods.contains(face) } }, "a recorded face")
@@ -1126,7 +1098,6 @@ final class OneVoiceTests: XCTestCase {
     /// speaking head with what it noticed, facts only; no row of the
     /// signal goes on the writer's page. The writer's line plays as its own.
     func testInOneVoiceANoticingWakesTheWriterWithItsFacts() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": "ooh, rain"}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: true, clock: clock)
@@ -1160,7 +1131,6 @@ final class OneVoiceTests: XCTestCase {
     /// as the note it's from. It rests its 14 days once the writer brings it
     /// up; when the writer says nothing, it isn't used up unseen.
     func testInOneVoiceARememberedLineIsTheWritersToBringUp() throws {
-        try requirePack("boop")
         let note = "You keep a cactus named Bob on the desk.", line = "how is bob the cactus"
         for says in [true, false] {
             try? FileManager.default.removeItem(at: dir)
@@ -1204,7 +1174,6 @@ final class OneVoiceTests: XCTestCase {
     /// writer's plays its reflex at the next check-in, a face and a caption
     /// with no words, and the writer isn't woken for it.
     func testInOneVoiceANoticingWithNoWordsPlaysItsReflex() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub(Array(repeating: .success(#"{"say": "mail party"}"#), count: 30))
         let lines = Lines()
@@ -1247,7 +1216,6 @@ final class OneVoiceTests: XCTestCase {
     /// alone, "a meeting in 5 minutes". With its voice off in the alerts'
     /// settings, no wake. Off one voice, the card's take is the voice.
     func testInOneVoiceAnAlertsWordsAreTheWriters() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": "five minutes, go go"}"#), .success(#"{"say": ""}"#)])
         let run = try runtime(stub, speech: true, clock: clock)
@@ -1291,7 +1259,6 @@ final class OneVoiceTests: XCTestCase {
     /// card's recorded take plays instead, once, and a line that comes
     /// after it is dropped. A line said plays no take.
     func testInOneVoiceAnAlertTheWriterFailsPlaysItsTake() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let gate = DispatchSemaphore(value: 0)
         let lines = Lines()
@@ -1388,7 +1355,6 @@ final class OneVoiceTests: XCTestCase {
     /// the transcript, and the writer is told only what a noticing's or an
     /// alert's facts say.
     func testTheWritersPageHoldsNoTitleAppMailOrCity() throws {
-        try requirePack("boop")
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub(Array(repeating: .success(#"{"say": ""}"#), count: 20))
         let logged = Lines()

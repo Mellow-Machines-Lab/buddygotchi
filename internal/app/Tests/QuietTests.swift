@@ -76,7 +76,6 @@ final class QuietTests: XCTestCase {
     /// On Quiet, the setting's or for a while: a small moment and a finish
     /// say nothing, a bigger skit may, and nothing swears.
     func testQuietSaysLittle() throws {
-        try requireVoice()
         var sent: [Moment] = []
         var facts: [String: JSONValue] = [:]
         let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, talk: { .quiet }, line: { _ in Line("", facts: facts) })

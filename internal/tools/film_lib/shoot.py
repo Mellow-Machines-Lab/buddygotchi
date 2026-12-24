@@ -27,9 +27,8 @@ def take(tool, demo, board: str) -> int:
     cursor = state / "demo-cursor"
     log = open(state / "app.log", "w")
     app = subprocess.Popen([str(tool.BOOP), "--headless", "--state-dir", str(state), "--link", board, "--no-open",
-                            "--name", tool.creature(demo.pack), "--demo", str(demo.path), "--shoot"],
-                           cwd=REPO, env=dict(os.environ, BOOP_CHARACTER=str(tool.CHARACTERS / demo.pack)),
-                           stdout=log, stderr=subprocess.STDOUT)
+                            "--name", tool.creature(), "--demo", str(demo.path), "--shoot"],
+                           cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
     sys.stdout.write("\x1b[2J\x1b[H\x1b[38;2;110;118;132mclaude code  ~/app\x1b[0m\n\n")
     sys.stdout.flush()
     begun, ended = -1, -1  # the last step whose first lines, and whose last lines, are printed

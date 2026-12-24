@@ -21,7 +21,6 @@ final class SwearTests: XCTestCase {
     /// Off, a failed turn whose checks piled up plays no swear take: the
     /// upset skit's plain words. On, a swear.
     func testOffNoSwearTakePlays() throws {
-        try requireVoice()
         for swears in [false, true] {
             var queued: [Moment] = []
             // NOW is a failed turn, after two failed checks.

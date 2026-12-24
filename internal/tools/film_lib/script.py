@@ -14,7 +14,7 @@ FPS = 30
 
 
 def demos_tool():
-    """simulator/tools/demos.py, which knows every pack's demos and records them."""
+    """simulator/tools/demos.py, which knows Boop's demos and records them."""
     spec = importlib.util.spec_from_file_location("demos", REPO / "simulator" / "tools" / "demos.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules["demos"] = module
@@ -30,7 +30,7 @@ def recorded(name: str):
     if not demo.fresh():
         status = subprocess.call([str(REPO / "simulator" / "tools" / "demos.py"), "record", demo.name], cwd=REPO)
         if status or not demo.fresh():
-            sys.exit(f"boopfilm: {demo.id} didn't record")
+            sys.exit(f"boopfilm: {demo.name} didn't record")
     return demo, json.loads(demo.recording.read_text())
 
 

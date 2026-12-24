@@ -30,8 +30,6 @@ extension Moment.Say {
 
 /// The recorded voice, Boop's pack's own (characters/CHARACTER.md §8).
 final class VoiceTests: XCTestCase {
-    override func setUpWithError() throws { try requireVoice() }
-
     /// The faces that speak: the pack's, and the meme faces a skit may
     /// show (`RulesDecision.meme`), which the voice bank's deliveries name
     /// too. Deadpan and side-eye come where nothing speaks.

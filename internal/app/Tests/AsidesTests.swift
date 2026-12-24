@@ -70,7 +70,6 @@ final class AsidesTests: XCTestCase {
     /// gerund (small inside a sentence, a capital starting one), a noun,
     /// and a name; and each kind leaves a few rows to pick from.
     func testTurnAsidesReadWithEveryKindOfFill() throws {
-        try requirePack("boop")
         for work in ["writing the report", "Writing the report", "the tests", "Fix Safari export"] {
             let wins = pool("win", .doneLong, win(), work: work), upsets = pool("upset", .failed, failed(), work: work)
             XCTAssertGreaterThanOrEqual(wins.count, 5, work)
@@ -95,7 +94,6 @@ final class AsidesTests: XCTestCase {
 
     /// Each moment's asides, filled from the facts, by what's true.
     func testEachMomentsAsidesSayWhatHappened() throws {
-        try requirePack("boop")
         let w = "writing the report"
         // A very long win, a hard-won one: their own rows.
         let long = pool("win", .doneVeryLong, win(minutes: 90), work: w)
@@ -127,7 +125,6 @@ final class AsidesTests: XCTestCase {
     /// writer off: a snarky row that names the work and the count and says to
     /// look.
     func testAThirdFailedTurnSaysToLook() throws {
-        try requirePack("boop")
         var third = failed(minutes: 3)
         third[TranscriptView.failsInARowFact] = 3
         let w = "writing the report"
@@ -143,7 +140,6 @@ final class AsidesTests: XCTestCase {
     /// A swear row only when the skit swears (Settings' swearing on, and
     /// the failures piled up: `Skits.play`).
     func testASwearOnlyWhenTheSkitSwears() throws {
-        try requirePack("boop")
         let swear = Set(rows.filter { $0.tags.contains("swear") }.map(\.text))
         XCTAssertFalse(swear.isEmpty)
         for (slot, facts) in [(RulesDecision.Slot.failed, failed()), (.checkFailing, check("failed", before: 2))] {
@@ -155,7 +151,6 @@ final class AsidesTests: XCTestCase {
     }
 
     @MainActor func testVerifiedAnswersUseTheirOwnGestureAndWords() throws {
-        try requirePack("boop")
         var end = Event(at: 5000, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou, session: "s1",
                         data: ["agent": "codex", "outcome": "done", "requires_user_input": true])
         end.seq = Self.check.seq
@@ -190,7 +185,6 @@ final class AsidesTests: XCTestCase {
 
     /// On Quiet, no aside.
     func testQuietHasNoAside() throws {
-        try requirePack("boop")
         var rng = SplitMix64(seed: 1)
         XCTAssertNil(Asides.pick(rows, moment: "upset", slot: .failed, facts: failed(), mood: "calm", swears: false, quiet: true, rng: &rng))
         XCTAssertNotNil(Asides.pick(rows, moment: "upset", slot: .failed, facts: failed(), mood: "calm", swears: false, quiet: false, rng: &rng))
@@ -198,7 +192,6 @@ final class AsidesTests: XCTestCase {
 
     /// Never the same row twice running, while another fits.
     func testNeverTheSameRowTwiceRunning() throws {
-        try requirePack("boop")
         var rng = SplitMix64(seed: 7)
         var last: String?
         for _ in 0..<40 {
@@ -213,7 +206,6 @@ final class AsidesTests: XCTestCase {
     /// pack fits two rows of 26 with a short fill and a two-digit `{n}`,
     /// and a row too long for a long fill is left out, never cut.
     func testEveryAsideFitsTheLowSign() throws {
-        try requirePack("boop")
         XCTAssertEqual(Asides.maxLength, 40)
         XCTAssertEqual(Asides.rowLength, 26)
         XCTAssertEqual(Asides.whatLength, 24)
@@ -253,7 +245,6 @@ final class AsidesTests: XCTestCase {
     /// sentence and the board's own sign the name and the XP; with the
     /// volume at 0 the sign has it, and no take plays.
     @MainActor func testAFinishSaysItsAsideOnce() throws {
-        try requirePack("boop")
         for facts in [win(), failed()] {
             let face = facts["outcome"] == "done" ? "proud" : "sad"
             for muted in [false, true] {
@@ -277,7 +268,6 @@ final class AsidesTests: XCTestCase {
     /// the sentence the bubble says is never on the sign too. What a fix
     /// earned keeps its own sign; with the Mac quiet, the sign has it.
     @MainActor func testNoAsideIsSaidTwice() throws {
-        try requirePack("boop")
         let stroke = Event(at: 0, source: .device, type: .gesture, specificType: "stroke")
         let moments: [(String, Event, InviteTests.Facts, String, MoodOutput.Eased?)] = [
             ("a failed check", Self.check, check("failed", before: 0), "annoyed", nil), ("a fix", Self.check, check("ok", before: 2), "proud", nil),
@@ -313,7 +303,6 @@ final class AsidesTests: XCTestCase {
     /// and the aside stands in for the name's sign, "+7 XP" on it. The
     /// finish keeps its take, and the aside's words never go to HISTORY.
     @MainActor func testAWinsAsideIsItsFinishsSign() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
         rig.react.earned = { _ in (.turns, 7) }
@@ -338,7 +327,6 @@ final class AsidesTests: XCTestCase {
     /// invite, the board's sign naming it with the XP ("✓ docs +7 XP");
     /// its failure a wince, never the crying finish; its checks nothing.
     @MainActor func testAnotherAgentsNewsIsSmallAndNamed() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.inviting()
         rig.who = Moment.Who(agent: "claude", thread: "docs")
@@ -377,7 +365,6 @@ final class AsidesTests: XCTestCase {
     /// a hard-won one, a third failure in a row, a give-up, and one held
     /// back while an agent needed you.
     @MainActor func testAnotherAgentsFinishThatMattersPlaysWhole() throws {
-        try requirePack("boop")
         var third = failed(minutes: 2)
         third[TranscriptView.failsInARowFact] = 3
         var gaveUp = win(minutes: 2)
@@ -407,7 +394,6 @@ final class AsidesTests: XCTestCase {
 
     /// The agent's offered line is the aside.
     @MainActor func testTheAgentsLineIsTheAside() throws {
-        try requirePack("boop")
         let rig = rig()
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "nav, shipped. nice", feeling: "happy")]
@@ -423,7 +409,6 @@ final class AsidesTests: XCTestCase {
     /// Moment's own low sign, over a fix's;
     /// HISTORY says only that it held one up.
     @MainActor func testACheckHoldsItsAsideLow() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.react.macQuiet = { true }
         let result = try XCTUnwrap(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
@@ -503,7 +488,6 @@ final class AsidesTests: XCTestCase {
     /// its text), and one after 30 minutes speaks again. A faded day
     /// silences it too; a third failed check and a hard-won win always speak.
     @MainActor func testARoutineMomentSpeaksNowAndThen() throws {
-        try requirePack("boop")
         typealias Ran = (rig: InviteRig, moments: [Moment], result: OutputResult?)
         func sent(_ spoken: Int, _ e: Event, _ facts: Facts, face: String = "happy", lastRoutine: Int64? = nil) -> Ran {
             let rig = rig()
@@ -552,7 +536,6 @@ final class AsidesTests: XCTestCase {
     /// Good night, as you stop for the day (`MomentRule.stopping`): the
     /// bye's wave says the recorded sentence whole, in its word's place.
     @MainActor func testGoodNightSaysItsSentence() throws {
-        try requirePack("boop")
         let rig = rig()
         var n = Normals.opening(day: "2026-12-24", Normals())
         n.days = (1...5).map { day -> Normals.Day in
@@ -594,7 +577,6 @@ final class AsidesTests: XCTestCase {
     /// A touch's Moment says its word, then rests; the record says it was
     /// a touch's, so the day's speech doesn't count it.
     @MainActor func testATouchSpeaks() throws {
-        try requirePack("boop")
         let rig = rig()
         func poke(_ at: Int64, _ facts: Facts = [:], face: String = "curious") -> (said: [Recording]?, touch: Bool) {
             let result = rig.run(Event(at: at, source: .device, type: .poke, specificType: "input"), facts, face: face)
@@ -625,7 +607,6 @@ final class AsidesTests: XCTestCase {
     /// You answer an agent that needed you within a minute: Boop thanks
     /// you, shortening its response as the day's speech fades.
     @MainActor func testAQuickAnswerIsThanked() throws {
-        try requirePack("boop")
         XCTAssertEqual(MomentRule.quickMs, 60_000)
         var end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
                         data: ["agent": "claude", "outcome": "done"])
@@ -678,7 +659,6 @@ final class AsidesTests: XCTestCase {
 
     /// On Quiet, no aside.
     @MainActor func testQuietShowsNoAside() throws {
-        try requirePack("boop")
         let rig = rig(talk: .quiet)
         rig.run(Self.check, check("failed", before: 0), face: "annoyed")
         XCTAssertNil(rig.sent.first?.sign)
@@ -687,7 +667,6 @@ final class AsidesTests: XCTestCase {
     /// A finished turn's aside says what the agent said it was doing: its
     /// last status card this turn, before the thread's name.
     @MainActor func testAFinishSaysWhatTheAgentWasDoing() throws {
-        try requirePack("boop")
         let log = Transcript.log()
         _ = log.append(Event(at: 100, source: .claude, type: .turn, phase: .start, specificType: "UserPromptSubmit", session: "s1"), now: 100)
         _ = log.append(Event(at: 200, source: .claude, type: .card, phase: .start, specificType: "status", session: "s1",

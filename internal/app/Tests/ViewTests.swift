@@ -902,7 +902,6 @@ final class ViewTests: XCTestCase {
     /// the pokes react as ever: annoyed at the second in a row, past
     /// grumpy by the fourth.
     func testFaceDownLostWithTheLinkDoesntOutliveIt() async throws {
-        try requirePack("boop")
         let dir = tempDir("boop-fd")
         defer { try? FileManager.default.removeItem(at: dir) }
         let time = rig.time

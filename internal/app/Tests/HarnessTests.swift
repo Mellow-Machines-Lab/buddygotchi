@@ -115,7 +115,6 @@ final class HarnessTests: XCTestCase {
     /// no handle. The move is the rule's too (`MomentRule.move`), played
     /// in the face.
     func testReact() throws {
-        try requireVoice()
         XCTAssertEqual(MomentOutput.replyFloor, 0.35)
         var queued: [(reaction: Moment, pending: Pending)] = []
         var sent: [Moment] { queued.map(\.reaction) }
@@ -268,7 +267,6 @@ final class HarnessTests: XCTestCase {
     /// Only the brain's reactions carry an expression; a
     /// rule's reaction never does.
     func testRuleReactionsCarryNoExpression() throws {
-        try requireVoice()
         XCTAssertEqual(Moment(anim: "wake_up").line(id: 1, play: .ifFree), #"{"t":"do","id":1,"name":"wake_up","play":"if_free"}"#)
         XCTAssertEqual(Moment(say: .done).line(id: 2, play: .next),
                        #"{"t":"do","id":2,"name":"react","play":"next","ttl":5000,"args":{"say":{"take":"word.success.done__happy"}}}"#)

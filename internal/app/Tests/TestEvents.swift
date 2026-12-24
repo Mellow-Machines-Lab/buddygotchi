@@ -104,7 +104,6 @@ extension Pipeline {
 extension HeadlessRig {
     /// A new state directory, `/tmp/boop-NAME-…`: short, for the socket.
     func makeDir(_ name: String) throws {
-        try requirePack("boop")
         dir = URL(fileURLWithPath: "/tmp/boop-\(name)-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }

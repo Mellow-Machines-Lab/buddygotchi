@@ -64,7 +64,6 @@ final class SkitTests: XCTestCase {
     /// An agent finishing with the Mac locked is shown, whole, with no
     /// voice; unlocked, the same finish speaks.
     @MainActor func testAFinishWithTheMacLockedIsShownNotSaid() throws {
-        try requireVoice()
         for locked in [true, false] {
             let rig = InviteRig()
             rig.react.macLocked = { locked }
@@ -103,7 +102,6 @@ final class SkitTests: XCTestCase {
     /// Moment that's no skit, and a Moment's own clip stays its own. A
     /// skit with an invite as well keeps it, on the same Moment.
     @MainActor func testASkitsClipIsItsMoments() throws {
-        try requirePack("boop")
         let check = Event(at: 1000, source: .claude, type: .tool, phase: .end, specificType: "PostToolUse")
         let fixed: InviteTests.Facts = ["topic": "tests", "result": "ok", "failed_before": 2]
         let rig = InviteRig()
@@ -205,7 +203,6 @@ final class SkitTests: XCTestCase {
     /// take or sentence; a long turn done, a win one; each record naming
     /// its skit. Ten routine calls before say nothing.
     func testSkitsThroughThePipeline() async throws {
-        try requireVoice()
         let calls = (0..<10).map { i in i % 2 == 0 ? #"{"event": "edit", "at": "\#(i * 5)s"}"# : #"{"event": "command", "at": "\#(i * 5)s"}"# }
         // Its name seeds the rules brain's faces, so a run repeats.
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("skits-\(UUID().uuidString)")

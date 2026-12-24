@@ -46,7 +46,7 @@ let usages: [(command: String, text: String)] = [
         step wakes the brain as it should, the screen, the whole-run checks it can meet). A scripted scenario, one that
         checks only the code's rules, runs only so. A scenario with a known gap is reported GAP when it fails, and doesn't
         fail the eval. Every event, view event and pass goes to the run's own file in /tmp/boop-eval, one JSON object a
-        line. Exits 1 if any fails. The scenarios and steering default to the pack in use's (characters/CHARACTER.md §2):
+        line. Exits 1 if any fails. The scenarios and steering default to the pack's:
         its evals/ and steering/.
     """),
     ("prompts", """
@@ -54,15 +54,14 @@ let usages: [(command: String, text: String)] = [
         What the brain is asked in every eval scenario: each scenario run once with the expect brain, as
         eval --scripted runs it, with no key, and each pass's step, line, state (HISTORY and NOW),
         questions and answers, as JSON, written to FILE, or printed without one. The scenarios and
-        steering default to the pack in use's. Each question is kept once for every pass that asks it.
+        steering default to the pack's. Each question is kept once for every pass that asks it.
     """),
     ("check", """
-    boopdev check [PACK…]
-        Checks character packs as the engine reads them (characters/CHARACTER.md): character.json, the
-        steering, the faces' files, the voice and every demo script, then its moods, what it uses and the
-        studio (characters/charactergen.py --check). PACK is a pack's folder; without one, every pack in
-        the repo's characters/. Prints each problem, which stops a pack from working, and each note,
-        which doesn't. Exits 1 on a problem.
+    boopdev check
+        Checks the character pack, characters/boop/, as the engine reads it (characters/CHARACTER.md):
+        character.json, the steering, the faces' files, the voice and every demo script, then its moods,
+        what it uses and the studio (characters/charactergen.py --check). Prints each problem, which stops
+        the pack from working, and each note, which doesn't. Exits 1 on a problem.
     """),
     ("memory", """
     boopdev memory write [--fixture FILE] [--only TEXT]
@@ -123,7 +122,7 @@ func findRepo() -> URL? {
 func eval(_ raw: [String]) async {
     let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--brain", "--moments"],
                          flags: ["--always", "--list", "--timeline", "--scripted"])
-    // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
+    // The pack's scenarios and steering, unless given.
     func path(_ option: String, _ inPack: String) -> URL {
         if let given = args[option] { return URL(fileURLWithPath: given) }
         return CharacterPack.active.directory.appendingPathComponent(inPack)
@@ -228,7 +227,7 @@ func eval(_ raw: [String]) async {
 
 func prompts(_ raw: [String]) async {
     let args = arguments("prompts", raw, options: ["--only", "--scenarios", "--steering", "--out"])
-    // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
+    // The pack's scenarios and steering, unless given.
     func path(_ option: String, _ inPack: String) -> URL {
         if let given = args[option] { return URL(fileURLWithPath: given) }
         return CharacterPack.active.directory.appendingPathComponent(inPack)
@@ -328,45 +327,20 @@ func hooks(_ raw: [String]) {
 }
 
 func check(_ raw: [String]) {
-    let args = arguments("check", raw, words: Int.max)
-    // The repo: the nearest folder with characters/charactergen.py above here, or above boopdev.
-    let repo = [FileManager.default.currentDirectoryPath, CommandLine.arguments[0]].lazy.compactMap { start -> URL? in
-        var dir = URL(fileURLWithPath: start).resolvingSymlinksInPath().standardizedFileURL
-        for _ in 0..<8 {
-            if FileManager.default.fileExists(atPath: dir.appendingPathComponent("characters/charactergen.py").path) { return dir }
-            dir = dir.deletingLastPathComponent()
-        }
-        return nil
-    }.first
-    var packs = args.words.map { URL(fileURLWithPath: $0).standardizedFileURL }
-    if packs.isEmpty {
-        guard let repo else { fail("boopdev check: no repo here; name a pack's folder") }
-        let folder = repo.appendingPathComponent("characters")
-        packs = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
-            .filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("character.json").path) }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-    }
-    var failed = false
-    for pack in packs {
-        let found = PackCheck(pack)
-        failed = failed || !found.problems.isEmpty
-        print("\(pack.lastPathComponent): " + (found.problems.isEmpty ? "ok" : "\(found.problems.count) problem\(found.problems.count == 1 ? "" : "s")"))
-        for p in found.problems { print("  problem: \(p)") }
-        for n in found.notes { print("  note: \(n)") }
-    }
+    _ = arguments("check", raw)
+    guard let repo = findRepo() else { fail("boopdev check: no repo here") }
+    let found = PackCheck(repo.appendingPathComponent("characters/boop"))
+    print("boop: " + (found.problems.isEmpty ? "ok" : "\(found.problems.count) problem\(found.problems.count == 1 ? "" : "s")"))
+    for p in found.problems { print("  problem: \(p)") }
+    for n in found.notes { print("  note: \(n)") }
     // The moods, what the pack uses and the studio, as charactergen.py checks them.
     fflush(stdout)
-    if let repo {
-        for each in args.words.isEmpty ? [nil] : packs.map(Optional.some) {
-            let python = Process()
-            python.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-            python.arguments = [repo.appendingPathComponent("characters/charactergen.py").path, "--check"] + (each.map { [$0.path] } ?? [])
-            do { try python.run() } catch { fail("boopdev check: can't run charactergen.py: \(error)") }
-            python.waitUntilExit()
-            failed = failed || python.terminationStatus != 0
-        }
-    }
-    exit(failed ? 1 : 0)
+    let python = Process()
+    python.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+    python.arguments = [repo.appendingPathComponent("characters/charactergen.py").path, "--check"]
+    do { try python.run() } catch { fail("boopdev check: can't run charactergen.py: \(error)") }
+    python.waitUntilExit()
+    exit(found.problems.isEmpty && python.terminationStatus == 0 ? 0 : 1)
 }
 
 /// `boopdev memory write`: the dream's write over fixture nights, each one

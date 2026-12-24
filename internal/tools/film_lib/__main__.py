@@ -21,10 +21,10 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("animatic", "stills"):
         p = sub.add_parser(name)
-        p.add_argument("name", help="the demo: NAME, or PACK/NAME")
+        p.add_argument("name", help="the demo: NAME")
         p.add_argument("-o", "--out", help="where it goes (.build/film/)")
     p = sub.add_parser("shoot")
-    p.add_argument("name", help="the demo: NAME, or PACK/NAME")
+    p.add_argument("name", help="the demo: NAME")
     p.add_argument("--board", help="usb:SOCKET, a bridge's socket (starts a bridge if there's none)")
     p.add_argument("--once", action="store_true", help="one take, then stop")
     args = parser.parse_args()

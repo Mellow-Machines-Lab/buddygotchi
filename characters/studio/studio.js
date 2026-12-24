@@ -6,17 +6,17 @@
 // stage. The page owns the selection, the views and the URL; what the board
 // is sent is logic.js's. A pack's entry for its board may add tools
 // (Studio.register, README.md). charactergen.py writes the pack data this
-// reads, window.StudioData (packs.js).
+// reads, window.StudioData (pack.js).
 (() => {
   const root = document.getElementById('studio');
   const $ = selector => root.querySelector(selector), $$ = selector => [...root.querySelectorAll(selector)];
   const L = window.StudioLogic, title = L.title;
-  // The pack's adapter for its board, kept under the pack whose script registered it.
+  // The pack's adapters for its boards, by the entry's id.
   const adapters = {};
-  window.Studio = {register(id, adapter) { adapters[document.currentScript.dataset.pack + '/' + id] = adapter; }};
+  window.Studio = {register(id, adapter) { adapters[id] = adapter; }};
   const data = window.StudioData;
   if (!data) { $('[data-missing]').hidden = false; $('[data-layout]').hidden = true; return; }
-  const name = data.chosen, pack = data.packs[name];
+  const pack = data.pack;
   // Its board's entry: the pack's own for the face, else the board's alone.
   const entry = pack.studio.find(e => e.board);
   const families = Object.assign({}, ...pack.studio.map(e => e.families || {}));
@@ -32,11 +32,11 @@
     get selection() { return sel; }, onChange: () => onChange(), onLine: line => heardLine(line),
     motion: () => L.motionAgain(pack.motion, off), setSound: on => setSound(on)};
 
-  // The entry's scripts and styles, each once, in order. A script carries its pack's name for register().
+  // The entry's scripts and styles, each once, in order.
   async function load() {
     for (const href of entry.styles || []) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l); }
     for (const src of entry.scripts || []) await new Promise((ok, fail) => {
-      const s = document.createElement('script'); s.src = src; s.dataset.pack = name; s.onload = ok;
+      const s = document.createElement('script'); s.src = src; s.onload = ok;
       s.onerror = () => fail(Error('Could not load ' + src)); document.head.append(s);
     });
   }
@@ -365,8 +365,7 @@
     renderMoods();
     renderFaces();
     try { await load(); } catch (error) { $('[data-status]').textContent = error.message; }
-    const key = name + '/' + entry.id;
-    const made = adapters[key] || StudioBoard.adapter(name, entry.board);
+    const made = adapters[entry.id] || StudioBoard.adapter(pack.id, entry.board);
     instance = made.create(ctx);
     instance.setSound();
     render();

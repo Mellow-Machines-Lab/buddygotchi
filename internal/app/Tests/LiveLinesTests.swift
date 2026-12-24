@@ -9,7 +9,6 @@ final class LiveLinesTests: XCTestCase {
     /// The agent's line at a finish shows after it and is never said, even
     /// at a long win: the finish keeps its recorded take.
     @MainActor func testTheAgentsLineOnlyShows() throws {
-        try requirePack("boop")
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
         let rig = InviteRig()

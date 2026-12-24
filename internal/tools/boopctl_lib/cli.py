@@ -1311,7 +1311,7 @@ def build_parser() -> argparse.ArgumentParser:
                                     "goes on where a cut-off copy stopped; about 11 KB/s, so minutes, where a card "
                                     "reader takes seconds (copy the file to the card's boop/voice.bin)")
     p.add_argument("--voice", default=str(VOICE_FILE), metavar="FILE",
-                   help="the voice file (default: the chosen character pack's voice/voice.bin)")
+                   help="the voice file (default: the character pack's voice/voice.bin)")
     p.add_argument("--force", action="store_true", help="copy even when the card has this version")
     p.add_argument("--fresh", action="store_true", help="start again rather than go on from an earlier copy")
     p.set_defaults(func=cmd_card)

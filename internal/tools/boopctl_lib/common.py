@@ -8,7 +8,6 @@ import hashlib
 import json
 import socket
 import struct
-import sys
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -17,6 +16,8 @@ from typing import Any
 from boopctl_lib.device import DeviceError
 
 REPO = Path(__file__).resolve().parents[3]
+# The character pack (characters/CHARACTER.md).
+PACK = REPO / "characters" / "boop"
 
 
 def checkout_tmp(name: str) -> Path:
@@ -37,11 +38,11 @@ MOODS = [m["id"] for m in _CHARACTER["moods"] + _CHARACTER.get("board_faces", []
 
 
 @functools.lru_cache(maxsize=None)
-def lasting_moods(pack: Path | None = None) -> list[str]:
-    """The lasting moods of `pack` (the one in use by default), in its
+def lasting_moods() -> list[str]:
+    """The pack's lasting moods, in its
     order, which the mood output can move to: its character.json's
     `lasting` (characters/CHARACTER.md §5)."""
-    character = json.loads(((pack or chosen_pack()) / "character.json").read_text())
+    character = json.loads((PACK / "character.json").read_text())
     return [m["id"] for m in character["lasting"]]
 
 
@@ -113,20 +114,9 @@ def ended(msg: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def chosen_pack() -> Path:
-    """The character pack in use, by charactergen's one rule
-    (characters/CHARACTER.md §2)."""
-    sys.path.insert(0, str(REPO / "characters"))
-    try:
-        import charactergen
-    finally:
-        sys.path.pop(0)
-    return charactergen.in_use()
-
-
-# The chosen pack's voice, the file a board's card has as boop/voice.bin
+# The character pack's voice, the file a board's card has as boop/voice.bin
 # (characters/CHARACTER.md §8).
-VOICE_FILE = chosen_pack() / "voice" / "voice.bin"
+VOICE_FILE = PACK / "voice" / "voice.bin"
 
 
 @dataclass(frozen=True)
@@ -141,9 +131,9 @@ class Take:
 @cache
 def takes() -> tuple[Take, ...]:
     """The takes in the voice file the board plays from its card
-    (the chosen character pack's voice/voice.bin), by id."""
+    (the character pack's voice/voice.bin), by id."""
     if not VOICE_FILE.exists():
-        raise DeviceError(f"no voice file at {VOICE_FILE}: the chosen character pack has no voice")
+        raise DeviceError(f"no voice file at {VOICE_FILE}")
     data = VOICE_FILE.read_bytes()
     magic, _, count, size, index, rate, _ = struct.unpack_from("<8s16sIIIII", data)
     if magic != b"BOOPVOX1":

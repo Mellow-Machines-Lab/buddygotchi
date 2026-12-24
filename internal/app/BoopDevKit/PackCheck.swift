@@ -3,8 +3,8 @@ import Foundation
 import MellowHarness
 
 /// Checks a character pack the way the engine reads it
-/// (characters/CHARACTER.md), so a pack that passes plugs in: `boopdev
-/// check`, and a test for every pack in the repo. `problems` stop the pack
+/// (characters/CHARACTER.md): `boopdev check`, and a test of Boop's.
+/// `problems` stop the pack
 /// from working; `notes` are allowed, but worth knowing.
 public struct PackCheck {
     public var problems: [String] = []
@@ -16,7 +16,7 @@ public struct PackCheck {
             problems.append("\(error)")
             return
         }
-        // A file of the pack's: each pack stands alone (CHARACTER.md §6).
+        // A file of the pack's.
         func file(_ path: String) -> URL { directory.appendingPathComponent(path) }
         func has(_ path: String) -> Bool { FileManager.default.fileExists(atPath: file(path).path) }
 

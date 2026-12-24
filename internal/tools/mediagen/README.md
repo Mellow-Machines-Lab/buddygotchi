@@ -17,7 +17,7 @@ internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py             
 internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py boop watch   # just these
 ```
 
-The face's pictures are drawn with the pack in use, its name in the
+The face's pictures are drawn with the character pack, its name in the
 captions, on its own face; `--out DIR` puts them and the popover's in
 `DIR` in place of `documentation/media/`. Each character's repository
 makes its README's pictures this way (its `make media`):

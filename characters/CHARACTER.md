@@ -2,9 +2,8 @@
 
 A **character pack** is one folder that says who the buddy is: its moods, how
 it looks, how it sounds and how it talks. The **engine** (the Mac app, the
-firmware and the simulator) knows none of that. Swap the folder, and the same
-engine runs another character. There is one pack today: Boop, the gel slime,
-in `characters/boop/`.
+firmware and the simulator) knows none of that. There is one pack: Boop, the
+gel slime, in `characters/boop/`.
 
 Read §1 for the idea and one worked example. Read the rest when you change a
 pack.
@@ -69,24 +68,20 @@ The tests failed twice, and now they pass. This is what each side does:
 With the writer on, its own words take the place of steps 3 and 4 (§7). The
 rest is the same.
 
-## 2. Choosing a pack
+## 2. How the builds read it
 
-The pack is `characters/boop/`. `BOOP_CHARACTER=<path>` in the environment
-names another folder. The tests and the demos use it to run on small packs of
-their own. `charactergen.py --which` prints the folder in use.
-
-The builds do not read the folder directly. `python3
+The builds do not read `characters/boop/` directly. `python3
 characters/charactergen.py --stage` first lays out what they need in
 `.character-build/`, which git ignores:
 
 - `firmware/`: the pack's own, with two headers made from its files,
   `moods.h` (§9) and `rig_tables.h` (§15).
-- `packs/`: what the app bundles. It leaves out the firmware, the rig, the
-  voice file, the tools and the tests. `packs/chosen` names the pack.
+- `pack/`: what the app bundles. It leaves out the firmware, the rig, the
+  voice file, the tools and the tests.
 
 `firmware/tools/pio.sh` and `make -C internal build` stage by themselves.
 
-To change character on a real Boop:
+To see a change to the pack on a real Boop:
 
 - **The Mac** reads its pack at launch. Restart the app.
 - **The board's face** is compiled in. Flash it again.
@@ -97,7 +92,7 @@ To change character on a real Boop:
 ## 3. The folder
 
 ```
-<pack>/
+characters/boop/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
     souls/classic.md  souls/<id>.md  writer/instructions.md  mood/<mood>.md  memory/nightly-instructions.md
@@ -121,11 +116,10 @@ pack has both `voice/voice.bin` and `mac/takes.tsv`, or neither.
 A pack commits its built files, so building the engine never needs the pack's
 own tools.
 
-### Check a pack
+### Check the pack
 
 ```sh
-make -C internal build && .build/debug/boopdev check   # every pack in characters/
-.build/debug/boopdev check path/to/pack                # one pack, anywhere
+make -C internal build && .build/debug/boopdev check   # does it play?
 python3 characters/charactergen.py --check             # does it build?
 make -C internal fw-test                               # its faces, on the Mac
 ```
@@ -136,8 +130,7 @@ make -C internal fw-test                               # its faces, on the Mac
   what the pack lacks that does not stop it, such as no signs.
 - `fw-test` runs the engine's firmware tests on a stub face, and the pack's own.
 
-A pack that passes all three plugs in. A Swift test of Boop's own content
-skips with another pack, and says why.
+A pack that passes all three works.
 
 ## 4. `character.json`
 

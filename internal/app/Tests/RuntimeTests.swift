@@ -861,7 +861,6 @@ final class RuntimeTests: XCTestCase {
     /// change reaches the transcript, the device's state, and the next
     /// pass's MOOD.
     func testAPassMumblesAndChangesTheMood() throws {
-        try requireVoice()
         let transport = FakeTransport()
         let lines = DebugLines()
         var options = try options(transport, brain: ScriptedBrain(id: "scripted", always: [
@@ -1511,7 +1510,6 @@ final class RuntimeTests: XCTestCase {
     /// does, device included; each is recorded for no event, by the
     /// dashboard.
     func testTheDashboardsDevLines() throws {
-        try requireVoice()
         let transport = FakeTransport()
         var options = try options(transport, brain: nil)
         options.debug = true
@@ -1785,7 +1783,6 @@ final class RuntimeTests: XCTestCase {
     /// being code's. The static parts stay within their budgets, and the personality's settings,
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
-        try requirePack("boop")  // its personality, its talk and its steering
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
         XCTAssertEqual(files, (["decision/page-template.md", "memory/nightly-instructions.md", "sign-lines/dreams.md", "writer/instructions.md", "writer/page-template.md"] + MoodOutput.moods.map { "moods/\($0.name).md" }
                                + ["souls/classic.md", "sign-lines/replies.md", "sign-lines/everyday.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
@@ -1893,7 +1890,6 @@ final class RuntimeTests: XCTestCase {
 
     /// A quiet run (`--talk quiet`) looks in on the work less often.
     func testAQuietRunChecksInLess() throws {
-        try requirePack("boop")  // its personality's pace
         var options = try options(FakeTransport())
         options.talk = .quiet
         let runtime = try Runtime(options)
@@ -1925,7 +1921,6 @@ final class RuntimeTests: XCTestCase {
     /// answer) names the idle beat it holds up itself, whatever the order
     /// and the cap (`IdleBeat.every`): the pack's musing goes on the wire.
     func testAForcedPassNamesItsIdleBeat() throws {
-        try requirePack("boop")  // its sign-lines/everyday.md
         let transport = FakeTransport()
         var options = try options(transport)
         let skew = VirtualClock(0)

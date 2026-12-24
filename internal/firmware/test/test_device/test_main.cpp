@@ -241,7 +241,6 @@ static int count(const std::string& s, const char* needle) {
 // pack it was built with, which the Mac checks, why it last restarted,
 // and fits in 512 bytes.
 static void test_hello_on_the_first_message_and_every_minute() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.hal.real = 1000;
   r.kit.connected();
@@ -730,7 +729,6 @@ static void test_a_touch_ends_while_the_clock_is_frozen() {
 // 400 ms, with listening on screen at once, and talk_off on release, with
 // no tap. Listening then waits for the reply.
 static void test_a_physical_hold_is_push_to_talk() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\"}");
   r.usbLine("{\"t\":\"dbg.clock\",\"run\":true}");
@@ -1170,7 +1168,6 @@ static void test_no_app_after_30s_of_silence() {
 // An animation plays its loops, then ends; a newer one
 // replaces it.
 static void test_reaction_plays_then_ends_and_a_new_one_replaces_it() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   r.usbLine("{\"t\":\"do\",\"name\":\"wake_up\",\"play\":\"now\"}");
@@ -1256,7 +1253,6 @@ static void test_reset_forgets_the_mac_and_freezes_at_0() {
 // device doesn't have and the old syllable fields are still a `say`, but
 // play nothing.
 static void test_say_reaches_the_player() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":7}");
   r.usbLine("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"say\":{\"take\":\"phrase.setback.aw-nuts__sad\"}}}");
@@ -1308,7 +1304,6 @@ static void test_a_face_on_its_own_plays_and_ends() {
 // dbg.state reports as `expr` while it plays; an unknown one is ignored,
 // and the `say` plays as usual.
 static void test_a_reaction_carries_its_expression() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":0}");
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\"}");
@@ -1354,7 +1349,6 @@ static void test_a_reaction_carries_its_expression() {
 }
 
 static void test_a_say_on_its_own_plays() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"working\"}");
   r.usbLine("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"say\":{\"take\":\"word.success.done__happy\"}}}");
@@ -1382,7 +1376,6 @@ static void test_a_say_on_its_own_plays() {
 }
 
 static void test_mute_and_needs_you_keep_it_silent() {
-  NEEDS_VOICE_PACK();
   const char* states[] = {
       "{\"t\":\"state\",\"base\":\"idle\",\"vol\":0}",
       "{\"t\":\"state\",\"base\":\"idle\",\"attn\":{\"agent\":\"claude\",\"project\":\"x\"}}",
@@ -1417,7 +1410,6 @@ static void test_mute_and_needs_you_keep_it_silent() {
 // A `say` playing when something starts needing you is
 // hushed, and needs you's own sounds, all alerts, play in its place.
 static void test_needs_you_hushes_a_say_for_its_alert() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   r.usbLine("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"say\":{\"take\":\"word.success.done__happy\"}}}");
@@ -1435,7 +1427,6 @@ static void test_needs_you_hushes_a_say_for_its_alert() {
 // is over, on the link it came in on, saying how: done, cut and why, or
 // skipped and why. Muting doesn't stop it. A reaction with no `id` gets none.
 static void test_a_reaction_with_an_id_is_answered_when_it_ends() {
-  NEEDS_VOICE_PACK();
   Rig r;
   // Idle's second variation, a long loop (`variant`).
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
@@ -1523,7 +1514,6 @@ static void test_messages_over_512_bytes_are_dropped() {
 // plays at it. However far out (past an int's range too), and a fraction
 // as its whole part; anything but a number reads as the default.
 static void test_volume_is_held_in_range() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":15}");
   r.usbLine("{\"t\":\"dbg.state\"}");
@@ -1743,7 +1733,6 @@ static void test_only_the_reply_ends_the_macs_listening() {
 // or "needs you" stops first never plays, and the `say` playing when it
 // arrives stops at once.
 static void test_a_finishs_say_starts_at_its_voice_window() {
-  NEEDS_VOICE_PACK();
   const uint32_t voice = testface::voiceMs(render::Mood::kHappy, render::SceneState::kTaskComplete, 0);
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":5}");
@@ -1943,7 +1932,6 @@ static void test_a_reminder_is_strictly_scoped_and_immediate() {
 }
 
 static void test_a_nudge_belongs_to_one_live_request() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine(kAsking);
   clockAt(r, 2200);
@@ -1980,7 +1968,6 @@ static void test_a_nudge_belongs_to_one_live_request() {
 }
 
 static void test_a_nudge_never_answers_the_mic_or_bypasses_silence() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine(kAsking);
   doLine(r, 1, "listening", "now");
@@ -2026,7 +2013,6 @@ static void test_a_nudge_never_answers_the_mic_or_bypasses_silence() {
 }
 
 static void test_a_nudge_only_accepts_one_take_and_a_positive_request_number() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine(kAsking);
   for (const char* id : {"null", "true", "\"7\"", "7.1", "0", "-1", "2147483648"}) {
@@ -2053,7 +2039,6 @@ static void test_a_nudge_only_accepts_one_take_and_a_positive_request_number() {
 // the clock steps. One whose face holds on rests half a second after its
 // bubble, then the face may be replaced.
 static void test_a_reaction_waits_for_the_say_before_it() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // a long loop for the face to hold
   r.usbLine("{\"t\":\"dbg.look\",\"variant\":2}");
@@ -2091,7 +2076,6 @@ static void test_a_reaction_waits_for_the_say_before_it() {
 // Mac left before LinkKit), so the next reaction takes over then, and not
 // at the bubble's last millisecond.
 static void test_the_next_reaction_waits_half_a_second_after_a_bubble() {
-  NEEDS_VOICE_PACK();
   TEST_ASSERT_EQUAL_UINT32(500, app::Device::kReactGapMs);
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // a long loop for the face to hold
@@ -2160,7 +2144,6 @@ static void test_a_notice_plays_through() {
 // The brain's finish never rests: the next reaction waits
 // until it's over, and one that has waited longer than its ttl is late.
 static void test_a_finish_plays_until_it_ends() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 1, "task_complete", "next", "{\"outcome\":\"success\",\"variant\":1}");
@@ -2184,7 +2167,6 @@ static void test_a_finish_plays_until_it_ends() {
 // `say`, nor the half second after its bubble: it's skipped busy. Over the
 // face held after that it plays, and that reaction is done.
 static void test_a_rules_reaction_never_cuts_a_say() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // a long loop for the face to hold
   r.usbLine("{\"t\":\"dbg.look\",\"variant\":2}");
@@ -2274,7 +2256,6 @@ static void test_refused_reactions_say_why() {
 // the reactions waiting (they'd end it) with why `mic_on`; BOOT's also
 // cuts the one playing, as a tap does, and the Mac's replaces it.
 static void test_the_mic_drops_the_reactions_waiting() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 1, "react", "next", kGo);
@@ -2300,7 +2281,6 @@ static void test_the_mic_drops_the_reactions_waiting() {
 // alone: it starts once the press cuts the one playing and, a
 // reply, ends the listening, as the app's own queued reply did before.
 static void test_a_tools_press_drops_only_usbs_waiting_reactions() {
-  NEEDS_VOICE_PACK();
   Rig r;
   const char* react = "{\"t\":\"do\",\"id\":%d,\"name\":\"react\",\"play\":\"next\",\"args\":{\"say\":{\"take\":\"word.success.done__happy\"}}}";
   char line[160];
@@ -2327,7 +2307,6 @@ static void test_a_tools_press_drops_only_usbs_waiting_reactions() {
 // it `cut`, `tap`, once nothing of it plays; the next reaction waiting then
 // plays.
 static void test_a_tap_cuts_the_holders_animation() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 1, "task_complete", "next", "{\"outcome\":\"success\",\"variant\":1}");
@@ -2347,7 +2326,6 @@ static void test_a_tap_cuts_the_holders_animation() {
 // id the device still holds from the launch before. That launch is gone:
 // its call is forgotten, unanswered, and the new one's end is its own.
 static void test_a_new_launchs_reaction_is_its_own() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // the idle design's clock from 0
   clockAt(r, 1000);
@@ -3191,7 +3169,6 @@ static void test_an_invite_answered_pays_off_then_ends() {
 // its words in the bubble, and the `do` still ends as the payoff does. An
 // id the card hasn't got says nothing.
 static void test_an_invites_payoff_says_its_take() {
-  NEEDS_VOICE_PACK();
   const char* boom = "sentence.payoff.boom__happy";
   for (const bool known : {true, false}) {
     InviteRig r(true, "{\"t\":\"state\",\"base\":\"idle\",\"vol\":7}");
@@ -4401,7 +4378,7 @@ static void test_the_board_reads_every_field_the_mac_sends() {
 
 int main() {
   UNITY_BEGIN();
-  if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
+  if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_the_face_plays_its_designs_sounds);
   RUN_TEST(test_a_call_comes_forward_over_the_work);
   RUN_TEST(test_a_work_act_comes_in_the_state);

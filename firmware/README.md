@@ -30,7 +30,7 @@ in it stops and lists them; `BOOP_PORT=…` picks one.
 included, into the env's own build folder. Boop's draws the gel
 slime on the AMOLED. The firmware needs a face that draws natively: with
 any other, the board stops at the start and says so on USB. `make flash`
-builds with the chosen pack ([CHARACTER.md](../characters/CHARACTER.md) §2).
+builds with the character pack ([CHARACTER.md](../characters/CHARACTER.md) §2).
 
 Under the faces, `src/render/` is portable C++ with no display library,
 which the boards, the native simulator and the WebAssembly one all
@@ -64,7 +64,7 @@ reboots the board; `boopctl` leaves them alone.
 
 ### Updating from the app
 
-`make bundle` builds the firmware for each board the chosen pack has a
+`make bundle` builds the firmware for each board the pack has a
 face for into `Boop.app` (a board it has none for isn't offered an
 update), packed by
 `firmware/tools/package.py` with a manifest of the board, its chip and

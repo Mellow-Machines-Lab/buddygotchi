@@ -245,7 +245,6 @@ final class GrowthTests: XCTestCase {
     /// moment, `level 2!` held low in gold; at 100 today, the ring's, the
     /// same moment, the ring's words held low in gold. A demo has no growth.
     func testALevelUpAndTheRingThroughTheRuntime() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-grow-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -315,7 +314,6 @@ final class GrowthTests: XCTestCase {
     /// or one cut by a request, is still due and plays at the board's next
     /// hello; with the board out of reach it waits for it.
     func testALevelUpTheBoardNeverPlayedIsStillDue() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-grow-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
