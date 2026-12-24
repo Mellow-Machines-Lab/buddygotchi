@@ -98,7 +98,7 @@ public enum RecordingSearch {
     static func fitting(_ wish: Wish, in pack: CharacterPack) -> [LabelledRecording] {
         let byFact = LabelledRecording.byFact(pack)
         return wish.allFacts.flatMap { byFact[$0] ?? [] }.filter {
-            $0.take.title == wish.title && $0.length <= wish.atMost && $0.take.ms <= wish.maxMs && $0.take.moods.contains(wish.face)
+            $0.take.title == wish.title && $0.length <= wish.atMost && $0.take.ms <= wish.maxMs && Fit.voices($0.take, face: wish.face, mood: wish.mood)
                 && isTrue($0, wish.allFacts, subject: wish.subject, mood: wish.mood)
         }
         // In one order, so a seed repeats a run.

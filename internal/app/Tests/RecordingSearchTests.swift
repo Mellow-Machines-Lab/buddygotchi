@@ -96,6 +96,32 @@ final class RecordingSearchTests: XCTestCase {
         XCTAssertTrue(Fit.plays(.named("word.celebrate.victory__calm"), face: "sad", mood: "calm"), "a calm mood keeps its lending")
     }
 
+    /// In a low mood a win and a fix are still said, quietly, in every face
+    /// the rules show there: a short one in one plain word.
+    func testALowMoodStillSaysItsWinsQuietly() throws {
+        try requirePack("boop")
+        let wins: [RulesDecision.Slot: Set<Fact>] = [.doneLong: [.finished], .doneVeryLong: [.finished, .finishedLong], .checkFixed: [.fixed]]
+        for mood in ["cross", "sad", "lonely"] {
+            for (slot, facts) in wins {
+                for face in Set(RulesDecision.colour(RulesDecision.faces[slot]! + ["smug"], mood: mood, level: 2, slot: slot)) {
+                    var said = Set<String>(), rng = SplitMix64(seed: 3), lately = RecordingSearch.Lately()
+                    for _ in 0..<12 {
+                        let found = try XCTUnwrap(RecordingSearch.find(Wish(purpose: .report, length: .long, facts: facts, face: face, mood: mood),
+                                                                       lately: lately, rng: &rng), "\(mood), \(slot), \(face)")
+                        lately.say([found.take])
+                        said.insert(found.take.text)
+                    }
+                    XCTAssertGreaterThan(said.count, 2, "\(mood), \(slot), \(face): \(said)")
+                }
+            }
+            for face in Set(RulesDecision.colour(RulesDecision.faces[.doneShort]!, mood: mood, level: 2, slot: .doneShort)) {
+                var rng = SplitMix64(seed: 3)
+                let found = RecordingSearch.find(Wish(purpose: .report, length: .short, atMost: .short, facts: [.finished], face: face, mood: mood), rng: &rng)
+                XCTAssertTrue(Fit.plainWins.contains(found?.take.text ?? ""), "\(mood), \(face): \(found?.take.text ?? "nothing")")
+            }
+        }
+    }
+
     /// "Yes", "no", "I don't know", a hello, an ask and a noticing are
     /// never said for one another, or for anything else.
     func testAStrictPurposeHasNoStandIn() throws {

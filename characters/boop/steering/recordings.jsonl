@@ -81,6 +81,9 @@
 {"line": "skit.win", "words": "Finish", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Complete", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Finished", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "skit.win", "words": "Done", "purpose": "report", "needs": ["finished", "boop_low"], "say_when": "A task is done while Boop is sad or cross, so it says it quietly."}
+{"line": "skit.win", "words": "Finished", "purpose": "report", "needs": ["finished", "boop_low"], "say_when": "A task is done while Boop is sad or cross, so it says it quietly."}
+{"line": "skit.win", "words": "Complete", "purpose": "report", "needs": ["finished", "boop_low"], "say_when": "A task is done while Boop is sad or cross, so it says it quietly."}
 {"line": "skit.win", "words": "All done", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Job done", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "And done", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}

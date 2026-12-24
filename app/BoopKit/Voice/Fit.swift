@@ -25,6 +25,10 @@ public enum Fit {
     /// face: a lonely Boop gets a softer one.
     static let cheeryLines: Set<String> = ["Well, look at you!", "Big welcome back!", "Long time no boop!"]
 
+    /// A win's words that only say it's done. Said flat, they cheer nothing,
+    /// so a low mood keeps them.
+    static let plainWins: Set<String> = ["Done", "Finished", "Complete"]
+
     /// The bank's family of `take`, as its id names it (`word.celebrate.victory__calm`).
     static func family(_ take: Recording) -> String {
         let parts = take.id.split(separator: ".")
@@ -33,12 +37,19 @@ public enum Fit {
 
     /// Whether `take` may be said in the lasting `mood`. In a low mood: not
     /// one performed in a bright face, not one of a bright family, no cheery hello, and no
-    /// win's word: a win then gets the pack's glum lines, or nothing.
+    /// win's word but a plain one: a win then gets the pack's glum lines.
     public static func take(_ take: Recording, mood: String?) -> Bool {
         guard low(mood) else { return true }
-        if take.part == .skit, take.meaning == "win" { return false }
+        if take.part == .skit, take.meaning == "win" { return plainWins.contains(take.text) && !bright.contains(take.moods.first ?? "") }
         if cheeryLines.contains(take.text) { return false }
         return !bright.contains(take.moods.first ?? "") && !brightFamilies.contains(family(take))
+    }
+
+    /// Whether `take` has the voice for `face`: it was recorded for it, or,
+    /// in a low mood, it's a calm take. A win then shows a proud or pleased
+    /// face (`RulesDecision.tints`), and its quiet lines have no take there.
+    static func voices(_ take: Recording, face: String, mood: String?) -> Bool {
+        take.moods.contains(face) || (low(mood) && bright.contains(face) && take.moods.contains("calm"))
     }
 
     /// Whether `take` plays in `face` and fits `mood`: what every take

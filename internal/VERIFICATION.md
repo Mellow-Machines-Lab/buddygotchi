@@ -25,11 +25,11 @@ See G16 in `internal/TESTPASS.md` for the check with several threads.
 For the spectrum and personality changes run the Swift suites
 `SpectrumTests`, `TemperamentTests`, `ExpressiveVoiceTests`, `FeelingsTests`,
 `RulesDecisionTests`, `ReplyTests`, `VoiceTests`, `LiveLinesTests`,
-`MomentRuleTests`, `SentenceRotationTests` and the watch, quiet and lock tests.
+`MomentRuleTests`, `RecordingSearchTests` and the watch, quiet and lock tests.
 The profile tests use scripted keys, a local writer and simulated answers. Use G28–G30 in `internal/TESTPASS.md` to assess the result by hand.
 
 For request audio run `RuntimeTests.testRequestSpeechNegotiatesTheCardAndFollowsTheState`,
-`VoiceTests`, `AsidesTests`, `SentenceRotationTests`, `CrewTests`, `ViewTests`,
+`VoiceTests`, `AsidesTests`, `RecordingSearchTests`, `CrewTests`, `ViewTests`,
 `RulesDecisionTests` and `HarnessTests`. Rebuild the simulator and run
 `node --test simulator/tests/crew*.test.mjs` plus the native device and
 gel tests. Check the matching ID, the sound samples and the unchanged
@@ -538,7 +538,7 @@ Each suite says what it pins.
   For G26, hold the side button while a request waits in the row; check
   the single talk event pair. This display check requires no microphone.
 - **Greetings, quick answers and wins.** Run the Swift suites
-  `SentenceRotationTests`, `AsidesTests` and `MomentRuleTests` against the
+  `RecordingSearchTests`, `SentencesTests`, `AsidesTests` and `MomentRuleTests` against the
   staged Boop pack. Run the native gel suite and rebuild the simulator. Check for one
   timed cue per gesture, playback of the recorded line and return to the
   front agent in G15. Speaker timbre and loudness need a physical board.
@@ -554,7 +554,7 @@ Each suite says what it pins.
   the 100 nudge takes cover each speaking face exactly once per script.
   See G14 for the three different openings, waits and handoffs.
   Run `BOOP_TEST_FILTER=AddressTests make -C internal test` against the
-  staged pack, then repeat with `VoiceTests`, `SentenceRotationTests`,
+  staged pack, then repeat with `VoiceTests`, `RecordingSearchTests`,
   `SentencesTests` and `AsidesTests`. Check the exact face, fallback to
   the ordinary line, live speech first, fades, mute, sleep and calls.
   Use G17–G18 in `TESTPASS.md` for the souls' titles, transcript replay and
