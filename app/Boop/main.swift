@@ -129,9 +129,9 @@ func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug:
     // the board it remembered, and narrows to the first one tapped.
     let remembered = AppSettings.load(from: stateDir).board.flatMap(BoopDevice.advertised)
     let board = transport(link, only: remembered, log: log)
-    // The simulator to choose, in a window of the app's own, where the build offers it.
+    // The simulator to choose, in a window of the app's own, where the build has it.
     let chooser = { (board: Transport) -> Transport in
-        AppModel.offersSimulator ? DeviceChooser(board: board, simulator: { BoardLink() }, log: { log.write($0) }) : board
+        AppModel.hasSimulator ? DeviceChooser(board: board, simulator: { BoardLink() }, log: { log.write($0) }) : board
     }
     var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: board.map { chooser($0) }, steering: bundledSteering())
     // At a dream, your own agent tool writes the memory: the one Settings picks.

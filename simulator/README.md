@@ -2,7 +2,7 @@
 
 Updated 2026-12-23. A board with no board: the firmware's own code in a
 web page, for development, tests and demos, and, in a window of the Mac
-app's own, Boop's body on your screen for anyone without one. It's
+app's own, Boop's body on your screen in debug mode. It's
 Boop's only. Its page and core ship in Boop.app; nothing here is in the
 firmware.
 
@@ -28,12 +28,12 @@ an upload gone quiet for 15 s (`--upload-quiet SECONDS`);
 `--characters DIR` serves another folder of packs, and `--voice FILE` puts
 another voice file on the board's card than the chosen pack's.
 
-**On your screen.** In the Mac app the simulator is Boop's body for
-anyone without a board: a small board on the screen, the size a board is
-on a desk, over every app and Space, in every build of Boop.app.
-Onboarding offers it when there's no board ("No board? Put me on your
-screen"), and Settings' "On your screen" switches to it and back, with
-your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
+**On your screen.** In the Mac app the simulator can be Boop's
+body: a small board on the screen, the size a board is on a desk, over
+every app and Space. Every build of Boop.app has it, but only debug mode
+(`make dev`, or `--debug`) offers it, until it's removed: in onboarding
+("Where should I live?") and in Settings, under More ("Boop on this Mac"),
+with your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
 never uses Bluetooth. The same board messages pass through `BoardLink`.
 The Mac's window also receives a local list of the agents, for its own sounds. Boop looks at your

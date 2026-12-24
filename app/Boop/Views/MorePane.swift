@@ -25,9 +25,8 @@ struct MorePane: View {
     @ViewBuilder private func buddy(_ status: Runtime.Status) -> some View {
         nameRow
         if status.world != nil { worldRow }
-        // A body on the screen (the simulator) is one to choose, in a build
-        // that has it; with no link there's nothing to choose between.
-        if AppModel.offersSimulator, model.link != .none {
+        // With no link there's no body to choose between.
+        if model.showsSimulatorSwitch, model.link != .none {
             DeskRow(title: "\(model.name) on this Mac", tip: .mac) {
                 HStack(spacing: Theme.gapMid) {
                     if model.usingSimulator {

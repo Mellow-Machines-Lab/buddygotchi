@@ -569,7 +569,7 @@ Each soul's <code>VOICE</code> ends with its limits. Menace's: "The swearing and
 <p>In one voice (<a href="#speaks">above</a>) the words are the writer's, and the speaking head spaces them, so the 20 and 5 minutes do not apply. With no words now, a counted noticing still plays its face, its clip and its caption, 20 minutes apart; small talk waits. The exact rules are <code>NoticingRules</code>; the lines are the pack's <code>[noticing …]</code> rows in <code>sign-lines/everyday.md</code>; <code>boopdev feel</code> replays a day's noticings. The calendar needs the alerts' permission, and the weather needs your city: the world's guess, or the one you type.</p>
 
 <h3 id="alerts">Your alerts: mail, calendar, reminders</h3>
-<p>An alert is your own notice, shown by Boop: a card in the Mac window with a ding and a short spoken line. It is separate from the agents, and it works with no agent at all. Everything starts off; you connect each source in <b>Settings → Mail and calendar</b>.</p>
+<p>An alert is your own notice, shown by Boop: a card on Boop's body on your screen (debug mode only) with a ding and a short spoken line. It is separate from the agents, and it works with no agent at all. Everything starts off; you connect each source in <b>Settings → Mail and calendar</b>, which shows in debug mode, or while a source is on.</p>
 <table>
   <tr><th>Alert</th><th>When</th><th>A tap opens</th></tr>
   <tr><td>Meeting soon</td><td class="wrap">At the event's own alarm in the hour before it, otherwise 5 minutes before</td><td class="wrap">Calendar</td></tr>
@@ -692,7 +692,7 @@ You stay up past midnight three Fridays in a row. A dream writes the note "stays
 </table>
 <p><b>Variety.</b> Boop remembers its last 12 recorded choices and prefers others, across launches too. After a phrase from abroad ("Yatta!", "Mamma mia!"), it prefers six ordinary ones first.</p>
 
-<p><b>Onboarding</b> is ten short acts in a window of its own: hello, what I do, make me yours (a name, which Settings can change), where to live (a board on the desk, or a body on the screen), how to (tap, button, talk, amber), connect your agents, small things, the world, who should I be (Lively: a soul and the tool to think with, or "Not now" for Standard), and a finale.</p>
+<p><b>Onboarding</b> is ten short acts in a window of its own: hello, what I do, make me yours (a name, which Settings can change), where its body is (a board on the desk, or none yet), how to (tap, button, talk, amber), connect your agents, small things, the world, who should I be (Lively: a soul and the tool to think with, or "Not now" for Standard), and a finale.</p>
 
 <!-- ───────────────────────────── 4 ───────────────────────────── -->
 <h2 id="ui"><span class="part-no">4.</span> UI guidelines</h2>
@@ -1127,7 +1127,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td><code>characters/boop/firmware</code></td><td class="wrap">The gel slime's own renderer and art</td></tr>
 </table>
 <p><b>One firmware, two builds.</b> The same C++ runs on the board and in the <b>simulator</b> (built to WebAssembly, in a browser page or the Mac app). So what you see on the Mac is what the board draws. With Boop on your screen, the popover shows that very Boop: one is running, and each picture it draws goes to both windows. With a real board, the popover runs a quiet one of its own, with no sound.</p>
-<p><b>No board: Boop on your screen.</b> The simulator in a small window of the app is Boop's body for anyone without a board, the size of a real one. To the app it is a board: the same messages on the same link. Only three places know which body it is: its window, where Boop sits (it looks at your pointer from where it is on the screen), and the texts about a board's hardware. What you do to the window is fed to the firmware as its touch chip, button and motion sensor would feed it, so the firmware's own code says what a gesture is. <code>make -C internal mirror</code> holds its pixels to the simulator's, and <code>boopctl run</code> holds the simulator to the real board's (<a href="../simulator/README.md">simulator/README.md</a>).</p>
+<p><b>Boop on your screen (debug).</b> With no board, Boop is the menu bar and the stack. In debug mode (<code>make dev</code>, or <code>--debug</code>) setup and Settings also offer the simulator in a small window of the app as Boop's body, the size of a real board. It is there until we remove it; one switched on before keeps its switch. To the app it is a board: the same messages on the same link. Only three places know which body it is: its window, where Boop sits (it looks at your pointer from where it is on the screen), and the texts about a board's hardware. What you do to the window is fed to the firmware as its touch chip, button and motion sensor would feed it, so the firmware's own code says what a gesture is. <code>make -C internal mirror</code> holds its pixels to the simulator's, and <code>boopctl run</code> holds the simulator to the real board's (<a href="../simulator/README.md">simulator/README.md</a>).</p>
 
 <h3 id="pack">The character pack</h3>
 <p>The engine never knows who the buddy is. At a few fixed points it asks the pack four questions.</p>
@@ -1261,7 +1261,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <tr><td>The writer</td><td><span class="tag wait">prototype, Lively's</span></td><td class="wrap">Built and run on real models (80 wakes, <code>.archive/mind-live-run.md</code>); each of the six other souls ran once on 2026-12-21. It replaced Jev and the night's written lines. Open: not heard by ear or tried on the board, and what a day costs a plan is not measured or capped.</td></tr>
   <tr><td>The Mac app: window, stack, menu bar</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">New on 2026-12-24. Every page is drawn and checked by <code>Boop --snapshots</code>, and the stack is worked in its real window by <code>make -C internal body</code>. Not yet lived with for a day. Other people's Boops come onto the globe once the world's server that sends their <code>utc_offset</code> is deployed.</td></tr>
   <tr><td>The board's UI review</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">Merged 2026-12-05: Boop keeps its oval, a trophy stays whole on the screen.</td></tr>
-  <tr><td>Boop on your screen (no board)</td><td><span class="tag wait">built, try by hand</span></td><td class="wrap">In every build of the app. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
+  <tr><td>Boop on your screen (debug)</td><td><span class="tag wait">built, to be removed later</span></td><td class="wrap">In every build of the app, offered in debug mode only. Its own end-to-end check passes, and its page draws every scenario as the simulator does. Not yet used by a person for a day. At work it takes about a fifth of one processor core, most of it WebKit showing 30 frames a second.</td></tr>
   <tr><td>Film demos</td><td><span class="tag wait">built, shoot untested</span></td><td class="wrap">Animatic and stills work. The shoot mode has not run on a board.</td></tr>
   <tr><td>Boop notices you (signals)</td><td><span class="tag wait">built, check in the app</span></td><td class="wrap">Six sources and their noticings, with recorded lines; the alerts report as signals. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alert cards in the running app, and a day of noticings beside real work.</td></tr>
   <tr><td>Face and shape passes</td><td><span class="tag wait">built, check on the board</span></td><td class="wrap">The lean keeps the oval; clearer determined, cheeky and miffed faces.</td></tr>
@@ -1276,7 +1276,7 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li>Seeing cloud agent sessions (a relay is one option).</li>
   <li>A Developer ID, notarization, and updates inside the app.</li>
   <li>The gel's lane scaling with its panel, so a small Boop can be drawn small.</li>
-  <li>Boop on your screen drawn by the app itself, with no web view, which would cut its processor use to a few percent.</li>
+  <li>Remove Boop's body on your screen, now a debug setting. Mail and calendar cards show only there, so they need a new place first, or go with it.</li>
 </ul>
 
 <h3>Checks only the owner can do</h3>
@@ -1286,7 +1286,6 @@ Three agents finish together. Each finish waits its turn, up to 15 s, so each ge
   <li>Onboarding on a real launch: the talk lesson, the tour on the AMOLED, the window coming forward.</li>
   <li>An update of a board that runs older firmware than the app carries.</li>
   <li>From a chair: the light sway, the nod with the cupped ear, every text size.</li>
-  <li>Boop on your screen by hand: carrying it, shaking it, its sound by ear, a day beside real work.</li>
 </ul>
 
 <h3>Ideas</h3>

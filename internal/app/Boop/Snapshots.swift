@@ -330,9 +330,7 @@ enum Snapshots {
                 shot("board-firmware-failed", behind, pane: .board)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
-                // Its body on the screen (the simulator): off, and on.
-                let simulatorOff = model(installer, status: status())
-                shot("more-on-screen-off", simulatorOff, pane: .more)
+                // Its body on the screen (the simulator), which has a switch while it's on.
                 let simulated = model(installer, status: status())
                 simulated.usingSimulator = true
                 shot("more-on-screen-on", simulated, pane: .more)
@@ -508,15 +506,17 @@ enum Snapshots {
                 $0.app.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
             }),
             ("4-body-joined-no-voice", at(.body, status: status(voice: "none")) { $0.body = .joined }),
-            // A build with no body for the screen asks for the board alone.
-            ("4-body-board-only", at(.body) { $0.simulatorHere = false }),
-            // Where to live, picked.
+            // Debug mode asks where to live; then the desk, picked.
+            ("4-body-pick", at(.body) { $0.simulatorHere = true }),
             ("4-body-on-desk", at(.body) {
                 $0.simulatorHere = true
                 $0.home = .desk
             }),
             // On the screen, chosen above.
-            ("4-body-on-screen", at(.body) { $0.app.startOnSimulator = true }),
+            ("4-body-on-screen", at(.body) {
+                $0.simulatorHere = true
+                $0.app.startOnSimulator = true
+            }),
             ("4-body-on-screen-looking", at(.body, status: status(connected: false)) {
                 $0.app.startOnSimulator = true
                 $0.body = .looking

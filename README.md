@@ -43,7 +43,7 @@ with a screen is the body:
 ```mermaid
 flowchart LR
   A["Your agents<br/>Claude Code, Codex"] -->|hooks, report only| M["The Mac app<br/>rules, mood, memory"]
-  M -->|what to show and say| B["The board<br/>or a window on your screen"]
+  M -->|what to show and say| B["The board<br/>or your screen"]
   B -->|your touch and voice| M
   T["Your own Claude Code or Codex"] -.->|words, optional| M
 ```
@@ -78,7 +78,7 @@ easily wounded, and always on your side. How a character is made is in
 | --- | --- |
 | 💻 **A Mac** | macOS 14 or later, with Command Line Tools 26 or later (`xcode-select --install`): Swift 6.2 and the macOS 26 SDK |
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
-| 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
+| 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop lives on your Mac (No board?, below) |
 | 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
 | 🤖 **Claude Code or Codex** | The agents Boop watches. One of them can also write Boop's words (Words of its own, below) |
 
@@ -113,11 +113,9 @@ Then tap the screen to poke it. Press BOOT while an agent waits for you
 and it opens that agent on the Mac; with nobody waiting, BOOT pokes it
 too.
 
-**No board?** Skip step 1, and in step 3 choose "On your screen". Boop's body is then a small window the size of the real board, with
-the same faces, voice and touches. Click its screen to poke it, press the
-button on its side for BOOT, drag its case to carry it, and right-click it for
-more ([simulator/README.md](simulator/README.md), On your screen). You can
-switch to a board and back in Settings.
+**No board?** Skip step 1, and in step 3 choose "I don't have my Boop yet".
+Boop then lives on your Mac: in the menu bar, and as one small Boop for each
+agent at the edge of your screen. You can plug in a board later.
 
 ### Words of its own
 

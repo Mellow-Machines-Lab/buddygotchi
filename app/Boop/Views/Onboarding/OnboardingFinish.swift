@@ -517,7 +517,7 @@ struct FinaleAct: View {
     /// Where the rest is, for later: a gadget that comes after a start on
     /// the screen, and the way to turn Boop down, or off.
     private var after: String {
-        (model.onSimulator ? "Got the gadget later? Switch off “On your screen” in Settings, under More, and I'll move in. " : "")
+        (model.onSimulator ? "Got the gadget later? Switch off “\(model.name) on this Mac” in Settings, under More, and I'll move in. " : "")
             + "Want me quieter, renamed or gone? It's all in Settings."
     }
 

@@ -599,11 +599,19 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Whether this build offers the simulator as Boop's body, on the
+    /// Whether this build can have the simulator as Boop's body, on the
     /// screen in a window of the app's own: every build with its page, in
     /// Boop.app's Resources or beside a debug binary. One built with no
     /// Emscripten has none (app/tools/simulator.sh).
-    nonisolated static let offersSimulator = BoardPage.folder != nil
+    nonisolated static let hasSimulator = BoardPage.folder != nil
+
+    /// Whether setup and Settings offer it: in debug mode (`--debug`, as
+    /// `make dev` runs) only, until it goes. The stack is Boop on your screen.
+    nonisolated static let offersSimulator = hasSimulator && CommandLine.arguments.contains("--debug")
+
+    /// Whether Settings has its switch: offered, or on already, so that it
+    /// can always be switched off.
+    var showsSimulatorSwitch: Bool { Self.offersSimulator || usingSimulator }
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {
@@ -921,7 +929,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         model.uninstall = { [weak self] in self?.uninstall() }
         model.log = { [log] in log.write($0) }
         // It starts on the body it was last given.
-        if AppModel.offersSimulator, AppSettings.load(from: stateDir).simulator { model.startOnSimulator = true }
+        if AppModel.hasSimulator, AppSettings.load(from: stateDir).simulator { model.startOnSimulator = true }
         model.rememberBody = { [stateDir, log] choice in
             do {
                 try AppSettings.update(in: stateDir) { $0.simulator = choice == .simulator }

@@ -107,6 +107,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         public var kinds = Set(AgendaEntry.Kind.allCases)
         /// Say a short line after the ding.
         public var spoken = true
+        /// Whether anything is picked to tell of.
+        public var picked: Bool { mail || !calendars.isEmpty || !reminders.isEmpty }
 
         public init() {}
 
