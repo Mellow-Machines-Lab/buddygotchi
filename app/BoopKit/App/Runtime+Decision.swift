@@ -54,7 +54,7 @@ extension Runtime {
     /// Standard's is the pack's own, and keeps the choice for later.
     var soul: Soul { soul(for: settings) }
 
-    private func tier(for settings: AppSettings) -> Tier { options.tier ?? ((options.writer ?? settings.writer) == nil ? .standard : .lively) }
+    private func tier(for settings: AppSettings) -> Tier { options.tier ?? ((options.writer ?? settings.writer) == nil && options.writerModel == nil ? .standard : .lively) }
     func soul(for settings: AppSettings) -> Soul { rig.steering.soul(tier(for: settings) == .lively ? settings.soul : nil) }
 
     /// Whether Boop swears now: this run's, else the soul's.

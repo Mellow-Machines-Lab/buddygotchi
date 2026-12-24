@@ -50,17 +50,19 @@ public final class RecordingMatch: @unchecked Sendable {
         DispatchQueue.global(qos: .utility).async { [self] in texts.forEach { _ = vector(of: $0) } }
     }
 
-    /// The take of `among` nearest to `line`, and how near (the cosine of
-    /// the two): nil with none readable.
-    public func nearest(_ line: String, among: [Recording]) -> (take: Recording, score: Double)? {
-        guard let v = vectors.vector(line) else { return nil }
-        var best: (take: Recording, score: Double)?
-        for take in among {
-            guard let t = vector(of: take.text), t.count == v.count else { continue }
-            let score = Self.cosine(v, t)
-            if score > (best?.score ?? -1) { best = (take, score) }
+    /// How near each take of `among` is to `line` (the cosine of the two),
+    /// in their order, without those it can't read.
+    func scored(_ line: String, among: [Recording]) -> [(take: Recording, score: Double)] {
+        guard let v = vectors.vector(line) else { return [] }
+        return among.compactMap { take in
+            guard let t = vector(of: take.text), t.count == v.count else { return nil }
+            return (take, Self.cosine(v, t))
         }
-        return best
+    }
+
+    /// The nearest take of those, the first of equals.
+    static func nearest(_ scored: [(take: Recording, score: Double)]) -> (take: Recording, score: Double)? {
+        scored.reduce(nil) { best, next in next.score > (best?.score ?? -1) ? next : best }
     }
 
     /// How near each of `texts` is to `line`, for those read already

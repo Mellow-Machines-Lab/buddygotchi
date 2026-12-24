@@ -101,7 +101,7 @@ import XCTest
         for _ in 0..<6 {
             try all.append(said(rig, RemarksTests.cameBack(), RemarksTests().back(minutes: 90)).text)
             try all.append(said(rig, AsidesTests.finish, AsidesTests().win(minutes: 2)).text)
-            XCTAssertEqual(rig.sent.first?.outcome, "success")
+            XCTAssertEqual(rig.sent.first?.outcome, .success)
         }
         XCTAssertEqual(Set(all).count, all.count, "\(all)")
     }
@@ -194,7 +194,7 @@ import XCTest
             let record = try XCTUnwrap(rig.run(AsidesTests.finish, facts, face: "none"))
             XCTAssertEqual(rig.sent.count, 1)
             let finish = try XCTUnwrap(rig.sent.first)
-            XCTAssertEqual(finish.outcome, "success")
+            XCTAssertEqual(finish.outcome, .success)
             XCTAssertNil(finish.invite)
             XCTAssertNil(record.facts["skit"])
             let word = try XCTUnwrap(finish.say?.takes.first)

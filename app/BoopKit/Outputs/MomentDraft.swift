@@ -33,12 +33,12 @@ extension MomentOutput {
         let routine: Bool, routineSays: Bool
 
         var size: Size
-        var reaction: Moment
+        var reaction = Moment()
         var said: [Recording] = []
         /// The kind of line it wished for, and whether the voice has one.
         var wish: Wish?, asWished = true
         var touchWord = false
-        var sign: String?, show: String?
+        var sign: String?, show: Moment.Screen?
         /// What it earned, on the sign that names it.
         var earnedSign: String?
         var why: Narration?
@@ -81,20 +81,20 @@ extension MomentOutput {
         // A skit, at a pass that's neither your words nor the rules' own
         // Moment: it always plays, so with no face picked it takes the
         // slot's first, as the mood colours it (`RulesDecision.faces`).
-        let slot = m.slot, skit = m.skit, shortWin = m.shortWin, acknowledge = m.acknowledge
+        let slot = m.slot.map { m.acknowledge ? .quick : $0 }, skit = m.skit, shortWin = m.shortWin, acknowledge = m.acknowledge
         // Chat shares a slot with stopped turns. Only a real reply gets
         // a silent nod or tilt when the brain left the face to us.
-        if now != nil, slot == .chat, MomentRule.finish(lineFacts) == .reply,
+        if now != nil, m.slot == .chat, MomentRule.finish(lineFacts) == .reply,
            !pack.isFace(answers[Self.emotionKey]?.choice ?? "") {
             let face = MomentRule.asks(lineFacts)
-                ? RulesDecision.colour(["curious"], mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log), slot: .chat)[0]
+                ? RulesDecision.colour(["curious"], mood: moodNow(log), level: moodLevel(log), slot: .chat)[0]
                 : moodFace(log) ?? pack.defaultMood
             answers[Self.emotionKey] = Answer(choice: face)
         }
         if let slot, skit != nil || acknowledge || shortWin, !pack.isFace(answers[Self.emotionKey]?.choice ?? ""),
-           let face = RulesDecision.colour(RulesDecision.faces[acknowledge ? .quick : slot] ?? [],
-                                        mood: moodID(log) ?? pack.defaultMood, level: moodLevel(log),
-                                        slot: acknowledge ? .quick : slot).first {
+           let face = RulesDecision.colour(RulesDecision.faces[slot] ?? [],
+                                        mood: moodNow(log), level: moodLevel(log),
+                                        slot: slot).first {
             answers[Self.emotionKey] = Answer(choice: face)
         }
     }
@@ -128,7 +128,7 @@ extension MomentOutput {
                      base: base, replied: replied, holding: holding, beat: beat, pick: pick,
                      unheard: unheard, silent: unheard || self.silent(size, move: pick),
                      routine: routine, routineSays: routine && about.map(routineRoom(at:)) == true,
-                     size: size, reaction: Moment(loops: size.loops))
+                     size: size)
     }
 
     /// What it says: the line the answers wish for, within the moment's room.
@@ -257,7 +257,7 @@ extension MomentOutput {
         // Another agent's finish holds up its name alone, the board's own
         // sign: a line behind it would read as the front agent's.
         if d.reaction.outcome != nil, d.ruled == nil, !d.anothers, blocked() == nil, let card = offered(d.now),
-           let line = MomentRule.offeredLine(card.lines, facts: d.m.facts, face: d.face, mood: moodID(d.log) ?? pack.defaultMood,
+           let line = MomentRule.offeredLine(card.lines, facts: d.m.facts, face: d.face, mood: moodNow(d.log),
                                              room: NoteRules.signMax) {
             d.spoken = d.behind(line.says)
             d.spoken?.reason = d.reaction.who.map { "\($0.agent) offered it" }
@@ -355,7 +355,7 @@ extension MomentOutput {
     /// for a pet (`Skits.quiet`), and says so as it leans.
     func ask(_ d: inout Draft) {
         d.invited = (d.m.skit?.skit ?? (d.beat?.kind == .musing ? Skits.quiet : nil)).map { at in
-            let action = Actions.picked(d.answers, at: at, mood: moodID(d.log) ?? pack.defaultMood,
+            let action = Actions.picked(d.answers, at: at, mood: moodNow(d.log),
                                         newAsks: self.inviting?.newAsks() ?? false, busy: self.inviting?.busy(d.log.now) ?? false)
             // Asked lightly unless the feeling is strong: an ask the
             // feelings would only show, the brain's, is an offer too.
@@ -400,6 +400,7 @@ extension MomentOutput {
         // One answer: the face alone now, kept short so the writer's own
         // words and sign come right behind it.
         var statusLeft: StatusReply.Answer?
+        let oneVoice = oneVoice()
         let statusTakes = d.said
         if d.talk, d.reply == "status", let answer = d.reaction.sign, statusWriters() {
             statusLeft = StatusReply.Answer(sign: answer, show: d.reaction.show)
@@ -411,7 +412,7 @@ extension MomentOutput {
         // Shown only, one answer too: the writer's, a few seconds on. A hush
         // is answered at once, as it holds at once.
         var reserve: String?
-        if d.talk, statusLeft == nil, let own = d.reaction.sign, d.reply != Self.hushReply, statusWriters(), !oneVoice() {
+        if d.talk, statusLeft == nil, let own = d.reaction.sign, d.reply != Self.hushReply, statusWriters(), !oneVoice {
             reserve = own
             d.reaction.sign = nil
             d.reaction.loops = 1
@@ -420,7 +421,7 @@ extension MomentOutput {
         // One voice: the decision above stands, and only its words leave.
         // Every word and sound of Boop's own voice is the writer's; this
         // Moment keeps the rest. The writer is woken where these words were.
-        if oneVoice(), let about = d.about {
+        if oneVoice, let about = d.about {
             let status: String? = if d.reply == "status" || d.hello.map({ if case .day = $0.extra { true } else { false } }) == true {
                 d.reaction.sign
             } else {
@@ -471,7 +472,7 @@ extension MomentOutput {
             }
         }
         if let statusLeft, let about = d.about {
-            toWriter?(Withheld(about: about, routine: false, takes: oneVoice() ? statusTakes : [], status: statusLeft, wish: d.wish))
+            toWriter?(Withheld(about: about, routine: false, takes: oneVoice ? statusTakes : [], status: statusLeft, wish: d.wish))
         }
         if let reserve, let about = d.about {
             var left = Withheld(about: about, routine: false)
@@ -520,9 +521,8 @@ extension MomentOutput {
                 ?? d.replied?.did ?? d.ruled?.whim.map { ": on a whim, it \($0.did)" } ?? noticed ?? "")
         // The takes' ids in order, and the reply as it played, for the
         // tools to say what it did.
-        let held: String = ((d.asided != nil ? "" : nil)
-            ?? d.sign.map { ", holding up a sign: \"\($0)\"" } ?? "")
-            + (d.show == StatusReply.drawer ? " and showing every agent" : "")
+        let held: String = (d.asided != nil ? "" : d.sign.map { ", holding up a sign: \"\($0)\"" } ?? "")
+            + (d.show == .drawer ? " and showing every agent" : "")
         let spoke: String = (d.reaction.say?.text.map { ", and said \"\($0)\"" } ?? "") + thenInviting(d.reaction) + "."
         var facts: [String: JSONValue] = ["takes": .array(d.said.map { .string($0.id) })]
         // A skit that played, whether it spoke or not (`takes` says): what

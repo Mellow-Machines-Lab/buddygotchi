@@ -195,42 +195,10 @@ extension MomentOutput {
         !Self.isTalk(about) && MomentRule.finish(facts) != nil && macLocked()
     }
 
-    /// The room for the word of a reply to what you said, or of the wave
-    /// at a lock: what each reply is for, and what you said that makes a
-    /// line true.
-    func room(reply: String, tags: [String], words: String, night: Bool) -> LineRoom {
-        let said = Set(words.lowercased().split { !$0.isLetter }.map(String.init))
-        func names(_ list: Set<String>) -> Bool { !said.isDisjoint(with: list) }
-        let working = tags.contains("working") || tags.contains("waiting")
-        var (purpose, facts): (Purpose, Set<Fact>) = switch reply {
-        case "yes": (.yes, [.youSpoke])
-        case "no": (.no, [.youSpoke])
-        case "dunno": (.unsure, [.youSpoke, .asked])
-        case "hello": (.greet, [.greeted])
-        case "bye": (.greet, night || names(["goodnight", "night"]) || (tags.contains("night") && !working) ? [.youLeave, .night] : [.youLeave])
-        case "thanks" where tags.contains(Self.luckTag): (.cheer, [.luck])
-        case "thanks" where tags.contains(Self.newsTag): (.cheer, [.goodNews])
-        case "thanks": (.thanks, [.praised])
-        case "comfort": (.comfort, [.personSad])
-        case "hehe": (.tease, [.playful, .joked])
-        case "ouch": (.complain, [.rude])
-        case "status": (.report, working ? [.askedStatus, .agentsWork] : [.askedStatus])
-        case Self.hushReply: (.report, [.hushed])
-        default: (.unsure, [.youSpoke, .misheard])
-        }
-        if reply == "thanks" {
-            if names(["love"]) { facts.insert(.loved) }
-            if names(["sorry", "apologies"]) { facts.insert(.sorry) }
-            if names(["shipped", "succeeded", "finished", "won"]) { facts.insert(.shipped) }
-        }
-        if sassy { facts.insert(.sassy) }
-        return LineRoom(facts: facts, purpose: purpose, leads: reply != "status" && reply != Self.hushReply)
-    }
-
     /// The voice the answers ask for, or nil where they weren't asked.
     func wanted(_ answers: [String: Answer]) -> Moment.Voice? {
         var m = Moment()
-        [.purpose, .length].fill(&m, from: answers.mapValues(\.choice))
+        decisions.fill(&m, from: answers.mapValues(\.choice))
         return m.voice
     }
 
@@ -246,10 +214,10 @@ extension MomentOutput {
         default: break
         }
         let mood = moodID(log)
-        let offered = RecordingSearch.purposes(room.facts, subject: room.subject, mood: mood, in: pack)
         guard let purpose = room.purpose ?? purpose
-            ?? Decision.purposeByRule(slot, among: offered, temperament: temperament(), roll: takes.next()) else { return nil }
-        var wish = Wish(purpose: purpose, length: length ?? room.length ?? room.atMost, atMost: room.atMost,
+            ?? Decision.purposeByRule(slot, among: RecordingSearch.purposes(room.facts, subject: room.subject, mood: mood, in: pack),
+                                      temperament: temperament(), roll: takes.next()) else { return nil }
+        let wish = Wish(purpose: purpose, length: length ?? room.length ?? room.atMost, atMost: room.atMost,
                         facts: room.facts, subject: room.subject, face: face, mood: mood, work: work, maxMs: room.maxMs)
         // Your title now and then, never in two lines running.
         if room.titled, let title = address() {
@@ -259,7 +227,6 @@ extension MomentOutput {
                 return ([found.take], named, found.asWished)
             }
         }
-        wish.title = nil
         guard let found = RecordingSearch.find(wish, lately: lately, meaning: meaning(), in: pack, rng: &takes) else { return nil }
         let lead = room.leads ? RecordingSearch.lead(before: found, wish, lately: lately, in: pack, rng: &takes) : nil
         return ([lead, found.take].compactMap { $0 }, wish, found.asWished)

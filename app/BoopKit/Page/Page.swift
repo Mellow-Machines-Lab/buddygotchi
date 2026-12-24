@@ -12,9 +12,8 @@ public struct Page: Sendable {
         case decision, writer
 
         var file: String { rawValue + "/page-template" }
-        var hidden: [String: String] {
-            self == .writer ? [:] : Dictionary(uniqueKeysWithValues: PageFields.writerOnly.map { ($0, "for the writer only") })
-        }
+        /// Why this reader may not have the field `path`, or nil when it may.
+        func hides(_ path: String) -> String? { self == .writer || PageFields.forDecision.contains(path) ? nil : "for the writer only" }
     }
 
     /// The pack's templates, checked as they're read.
@@ -24,7 +23,7 @@ public struct Page: Sendable {
         public init(_ steering: Steering) throws {
             for reader in Reader.allCases {
                 guard let text = steering.files[reader.file] else { throw ShapeProblem("\(reader.file).md is missing") }
-                all[reader] = try PageTemplate(text, name: "\(reader.file).md", hidden: reader.hidden)
+                all[reader] = try PageTemplate(text, name: "\(reader.file).md", hides: reader.hides)
             }
         }
     }

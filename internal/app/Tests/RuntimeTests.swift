@@ -80,7 +80,7 @@ final class RuntimeTests: XCTestCase {
             runtime.device(FakeTransport.hello)
             let pending = Pending()
             pending.bind { ends.append($0) }
-            runtime.player.play(brain: Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: "success"), pending)
+            runtime.player.play(brain: Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: .success), pending)
             runtime.player.play(rule: Moment(anim: "wake_up"))
             runtime.link.tick(now: runtime.options.clock() + DeviceLink.keepaliveMs)
             XCTAssertEqual(mirrored, Array(transport.sent.dropFirst(before)), "the board's lines, each as sent")
@@ -116,7 +116,7 @@ final class RuntimeTests: XCTestCase {
             }
             XCTAssertEqual(play(Moment(mood: "happy", loops: 3, sign: "yay")), "next", "a reaction waits its turn")
             XCTAssertEqual(play(touch), "now", "a touch's answer cuts it")
-            XCTAssertEqual(play(Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: "success")), "next")
+            XCTAssertEqual(play(Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: .success)), "next")
             XCTAssertEqual(play(touch), "next", "never over a finish")
             runtime.device(FakeTransport.ended(FakeTransport.id(transport.dos("task_complete")[0]), "done"))
             XCTAssertEqual(play(touch), "now", "the finish is over")
@@ -2318,7 +2318,7 @@ final class RuntimeTests: XCTestCase {
         pending.bind { ends.append($0) }
         runtime.home.sync {
             runtime.player.play(brain: Moment(anim: "task_complete", say: .init(takes: []), mood: "proud",
-                                       who: .init(agent: "claude", thread: "jetpack", opens: thread), outcome: "success"), pending)
+                                       who: .init(agent: "claude", thread: "jetpack", opens: thread), outcome: .success), pending)
         }
         let id = FakeTransport.id(try XCTUnwrap(transport.dos("task_complete").first))
         clock.now += 600

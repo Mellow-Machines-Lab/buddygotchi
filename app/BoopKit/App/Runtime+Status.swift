@@ -233,7 +233,7 @@ extension Runtime {
         status.souls = rig.steering.souls.map(\.choice)
         status.writerTools = writerToolsFound
         status.writerReady = writerReady
-        status.writerTrouble = lineWriter.flatMap { $0.status.words($0.tool) }
+        status.writerTrouble = lineWriter.flatMap { $0.tool.flatMap($0.status.words) }
         status.writerSignedOut = lineWriter?.status == .trouble(.signedOut)
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }

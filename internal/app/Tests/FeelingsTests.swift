@@ -245,7 +245,7 @@ final class FeelingsTests: XCTestCase {
     func testAnUpsetNeverPlays() {
         let playful: Set = [Actions.highFive.id, Actions.nose.id, Actions.pickUp.id]
         let slots: [RulesDecision.Slot] = [.doneShort, .doneLong, .doneVeryLong, .checkFixed, .back, .backDays, .backMissingYou, .idle, .failed]
-        var rng = SplitMix(7)
+        var rng = SplitMix64(seed: 7)
         func any() -> Double { Double(rng.next() % 1001) / 1000 }
         func picks(_ mood: String, _ level: Int) -> Set<String> {
             var out: Set<String> = []

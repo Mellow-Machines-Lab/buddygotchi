@@ -8,8 +8,5 @@ extension Decision {
     static let mood = Decision(
         key: MoodOutput.outputName,
         asks: { _ in nil },
-        rule: { call, q in
-            let names = q.options.map(\.name)
-            return (call.moodTo.first(where: names.contains) ?? (names.contains(call.mood) ? call.mood : names.first)).map(Answer.sure)
-        })
+        rule: { call, q in q.first(of: call.moodTo + [call.mood]) })
 }

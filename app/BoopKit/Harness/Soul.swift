@@ -117,20 +117,18 @@ extension Steering {
     /// The pack's souls: its own (`souls/classic.md`) first, then those in
     /// `souls/`, by file name.
     public var souls: [Soul] {
-        let own = Soul(id: Soul.defaultID, text: self[Steering.soul], frontMatter: frontMatter[Steering.soul] ?? "")
         let prefix = Soul.folder + "/"
-        let others = files.keys.filter { $0.hasPrefix(prefix) && !$0.dropFirst(prefix.count).contains("/") }.sorted().compactMap { path -> Soul? in
-            let id = String(path.dropFirst(prefix.count))
-            guard path != Steering.soul, id != Soul.defaultID else { return nil }
-            return Soul(id: id, text: self[path], frontMatter: frontMatter[path] ?? "")
-        }
-        return [own] + others
+        let ids = files.keys.filter { $0.hasPrefix(prefix) && !$0.dropFirst(prefix.count).contains("/") }.sorted().map { String($0.dropFirst(prefix.count)) }
+        return [soul(nil)] + ids.map(soul).filter { !$0.isDefault }
     }
 
     /// The soul `id` names, or the pack's own for none, or for one this
     /// pack doesn't have (a file taken out since it was chosen).
     public func soul(_ id: String?) -> Soul {
-        let all = souls
-        return all.first { $0.id == id } ?? all[0]
+        let named = id.map { "\(Soul.folder)/\($0)" }
+        if let id, let named, id != Soul.defaultID, named != Steering.soul, let text = files[named] {
+            return Soul(id: id, text: text, frontMatter: frontMatter[named] ?? "")
+        }
+        return Soul(id: Soul.defaultID, text: self[Steering.soul], frontMatter: frontMatter[Steering.soul] ?? "")
     }
 }

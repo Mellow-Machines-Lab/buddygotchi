@@ -11,7 +11,7 @@ final class ExpressiveVoiceTests: XCTestCase {
         var sent: [Moment] = []
         var quiet = false
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil },
-                                  status: { _ in .init(sign: "2 working", show: StatusReply.drawer) },
+                                  status: { _ in .init(sign: "2 working", show: .drawer) },
                                   moment: { _ in ["working"] }, talk: { quiet ? .quiet : .normal }, seed: 42)
         output.temperament = { .provocative }
         let said = Event(at: 10, source: .mic, type: .said, specificType: "device", data: ["words": "how's work?"])
@@ -29,7 +29,7 @@ final class ExpressiveVoiceTests: XCTestCase {
             XCTAssertEqual(moment.loops, last.kind == .phrase ? 3 : 2)
             if reply == "status" {
                 XCTAssertEqual(moment.sign, "2 working")
-                XCTAssertEqual(moment.show, StatusReply.drawer)
+                XCTAssertEqual(moment.show, .drawer)
                 XCTAssertEqual(takes.count, 1)
                 XCTAssertFalse(["Fresh reply", "One reply", "Got something", "Hmm", "Mm-hm"].contains(last.text))
             }

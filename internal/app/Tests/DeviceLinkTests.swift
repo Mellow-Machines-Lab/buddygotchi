@@ -125,7 +125,7 @@ final class DeviceLinkTests: XCTestCase {
     /// (checked on the AMOLED: at 5 s the third went `skipped late`);
     /// anything else still waits 5 s, as a late one is worse than none.
     func testAFinishWaitsLongEnoughForTwoBeforeIt() {
-        XCTAssertEqual(BoopDevice.ttl(Moment(anim: "task_complete", loops: 2, outcome: "success")), 15_000)
+        XCTAssertEqual(BoopDevice.ttl(Moment(anim: "task_complete", loops: 2, outcome: .success)), 15_000)
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "reply_ready", loops: 1)), 15_000)
         XCTAssertEqual(BoopDevice.ttl(Moment(anim: "wake_up", loops: 1)), BoopDevice.reactionTTL)
         XCTAssertGreaterThanOrEqual(BoopDevice.finishTTL, 2 * 5_000 + 2_000, "two finishes before it, sent 2 s apart")
@@ -186,7 +186,7 @@ final class DeviceLinkTests: XCTestCase {
                        #"{"t":"do","id":5,"name":"react","play":"next","ttl":5000,"args":{"say":{},"mood":"calm","loops":1}}"#)
         XCTAssertEqual(Moment(anim: "notice").line(id: 9, play: .ifFree), #"{"t":"do","id":9,"name":"notice","play":"if_free"}"#)
         let finish = Moment(anim: "task_complete", say: .done, mood: "proud",
-                                  who: .init(agent: "claude", thread: "api"), outcome: "success")
+                                  who: .init(agent: "claude", thread: "api"), outcome: .success)
         XCTAssertEqual(finish.line(id: 558386703, play: .next),
                        #"{"t":"do","id":558386703,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","who":{"agent":"claude","thread":"api"},"say":{"take":"word.success.done__happy"},"mood":"proud"}}"#)
         // A finish names whose turn it was, the thread cut as names are and
@@ -200,7 +200,7 @@ final class DeviceLinkTests: XCTestCase {
         let longest = Moment.Say(takes: [byLength[0], byLength[1]])
         let longestWho = Moment.Who(agent: "claude", thread: String(repeating: "\"", count: BoardState.maxThreadBytes))
         XCTAssertLessThanOrEqual(Moment(anim: "task_complete", say: longest, mood: "determined", loops: Moment.maxLoops,
-                                              who: longestWho, outcome: "failure")
+                                              who: longestWho, outcome: .failure)
                                      .line(id: Wire.maxId, play: .next).utf8.count, Wire.maxLine)
     }
 

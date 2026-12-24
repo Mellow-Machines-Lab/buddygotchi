@@ -27,13 +27,12 @@ extension CheckedShape {
     public var fields: [String: JSONValue] {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
-        guard let data = try? encoder.encode(self), let o = try? JSONSerialization.jsonObject(with: data) else { return [:] }
-        return JSONValue(foundation: o).object ?? [:]
+        return (try? encoder.encode(self)).flatMap(Shapes.fields) ?? [:]
     }
 
     /// The value `fields` hold, or what's wrong with them.
     public static func read(_ fields: [String: JSONValue]) throws -> Self {
-        try Shapes.known(fields, in: Self.example.fields)
+        try Shapes.known(fields, in: Shapes.example(of: Self.self))
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         do {
@@ -49,6 +48,41 @@ extension CheckedShape {
 
 /// The parts of a check that every shape shares.
 public enum Shapes {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var examples: [ObjectIdentifier: [String: JSONValue]] = [:]
+
+    /// The fields of a shape's `example`, worked out once: every check reads them.
+    static func example<S: CheckedShape>(of shape: S.Type) -> [String: JSONValue] {
+        if let kept = lock.withLock({ examples[ObjectIdentifier(shape)] }) { return kept }
+        let made = shape.example.fields
+        lock.withLock { examples[ObjectIdentifier(shape)] = made }
+        return made
+    }
+
+    /// The fields of a JSON object, or nil for anything else.
+    static func fields(_ json: Data) -> [String: JSONValue]? {
+        (try? JSONSerialization.jsonObject(with: json)).flatMap { JSONValue(foundation: $0).object }
+    }
+
+    /// What `check` finds wrong, or nil when all is well.
+    static func problem(_ check: () throws -> Void) -> String? {
+        do {
+            try check()
+            return nil
+        } catch { return "\(error)" }
+    }
+
+    /// Where a row or a message that doesn't fit is told of in the tests,
+    /// which fail on one; the app only notes it, and goes on.
+    nonisolated(unsafe) static var onProblem: ((String) -> Void)?
+
+    /// Tells of `problem`, if there is one, with `what` it's in.
+    static func report(_ problem: String?, in what: String, note: (String) -> Void) {
+        guard let problem else { return }
+        note("\(what) doesn't fit its shape: \(problem)")
+        onProblem?(problem)
+    }
+
     /// Throws for a field `known` doesn't have, with the nearest it does,
     /// down through the objects inside. An object whose example is empty
     /// may hold anything.

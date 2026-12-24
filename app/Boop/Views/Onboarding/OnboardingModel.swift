@@ -414,7 +414,7 @@ final class OnboardingModel: ObservableObject {
             }
             let who = Moment.Who(agent: session.agent, thread: session.name ?? session.project, opens: thread)
             app.runtime?.cheer(who)
-            feed.reaction(Moment(anim: "task_complete", loops: 2, who: who, outcome: "success"))
+            feed.reaction(Moment(anim: "task_complete", loops: 2, who: who, outcome: .success))
             try? await Task.sleep(for: Self.cheerEvery)
         }
     }

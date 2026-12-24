@@ -15,16 +15,14 @@ public enum StatusReply {
     /// of it: one of its own screens, or nil for the sign alone.
     public struct Answer: Equatable, Sendable {
         public var sign: String
-        public var show: String?
+        public var show: Moment.Screen?
 
-        public init(sign: String, show: String? = nil) {
+        public init(sign: String, show: Moment.Screen? = nil) {
             self.sign = sign
             self.show = show
         }
     }
 
-    /// The board's agents' drawer, as a reaction's `show`.
-    public static let drawer = "drawer"
 
     /// One session as status reads it.
     public struct Agent: Equatable, Sendable {
@@ -194,7 +192,7 @@ public enum StatusReply {
             return Answer(sign: about(s, r.words))
         }
         if named.isEmpty, asked.isEmpty, sessions.count > 1 || (asksCount(said) && !sessions.isEmpty) {
-            return Answer(sign: count(sessions), show: sessions.count > 1 ? drawer : nil)
+            return Answer(sign: count(sessions), show: sessions.count > 1 ? .drawer : nil)
         }
         return Answer(sign: sign(asked.isEmpty ? sessions : asked, said: said, named: named, asked: !asked.isEmpty, at: now))
     }

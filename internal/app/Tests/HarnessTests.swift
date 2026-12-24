@@ -93,7 +93,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(Moment.turn(lengthMs: 15 * 60_000 - 1), 2)
         XCTAssertEqual(Moment.turn(lengthMs: 15 * 60_000), 3)
         XCTAssertEqual(Moment.turn(lengthMs: 60 * 60_000), 3)
-        XCTAssertEqual(Moment(anim: "task_complete", outcome: "success", turn: 3, variant: 1).args.json,
+        XCTAssertEqual(Moment(anim: "task_complete", outcome: .success, turn: 3, variant: 1).args.json,
                        #"{"outcome":"success","turn":3,"variant":1}"#)
     }
 
@@ -173,7 +173,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(sent.map(\.mood), ["grumpy", "sad"], "each wears its face")
         XCTAssertEqual(sent.map(\.loops), [2, 3], "held as long as the moment is big")
         let failure = sent[1]
-        XCTAssertEqual([failure.anim, failure.outcome], ["task_complete", "failure"])
+        XCTAssertEqual([failure.anim, failure.outcome?.rawValue], ["task_complete", "failure"])
         XCTAssertEqual(failure.who, .init(agent: "codex", thread: "fix-nav"))
         XCTAssertEqual(failure.turn, 2, "a finish says how long its turn ran: 9 minutes is tier2")
         XCTAssertEqual(react.run(["react.face": a("sulky")], now: poke, log: Self.log), nil, "not a face")
@@ -214,7 +214,7 @@ final class HarnessTests: XCTestCase {
         facts["mode"] = "chat"
         starts(["react.face": a("sad")], at: finish, "\(creature) had a sad moment (small), playing a wince.")
         let winced = try XCTUnwrap(queued.last?.reaction)
-        XCTAssertEqual([winced.anim, winced.outcome], [nil, nil], "a chat turn's failure: a small wince, no failure's scene")
+        XCTAssertEqual([winced.anim, winced.outcome?.rawValue], [nil, nil], "a chat turn's failure: a small wince, no failure's scene")
         XCTAssertEqual(winced.reply, "wince")
         XCTAssertEqual(winced.say?.takes ?? [], [], "in silence: no skit's word")
         XCTAssertNil(winced.who, "naming nothing")

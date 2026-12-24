@@ -129,12 +129,15 @@ public struct PageFields: CheckedShape, Equatable {
                                    since: ["[14:14] Boop had a happy moment."]),
         wish: Wish(why: "a turn of 12 minutes just finished", kind: "brag, a whole line", goesOut: "May speak: yes, out loud.", answer: "SAY? FACE?"))
 
-    /// The fields a decision model never gets, whatever its template says:
-    /// what you asked an agent, what it answered, Boop's own words, what
-    /// it remembers of you, and the line asked for.
-    static let writerOnly = ["agent_talk.you_asked", "agent_talk.steps", "agent_talk.result_card", "agent_talk.recap", "agent_talk.agent_answered",
-                             "recent.rows_with_boops_words", "just_happened.since", "personality.calls_them",
-                             "memory.knows", "memory.lately", "memory.moods", "wish.why", "wish.kind", "wish.goes_out", "wish.answer"]
+    /// All a decision model may be told. Any other field is the writer's
+    /// only, whatever the decision's template says, and so is a new one
+    /// until it's named here: what you asked an agent, what it answered,
+    /// Boop's own words, what it remembers of you, and the line asked for.
+    static let forDecision: Set = ["personality.name", "personality.text",
+                                   "mood.name", "mood.level", "mood.text", "mood.feelings", "mood.misses_you", "mood.minutes_since_boop_spoke",
+                                   "true_now.clock", "true_now.today", "true_now.on_call", "true_now.person_speaks", "true_now.hushed",
+                                   "true_now.raining", "true_now.agents_work", "true_now.waiting",
+                                   "recent.rows", "just_happened.text", "just_happened.took"]
 
     /// The fields that stay as they are for hours: a conversation is told a
     /// part made of these alone once, and again when it changes.

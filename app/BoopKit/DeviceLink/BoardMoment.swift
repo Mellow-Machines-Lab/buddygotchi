@@ -21,7 +21,7 @@ struct BoardMoment: CheckedShape, Equatable {
     var low: Bool?
     /// A celebration's words in gold, and what's before them.
     var gold: String?
-    var mark: Mark?
+    var mark: Moment.Mark?
     /// The XP it earned.
     var xp: Int?
     /// Why it plays, for the lane.
@@ -32,13 +32,13 @@ struct BoardMoment: CheckedShape, Equatable {
     var reply: String?
     var clip: String?
     /// The board's screen that shows the rest of an answer.
-    var show: Screen?
+    var show: Moment.Screen?
     /// The first moment of your day.
     var greeting: Bool?
     /// Whose finished turn it is, how the turn ended, how long it was (0 to
     /// 3) and the design wanted.
     var who: Who?
-    var outcome: Outcome?
+    var outcome: Moment.Outcome?
     var turn: Int?
     var variant: Int?
     /// The touch it asks of you.
@@ -46,10 +46,6 @@ struct BoardMoment: CheckedShape, Equatable {
     /// The request a nudge is about, and whether it only rings.
     var attn: Int?
     var ring: Bool?
-
-    enum Outcome: String, Codable { case success, failure }
-    enum Mark: String, Codable { case ring, gold, silver, bronze }
-    enum Screen: String, Codable { case drawer }
 
     struct Say: Codable, Equatable { var take: String?, then: String? }
     struct Who: Codable, Equatable { var agent: String, thread: String }
@@ -92,24 +88,11 @@ struct BoardMoment: CheckedShape, Equatable {
     // MARK: Checking what goes out
 
     /// What's wrong with a Moment's `args`, or nil for ones that fit.
-    static func problem(_ args: JSONObject) -> String? {
-        do {
-            _ = try read(args.fields.reduce(into: [:]) { $0[$1.key] = JSONValue($1.value) })
-            return nil
-        } catch {
-            return "\(error)"
-        }
-    }
+    static func problem(_ args: JSONObject) -> String? { Shapes.problem { _ = try read(JSONValue(.object(args)).object ?? [:]) } }
 
-    /// Where a message that doesn't fit is told of in the tests, which fail
-    /// on one; the app only notes it, and sends it as before.
-    nonisolated(unsafe) static var onProblem: ((String) -> Void)?
-
-    /// Checks a Moment as it's sent.
-    static func report(_ moment: Moment, note: (String) -> Void) {
-        guard let problem = problem(moment.args) else { return }
-        note("board: a message doesn't fit its shape: \(moment.name).\(problem)")
-        onProblem?("\(moment.name).\(problem)")
+    /// Checks a Moment as it's sent: its `do`'s name and `args`.
+    static func report(_ name: String, _ args: JSONObject, note: (String) -> Void) {
+        Shapes.report(problem(args).map { "\(name).\($0)" }, in: "board: a message", note: note)
     }
 }
 

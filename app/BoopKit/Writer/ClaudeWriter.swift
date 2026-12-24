@@ -45,7 +45,7 @@ public final class ClaudeWriter: WriterSession, @unchecked Sendable {
         guard let o = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any], o["type"] as? String == "result" else { return }
         let text = o["result"] as? String ?? ""
         if o["is_error"] as? Bool == true || (o["subtype"] as? String).map({ $0 != "success" }) == true {
-            waiter.finish(.failure(WriterTrouble.read(text) ?? .failed(String(text.prefix(120)))))
+            waiter.finish(.failure(WriterTrouble.error(text)))
         } else if let trouble = WriterTrouble.read(text), text.count < 200, !text.contains("{") {
             // A signed-out tool answers in plain words, with no error flag.
             waiter.finish(.failure(trouble))

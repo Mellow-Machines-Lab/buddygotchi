@@ -10,9 +10,7 @@ enum Misfits {
 
     /// Listens for them, from now on.
     static func watch() {
-        let note: (String) -> Void = { problem in lock.withLock { found.append(problem) } }
-        TranscriptRows.onProblem = note
-        BoardMoment.onProblem = note
+        Shapes.onProblem = { problem in lock.withLock { found.append(problem) } }
     }
 
     /// Those found, each once, and forgets them: a test that makes a bad

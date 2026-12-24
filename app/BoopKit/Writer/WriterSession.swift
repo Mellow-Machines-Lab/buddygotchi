@@ -252,6 +252,9 @@ final class AnswerWaiter: @unchecked Sendable {
 
 /// What an agent tool says when it can't answer, read from its own words.
 enum WriterTrouble {
+    /// What went wrong, as the tool put it in `text`.
+    static func error(_ text: String) -> WriterError { read(text) ?? .failed(String(text.prefix(120))) }
+
     static func read(_ text: String) -> WriterError? {
         let t = text.lowercased()
         if t.contains("failed to authenticate") || t.contains("oauth") || t.contains("/login") || t.contains("not logged in")

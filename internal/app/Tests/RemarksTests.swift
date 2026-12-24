@@ -245,7 +245,7 @@ final class RemarksTests: XCTestCase {
         XCTAssertEqual(rig.sent.last?.low, true)
         XCTAssertEqual(rig.sent.last?.mood, rig.sent.first?.mood)
         XCTAssertNil(rig.sent.first?.sign, "the finish holds up nothing else")
-        XCTAssertEqual(rig.sent.first?.outcome, "success")
+        XCTAssertEqual(rig.sent.first?.outcome, .success)
         XCTAssertNil(rig.sent.first?.invite)
         XCTAssertEqual(rig.sent.last?.invite?.pose, .palm, "the invite on the last Moment queued")
         XCTAssertEqual(rig.sent.last?.behindFinish, true)

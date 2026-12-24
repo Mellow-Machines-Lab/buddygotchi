@@ -17,7 +17,7 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
     // MARK: The template
 
     func template(_ text: String, for reader: Page.Reader = .decision) throws -> PageTemplate<PageFields> {
-        try PageTemplate(text, name: "\(reader.file).md", hidden: reader.hidden)
+        try PageTemplate(text, name: "\(reader.file).md", hides: reader.hides)
     }
 
     /// Its three rules: a field is filled in, a tagged line shows when its
@@ -79,7 +79,11 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
                        + "{true_now.on_call} is yes or no: start the line with [true_now.on_call]")
         XCTAssertEqual(problem("Mood: {mood.text"), "decision/page-template.md, in \"Mood: {mood.text\": "
                        + "a bracket is left open, or [field] has no space after it")
-        for field in PageFields.writerOnly {
+        // All but what the decision may be told, so a new field is hidden
+        // until it's named there.
+        let hidden = PageTemplate<PageFields>.paths(PageFields.example.fields).filter { !PageFields.forDecision.contains($0) }
+        XCTAssertTrue(Set(["agent_talk.you_asked", "memory.knows", "recent.rows_with_boops_words", "just_happened.since", "wish.why"]).isSubset(of: hidden))
+        for field in hidden {
             XCTAssertEqual(problem("{\(field)}"), "decision/page-template.md, in \"{\(field)}\": {\(field)} is for the writer only")
             XCTAssertNil(problem("{\(field)}", for: .writer))
         }
@@ -93,8 +97,8 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
             let value = PageTemplate<PageFields>.value(path, in: fields)
             XCTAssertTrue(value?.bool == true || !PageTemplate<PageFields>.words(value).isEmpty, path)
         }
-        // The names the decision may not have are real ones.
-        for path in PageFields.writerOnly { XCTAssertNotNil(PageTemplate<PageFields>.value(path, in: fields), path) }
+        // The names the decision may have are real ones.
+        for path in PageFields.forDecision { XCTAssertNotNil(PageTemplate<PageFields>.value(path, in: fields), path) }
     }
 
     // MARK: The filled page

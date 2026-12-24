@@ -186,6 +186,17 @@ public struct SplitMix64: Sendable {
         return range.lowerBound + Int(next() % span)
     }
 
+    /// Which of `weights` a `roll` picks, each as likely as it weighs; nil for none.
+    static func pick(_ weights: [Int], roll: UInt64) -> Int? {
+        guard case let all = weights.reduce(0, +), all > 0 else { return nil }
+        var left = Int(roll % UInt64(all))
+        for (i, weight) in weights.enumerated() {
+            if left < weight { return i }
+            left -= weight
+        }
+        return nil
+    }
+
     /// From 0 up to 1.
     mutating func fraction() -> Double { Double(next() >> 11) / Double(1 << 53) }
 

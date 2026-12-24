@@ -18,13 +18,13 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     private let lock = NSLock()
     private var lastFace: [Slot: String] = [:]
     private var lastAny: String?
-    private var rng: SplitMix
+    private var rng: SplitMix64
     /// The rule of each question (`Decision.rule`).
     var decisions = Decisions.all
 
     public init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000), pages: PageBuilder) {
         self.pages = pages
-        rng = SplitMix(seed)
+        rng = SplitMix64(seed: seed)
     }
 
     public convenience init(seed: UInt64 = UInt64(Date().timeIntervalSince1970 * 1000),
@@ -349,7 +349,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         var out: Answers = [:]
         for q in questions {
             let pick = q.options.first { $0.name == "none" } ?? q.options.first
-            if let pick { out[q.key] = Answer(choice: pick.name, probabilities: [pick.name: 1]) }
+            if let pick { out[q.key] = .sure(pick.name) }
         }
         return out
     }
@@ -560,9 +560,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                 guard let feelings else { return base }
                 return max(1, Int(100 * Double(base) * feelings.affinity(fresh[i], temperament: style)))
             }
-            var r = Int(rng.next() % UInt64(weights.reduce(0, +)))
-            var pick = fresh[0]
-            for (i, w) in weights.enumerated() { if r < w { pick = fresh[i]; break }; r -= w }
+            let pick = fresh[SplitMix64.pick(weights, roll: rng.next()) ?? 0]
             lastFace[read.slot] = pick
             lastAny = pick
             return pick
@@ -592,10 +590,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                 // One that's nobody's decision: nothing, or the first.
                 out[q.key] = decisions[q.key].map { $0.rule(self, q) }
                     ?? (q.options.first { $0.name == "none" } ?? q.options.first).map { .sure($0.name) }
-                // How hard it asks: a stronger feeling offers.
-                if q.key == Actions.questionKey, let choice = out[q.key]?.choice, choice != Actions.none, let felt = asked(of: q) {
-                    out[RulesDecision.askKey] = .sure(felt.step.rawValue)
-                }
+                if let answer = out[q.key], let more = decisions[q.key]?.adds(self, q, answer) { out.merge(more) { $1 } }
             }
             // What the feelings alone would show as the mood, and each
             // feeling's strength: no output's answer, kept in the pass
@@ -738,18 +733,5 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             }
             return Read(slot: .words, reply: "huh")
         }
-    }
-}
-
-/// A small seeded generator, so a seed repeats a run.
-struct SplitMix {
-    private var state: UInt64
-    init(_ seed: UInt64) { state = seed }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
     }
 }

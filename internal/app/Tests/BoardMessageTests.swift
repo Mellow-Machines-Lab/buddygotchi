@@ -17,7 +17,7 @@ final class BoardMessageTests: XCTestCase {
     /// The made-up moments, each with what happened.
     static var moments: [(when: String, moment: Moment)] {
         var win = Moment(anim: "task_complete", say: .init(takes: [done, yes].compactMap { $0 }), mood: "excited", loops: 3,
-                         who: .init(agent: "claude", thread: "shop"), outcome: "success", turn: 2, reason: "30 min of work")
+                         who: .init(agent: "claude", thread: "shop"), outcome: .success, turn: 2, reason: "30 min of work")
         win.xp = 5
         win.invite = .init(skit: "win", Skit.Invite(pose: .palm, touch: .stroke, payoff: .highfive, times: 2), label: "high five!", ms: 6000, xp: 3)
         win.invite?.say = "word.talk-yes.yes__happy"
@@ -25,13 +25,13 @@ final class BoardMessageTests: XCTestCase {
         line.low = true
         var reply = Moment(say: .init(takes: [yes].compactMap { $0 }), mood: "happy", loops: 2, sign: "2 at work")
         reply.reply = "status"
-        reply.show = "drawer"
+        reply.show = .drawer
         var morning = Moment(say: .init(takes: []), mood: "happy", loops: 2, sign: "good morning")
         morning.greeting = true
         morning.clip = "wave"
         var ring = Moment(mood: "proud", loops: 2)
         ring.gold = "level 13!"
-        ring.mark = "ring"
+        ring.mark = .ring
         var nudge = Moment(say: .init(takes: [yes].compactMap { $0 }))
         nudge.attentionID = 12
         var rings = Moment()
@@ -43,7 +43,7 @@ final class BoardMessageTests: XCTestCase {
                 ("the first hello of your day", morning),
                 ("today's ring closed", ring),
                 ("a notice, in one design of the two", Moment(anim: "notice", mood: "curious", loops: 2, variant: 2, sign: "hi!")),
-                ("another agent's turn failed", Moment(mood: "sad", loops: 2, who: .init(agent: "codex", thread: "api"), outcome: "failure")),
+                ("another agent's turn failed", Moment(mood: "sad", loops: 2, who: .init(agent: "codex", thread: "api"), outcome: .failure)),
                 ("a request still waits: a word", nudge),
                 ("a request still waits: a ring", rings)]
     }
@@ -96,7 +96,7 @@ final class BoardMessageTests: XCTestCase {
     /// The app sends a Moment that doesn't fit as before, and says so.
     func testAMomentThatDoesntFitIsNoted() {
         var notes: [String] = []
-        BoardMoment.report(Moment(mood: "happy", loops: 40)) { notes.append($0) }
+        BoardMoment.report("react", Moment(mood: "happy", loops: 40).args) { notes.append($0) }
         XCTAssertEqual(notes, ["board: a message doesn't fit its shape: react.loops: must be 1 to 6"])
         XCTAssertEqual(Misfits.taken(), ["react.loops: must be 1 to 6"])
     }

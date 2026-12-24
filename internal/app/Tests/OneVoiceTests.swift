@@ -56,7 +56,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertTrue(off.left.isEmpty)
         XCTAssertEqual(on.sent.count, 1, "no aside queued behind the finish")
         let finish = try XCTUnwrap(on.sent.first), was = try XCTUnwrap(off.sent.first)
-        XCTAssertEqual([finish.anim, finish.mood, finish.outcome], [was.anim, was.mood, was.outcome])
+        XCTAssertEqual([finish.anim, finish.mood, finish.outcome?.rawValue], [was.anim, was.mood, was.outcome?.rawValue])
         XCTAssertEqual([finish.loops, finish.turn], [was.loops, was.turn])
         XCTAssertEqual(finish.say?.takes, [], "a say with no take, as a reaction always has")
         XCTAssertEqual(finish.voice, .nothing)

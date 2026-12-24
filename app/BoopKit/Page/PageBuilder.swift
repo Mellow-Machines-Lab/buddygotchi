@@ -97,16 +97,15 @@ extension PageBuilder {
     func fields(_ page: Page, _ words: Words, misses: Bool, _ log: LogView) -> PageFields {
         let stands = page.standing ?? Feelings.Standing()
         let feels = page.feelings.map { Feelings.anchored($0, mood: page.mood, level: page.level) }
-        let recent = rows(before: page.event, words, log)
         return PageFields(
             personality: .init(name: words.name, text: Self.body(words.personality(), under: "PERSONALITY")),
             mood: .init(name: page.mood, level: page.level,
-                        text: Self.body(words.mood(page.mood), under: "MOOD").replacingOccurrences(of: "{name}", with: words.name),
+                        text: Self.moodText(page.mood, words),
                         feelings: feels.map { Feelings.inWords($0, mood: page.mood) } ?? "", missesYou: misses,
                         minutesSinceBoopSpoke: page.said.last.map { Int(max(0, page.now - $0.at) / 60_000) }),
             trueNow: .init(clock: words.heading(page.now), today: words.today(page.now), onCall: stands.onCall, personSpeaks: stands.youSpeak, hushed: stands.hushed,
                            raining: stands.open["rain"] != nil, agentsWork: stands.busy, waiting: stands.waiting),
-            recent: .init(rows: recent.map(\.plain), rowsWithBoopsWords: recent.map(\.full)),
+            recent: .init(rows: rows(before: page.event, words, log)),
             justHappened: .init(text: words.line(page.event.seq).map { ([$0.text] + $0.notes).joined(separator: "\n") } ?? "",
                                 took: Self.took(page.facts)))
     }
@@ -120,7 +119,7 @@ extension PageBuilder {
         let (current, level) = mood(log, nil)
         page.fields.mood.name = current
         page.fields.mood.level = level
-        page.fields.mood.text = Self.body(words.mood(current), under: "MOOD").replacingOccurrences(of: "{name}", with: words.name)
+        page.fields.mood.text = Self.moodText(current, words)
         page.fields.mood.feelings = feels(log).map { Feelings.inWords($0.feels, mood: current) } ?? ""
         page.fields.personality.callsThem = words.callsThem()
         page.fields.memory = words.memory()
@@ -169,20 +168,18 @@ extension PageBuilder {
         return "It took \(ms / 60_000) min" + (fails > 1 ? ", and it is failure \(fails) in a row on this thread." : ".")
     }
 
-    /// The transcript's lines before `event`, oldest first: each as it is,
-    /// and with what Boop said left out.
-    func rows(before event: Event, _ words: Words, _ log: LogView) -> [(plain: String, full: String)] {
-        var rows: [(plain: String, full: String)] = []
+    /// The transcript's lines before `event`, oldest first, with what Boop
+    /// said left out.
+    func rows(before event: Event, _ words: Words, _ log: LogView) -> [String] {
+        var rows: [String] = []
         for e in log.recent(within: Self.recentMs).reversed() where e.seq < event.seq {
             guard rows.count < Self.recentMost else { break }
             let at = "[\(words.clock(e.at))] "
             if e.kind == Event.did {
                 guard let (did, inProgress) = log.shown(e), !did.isEmpty else { continue }
-                let now = inProgress ? " (in progress)" : "", (plain, full) = Self.did(e, did, name: words.name)
-                rows.append((at + plain + now, at + full + now))
+                rows.append(at + Self.did(e, did, name: words.name).plain + (inProgress ? " (in progress)" : ""))
             } else if let line = words.line(e.seq) {
-                let text = at + ([line.text] + line.notes).joined(separator: " ")
-                rows.append((text, text))
+                rows.append(at + ([line.text] + line.notes).joined(separator: " "))
             }
         }
         return rows.reversed()
@@ -199,6 +196,11 @@ extension PageBuilder {
         if before.hasSuffix(":") { before.removeLast() }
         if before.hasSuffix(" said") { before += " something" }
         return (before + message[message.index(after: close)...], message)
+    }
+
+    /// A mood's file, as both pages have it.
+    static func moodText(_ mood: String, _ words: Words) -> String {
+        body(words.mood(mood), under: "MOOD").replacingOccurrences(of: "{name}", with: words.name)
     }
 
     /// A steering text without its heading, which the template has.

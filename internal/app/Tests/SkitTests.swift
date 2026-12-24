@@ -69,7 +69,7 @@ final class SkitTests: XCTestCase {
             let rig = InviteRig()
             rig.react.macLocked = { locked }
             rig.run(InviteTests.finish, InviteTests.won, face: "proud")
-            XCTAssertEqual(rig.sent.first?.outcome, "success", "it still shows")
+            XCTAssertEqual(rig.sent.first?.outcome, .success, "it still shows")
             XCTAssertEqual(rig.sent.allSatisfy { ($0.say?.takes ?? []).isEmpty }, locked, "locked: \(locked)")
         }
     }

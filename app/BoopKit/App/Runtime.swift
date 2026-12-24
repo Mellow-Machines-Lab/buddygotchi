@@ -212,19 +212,13 @@ public final class Runtime: @unchecked Sendable {
     /// A moment whose words the rules left to the writer (`writerVoiced`),
     /// until its pass ends or, with no pass, the next turn of `home`.
     var writerLeft: MomentOutput.Withheld?
-    /// The takes the rules chose for the moment they last left to the
-    /// writer (`MomentOutput.Withheld.takes`), by its event: the ladder's
-    /// safe choice, and what is said if the writer has no answer, or no line
-    /// where the moment `asks` you for a high five.
-    var writerRules: (seq: Int, takes: [Recording], asks: Bool, wish: Wish?)?
-    /// What the idle beat at `seq` left the writer to bring up
-    /// (`MomentOutput.Withheld.brings`), for the record of its line.
-    var writerBrings: (seq: Int, facts: [String: JSONValue])?
-    /// The texts of the takes last said for the writer's lines, newest first.
-    /// Whether it runs (`start`).
-    var started = false
+    /// What the rules last left to the writer, until its line is said
+    /// (`withheld(for:)`): its takes are the safe choice where the writer
+    /// has no answer, or no line for a high five asked.
+    var writerHas: MomentOutput.Withheld?
     /// Whether every take's words have been read for a match (`writerTakes`).
     var takesWarmed = false
+    /// The texts of the takes last said for the writer's lines, newest first.
     var writerSaidLately = RecordingSearch.Lately()
     /// `recordingMatch`, once made; `.some(nil)` where this Mac has no vectors.
     var takeMatchMade: RecordingMatch??
@@ -655,7 +649,8 @@ public final class Runtime: @unchecked Sendable {
         earnedNow = { [weak self] seq in self?.growth.earned(at: seq) }
         // The view and the cores pick up where the last launch left them.
         let pipeline = self.pipeline
-        let read = home.sync { pipeline.readBack(now: now) }
+        let (read, rows) = home.sync { (pipeline.readBack(now: now), Array(pipeline.harness.log.events)) }
+        TranscriptRows.checkSaved(rows, note: options.log)
         let logNow = transcript.view(now: now)
         let questions = DebugLog.questions(harness.outputs, log: logNow, at: now)
         emit(questions)
@@ -667,7 +662,7 @@ public final class Runtime: @unchecked Sendable {
         // absence) is still an away: its start is kept.
         keyValues = values
         openConditions = OpenConditions.load(from: values)
-        meaningNow = { [weak self] in self?.started == true ? self?.recordingMatch : nil }
+        meaningNow = { [weak self] in self?.takeMatchMade ?? nil }
         oneVoiceNow = { [weak self] in self?.oneVoice ?? false }
         asksSpeakNow = { [weak self] in self?.lineWriter != nil }
         writerSpeaksNow = { [weak self] kind, log in self?.writerSpeaks(kind, log: log) ?? true }
@@ -901,12 +896,8 @@ public final class Runtime: @unchecked Sendable {
         timer.setEventHandler { [weak self] in self?.tick() }
         timer.resume()
         self.timer = timer
-        // Boop's lines are ranked by meaning from here on.
-        home.async { [weak self] in
-            guard let self else { return }
-            started = true
-            recordingMatch?.warm(LabelledRecording.sayWhens(core.config.pack))
-        }
+        // Boop's lines are ranked by meaning once that's ready.
+        makeRecordingMatch()
         // Your hands, read more often than the tick, so Boop starts typing
         // within a beat of you: two numbers from the Mac, and a `state`
         // only when they change what your hands are doing.
@@ -977,8 +968,8 @@ public final class Runtime: @unchecked Sendable {
             switch self {
             case .beckon: Moment(anim: "notice", loops: 2, sign: Self.tapMe)
             case .wake: Moment(anim: "wake_up", mood: "happy", sign: Self.itsMe)
-            case .hello: Moment(anim: "task_complete", loops: 2, outcome: "success")
-            case .finale: Moment(anim: "task_complete", mood: "happy", loops: 3, outcome: "success", variant: 1)
+            case .hello: Moment(anim: "task_complete", loops: 2, outcome: .success)
+            case .finale: Moment(anim: "task_complete", mood: "happy", loops: 3, outcome: .success, variant: 1)
             }
         }
         /// The beckon's sign, which onboarding's window points at.
@@ -1030,10 +1021,11 @@ public final class Runtime: @unchecked Sendable {
     public func cheer(_ who: Moment.Who) {
         home.async { [self] in
             let rig = rig, now = options.clock()
-            let reaction = Moment(anim: "task_complete", loops: 2, who: who, outcome: "success")
+            let reaction = Moment(anim: "task_complete", loops: 2, who: who, outcome: .success)
             options.log("onboarding: a cheer for \(who.agent)'s \(who.thread) on the board")
-            BoardMoment.report(reaction, note: options.log)
-            let id = rig.link.do(reaction.name, args: reaction.args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
+            let args = reaction.args
+            BoardMoment.report(reaction.name, args, note: options.log)
+            let id = rig.link.do(reaction.name, args: args, play: .next, ttl: BoopDevice.ttl(reaction), by: .brain,
                                  now: now) { _ in }
             if let id, let thread = who.opens {
                 rig.reactions.sent(id, opens: thread, ttl: BoopDevice.ttl(reaction), now: now)
@@ -1123,7 +1115,7 @@ public final class Runtime: @unchecked Sendable {
         // The doctor's synthetic socket check cannot confirm live delivery.
         if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
         guard let text, let turn = step.recorded.first else { return }
-        writerHeardText(text, agent: line.agent, session: turn.session)
+        writerHeardText(text, session: turn.session)
         // The hook's words don't wait with the reading: only its agent and
         // session do, for the log.
         let agent = line.agent, session = line.session

@@ -439,7 +439,7 @@ final class LineWriterTests: XCTestCase {
 
     /// A runtime that thinks with `stub`, with nothing else outside it,
     /// muted: the writer's line only shows, and the rules keep their own.
-    private func runtime(_ stub: Stub, tool: WriterTool? = .claude, clock: VirtualClock? = nil, log: Lines? = nil, talk: Talk? = nil,
+    private func runtime(_ stub: Stub, tool: WriterTool? = .claude, model: (any WriterModel)? = nil, clock: VirtualClock? = nil, log: Lines? = nil, talk: Talk? = nil,
                          agentTool: (@Sendable (WriterTool?, URL) -> DreamModel?)? = nil) throws -> Runtime {
         try Runtime.setUp(stateDir: dir, name: "Pip")
         try AppSettings.update(in: dir) { $0.writer = tool; $0.volume = 0 }
@@ -449,6 +449,7 @@ final class LineWriterTests: XCTestCase {
         options.writerSession = { _, _, _ in stub }
         options.lineVectors = { nil }
         options.agentTool = agentTool
+        options.writerModel = model
         options.talk = talk
         if let log { options.log = { log.add($0) } }
         if let clock {
@@ -486,6 +487,23 @@ final class LineWriterTests: XCTestCase {
         let did = try XCTUnwrap(events.last { $0["by"]?.string == "mind" })
         XCTAssertEqual(did["message"]?.string, "aw. i knew it")
         XCTAssertEqual(run.home.sync { run.writerSaid?.words }, "aw. i knew it")
+    }
+
+    /// Another writer needs no agent tool: Boop is Lively with it alone.
+    func testAnyModelCanWriteWithNoAgentTool() throws {
+        let stub = Stub([]), model = WholePageWriter(id: "local") { _, page in
+            XCTAssertTrue(page.contains("good morning"), page)
+            return #"{"say": "morning, you"}"#
+        }
+        let run = try runtime(stub, tool: nil, model: model)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        XCTAssertEqual(run.home.sync { run.tier }, .lively)
+        run.said("good morning")
+        settle(run)
+        XCTAssertEqual(run.home.sync { run.writerSaid?.words }, "morning, you")
+        XCTAssertEqual(stub.texts.count, 0, "no tool was asked")
     }
 
     /// Your words while an answer is on its way wait for it, then go.
@@ -801,8 +819,7 @@ final class LineWriterTests: XCTestCase {
     }
 
     func testTheDigestsRows() throws {
-        var turn = TurnDigest(agent: "claude")
-        XCTAssertTrue(turn.isEmpty)
+        var turn = TurnDigest()
         XCTAssertEqual(turn.whole(), PageFields.AgentTalk())
         turn.asked = "the Apple Pay button does nothing on Safari. fix it"
         ["finding the cause", "finding the cause", "fixing the handler", "adding a test"].forEach { turn.card(status: $0) }
@@ -820,7 +837,7 @@ final class LineWriterTests: XCTestCase {
             "The agent's last words: Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.",
         ])
         // What still fails is said last: a routine turn's words keep their end.
-        var failing = TurnDigest(agent: "claude")
+        var failing = TurnDigest()
         failing.lastWords = "Done. " + String(repeating: "The new checkout form is in place. ", count: 12) + "But 3 tests fail in checkout.spec.js."
         let told = try XCTUnwrap(failing.routine().agentAnswered)
         XCTAssertTrue(told.hasPrefix("Done."), told)

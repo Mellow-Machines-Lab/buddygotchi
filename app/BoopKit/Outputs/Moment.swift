@@ -100,7 +100,8 @@ public struct Moment: Equatable, Sendable {
     /// With task_complete, the turn's outcome: `success` or `failure`;
     /// the device plays a variation for it. With a face for another
     /// agent's finished turn, how it ended, for its sign. Nil sends none.
-    public var outcome: String?
+    public var outcome: Outcome?
+    public enum Outcome: String, Codable, Sendable { case success, failure }
     /// With task_complete, the tier its turn reached (`turn(lengthMs:)`),
     /// which the device may size the finish by. Nil sends none.
     public var turn: Int?
@@ -118,7 +119,8 @@ public struct Moment: Equatable, Sendable {
     /// the answer once its sign has been read: `drawer`, the agents'
     /// drawer, for a question about all of them (`StatusReply`). Nil sends
     /// none.
-    public var show: String?
+    public var show: Screen?
+    public enum Screen: String, Codable, Sendable { case drawer }
     /// Why it plays, short enough for the board's lane (`Narration.fact`):
     /// the board shows it there while the reaction plays and nothing is
     /// said. Nil sends none.
@@ -193,9 +195,10 @@ public struct Moment: Equatable, Sendable {
     /// At most `Signs.maxLength` characters. Nil sends none.
     public var gold: String?
     /// What the gold's words have before them: `ring` for today's ring,
-    /// `gold`, `silver` or `bronze` for a league's medal. Nil sends none,
-    /// a star.
-    public var mark: String?
+    /// `gold`, `silver` or `bronze` for a league's medal, else a star,
+    /// which nil gets too.
+    public var mark: Mark?
+    public enum Mark: String, Codable, Sendable { case ring, gold, silver, bronze, star }
     /// The XP the moment's event earned, shown on its low sign or its
     /// finish's as "+5 XP". Nil sends none.
     public var xp: Int?
@@ -215,7 +218,7 @@ public struct Moment: Equatable, Sendable {
     public var answersTouch = false
 
     public init(anim: String? = nil, say: Say? = nil, mood: String? = nil, loops: Int? = nil,
-                who: Who? = nil, outcome: String? = nil, turn: Int? = nil, variant: Int? = nil,
+                who: Who? = nil, outcome: Outcome? = nil, turn: Int? = nil, variant: Int? = nil,
                 sign: String? = nil, reason: String? = nil) {
         self.reason = reason
         self.anim = anim
@@ -250,18 +253,18 @@ public struct Moment: Equatable, Sendable {
     /// shape, with every field, is `BoardMoment`.
     public var args: JSONObject {
         var args = JSONObject()
-        if let outcome { args["outcome"] = .string(outcome) }
+        if let outcome { args["outcome"] = .string(outcome.rawValue) }
         if let turn { args["turn"] = .int(turn) }
         if let variant { args["variant"] = .int(variant) }
         if let sign { args["sign"] = .string(sign) }
         if let reason { args["reason"] = .string(reason) }
         if let invite { args["invite"] = invite.json }
         if let reply { args["reply"] = .string(reply) }
-        if let show { args["show"] = .string(show) }
+        if let show { args["show"] = .string(show.rawValue) }
         if greeting { args["greeting"] = true }
         if low { args["low"] = true }
         if let gold { args["gold"] = .string(gold) }
-        if let mark { args["mark"] = .string(mark) }
+        if let mark { args["mark"] = .string(mark.rawValue) }
         if let xp { args["xp"] = .int(xp) }
         if let clip { args["clip"] = .string(clip) }
         if let who { args["who"] = ["agent": .string(who.agent), "thread": .string(who.thread)] }

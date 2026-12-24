@@ -81,8 +81,7 @@ public struct LabelledRecording: Sendable, Equatable {
         let voice = Set(Recording.all(in: pack).map(\.line))
         for (i, row) in rows(of: pack).enumerated() {
             do {
-                let fields = (try? JSONSerialization.jsonObject(with: Data(row.utf8))).flatMap { JSONValue(foundation: $0).object } ?? [:]
-                let label = try RecordingLabel.read(fields)
+                let label = try RecordingLabel.read(Shapes.fields(Data(row.utf8)) ?? [:])
                 if !voice.contains([label.line, label.words]) { throw ShapeProblem("the voice has no \(label.line) \"\(label.words)\"") }
                 labelled.insert([label.line, label.words])
             } catch {

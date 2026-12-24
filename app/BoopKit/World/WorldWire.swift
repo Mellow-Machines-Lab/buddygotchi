@@ -407,8 +407,8 @@ extension World {
     public static let leagueKind = "league"
 
     /// A medal's mark for a place: `gold`, `silver`, `bronze`, else nil.
-    public static func medal(_ place: Int) -> String? {
-        place >= 1 && place <= 3 ? ["gold", "silver", "bronze"][place - 1] : nil
+    public static func medal(_ place: Int) -> Moment.Mark? {
+        place >= 1 && place <= 3 ? [.gold, .silver, .bronze][place - 1] : nil
     }
 
     /// "1st", "2nd", "23rd".

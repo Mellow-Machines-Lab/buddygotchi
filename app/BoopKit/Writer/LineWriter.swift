@@ -40,8 +40,9 @@ public final class LineWriter: @unchecked Sendable {
     /// soon, and after a plain failure (doubled each time, up to the first).
     static let restMs: Int64 = 10 * 60_000, retryMs: Int64 = 30_000
 
-    /// The agent tool that writes, which can be asked whether you're signed in.
-    public let tool: WriterTool
+    /// The agent tool that writes, which can be asked whether you're signed
+    /// in; nil for another writer (`Runtime.Options.writerModel`).
+    public let tool: WriterTool?
     let writer: any WriterModel
     let note: @Sendable (String) -> Void
     private let lock = NSLock()
@@ -54,7 +55,7 @@ public final class LineWriter: @unchecked Sendable {
 
     public var status: Status { lock.withLock { state } }
 
-    public init(tool: WriterTool, writer: any WriterModel, note: @escaping @Sendable (String) -> Void = { _ in }) {
+    public init(tool: WriterTool? = nil, writer: any WriterModel, note: @escaping @Sendable (String) -> Void = { _ in }) {
         self.tool = tool
         self.writer = writer
         self.note = note

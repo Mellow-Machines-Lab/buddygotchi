@@ -174,7 +174,7 @@ final class SpeakingTests: XCTestCase {
         for day in days {
             var worst = 0
             for seed in 0..<300 {
-                var rng = SplitMix(UInt64(seed) &* 7919 &+ 13)
+                var rng = SplitMix64(seed: UInt64(seed) &* 7919 &+ 13)
                 var at: Int64 = 0, said: [Speaking.Said] = []
                 // Sentences that weren't important, by the clock hour.
                 var plain: [Int64: Int] = [:]

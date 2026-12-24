@@ -91,7 +91,7 @@ final class LineWriterScenesTests: XCTestCase {
     /// (`TurnDigest`): one that worked the hard way, with the agent's own
     /// recap, and a third failure with none.
     static let yearlyToggle: TurnDigest = {
-        var turn = TurnDigest(agent: "claude")
+        var turn = TurnDigest()
         turn.asked = "add the yearly toggle to the pricing table, default to yearly"
         ["adding the toggle", "fixing the price math", "getting the build green"].forEach { turn.card(status: $0) }
         turn.card(result: "yearly toggle added", detail: "tests and build green",
@@ -101,7 +101,7 @@ final class LineWriterScenesTests: XCTestCase {
     }()
 
     static let webhook: TurnDigest = {
-        var turn = TurnDigest(agent: "codex")
+        var turn = TurnDigest()
         turn.asked = "the payment webhook test fails again, figure out why the signature check returns 400"
         turn.lastWords = """
             The webhook test still fails: the signature check returns 400. I added more logging around the raw body.
@@ -117,7 +117,7 @@ final class LineWriterScenesTests: XCTestCase {
 
     /// A turn that says it's done, with tests that still fail.
     static let stillFails: TurnDigest = {
-        var turn = TurnDigest(agent: "codex")
+        var turn = TurnDigest()
         turn.asked = "read the raw body before the parser and get the webhook tests green"
         turn.lastWords = "Done. The webhook route reads the raw body before the parser now, and the signature check passes. 3 tests still fail in checkout.spec.js."
         return turn

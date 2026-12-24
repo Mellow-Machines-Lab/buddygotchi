@@ -503,7 +503,7 @@ struct FinaleAct: View {
                     .padding(.top, Theme.gapTight)
             }
         }
-        .task { model.feed.reaction(Moment(anim: "task_complete", outcome: "success")) }
+        .task { model.feed.reaction(Moment(anim: "task_complete", outcome: .success)) }
     }
 
     private struct Tip {

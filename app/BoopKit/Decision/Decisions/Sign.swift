@@ -22,8 +22,7 @@ extension Decision {
                            + "Your own words played back are the best of these, when they fit.",
                        about: "the words JUST HAPPENED quotes", judgeBy: "what the person said and meant, then PERSONALITY and MOOD",
                        [Option("facts", "With a status reply: the agents' facts, none of these.")]
-                           + captions.map { Option($0.text, "With \(MomentOutput.article($0.replies[0])) \($0.replies.joined(separator: " or ")) reply"
-                                                   + ($0.replies.contains("dunno") ? " (dunno, a huh to a question)." : ".")) })
+                           + captions.map { Option($0.text, fitsReplies($0.replies)) })
         }
         // An idle check-in: the one thing that's due, held up or not.
         let beats = react.beats(at.about, at.log, forced: at.now == nil)
@@ -52,6 +51,16 @@ extension Decision {
                        + captions.map { Option($0, "A sign that says this.") })
     }
 
+    /// Which replies a caption goes with, as its choice says it, and the
+    /// rule's reading of that: change them together.
+    private static func fitsReplies(_ replies: [String]) -> String {
+        "With \(MomentOutput.article(replies[0])) \(replies.joined(separator: " or ")) reply"
+            + (replies.contains("dunno") ? " (dunno, a huh to a question)." : ".")
+    }
+    private static func fits(_ caption: Option, _ reply: String) -> Bool {
+        caption.what.contains(" \(reply) reply") || caption.what.contains(" \(reply) or")
+    }
+
     /// The rule: a reply's line for the reply it makes (the agents'
     /// facts for a status), the idle beat held up unless the mood is
     /// cross or low, and a prompt's sign only when it sounds like
@@ -64,7 +73,7 @@ extension Decision {
             // A sorry is answered by the thanks reply's words, but no
             // thanks sign answers a sorry ("we rock", "yay!"): none.
             if call.read.slot == .wordsSorry { return none }
-            let fits = captions.filter { $0.what.contains(" \(reply) reply") || $0.what.contains(" \(reply) or") || $0.what.contains("or \(reply) reply") }
+            let fits = captions.filter { Self.fits($0, reply) }
             return fits.isEmpty ? none : fits[Int(call.roll % UInt64(fits.count))].name
         }
         guard !captions.isEmpty else { return none }

@@ -30,9 +30,9 @@ public struct PageTemplate<Fields: CheckedShape>: Sendable {
     /// The page's parts, apart by an empty line in the file and on the page.
     let parts: [[Line]]
 
-    /// Reads the template `text`, named `name` in its errors. `hidden`: the
-    /// fields its reader may not have, each with why (`for the writer only`).
-    public init(_ text: String, name: String, hidden: [String: String] = [:]) throws {
+    /// Reads the template `text`, named `name` in its errors. `hides`
+    /// says why its reader may not have a field (`for the writer only`).
+    public init(_ text: String, name: String, hides: (String) -> String? = { _ in nil }) throws {
         let known = Fields.example.fields
         let lines = try text.components(separatedBy: "\n").map { raw -> Line? in
             guard !raw.allSatisfy(\.isWhitespace) else { return nil }
@@ -41,7 +41,7 @@ public struct PageTemplate<Fields: CheckedShape>: Sendable {
                 guard let value = Self.value(path, in: known), value.object == nil else {
                     throw wrong("\(written) is no field" + Shapes.didYouMean(path, Self.paths(known)))
                 }
-                if let why = hidden[path] { throw wrong("\(written) is \(why)") }
+                if let why = hides(path) { throw wrong("\(written) is \(why)") }
                 return value
             }
             guard let line = Self.line(raw) else { throw wrong("a bracket is left open, or [field] has no space after it") }

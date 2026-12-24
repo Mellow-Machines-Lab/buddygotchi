@@ -103,6 +103,7 @@ public final class MomentOutput: Output {
     let moodFace: (LogView) -> String?
     /// Its lasting mood now, which the rules read (`MomentRule`).
     let moodID: (LogView) -> String?
+    func moodNow(_ log: LogView) -> String { moodID(log) ?? pack.defaultMood }
     /// The day so far, for `{turns}` in a reply's line.
     let today: () -> MemoryReader.Tallies?
     /// Its lasting mood's level now (from 1; `MoodLevel`), for the face a
@@ -272,38 +273,6 @@ public final class MomentOutput: Output {
 
     static func article(_ word: String) -> String { "aeiou".contains(word.first ?? "x") ? "an" : "a" }
 
-    /// What Boop replies to what you said on push-to-talk: what you meant,
-    /// answered (`react.reply`). The board plays the pack's clip for it
-    /// (`reply-<name>`, characters/CHARACTER.md §15), and the sign is the
-    /// pack's line for it that answers what you said best (`sign-lines/replies.md`,
-    /// `react.sign`), or for `status` the agents' facts (`StatusReply`).
-    /// Yes and no are never about the agents, and never a promise:
-    /// `status` answers a question about them from what the core knows, so
-    /// the brain never guesses a fact, and a request is turned down.
-    public static var replies: [Option] { replies(of: CharacterPack.active.name) }
-    static func replies(of name: String) -> [Option] {
-        let agents = "A question about the agents or their work, which is status."
-        return [
-            Option("yes", "Yes: agreeing, or yes to a question about \(name) itself (\"are you awake?\", \"are you okay?\"). It nods.",
-                   notFor: agents + " Asking \(name) to do something, which is no."),
-            Option("no", "No: disagreeing, no to a question about \(name) itself, or turning down something it's asked to do: a trick (\"roll over\", \"dance\"), \"go away\", or anything for an agent (\"tell claude yes\", \"approve it\"), which \(name) never does. It shakes its head.",
-                   notFor: agents),
-            Option("huh", "Huh: \(name) can't answer it: words that make no sense, are cut off or aren't meant for it, or a question it can't know, about the world, the weather or dinner. It shrugs, or tilts its head.",
-                   notFor: agents + " A question about \(name) itself, which is yes or no."),
-            Option("hello", "Hello: a greeting, even one that asks how it's going (\"hey, how's it going?\", \"what's up?\"), calling out for \(name) (\"where are you?\"), or you saying you're back. It waves.",
-                   notFor: "Goodbye or good night, which is bye; a question about the agents' work, which is status."),
-            Option("bye", "Bye: goodbye, good night, or you saying you're off for a while. It waves you off."),
-            Option("thanks", "Thanks: something good or fond: praise or thanks for \(name) or the work (\"good job\", \"nice one\"), affection or making up (\"I love you\", \"you're cute\", \"sorry, \(name)\"), your good news (\"we shipped it\"), or wishing you luck. It puffs up, proud."),
-            Option("ouch", "Ouch: rude words or an insult to \(name). It flinches."),
-            Option("comfort", "Comfort: you sound tired, sad or stressed, or tell it bad news. It leans in close."),
-            Option("hehe", "Hehe: a joke, teasing or something silly. It giggles."),
-            Option("status", "Status: a question about the agents or their work: done yet, how long, how many are running, what they're doing (\"what are you doing?\" too, asked of \(name) at its desk), anyone need me, how's the work going, did it work, how long you've been at it. It holds up the answer on a sign, from what it knows.",
-                   notFor: "A question about \(name) itself, which is yes, no or huh; a greeting, which is hello."),
-            Option(hushReply, "Hush: asked to stop talking: \"shh\", \"be quiet\", \"shut up\", \"stop talking\". It zips its lips, and is quiet for half an hour.",
-                   notFor: "Rude words that aren't asking for quiet, which is ouch."),
-        ]
-    }
-
     /// The reply `react.reply` picked of what you said: `huh` when its
     /// answer is missing, below the floor or not a reply, since Boop
     /// answers what you said with something, and a guess at what you meant
@@ -417,8 +386,8 @@ public final class MomentOutput: Output {
     /// What the device plays for each of `moves`: the face's
     /// task_complete scene for a success or a failure, with that outcome,
     /// its wake_up for a wake up, and its notice for a notice.
-    public static let scenes: [String: (anim: String, outcome: String?)] = [
-        "success": ("task_complete", "success"), "failure": ("task_complete", "failure"),
+    public static let scenes: [String: (anim: String, outcome: Moment.Outcome?)] = [
+        "success": ("task_complete", .success), "failure": ("task_complete", .failure),
         "wake up": ("wake_up", nil), "notice": ("notice", nil),
     ]
 
@@ -612,14 +581,17 @@ public final class MomentOutput: Output {
     /// place, by its id: the high five's and the stroke's after a failure,
     /// in the payoff's own face on the board; nil for the sound, and on Quiet.
     func payoffWord(_ payoff: Skit.Invite.Payoff) -> String? {
-        let (fact, purpose, face): (Fact, Purpose, String)
+        guard let wish = Self.wish(for: payoff), speaks(), talk() != .quiet else { return nil }
+        return RecordingSearch.find(wish, in: pack, rng: &takes)?.take.id
+    }
+
+    /// The line a payoff wants, or nil where its sound says it.
+    static func wish(for payoff: Skit.Invite.Payoff) -> Wish? {
         switch payoff {
-        case .highfive: (fact, purpose, face) = (.highFive, .cheer, "excited")
-        case .sigh: (fact, purpose, face) = (.soothed, .thanks, "calm")
-        case .purr, .giggle, .wiggle: return nil
+        case .highfive: Wish(purpose: .cheer, length: .long, facts: [.highFive], face: "excited")
+        case .sigh: Wish(purpose: .thanks, length: .long, facts: [.soothed], face: "calm")
+        case .purr, .giggle, .wiggle: nil
         }
-        guard speaks(), talk() != .quiet else { return nil }
-        return RecordingSearch.find(Wish(purpose: purpose, length: .long, facts: [fact], face: face), in: pack, rng: &takes)?.take.id
     }
 
     /// The record of the low Moment queued behind the last finish, still to
@@ -655,7 +627,7 @@ public final class MomentOutput: Output {
     func packAside(_ m: MomentReading, about: Event, log: LogView) -> String? {
         guard let slot = m.slot, let moment = Asides.moment(skit: m.skit, slot: slot) else { return nil }
         return aside(moment, slot: slot, facts: m.facts, work: work(about, facts: m.facts, log: log), calendar: calendar(about),
-                     mood: moodID(log) ?? pack.defaultMood, swears: m.skit?.swears ?? false)
+                     mood: moodNow(log), swears: m.skit?.swears ?? false)
     }
 
     func aside(_ moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], work: String? = nil, calendar: [String],
@@ -834,7 +806,7 @@ public final class MomentOutput: Output {
         var sentence: String?
         /// Words held low in gold, and what's before them (`Moment.mark`).
         var gold: String?
-        var mark: String?
+        var mark: Moment.Mark?
         /// The idle beat it holds up, `sign` its sign (a working check-in's).
         var beat: IdleBeat.Candidate?
         /// The rules' good night.
@@ -862,7 +834,7 @@ public final class MomentOutput: Output {
     /// A whim as the rules' Moment: small, in the whim's face as the mood
     /// colours it (a cross Boop's hop isn't happy), or the mood's own.
     func ruled(_ whim: Whims.Whim, log: LogView) -> Ruled {
-        let mood = moodID(log) ?? pack.defaultMood
+        let mood = moodNow(log)
         let face = RulesDecision.colour([whim.face], mood: mood, level: moodLevel(log)).first { pack.isFace($0) }
         return Ruled(face: face ?? moodFace(log) ?? pack.restingFace(mood), size: MomentRule.small, whim: whim)
     }
@@ -889,7 +861,7 @@ public final class MomentOutput: Output {
     /// rule (`Asides.routineSays`), and once said starts their rest.
     func ruled(_ n: NoticingRules.Noticing, about: Event, log: LogView) -> Ruled {
         recall(log)
-        let face = pack.isFace(n.face) ? n.face : moodFace(log) ?? pack.restingFace(moodID(log) ?? pack.defaultMood)
+        let face = pack.isFace(n.face) ? n.face : moodFace(log) ?? pack.restingFace(moodNow(log))
         let says = n.small ? routineRoom(at: about) : !fadedOut(about)
         let sentence = n.line.take.flatMap { says ? $0 : nil }
         return Ruled(face: face, size: MomentRule.small, sign: n.line.text, sentence: sentence, noticing: n)
@@ -912,7 +884,7 @@ public final class MomentOutput: Output {
     public func ruled(_ e: Event, facts: [String: JSONValue], log: LogView) -> Ruled? {
         recall(log)
         if let n = noticing?(e, log) { return ruled(n, about: e, log: log) }
-        var mood = moodID(log) ?? pack.defaultMood
+        var mood = moodNow(log)
         var face = moodFace(log) ?? pack.restingFace(mood)
         switch e.type {
         case .lock?:
@@ -969,7 +941,7 @@ public final class MomentOutput: Output {
             guard let place = facts["place"]?.int.map(Int.init), let xp = facts["xp"]?.int.map(Int.init) else { return nil }
             let medal = place <= 3
             return Ruled(face: medal ? "proud" : face, size: medal ? MomentRule.big : MomentRule.small,
-                         gold: World.leagueSign(place: place, xp: xp), mark: World.medal(place) ?? "star")
+                         gold: World.leagueSign(place: place, xp: xp), mark: World.medal(place) ?? .star)
         case .world?:
             let kind = facts["world"]?.string ?? e.specificType
             let pick = MomentRule.world(kind: kind, mood: mood)
@@ -983,7 +955,7 @@ public final class MomentOutput: Output {
     /// Plays a Moment the rules made at `about`, as a pass's is played:
     /// its voice, its sign and its line in HISTORY are worked out the same.
     public func play(_ ruled: Ruled, about: Event, log: LogView) -> OutputResult? {
-        run([Self.emotionKey: Answer(choice: ruled.face, probabilities: [ruled.face: 1])], now: about, log: log, ruled: ruled)
+        run([Self.emotionKey: .sure(ruled.face)], now: about, log: log, ruled: ruled)
     }
 
     public func run(_ answers: Answers, now: Event?, log: LogView) -> OutputResult? {
@@ -1015,7 +987,7 @@ public final class MomentOutput: Output {
         if let why = stopped(about) { return .failed(why) }
         if ruled == nil, !Self.isTalk(about), let about, !front(about) {
             if Self.workStream(about, slot: m.slot) { return nil }
-            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, slot: m.slot, facts: m.facts, face: face) { return small }
+            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, facts: m.facts, face: face) { return small }
         }
         var d = draft(about, m, now: now, log: log, ruled: ruled, answers: answers, face: face)
         say(&d)
@@ -1047,7 +1019,7 @@ public final class MomentOutput: Output {
     /// nothing where it picked none of them (`facts`);
     /// with no brain's pick among them, one of the pack's lines for it at
     /// random, never your words.
-    func replySign(_ reply: String, _ said: Event, _ answers: Answers, _ log: LogView) -> (sign: String?, show: String?) {
+    func replySign(_ reply: String, _ said: Event, _ answers: Answers, _ log: LogView) -> (sign: String?, show: Moment.Screen?) {
         let tags = replyTags(said, log)
         let mine = reply == "status" ? [] : replyCaptions(said, log).filter { $0.replies.contains(reply) }.map(\.text)
         let answer = reply == "status" ? status(said) : nil

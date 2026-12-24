@@ -24,5 +24,10 @@ extension Decision {
             // A feeling that isn't strong only shows: no ask.
             if felt.step == .show, q.options.contains(where: { $0.name == Actions.none }) { return .sure(Actions.none) }
             return Answer(choice: felt.ask.choice, probabilities: felt.ask.p)
+        },
+        // How hard it asks: a stronger feeling offers.
+        adds: { call, q, answer in
+            guard answer.choice != Actions.none, let felt = call.asked(of: q) else { return [:] }
+            return [RulesDecision.askKey: .sure(felt.step.rawValue)]
         })
 }

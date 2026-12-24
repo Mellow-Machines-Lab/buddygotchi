@@ -25,11 +25,11 @@ extension Runtime {
     func useWriter() {
         lineWriter?.close()
         lineWriter = nil
-        guard let tool = writerTool, let page = rig.steering.files["writer/instructions"] else { return }
-        let writer: any WriterModel
+        guard let page = rig.steering.files["writer/instructions"] else { return }
+        let writer: any WriterModel, tool = options.writerModel == nil ? writerTool : nil
         if let other = options.writerModel {
             writer = other
-        } else if let session = options.writerSession {
+        } else if let tool, let session = options.writerSession {
             let folder = options.stateDir.appendingPathComponent("mind")
             writer = ConversationWriter(id: tool.rawValue) { system in session(tool, system, folder) }
         } else { return }
@@ -38,6 +38,7 @@ extension Runtime {
         writerPage = writerPages()
         lineWriter = LineWriter(tool: tool, writer: writer, note: options.log)
         options.log("writer: \(writer.id) writes")
+        warmTakes()
         writerCheckedAt = nil
         writerTroubleShown = nil
         writerCheck(at: options.clock())
@@ -80,11 +81,10 @@ extension Runtime {
             changed()
         }
         let out = trouble == .signedOut || trouble == .cantStart
-        guard let ask = options.writerReadiness, !writerChecking,
+        guard let ask = options.writerReadiness, let tool = lineWriter.tool, !writerChecking,
               writerCheckedAt.map({ out && (fresh || now - $0 >= Self.writerCheckMs) }) ?? true else { return }
         writerCheckedAt = now
         writerChecking = true
-        let tool = lineWriter.tool
         Task.detached { [weak self] in
             let readiness = ask(tool)
             self?.home.async { [weak self] in
@@ -161,7 +161,7 @@ extension Runtime {
         if let type = e.type, let gist = writerGists.removeValue(forKey: Self.writerGistKey(type, session: e.session)) {
             talk = PageFields.AgentTalk(youAsked: gist)
         }
-        if e.type == .act, e.specificType == "push", e["passed"]?.bool == true {
+        if MomentOutput.pushed(e) {
             talk = writerTurns[key]?.whole()
         } else if e.type == .lastMessage || (e.type == .turn && e.phase == .end && e[PromptIntake.readingFollows]?.bool != true),
                   let turn = writerTurns.removeValue(forKey: key) {
@@ -177,8 +177,8 @@ extension Runtime {
     /// step of its turn, and a result its headline, for what the writer is told
     /// at the turn's end; and the result's `recap`, which no event keeps.
     func writerCard(_ e: Event, recap: String?) {
-        guard lineWriter != nil, e.type == .card, let text = e["text"]?.string, let agent = e["agent"]?.string else { return }
-        var turn = writerTurns[e.session ?? ""] ?? TurnDigest(agent: agent)
+        guard lineWriter != nil, e.type == .card, let text = e["text"]?.string else { return }
+        var turn = writerTurns[e.session ?? ""] ?? TurnDigest()
         if e.phase == .start { turn.card(status: text) } else { turn.card(result: text, detail: e["detail"]?.string, recap: recap) }
         writerKeep(turn, session: e.session)
     }
@@ -298,13 +298,37 @@ extension Runtime {
         return WriterAnswer.work(work.kind, agent: who.agent, thread: who.thread)
     }
 
-    /// Compares lines by meaning (`RecordingMatch`), made the first time it's
-    /// wanted: this run's vectors, else the Mac's own, else none.
+    /// Compares lines by meaning (`RecordingMatch`): this run's vectors, else
+    /// the Mac's own, else none. A launch makes it off `home`
+    /// (`makeRecordingMatch`); wanted sooner, it's made here.
     var recordingMatch: RecordingMatch? {
         if let made = takeMatchMade { return made }
         let made = (options.lineVectors ?? { AppleVectors() })().map(RecordingMatch.init)
         takeMatchMade = .some(made)
         return made
+    }
+
+    /// Makes `recordingMatch` with nothing waiting for it, and reads what
+    /// every label says of when it fits.
+    func makeRecordingMatch() {
+        let vectors = options.lineVectors ?? { AppleVectors() }, pack = core.config.pack
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let made = vectors().map(RecordingMatch.init), sayWhens = made == nil ? [] : LabelledRecording.sayWhens(pack)
+            self?.home.async { [weak self] in
+                guard let self else { return }
+                if takeMatchMade == nil { takeMatchMade = .some(made) }
+                recordingMatch?.warm(sayWhens)
+                if lineWriter != nil { warmTakes() }
+            }
+        }
+    }
+
+    /// Reads every take's words, once, before the writer's first line looks
+    /// for the nearest.
+    private func warmTakes() {
+        guard !takesWarmed, let match = takeMatchMade ?? nil else { return }
+        takesWarmed = true
+        match.warm(Recording.all(in: core.config.pack).filter { $0.kind == .word || $0.kind == .phrase }.map(\.text))
     }
 
     /// The writer's `face` for its line about `e`, held to the lasting mood as
@@ -320,20 +344,17 @@ extension Runtime {
 
     /// What says the writer's `line` about `e` where no live speech does: the
     /// recording nearest to it (`NearestRecording`) of those that are true at
-    /// the moment, in `face`, else the one the rules chose (`writerRules`).
+    /// the moment, in `face`, else the one the rules chose (`Withheld.takes`).
     func writerTakes(_ line: String, sign: String?, face: String?, about e: Event, at now: Int64) -> NearestRecording.Pick {
-        let log = harness.log.view(now: now), left = writerRules.flatMap { $0.seq == e.seq ? $0 : nil }
+        let log = harness.log.view(now: now), left = withheld(for: e)
         var wish = left?.wish
         // A high five given: the payoff. One left hanging has no take.
         if e.type == .invite, let end = Moment.Invite.End(rawValue: e.specificType), end == .answered || end == .late {
-            wish = Wish(purpose: .cheer, length: .long, facts: [.highFive], face: "excited")
+            wish = MomentOutput.wish(for: .highfive)
         }
         wish?.face = face ?? MoodOutput.face(rig.mood, log, pack: core.config.pack)
         wish?.mood = MoodOutput.value(rig.mood, log, pack: core.config.pack)
-        if !takesWarmed {
-            takesWarmed = true
-            recordingMatch?.warm(Recording.all(in: core.config.pack).filter { $0.kind == .word || $0.kind == .phrase }.map(\.text))
-        }
+        warmTakes()
         var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
         let pick = NearestRecording.pick(line: line, sign: sign, wish: wish, rules: left?.takes ?? [], title: soul.calls,
                                          lately: writerSaidLately, match: recordingMatch, in: core.config.pack, rng: &rng)
@@ -350,16 +371,16 @@ extension Runtime {
     /// waits for its reading's line, the row it belongs to, as the last
     /// message's digest does (`writerRow`). A reading dropped drops them
     /// (`writerGistDropped`).
-    func writerHeardText(_ text: PromptIntake.Text, agent: String, session: String?) {
+    func writerHeardText(_ text: PromptIntake.Text, session: String?) {
         guard lineWriter != nil else { return }
         switch text {
         case .prompt(let prompt):
-            var turn = TurnDigest(agent: agent)
+            var turn = TurnDigest()
             turn.asked = prompt
             writerKeep(turn, session: session)
             writerGists[Self.writerGistKey(.prompt, session: session)] = TurnDigest.clean(prompt, most: TurnDigest.gist)
         case .message(let message):
-            var turn = writerTurns[session ?? ""] ?? TurnDigest(agent: agent)
+            var turn = writerTurns[session ?? ""] ?? TurnDigest()
             turn.lastWords = message
             writerKeep(turn, session: session)
         }
@@ -398,13 +419,22 @@ extension Runtime {
     /// check-in's beat), on the next turn of `home`.
     func writerVoiced(_ left: MomentOutput.Withheld) {
         writerLeft = left
-        writerRules = (left.about.seq, left.takes, left.highFive, left.wish)
-        writerBrings = left.brings.isEmpty ? nil : (left.about.seq, left.brings)
+        writerHas = left
         home.async { [weak self] in
             guard let self, writerLeft == left else { return }
             writerLeft = nil
             writerConsider(left.about, facts: harness.line(left.about.seq)?.facts ?? [:], left: left)
         }
+    }
+
+    /// What the rules last left to the writer, if it was `e`'s.
+    func withheld(for e: Event) -> MomentOutput.Withheld? { writerHas?.about.seq == e.seq ? writerHas : nil }
+
+    /// The writer has said, or let go by, what the moment brought up.
+    private func writerBrought(_ e: Event, keeping: (String) -> Bool = { _ in true }, at now: Int64) {
+        guard let brought = withheld(for: e)?.brings, !brought.isEmpty else { return }
+        writerHas?.brings = [:]
+        remembers?.keepBrought(brought.filter { keeping($0.key) }, at: now)
     }
 
     /// Whether `e` wakes the writer, and if so, queues it: at what is
@@ -510,7 +540,7 @@ extension Runtime {
 
     /// Its line gets its sound first (`voiced`), with the request on the
     /// screen meanwhile; with none, the recorded nudge says it.
-    private func writerReminded(_ line: String?, _ r: Core.Reminder, voiced: MomentPlayer.Voiced? = nil) {
+    private func writerReminded(_ line: String?, _ r: Core.Reminder, voiced: LiveSpeaker.Answer? = nil) {
         let now = options.clock()
         guard writerReminder == r else { return options.log("writer: its reminder came after the recorded one, so it's dropped") }
         if let line, voiced == nil {
@@ -519,8 +549,7 @@ extension Runtime {
             }
         }
         writerReminder = nil
-        var sound: Sound?
-        if case .answered(let answer) = voiced { sound = answer.sound }
+        let sound = voiced?.sound
         let line = sound == nil ? nil : line
         let effects = core.reminded(r, line: line, sound: sound, at: now)
         guard !effects.isEmpty else { return }
@@ -588,7 +617,7 @@ extension Runtime {
     /// words (`writerSpeaks`), and the kind of line the decisions picked.
     private func writerWake(_ e: Event, moment: String, words: Bool, kind: Feelings.Speaking.Kind?, at now: Int64) {
         guard let lineWriter else { return }
-        let picked = writerRules.flatMap { $0.seq == e.seq ? $0.wish : nil }
+        let picked = withheld(for: e)?.wish
         let wish = WriterAnswer.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: writerSpeaks(kind, at: now),
                                  aloud: writerAloud, recorded: !speaksLive)
         lineWriter.wake(at: now, writerPrompt(e, wish, at: now)) { [weak self, lineWriter] reply in
@@ -607,9 +636,9 @@ extension Runtime {
     /// fresh and still gets words, so the moment isn't silent for it.
     func writerUnanswered(_ e: Event, kind: Feelings.Speaking.Kind?, askedAt: Int64) {
         let now = options.clock()
-        guard let rules = writerRules, rules.seq == e.seq, !rules.takes.isEmpty, now - askedAt <= Self.writerFreshMs,
+        guard let rules = withheld(for: e), !rules.takes.isEmpty, now - askedAt <= Self.writerFreshMs,
               writerSpeaks(kind, at: now) else { return }
-        writerRules = nil
+        writerHas = nil
         let effects = core.ruleSays(rules.takes, for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         options.log("writer: no line, so the rules' take is said")
@@ -630,12 +659,9 @@ extension Runtime {
         guard let line = reply.say else {
             // A notice it let go by has had its turn; a remembered line
             // hasn't been seen, so it comes again.
-            if let brought = writerBrings, brought.seq == e.seq {
-                writerBrings = nil
-                remembers?.keepBrought(brought.facts.filter { $0.key != "felt" }, at: now)
-            }
+            writerBrought(e, keeping: { $0 != "felt" }, at: now)
             // A palm held up with no word asks nothing a person would see.
-            if writerRules?.seq == e.seq, writerRules?.asks == true { return writerUnanswered(e, kind: kind, askedAt: askedAt) }
+            if withheld(for: e)?.highFive == true { return writerUnanswered(e, kind: kind, askedAt: askedAt) }
             // Asked, it chose silence: kept, so the head counts the moment
             // as said and the next like it isn't asked again at once. What
             // is important is always asked, so its silence isn't kept.
@@ -653,7 +679,7 @@ extension Runtime {
     /// speech says it, before its sound is made and once that is here and
     /// the board is free (`voiced`, `MomentPlayer.voice`).
     private func writerSay(_ line: String, _ reply: WriterAnswer.Reply, about e: Event, kind: Feelings.Speaking.Kind?, askedAt: Int64,
-                         voiced: MomentPlayer.Voiced? = nil) {
+                         voiced: LiveSpeaker.Answer? = nil) {
         let now = options.clock(), reflex = writerReflex(e), owed = writerAlertOwed?.seq == e.seq
         if owed, writerAlertOwed?.fellBack == true {
             writerAlertOwed = nil
@@ -675,7 +701,7 @@ extension Runtime {
         // Live speech says it, or with no key or credits left, or no sign to
         // show a line whose voice is late, the nearest recording does.
         let loud = writerAloud
-        let live = loud && (voiced == nil ? speaksLive : voiced != .answered(.refused) && !(voiced == .answered(.late) && reply.sign == nil))
+        let live = loud && (voiced == nil ? speaksLive : voiced != .refused && !(voiced == .late && reply.sign == nil))
         // Said by a take, the line is a short reaction that may well come
         // again ("yes!"): what mustn't repeat is its own line, the sign's.
         let own = loud && !live ? reply.sign ?? line : line
@@ -690,26 +716,22 @@ extension Runtime {
         let face = writerFace(reply.face, about: e, at: now)
         if live, voiced == nil {
             let spoken = SpokenLine(words: line, feeling: face ?? core.mood())
-            return player.voice(spoken, over: writerRules?.seq == e.seq && writerRules?.asks == true, until: askedAt + Self.writerFreshMs) { [weak self] in
+            return player.voice(spoken, over: withheld(for: e)?.highFive == true, until: askedAt + Self.writerFreshMs) { [weak self] in
                 self?.writerSay(line, reply, about: e, kind: kind, askedAt: askedAt, voiced: $0)
             }
         }
-        var sound: Sound?
-        if live, case .answered(let answer) = voiced { sound = answer.sound }
+        let sound = live ? voiced?.sound : nil
         let said = loud && !live ? writerTakes(line, sign: reply.sign, face: face, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
         // It waits in the device's queue no longer than it stays fresh:
         // behind an invite, it would play over what came after.
         let effects = core.writerSays(line, sign: reply.sign, face: face, sound: sound, said: said, saidBy: writerSaidBy(sound, said), touch: reflex, work: kind == .work,
-                                    waitsMs: Int(Self.writerFreshMs - (now - askedAt)), facts: writerBrings?.seq == e.seq ? writerBrings?.facts ?? [:] : [:],
+                                    waitsMs: Int(Self.writerFreshMs - (now - askedAt)), facts: withheld(for: e)?.brings ?? [:],
                                     for: e.seq, at: now)
         guard !effects.isEmpty else { return }
         if owed { writerAlertSettled() }
-        if writerRules?.seq == e.seq { writerRules = nil }
-        if let brought = writerBrings, brought.seq == e.seq {
-            writerBrings = nil
-            remembers?.keepBrought(brought.facts, at: now)
-        }
+        writerBrought(e, at: now)
+        if withheld(for: e) != nil { writerHas = nil }
         writerSaid = (own, now)
         if let said {
             options.log("writer: shows a line, said by \(said.step == .none ? "nothing recorded" : "a take (\(said.step.rawValue)\(said.score.map { String(format: " %.2f", $0) } ?? ""))")")

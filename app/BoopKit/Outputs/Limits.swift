@@ -38,7 +38,7 @@ extension MomentOutput {
     /// a wince for a failure, no words, trophy or invite, and the board's
     /// sign naming it with what it earned. Nil for anything else, which
     /// plays as ever.
-    func otherAgents(_ about: Event, slot: RulesDecision.Slot?, facts: [String: JSONValue], face: String) -> OutputResult? {
+    func otherAgents(_ about: Event, facts: [String: JSONValue], face: String) -> OutputResult? {
         guard MomentRule.namesTurn(facts), let finish = MomentRule.finish(facts), finish == .success || finish == .failure,
               let named = who(about) else { return nil }
         let won = finish == .success
@@ -46,7 +46,7 @@ extension MomentOutput {
         var m = Moment(say: .init(takes: []), mood: mood, loops: 1)
         m.reply = won ? "nod" : "wince"
         m.who = named
-        m.outcome = won ? "success" : "failure"
+        m.outcome = won ? .success : .failure
         if won, let (source, xp) = earned(about), source == .turns { m.xp = xp }
         let pending = Pending()
         queue(m, pending)

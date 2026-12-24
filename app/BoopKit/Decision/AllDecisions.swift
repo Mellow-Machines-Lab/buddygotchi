@@ -23,15 +23,9 @@ struct Decision: Sendable {
     let rule: @Sendable (RulesDecision.Call, Question) -> Answer?
     /// Sets the answer's field of the Moment. A decision that isn't the
     /// Moment's (the mood) sets none.
-    let fills: @Sendable (_ choice: String, inout Moment) -> Void
-
-    init(key: String, asks: @escaping @Sendable (Asking) -> Question?, rule: @escaping @Sendable (RulesDecision.Call, Question) -> Answer?,
-         fills: @escaping @Sendable (_ choice: String, inout Moment) -> Void = { _, _ in }) {
-        self.key = key
-        self.asks = asks
-        self.rule = rule
-        self.fills = fills
-    }
+    var fills: @Sendable (_ choice: String, inout Moment) -> Void = { _, _ in }
+    /// What the rules answer besides, as how hard Boop asks; most add nothing.
+    var adds: @Sendable (RulesDecision.Call, Question, Answer) -> Answers = { _, _, _ in [:] }
 
     /// Where a decision is asked.
     struct Asking {
@@ -70,4 +64,13 @@ extension Array where Element == Decision {
 extension Answer {
     /// A rule's answer: it's sure of its pick.
     static func sure(_ choice: String) -> Answer { Answer(choice: choice, probabilities: [choice: 1]) }
+}
+
+extension Question {
+    /// The rule's usual answer: the first of `wanted` that's on offer, else
+    /// the question's first choice.
+    func first(of wanted: [String?]) -> Answer? {
+        let names = options.map(\.name)
+        return (wanted.compactMap { $0 }.first(where: names.contains) ?? names.first).map(Answer.sure)
+    }
 }

@@ -2215,7 +2215,7 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(step.waking, [], "no brain wakes")
         rig.send(.turnStart)
         rig.send(.needsYou, tool: "Bash")
-        XCTAssertEqual(rig.core.greet(Moment(anim: "task_complete", outcome: "success"), at: rig.now), [])
+        XCTAssertEqual(rig.core.greet(Moment(anim: "task_complete", outcome: .success), at: rig.now), [])
     }
 
     /// Asleep with no sessions, whatever the time; a session's start

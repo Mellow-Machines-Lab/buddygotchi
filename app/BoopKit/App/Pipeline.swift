@@ -455,8 +455,6 @@ public final class Pipeline {
     public func readBack(now: Int64) -> Int {
         inputTime.now = max(inputTime.now, now)
         let read = harness.resume()
-        let misfits = read.compactMap(TranscriptRows.problem)
-        if let first = misfits.first { harness.note("transcript: \(misfits.count) of \(read.count) saved rows don't fit their shape: \(first)") }
         for e in read { core.replay(e) }
         view.resumed(transcript.view(now: now))
         return read.count

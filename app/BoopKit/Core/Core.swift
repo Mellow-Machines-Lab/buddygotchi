@@ -596,7 +596,7 @@ public final class Core {
     /// are said after all, so a writer in trouble costs no moment its voice.
     /// `sign` and `show` are the status card's, for a question it left
     /// unanswered (`Runtime.writerStatus`).
-    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: String? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
+    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: Moment.Screen? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
         guard !takes.isEmpty || sign != nil, !needsYouShowing, !showsListening(at: now) else { return [] }
         var m = Moment(mood: mood(), loops: 1)
         m.voice = .recorded(takes)
@@ -731,7 +731,7 @@ public final class Core {
                        reason: n.map { Narration.fit(["level \($0)!"], name: config.pack.name) } ?? nil)
         if ring {
             m.gold = Self.ringSign(daysInARow: daysInARow())
-            m.mark = "ring"
+            m.mark = .ring
             m.sign = n.map(Self.levelSign)
         } else if let n {
             m.gold = Self.levelSign(n)

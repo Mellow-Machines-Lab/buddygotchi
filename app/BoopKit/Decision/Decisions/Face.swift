@@ -24,10 +24,6 @@ extension Decision {
                             about: "the JUST HAPPENED section", judgeBy: "PERSONALITY and MOOD",
                             options: [none] + at.react.pack.faces + (at.react.meme(at.about).map { [$0] } ?? []))
         },
-        rule: { call, q in
-            let names = q.options.map(\.name)
-            return ([call.face, call.instead].compactMap { $0 }.first(where: names.contains)
-                ?? (names.contains("none") ? "none" : names.first)).map(Answer.sure)
-        },
+        rule: { call, q in q.first(of: [call.face, call.instead, "none"]) },
         fills: { $1.mood = $0 })
 }

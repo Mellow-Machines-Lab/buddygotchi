@@ -11,7 +11,6 @@ import Foundation
 /// memory, the world or the daily counts. Every text is scrubbed whole
 /// before it's cut, and code never goes: a fenced block is left out.
 public struct TurnDigest: Equatable, Sendable {
-    public var agent: String
     /// Your prompt, as it came.
     public var asked: String?
     /// The agent's status cards' words, in order, each once.
@@ -32,7 +31,7 @@ public struct TurnDigest: Equatable, Sendable {
     /// recap already tells the turn. The newest `stepsMost` steps go.
     public static let gist = 160, askedMost = 300, wordsMost = 900, wordsHead = 600, wordsBesideRecap = 300, stepsMost = 5
 
-    public init(agent: String) { self.agent = agent }
+    public init() {}
 
     /// A card of the turn's, as its event keeps it.
     public mutating func card(status text: String) {
@@ -44,9 +43,6 @@ public struct TurnDigest: Equatable, Sendable {
         self.detail = detail
         self.recap = recap
     }
-
-    /// Whether there's anything to say of the turn.
-    public var isEmpty: Bool { asked == nil && steps.isEmpty && headline == nil && recap == nil && lastWords == nil }
 
     /// What the writer is told of the turn at a moment worth words
     /// (`WriterAnswer.moment`): everything, each within its limit.

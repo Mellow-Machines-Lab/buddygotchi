@@ -78,7 +78,7 @@ import XCTest
         rig.react.addresses = .init(seed: 0, often: 100)  // each on its own: never twice running
         rig.run(AsidesTests.finish, AsidesTests().win(), face: "proud")
         XCTAssertEqual(rig.sent.flatMap { $0.say?.takes.map(\.id) ?? [] }, ["sentence.address.majesty.finish__proud"])
-        XCTAssertEqual(rig.sent.first?.outcome, "success")
+        XCTAssertEqual(rig.sent.first?.outcome, .success)
         XCTAssertNil(rig.sent.first?.sign, "said once, so the finish keeps its own sign")
     }
 

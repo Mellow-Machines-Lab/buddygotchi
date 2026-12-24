@@ -53,7 +53,7 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
             let failed = (turn?["status"] as? String).map { $0 == "failed" } ?? false
             let why = ((turn?["error"] as? [String: Any])?["message"] as? String) ?? ""
             if failed || text.isEmpty {
-                waiter.finish(.failure(WriterTrouble.read(why) ?? .failed(why.isEmpty ? "no words came" : String(why.prefix(120)))))
+                waiter.finish(.failure(why.isEmpty ? .failed("no words came") : WriterTrouble.error(why)))
             } else {
                 waiter.finish(.success(text))
             }
@@ -103,7 +103,7 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
                 return .success((p, id))
             }
             let why = ((started?["error"] as? [String: Any])?["message"] as? String) ?? ""
-            last = WriterTrouble.read(why) ?? (started == nil ? .tooOld : .failed(String(why.prefix(120))))
+            last = started == nil ? .tooOld : WriterTrouble.error(why)
             p.stop()
         }
         return .failure(last)

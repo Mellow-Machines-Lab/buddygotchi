@@ -75,7 +75,7 @@ final class ReplyTests: XCTestCase {
         var queued: [Moment] = []
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, replies: lines,
                                 status: { e in
-                                    StatusReply.Answer(sign: "facts for \(e["words"]?.string ?? "")".prefix(18).description, show: "drawer")
+                                    StatusReply.Answer(sign: "facts for \(e["words"]?.string ?? "")".prefix(18).description, show: .drawer)
                                 })
         func run(_ answers: [String: String], _ now: Event) -> String? {
             react.run(answers.mapValues { a($0) }, now: now, log: Self.log)?.message
@@ -94,7 +94,7 @@ final class ReplyTests: XCTestCase {
         }
         _ = run(["react.face": "focused", "react.reply": "status"], said)
         XCTAssertEqual(queued.last?.sign, "facts for is claud", "the status closure's, about what you said")
-        XCTAssertEqual(queued.last?.show, "drawer", "and where the board shows the rest")
+        XCTAssertEqual(queued.last?.show, .drawer, "and where the board shows the rest")
         XCTAssertTrue(queued.last?.args.json.contains(#""show":"drawer""#) == true)
         XCTAssertTrue(queued.last?.say?.takes.allSatisfy { $0.part == .reply && $0.meaning == "status" } ?? false, "its own words, if any")
         _ = run(["react.face": "curious", "react.reply": "huh"], said)
@@ -228,7 +228,7 @@ final class ReplyTests: XCTestCase {
         // A status reply holds up its count, but asks for no drawer: the
         // board opens none over the needs-you screen.
         let status = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { "something needs you" }, replyBlocked: { nil },
-                                 status: { _ in .init(sign: "2 need you", show: StatusReply.drawer) })
+                                 status: { _ in .init(sign: "2 need you", show: .drawer) })
         _ = status.run(["react.face": a("focused"), "react.reply": a("status")], now: said, log: Self.log)
         XCTAssertEqual(queued.last?.sign, "2 need you")
         XCTAssertNil(queued.last?.show)
@@ -392,14 +392,13 @@ final class ReplyTests: XCTestCase {
         func answer(_ s: [Agent], _ words: String = "how many agents are running?") -> StatusReply.Answer {
             StatusReply.answer(s, words: words, at: now)
         }
-        XCTAssertEqual(answer([done, idle]), StatusReply.Answer(sign: "2 resting", show: "drawer"), "a count, not the last result")
+        XCTAssertEqual(answer([done, idle]), StatusReply.Answer(sign: "2 resting", show: .drawer), "a count, not the last result")
         XCTAssertEqual(answer([working, done, idle]).sign, "1 working, 2 idle")
         XCTAssertEqual(answer([working, working]).sign, "2 working")
         var waiting = idle
         waiting.needsYou = true
         XCTAssertEqual(answer([working, waiting]).sign, "codex needs you")
         XCTAssertEqual(answer([waiting, waiting, working]).sign, "2 need you")
-        XCTAssertEqual(StatusReply.drawer, "drawer")
         XCTAssertEqual(answer([working]), StatusReply.Answer(sign: "1 working"), "asked how many: one session, counted")
         XCTAssertEqual(answer([done], "how many agents do I have"), StatusReply.Answer(sign: "1 resting"))
         XCTAssertEqual(answer([working], "are the agents working?"), StatusReply.Answer(sign: "claude: 4 min in"),

@@ -36,7 +36,7 @@ final class MomentPlayerTests: XCTestCase {
         let link: DeviceLink
         let speech: Scripted
         let lock = NSLock()
-        private var heardLines: [String] = [], answers: [MomentPlayer.Voiced] = [], troubles: [String?] = []
+        private var heardLines: [String] = [], answers: [LiveSpeaker.Answer] = [], troubles: [String?] = []
         private(set) var player: MomentPlayer!
 
         init(_ speech: Scripted = Scripted(), deadline: TimeInterval = 5, connected: Bool = true) {
@@ -64,7 +64,7 @@ final class MomentPlayerTests: XCTestCase {
         }
 
         var heard: [String] { lock.withLock { heardLines } }
-        var voiced: [MomentPlayer.Voiced] { lock.withLock { answers } }
+        var voiced: [LiveSpeaker.Answer] { lock.withLock { answers } }
         var trouble: String? { lock.withLock { troubles.last ?? nil } }
 
         /// Says `line` as the writer's: its voice, then its Moment.
@@ -73,7 +73,7 @@ final class MomentPlayerTests: XCTestCase {
             home.sync {
                 player.voice(spoken, over: over, until: until) { [unowned self] voiced in
                     lock.withLock { answers.append(voiced) }
-                    guard case .answered(.sound(let sound)) = voiced else { return }
+                    guard case .sound(let sound) = voiced else { return }
                     var m = Moment(mood: "smug", loops: 1, sign: line)
                     m.voice = .line(spoken, sound)
                     player.play(rule: m)
@@ -153,15 +153,15 @@ final class MomentPlayerTests: XCTestCase {
     func testWhatGoesWrong() {
         let slow = Rig(Scripted(after: 3), deadline: 0.1)
         slow.say("slow")
-        eventually("too late") { slow.voiced == [.answered(.late)] }
+        eventually("too late") { slow.voiced == [.late] }
         XCTAssertNil(slow.trouble)
         let broke = Rig(Scripted(refusal: .outOfCredits))
         broke.say("broke")
-        eventually("refused") { broke.voiced == [.answered(.refused)] }
+        eventually("refused") { broke.voiced == [.refused] }
         XCTAssertEqual(broke.trouble, SpeechRefusal.outOfCredits.words)
         let down = Rig(Scripted(refusal: .other(500)))
         down.say("down")
-        eventually("a failure that passes") { down.voiced == [.answered(.late)] }
+        eventually("a failure that passes") { down.voiced == [.late] }
         let away = Rig(connected: false)
         away.say("away")
         XCTAssertEqual(away.voiced, [.away])

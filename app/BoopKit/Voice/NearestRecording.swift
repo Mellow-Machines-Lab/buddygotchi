@@ -104,8 +104,9 @@ public enum NearestRecording {
             // The nearest take, if it means the line; else the nearest of
             // those that share a word with it, if near enough.
             let found = lines.flatMap { line in
-                [match.nearest(line, among: pool), match.nearest(line, among: pool.filter { shares(line, $0) })].compactMap { $0 }
-                    .filter { means(line, $0.take, score: $0.score) }
+                let scored = match.scored(line, among: pool), words = meaningWords(line)
+                return [RecordingMatch.nearest(scored), RecordingMatch.nearest(scored.filter { !words.isDisjoint(with: meaningWords($0.take.text)) })]
+                    .compactMap { $0 }.filter { means(line, $0.take, score: $0.score) }
             }.max { $0.score < $1.score }
             if let found { return Pick(takes: [found.take], step: .match, score: found.score) }
         }

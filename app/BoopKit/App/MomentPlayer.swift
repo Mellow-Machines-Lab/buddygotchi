@@ -14,13 +14,6 @@ import MellowHarness
 /// | No speech key, or no credits left | The nearest recording, and the sign |
 /// | The board is away | Nothing, and the row says so |
 final class MomentPlayer: @unchecked Sendable {
-    /// What came of asking for a line's sound.
-    enum Voiced: Equatable {
-        case answered(LiveSpeaker.Answer)
-        /// No board to say it on: the service wasn't asked.
-        case away
-    }
-
     private let home: DispatchQueue
     private let clock: () -> Int64
     private let log: (String) -> Void
@@ -67,23 +60,23 @@ final class MomentPlayer: @unchecked Sendable {
     /// Gets the sound of `line` and hands it over once the board is free,
     /// or at `until`. `over`: the line belongs to what the board shows now
     /// (a palm held up, a request that waits), so it waits for nothing.
-    func voice(_ line: SpokenLine, over: Bool, until: Int64, _ done: @escaping (Voiced) -> Void) {
+    func voice(_ line: SpokenLine, over: Bool, until: Int64, _ done: @escaping (LiveSpeaker.Answer) -> Void) {
         guard !away else { return done(.away) }
-        guard let speaker else { return done(.answered(.refused)) }
+        guard let speaker else { return done(.refused) }
         let home = home, done = Handed(run: done)
         Task.detached { [weak self] in
             let answer = await speaker.sound(line)
             home.async {
                 guard let self else { return }
-                if over { return done.run(.answered(answer)) }
-                self.waiting.append((until, { done.run(.answered(answer)) }))
+                if over { return done.run(answer) }
+                self.waiting.append((until, { done.run(answer) }))
                 self.next()
             }
         }
     }
 
     /// Carries the callback, which only `home` runs, through the task.
-    private struct Handed: @unchecked Sendable { let run: (Voiced) -> Void }
+    private struct Handed: @unchecked Sendable { let run: (LiveSpeaker.Answer) -> Void }
 
     /// Hands over the lines that may go: one as the board is free, which it
     /// then isn't, and every one whose time is up.
@@ -139,11 +132,12 @@ final class MomentPlayer: @unchecked Sendable {
     private func send(_ moment: Moment, play: Wire.Play, ttl: Int, by sender: DeviceLink.Sender,
                       _ ended: @escaping (_ id: Int?, DeviceLink.Outcome) -> Void) -> Int? {
         let moment = calmed(moment), link = board().link
-        BoardMoment.report(moment, note: log)
+        let args = moment.args
+        BoardMoment.report(moment.name, args, note: log)
         var sent: Int?, unplayed = false
         open += 1
         busy(true)
-        let id = link.do(moment.name, args: moment.args, play: play, ttl: ttl, by: sender, now: clock()) { [weak self] outcome in
+        let id = link.do(moment.name, args: args, play: play, ttl: ttl, by: sender, now: clock()) { [weak self] outcome in
             switch outcome {
             case .ended(let end): unplayed = end.how == .skipped
             case .failed: unplayed = true

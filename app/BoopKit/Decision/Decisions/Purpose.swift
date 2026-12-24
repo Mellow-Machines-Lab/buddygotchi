@@ -41,12 +41,6 @@ extension Decision {
         case nil: []
         }
         let weights = offered.map { (usual[$0] ?? 1) * (leaning.contains($0) ? 3 : 1) }
-        guard !weights.isEmpty else { return nil }
-        var left = Int(roll % UInt64(weights.reduce(0, +)))
-        for (purpose, weight) in zip(offered, weights) {
-            if left < weight { return purpose }
-            left -= weight
-        }
-        return nil
+        return SplitMix64.pick(weights, roll: roll).map { offered[$0] }
     }
 }

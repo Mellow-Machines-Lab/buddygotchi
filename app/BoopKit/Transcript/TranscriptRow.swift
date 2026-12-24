@@ -54,24 +54,20 @@ public enum TranscriptRows {
 
     /// What's wrong with the row `e`, in words that name it and the field,
     /// or nil for one that fits its shape.
-    public static func problem(_ e: Event) -> String? {
-        do {
-            try check(e)
-            return nil
-        } catch {
-            return "\(e.kind).\(error)"
-        }
-    }
-
-    /// Where a row that doesn't fit is told of in the tests, which fail on
-    /// one; the app only notes it, and keeps the row.
-    nonisolated(unsafe) static var onProblem: ((String) -> Void)?
+    public static func problem(_ e: Event) -> String? { Shapes.problem { try check(e) }.map { "\(e.kind).\($0)" } }
 
     /// Checks a row just written.
     static func report(_ e: Event, note: (String) -> Void) {
-        guard let problem = problem(e) else { return }
-        note("transcript: a row doesn't fit its shape: \(problem)")
-        onProblem?(problem)
+        Shapes.report(problem(e), in: "transcript: a row", note: note)
+    }
+
+    /// Checks the rows a launch read back, and notes how many don't fit. A
+    /// day's take a while, so nothing waits for it.
+    static func checkSaved(_ rows: [Event], note: @escaping @Sendable (String) -> Void) {
+        DispatchQueue.global(qos: .utility).async {
+            let misfits = rows.compactMap(problem)
+            if let first = misfits.first { note("transcript: \(misfits.count) of \(rows.count) saved rows don't fit their shape: \(first)") }
+        }
     }
 
     static func check(_ e: Event) throws {

@@ -20,6 +20,8 @@ public final class LiveSpeaker: @unchecked Sendable {
         /// No key, a refused key or no credits left: the nearest recording
         /// says it.
         case refused
+        /// No board to say it on: the service wasn't asked (`MomentPlayer`).
+        case away
 
         var sound: Sound? { if case .sound(let sound) = self { sound } else { nil } }
     }
@@ -108,32 +110,19 @@ public final class LiveSpeaker: @unchecked Sendable {
         }
         let started = Date(), card = card
         do {
-            let sound = try await Self.within(deadline) { try await model.speak(line, as: card) }
-            guard let sound, !sound.audio.isEmpty else {
-                note("full voice: no audio in time")
-                return .late
-            }
+            let sound = try await first(within: .seconds(deadline)) { _ in try await model.speak(line, as: card) }
+            guard !sound.audio.isEmpty else { throw Late() }
             trouble(nil)
             note("full voice: audio in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
             return .sound(sound)
+        } catch is Late {
+            note("full voice: no audio in time")
+            return .late
         } catch {
             let refusal = error as? SpeechRefusal
             if let words = refusal?.words { trouble(words) }
             note("full voice: \(refusal?.logged ?? "no audio")")
             return refusal?.words == nil ? .late : .refused
-        }
-    }
-
-    /// What `work` gives within `seconds`, or nil.
-    static func within<T: Sendable>(_ seconds: TimeInterval, _ work: @escaping @Sendable () async throws -> T) async throws -> T? {
-        try await withThrowingTaskGroup(of: T?.self) { group in
-            group.addTask { try await work() }
-            group.addTask {
-                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                return nil
-            }
-            defer { group.cancelAll() }
-            return try await group.next() ?? nil
         }
     }
 
