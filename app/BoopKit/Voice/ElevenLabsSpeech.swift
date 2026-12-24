@@ -40,7 +40,7 @@ struct ElevenLabsSpeech: SpeechModel {
         let inner = detail?["detail"] as? [String: Any]
         let code = (inner?["status"] as? String) ?? (inner?["code"] as? String) ?? ""
         switch (status, code) {
-        case (_, "quota_exceeded"): return .outOfCredits
+        case (_, "quota_exceeded"), (402, _): return .outOfCredits
         case (401, _), (403, _): return .badKey
         default: return .other(status)
         }

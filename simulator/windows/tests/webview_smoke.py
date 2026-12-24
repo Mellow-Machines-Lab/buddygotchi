@@ -44,7 +44,7 @@ def run(web):
 
     def connect(mode, sources, client, options):
         return (mode == "classic" and sources == ["mail"] and client == ""
-                and options["swearing"] is False and options["explicit"] is False)
+                and options["swearing"] is False and "explicit" not in options)
 
     def tick(visible):
         card = dict(token=41, kind="mail", heading="New mail", detail="Open Outlook")
@@ -67,6 +67,9 @@ def run(web):
                 if time.monotonic() > deadline:
                     raise TimeoutError("Settings never opened")
                 time.sleep(.1)
+            assert window.evaluate_js("""
+                !document.querySelector('#explicit') && !document.querySelector('#swearing').checked
+            """), "Expected a single Cuss switch, initially off"
             window.evaluate_js("""
                 document.querySelector('#mute').checked = true;
                 document.querySelector('input[value=mail]').click();

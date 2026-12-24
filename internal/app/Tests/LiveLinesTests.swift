@@ -73,6 +73,7 @@ final class LiveLinesTests: XCTestCase {
         XCTAssertEqual(ElevenLabsSpeech.refusal(status: 401, body: quota), .outOfCredits)
         let bad = Data(#"{"detail":{"status":"invalid_api_key"}}"#.utf8)
         XCTAssertEqual(ElevenLabsSpeech.refusal(status: 401, body: bad), .badKey)
+        XCTAssertEqual(ElevenLabsSpeech.refusal(status: 402, body: Data()), .outOfCredits)
         XCTAssertEqual(ElevenLabsSpeech.refusal(status: 500, body: Data()), .other(500))
         XCTAssertNotNil(SpeechRefusal.outOfCredits.words)
         XCTAssertNil(SpeechRefusal.other(500).words, "a passing failure isn't shown")

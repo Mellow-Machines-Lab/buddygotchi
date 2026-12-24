@@ -111,7 +111,8 @@ final class RecordingSearchTests: XCTestCase {
                         lately.say([found.take])
                         said.insert(found.take.text)
                     }
-                    XCTAssertGreaterThan(said.count, 2, "\(mood), \(slot), \(face): \(said)")
+                    // A fix has two quiet lines that name nothing; the rest name the tests or the build.
+                    XCTAssertGreaterThan(said.count, slot == .checkFixed ? 1 : 2, "\(mood), \(slot), \(face): \(said)")
                 }
             }
             for face in Set(RulesDecision.colour(RulesDecision.faces[.doneShort]!, mood: mood, level: 2, slot: .doneShort)) {

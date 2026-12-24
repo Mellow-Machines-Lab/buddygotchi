@@ -42,4 +42,5 @@ drive it. The version is `VERSION`'s, and the tag is `v` plus it.
 
 `SIGN_IDENTITY="Developer ID Application: …"` signs with a Developer ID
 once there is one; until then the build is ad hoc, and `notes.md` tells
-people to press Open Anyway.
+people to press Open Anyway. `UPDATE_FROM=/path/to/Boop.app` checks that the
+new build is signed as the installed one, so macOS keeps its permissions.

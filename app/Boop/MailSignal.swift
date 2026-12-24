@@ -80,8 +80,9 @@ final class MailSignal: ObservableObject {
             asking = false
             access = result
             guard result == noErr else {
-                disable()
-                access = result
+                // A failed reconnect must not forget that you turned it on.
+                // The first connection still needs your yes.
+                if enabled { restart() }
                 status = Self.accessHint
                 return
             }
@@ -132,12 +133,12 @@ final class MailSignal: ObservableObject {
                     let result = await self.reader.recent(pid, since: since, until: now)
                     guard !Task.isCancelled, session == self.generation else { return }
                     switch result {
-                    case .denied:
-                        if self.asking { return }
-                        self.disable()
+                    case .denied(let access):
+                        // macOS may ask again after an update. Your choice
+                        // stays, and Mail is read again once it's allowed.
+                        window = MailWindow()
+                        self.access = access
                         self.status = Self.accessHint
-                        self.checkAccess()
-                        return
                     case .failed:
                         window = MailWindow()
                         self.status = "Mail unavailable. Trying again shortly."
@@ -190,7 +191,7 @@ private struct MailWindow {
 /// dictionary supplies the four-character codes for its own properties.
 private actor MailReader {
     typealias D = NSAppleEventDescriptor
-    enum Poll: Sendable { case ids(Set<Int64>), failed, denied }
+    enum Poll: Sendable { case ids(Set<Int64>), failed, denied(OSStatus) }
 
     func permission(_ pid: pid_t, prompt: Bool) -> OSStatus {
         let target = D(processIdentifier: pid)
@@ -202,7 +203,7 @@ private actor MailReader {
         let target = D(processIdentifier: pid)
         let access = AEDeterminePermissionToAutomateTarget(target.aeDesc, AEEventClass(kAECoreSuite),
                                                           AEEventID(kAEGetData), false)
-        if access == errAEEventNotPermitted || access == errAEEventWouldRequireUserConsent { return .denied }
+        if access == errAEEventNotPermitted || access == errAEEventWouldRequireUserConsent { return .denied(access) }
         guard access == noErr, !Task.isCancelled,
               let spec = Self.query(since: since, until: until) else { return .failed }
         let request = D(eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),

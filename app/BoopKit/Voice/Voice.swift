@@ -38,7 +38,7 @@ public enum Voice {
     /// The older borrowed words and the new cross-language takes share
     /// a rest, including across desks and when a sound leads a word.
     static func borrowed(_ id: String) -> Bool {
-        id.hasPrefix("borrowed.") || id.contains(".globe.")
+        id.hasPrefix("borrowed.") || id.contains(".globe.") || id.hasPrefix("word.talk-bye.ciao__")
     }
 
     /// The pause between a `say`'s two takes, in milliseconds, as the board

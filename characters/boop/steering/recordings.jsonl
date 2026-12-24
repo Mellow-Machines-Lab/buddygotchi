@@ -358,8 +358,8 @@
 {"line": "sentence.fix", "words": "And we're back!", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
 {"line": "sentence.fix", "words": "Got it this time!", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
 {"line": "sentence.fix", "words": "Back in business!", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
-{"line": "sentence.fix", "words": "Hao le!", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
-{"line": "sentence.fix", "words": "Ca marche!", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
+{"line": "sentence.fix", "words": "Hao le!", "purpose": "cheer", "needs": ["retired"], "say_when": "A check that failed passes again, and Boop is delighted."}
+{"line": "sentence.fix", "words": "Ca marche!", "purpose": "cheer", "needs": ["retired"], "say_when": "A check that failed passes again, and Boop is delighted."}
 {"line": "sentence.fix", "words": "That did the trick", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
 {"line": "sentence.fix", "words": "Green. I can breathe!", "purpose": "relief", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop can breathe out."}
 {"line": "sentence.fix", "words": "Oh, sweet relief", "purpose": "relief", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop can breathe out."}
@@ -549,17 +549,17 @@
 {"line": "sentence.back", "words": "Oh, how I've missed you", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
 {"line": "sentence.back", "words": "Big welcome back!", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
 {"line": "sentence.back", "words": "A whole new day with you", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
-{"line": "sentence.back", "words": "Okaeri!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Okaeri!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Coucou!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Look who it is!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "My favorite human!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "We meet again!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Eccoti!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Huan ying hui lai!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Eoseo wa!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Eccoti!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Huan ying hui lai!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Eoseo wa!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hola, hola!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Da bist du ja!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Rebonjour!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Da bist du ja!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Rebonjour!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Yahho!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Oh, my favorite person!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "There you are, hi!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -737,7 +737,7 @@
 {"line": "sentence.lifted", "words": "Hoppla!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Oh la la!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Fuwa fuwa!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
-{"line": "sentence.lifted", "words": "Fei la!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
+{"line": "sentence.lifted", "words": "Fei la!", "purpose": "surprise", "needs": ["retired"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Hello up here!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "I'm flying!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Wobbly landing!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}

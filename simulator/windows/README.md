@@ -32,7 +32,9 @@ Wait until the status shows the selected sources. Send a message to yourself and
 
 Create a future busy appointment, e.g. ten minutes away with a five-minute reminder. A nearby alert takes precedence over the five-minute default. Invitations and neutral cancellations depend on the calendar returning the corresponding status. A disappearing event alone never triggers a cancellation. Date-only tasks, all-day items, completed tasks and old overdue reminders stay quiet. Set an explicit task reminder a few minutes ahead so it can be seen before it is due. Boop shows a morning briefing once between 05:00 and noon if timed items remain. Meetings and task titles may be visible. Avoid using this on a shared screen.
 
-Each new alert plays one ding before its optional spoken line. Turn off **Speak short alerts** to hear just the ding. **Mute** silences both. If sound is blocked, unmute and tap Boop outside the sign before the next alert. For a royal greeting, select **Sometimes** or **Always**. The explicit recording is for mail alone and requires both **Swearing** and **Explicit mail announcement**. The chime is generated locally and the spoken lines come from the included recordings.
+Each new alert plays one ding before its optional spoken line. Turn off **Speak short alerts** to hear just the ding. **Mute** silences both. If sound is blocked, unmute and tap Boop outside the sign before the next alert. The chime is generated locally and the spoken lines come from the included recordings.
+
+For a royal greeting, select **Sometimes** or **Always**. **Cuss** starts off. With Mail and **Speak short alerts** selected, turning on **Cuss** uses the explicit recording for new mail in place of the usual greeting. All other alerts stay gentle. Choose **Reconnect** to apply changes to an existing connection.
 
 Receipts under `%LOCALAPPDATA%\Mellow Machines\Boop Outlook` contain expiring hashes and timestamps. Close the app and remove this folder to clear them. Alerts pause on a locked desktop. Keep the window visible for reliable timing and audio. Reconnect after changing accounts. Slow, unavailable or oversized collections can skip a scan.
 
