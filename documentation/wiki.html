@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 16fc97d1494f7b4c -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 7006c81e8118d569 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -2182,6 +2182,9 @@ We don't tune the numbers by hand. We describe Boop's feelings in plain words, i
 <a href="../characters/boop/steering/feelings.md"><code>feelings.md</code></a>: &quot;The first poke is always friendly. More
 pokes wear on it. A stroke calms it.&quot; A large model then judges many made-up moments by that text,
 and the small one learns from its judgements. It never learns from anybody's real days.</p>
+<p>One number in the same file is ours to set, and training leaves it alone: <strong>liveliness</strong>, how
+readily Boop asks, moves and talks. The limits hold whatever it is, such as a couple of high
+fives a day.</p>
 <h4 id="one-moment">One event, one Moment</h4>
 <p>Every event gets at most one Moment, in two parts. The <strong>reflex</strong> is what the event itself earns:
 the hop, its size, the XP. The <strong>thought</strong> is what the decisions add: the face, a sign, an invite,
@@ -4724,6 +4727,12 @@ place and size.</p>
 <td>The feelings' numbers, which a trainer learns from the pack's words (<code>steering/feelings.json</code>, <code>FeelingsNet</code>)</td>
 <td>the model, the AI</td>
 <td><code>FeelingsNet</code></td>
+</tr>
+<tr>
+<td>liveliness</td>
+<td>How readily Boop asks, moves and talks, over what it learned: -1 to 1, 0 as learned (<code>steering/feelings.json</code>)</td>
+<td>energy, the Lively tier</td>
+<td><code>liveliness</code></td>
 </tr>
 <tr>
 <td>tag</td>

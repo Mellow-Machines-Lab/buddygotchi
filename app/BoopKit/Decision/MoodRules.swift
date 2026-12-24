@@ -17,6 +17,8 @@ public enum MoodRules {
     public enum Cue: String, CaseIterable, Sendable {
         /// Kind words to Boop; praise or love; cheering it up.
         case kindWords = "kind words"
+        /// Praise for the work, which is kind words too.
+        case praise
         /// The person saying sorry to Boop, or taking back what they said.
         case sorry
         /// The person thanking the agent.

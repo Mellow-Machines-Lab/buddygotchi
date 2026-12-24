@@ -107,8 +107,8 @@ public enum Feelings {
         case turnFailed, veryLongFailed, gaveUp
         /// You sound frustrated; you thank the agent.
         case frustrated, thanks
-        /// Your words to Boop.
-        case kindWords, sorry, rudeWords, sadNews, hush
+        /// Your words to Boop: kind ones, praise for the work, and the rest.
+        case kindWords, praise, sorry, rudeWords, sadNews, hush
         /// Your hand: a stroke or a hold, one poke, two in a row, three or
         /// more, a shake.
         case stroke, poke, twoPokes, threePokes, shake
@@ -124,7 +124,7 @@ public enum Feelings {
 
     /// What your words can be, which the writer may read better than the
     /// rules' key words do (`RulesDecision.tokens`).
-    public static let words: Set<Happening> = [.frustrated, .thanks, .kindWords, .sorry, .rudeWords, .sadNews]
+    public static let words: Set<Happening> = [.frustrated, .thanks, .kindWords, .praise, .sorry, .rudeWords, .sadNews]
 
     /// A thing that happened, and when, and how much it weighs: 1 as
     /// written, a signal by its weight (`weights`).
@@ -223,6 +223,8 @@ public enum Feelings {
         case late
         /// Asks today, over 10.
         case asksToday
+        /// The day has had its high fives, `palmsADay`, asked or offered.
+        case palmsDone
         /// How hard an upset on the screen holds Boop (`grip`).
         case upset
         /// Boop asked, and not as an offer, in the last `askRestMs`.
@@ -247,8 +249,13 @@ public enum Feelings {
         /// The low mood that what just happened ended: you back to a Boop
         /// that was lonely, a win after it was cross.
         case wasCross, wasSad, wasLonely
+        /// The mood on the screen; calm is none of them.
+        case shownHappy, shownProud, shownFocused, shownCross, shownSad, shownLonely
         /// How long you were away, as you come back: 1 from `awayLongMs`.
         case away
+        /// How long Boop has sat still at a check-in, since it last did
+        /// anything you could see: 1 from `stillLongMs`.
+        case still
     }
 
     /// Your work open this long is `long`, and a condition that lasted
@@ -256,11 +263,14 @@ public enum Feelings {
     /// is no new start of your work; long ones ending within `togetherMs`
     /// of each other end one thing.
     static let awayLongMs = 3 * 3_600_000.0
+    static let stillLongMs: Int64 = 3_600_000
     static let repeatedAt: Int64 = 3, togetherMs: Int64 = 60_000
 
     /// How hard an upset on the screen holds Boop, by its level, for
     /// `Moment.upset`. A win makes up with a cross Boop at its first level
     /// (`MoodRules`), so that one leaves it free.
+    static let shown: [String: Moment] = ["happy": .shownHappy, "proud": .shownProud, "focused": .shownFocused,
+                                         "cross": .shownCross, "sad": .shownSad, "lonely": .shownLonely]
     static let grip: [String: [Double]] = ["cross": [0, 0.8, 1], "sad": [0.8, 0.9, 1]]
 
     /// How many of the same in a day make it common, and how long after
@@ -280,17 +290,13 @@ public enum Feelings {
         return x.mapValues { min(1, max(0, $0)) }
     }
 
-    /// The moment of small talk weighed by `w`, as things `stand` at `now`.
-    public static func moment(_ w: NoticingRules.Weigh, standing s: Standing, at now: Int64) -> [Moment: Double] {
-        moment(nil, standing: s, at: now).merging(moment(w)) { _, b in b }
-    }
-
     /// The moment, as numbers: what `read` says just happened, and how
     /// things stand at `now` (nil: nothing is `long`), under `mood`, the
     /// one on the screen, at an upset's `level`.
     public static func moment(_ read: RulesDecision.Read?, standing s: Standing, working: Bool = false,
                               at now: Int64? = nil, mood: String = calm, level: Int = 1) -> [Moment: Double] {
         var x: [Moment: Double] = [:]
+        if let shown = shown[mood] { x[shown] = 1 }
         if let grip = grip[mood] { x[.upset] = grip[max(1, min(grip.count, level)) - 1] }
         switch read?.slot {
         case .doneVeryShort?, .doneShort?, .doneLong?, .checkFixed?: x[.win] = 1
@@ -315,6 +321,7 @@ public enum Feelings {
         if working { x[.working] = 1 }
         if let m = s.minuteOfDay, m >= 22 * 60 || m < 5 * 60 { x[.late] = 1 }
         if let ledger = s.ledger {
+            if (ledger.palmsToday ?? 0) >= palmsADay { x[.palmsDone] = 1 }
             x[.asksToday] = Double(ledger.askedToday) / Double(InviteLedger.mostADay)
             let missed: [Skit.Invite.Pose: Moment] = [.palm: .missedPalm, .lean: .missedLean, .back: .missedBack, .nose: .missedNose, .up: .missedUp]
             let answered: [Skit.Invite.Pose: Moment] = [.palm: .answeredPalm, .lean: .answeredLean, .nose: .answeredNose, .up: .answeredUp]
@@ -353,6 +360,9 @@ public enum Feelings {
 
     /// The asks in a Boop day after which a strong one is only offered.
     public static let asksADay = 2
+    /// The high fives in a Boop day, asked or offered, after which it holds
+    /// up no more (`Moment.palmsDone`): the owner's.
+    public static let palmsADay = 2
     /// After an ask, the next strong one within this long is offered.
     public static let askRestMs: Int64 = 3_600_000
     /// After an ask or an offer, a feeling within this long only shows:
@@ -415,7 +425,7 @@ public enum Feelings {
         }
         if c.contains(.frustrated) { out.append(.frustrated) }
         if c.contains(.thanks) { out.append(.thanks) }
-        if c.contains(.kindWords) { out.append(.kindWords) }
+        if c.contains(.praise) { out.append(.praise) } else if c.contains(.kindWords) { out.append(.kindWords) }
         if c.contains(.sorry) { out.append(.sorry) }
         if c.contains(.rudeWords) { out.append(.rudeWords) }
         if c.contains(.sadNews) { out.append(.sadNews) }

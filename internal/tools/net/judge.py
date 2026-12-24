@@ -21,7 +21,7 @@ SAYS = dict(
     longWorking="an agent was still working on a long turn", checkFailed="tests or a build failed", checkFailedAgain="tests or a build failed again",
     turnFailed="an agent's turn failed", veryLongFailed="an agent's very long turn failed", gaveUp="an agent gave up, stuck",
     frustrated="you sounded frustrated in a prompt to an agent", thanks="you thanked an agent", kindWords="you said something kind to Boop",
-    sorry="you said sorry to Boop", rudeWords="you said something rude to Boop", sadNews="you told Boop sad news, or that you feel bad",
+    praise="you praised the work to Boop (\"great work today\")", sorry="you said sorry to Boop", rudeWords="you said something rude to Boop", sadNews="you told Boop sad news, or that you feel bad",
     hush="you told Boop to hush", stroke="you stroked Boop", poke="you poked Boop once", twoPokes="you poked Boop again, 2 or 3 in a row",
     threePokes="you kept poking Boop, 4 or more in a row", shake="you shook Boop", back="you came back to the Mac after a break",
     backDays="you came back after days away", answered="you answered Boop's ask with a touch", missed="Boop asked for a touch and you let it go by",
@@ -53,7 +53,8 @@ For each scene return:
   Say what it feels underneath, after everything that happened, faded by time: 0 to 2 nothing much, 3 to 5 some, 6 to 8 strong, 9 to 10 overwhelming.
   A plain moment has low numbers.
 - one object for each question the scene lists ("face", "ask", "whim", "say"), scoring EVERY option listed 0 to 10:
-  10 just right, 7 good, 5 fine but plain, 3 a bit off, 0 plainly wrong. Use the whole range. Score each on its own, not as a ranking.
+  10 just right, 7 good, 5 fine but plain, 3 a bit off, 0 plainly wrong. Use the whole range. Score each on its own, not as a ranking:
+  where several would be right, they all get the same high score. Variety is part of its charm.
 - "how", only with "ask": how hard its best ask should be made: "show" (just the face, no ask), "offer" (the pose for a moment, no word), "ask" (really asks).
 
 Answer with a JSON array only, one object per scene, each with its "id". No other text.""" % ", ".join(FEELS)
@@ -74,7 +75,7 @@ def brief():
         parts.append(f"{name}: " + text[text.index("At heart"):])
     parts.append("# WHAT THE OWNER DECIDED (these win over the files above where they differ)\n" + _body(STEER / "feelings.md").split("\n\n", 2)[2])
     parts.append("# THE ASKS\n" + "\n".join(f"- {k}: {v}" for k, v in ASKS.items()))
-    parts.append("# THE SMALL THINGS IT DOES ON ITS OWN (whims; at most one in 15 minutes)\n" + "\n".join(f"- {k}: {v}" for k, v in WHIMS.items()))
+    parts.append("# THE SMALL THINGS IT DOES ON ITS OWN (whims; the app allows at most one in 15 minutes)\n" + "\n".join(f"- {k}: {v}" for k, v in WHIMS.items()))
     return "\n\n".join(parts).replace("{name}", "Boop")
 
 
@@ -106,6 +107,11 @@ def render(s):
     if s["asked_today"]:
         hung = [f"{ {'Palm': 'high five', 'Lean': 'pet', 'Back': 'back turned', 'Nose': 'nose', 'Up': 'pick me up'}[p]} x{n}" for p, n in s["missed"].items() if n]
         facts.append(f"Asks today: {s['asked_today']}, the last {_ago(s['asked_ago'])}." + (f" Left hanging in a row: {', '.join(hung)}." if hung else ""))
+    if "whim" in s["options"]:
+        n = still(s)
+        facts.append(f"Boop last moved {_ago(n)}." if n < 60 else "Boop has sat still for an hour or more.")
+    if s.get("palms"):
+        facts.append(f"High fives it held up today: {s['palms']}.")
     if s.get("away"):
         gone = "days" if s["away"] >= 1440 else f"{s['away']:.0f} min" if s["away"] < 90 else f"{s['away'] / 60:.1f} hours"
         facts.append(f"You were away from the Mac for {gone} and are back just now.")
@@ -119,6 +125,11 @@ def render(s):
         now = "NOW: nothing new; a check-in while the agent works." if s["working"] else "NOW: nothing new; a quiet check-in."
     qs = [f"  {q}: {', '.join(o)}" for q, o in s["options"].items()]
     return "\n".join([f"## {s['id']}", *facts, "What happened, oldest first:", *(lines or ["  nothing yet today"]), now, "Score:", *qs])
+
+
+def still(s):
+    import nets  # the net's own reading of it, so both see the same
+    return nets.still(s)
 
 
 LOW = ("cross", "sad", "lonely")

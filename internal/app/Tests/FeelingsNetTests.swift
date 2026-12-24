@@ -83,6 +83,29 @@ final class FeelingsNetTests: XCTestCase {
         }
     }
 
+    /// `liveliness` makes doing nothing likelier or less, and nothing else:
+    /// livelier, it does more, and the limits still hold.
+    func testLivelinessLeansFromDoingNothing() throws {
+        let was = try net()
+        var rng = SplitMix64(seed: 9), did = [0, 0, 0]
+        let asks = Actions.all.map(\.id) + [Actions.none], whims = Array(was.whims.keys).sorted()
+        for _ in 0..<600 {
+            var s = Feelings.State()
+            for f in Feelings.Feeling.allCases { s[f] = Double(rng.next() % 1000) / 999 }
+            let roll = rng.next()
+            for (i, lively) in [-1.0, 0, 1].enumerated() {
+                var net = was
+                net.liveliness = lively
+                did[i] += net.ask(s, at: [:], among: asks, roll: roll)?.choice == Actions.none ? 0 : 1
+                did[i] += net.whim(s, at: [:], among: whims, roll: roll)?.choice == Actions.none ? 0 : 1
+                XCTAssertEqual(net.ask(s, at: [.busy: 1], among: asks, roll: roll)?.choice, Actions.none)
+                XCTAssertNil(net.ask(s, at: [.palmsDone: 1], among: asks, roll: roll)?.p[Actions.highFive.id])
+            }
+        }
+        XCTAssertLessThan(did[0], did[1])
+        XCTAssertLessThan(did[1], did[2])
+    }
+
     /// A name nobody knows is an error, never a number that does nothing.
     func testAWrongNameIsAnError() throws {
         let text = try String(contentsOf: Self.steering.appendingPathComponent(FeelingsNet.file), encoding: .utf8)

@@ -134,14 +134,14 @@ public enum Feel {
             /// The noticing due among `seen` at `e` in `lane`, played into
             /// its record; where the lane weighs it, small talk said or kept
             /// by the feelings, `feels`.
-            func replay(_ e: Event, _ seen: [NoticingRules.Seen], stands: Feelings.Standing, feels: () -> Feelings.State, lane: inout Lane) {
+            func replay(_ e: Event, _ seen: [NoticingRules.Seen], moment: [Feelings.Moment: Double], feels: () -> Feelings.State, lane: inout Lane) {
                 var now = NoticingRules.Now(at: e.at, time: time)
                 now.open = conditions.open
                 now.lastCheckIn = lane.fresh
                 var share: Double?
                 let outcome = seen.isEmpty ? .nothing : NoticingRules.due(seen, played: lane.played, rows: steering.signs, now: now,
                                                                       roll: UInt64(e.seq)) { n in
-                    guard lane.weighs, let pick = net.speaks(n, feels: feels(), standing: stands, at: e.at, seq: e.seq) else { return true }
+                    guard lane.weighs, let pick = net.speaks(n, feels: feels(), at: moment, seq: e.seq) else { return true }
                     share = pick.share
                     if !pick.say { lane.kept.append(Replayed(at: e.at, key: n.key, small: true, line: n.line.text, p: pick.share)) }
                     return pick.say
@@ -183,8 +183,10 @@ public enum Feel {
                         felt = anchored
                         return anchored
                     }
-                    replay(e, seen, stands: stands, feels: feels, lane: &everyOne)
-                    replay(e, seen, stands: stands, feels: feels, lane: &weighed)
+                    let read = before.recent(within: Derived.recentMs).last { $0.type == .signal }.map { RulesDecision.read($0, facts: harness.line($0.seq)?.facts ?? [:]) }
+                    let moment = Feelings.moment(read, standing: stands, at: e.at, mood: MoodOutput.value(mood, before), level: MoodOutput.level(mood, before))
+                    replay(e, seen, moment: moment, feels: feels, lane: &everyOne)
+                    replay(e, seen, moment: moment, feels: feels, lane: &weighed)
                 }
                 if e.type == .signal, let r = Signal.Report(e) { _ = conditions.take(r, at: e.at) }
                 if e.kind == Event.pass, let about = e.about.flatMap(log.event) {

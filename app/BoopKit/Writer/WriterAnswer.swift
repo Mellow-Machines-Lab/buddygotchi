@@ -37,7 +37,7 @@ public enum WriterAnswer {
     }
 
     /// The faces a line may be said in: the pack's, as the rules pick them.
-    public static let faces = ["calm", "pleased", "happy", "excited", "proud", "amused", "affectionate", "mischievous",
+    public static let faces = ["calm", "pleased", "happy", "excited", "proud", "smug", "amused", "affectionate", "mischievous",
                                "curious", "determined", "surprised", "annoyed", "grumpy", "angry", "sad", "wounded", "lonely", "forlorn"]
 
     /// A line said out loud has no sign to fit. The writer is asked to keep

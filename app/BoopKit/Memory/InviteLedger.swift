@@ -49,6 +49,9 @@ public struct InviteLedger: Codable, Equatable, Sendable {
     /// Every invite asked, and those asked on the Boop day open
     /// (`InviteReader.open(day:carry:)` starts it again).
     public var asked = 0, askedToday = 0
+    /// The high fives held up on it, asked or offered. None in a ledger
+    /// kept before they were counted.
+    public var palmsToday: Int?
     /// The records that asked one, by `seq`, with the pose, until the board
     /// says how they ended.
     public var playing = Played<String>()
@@ -70,11 +73,13 @@ public struct InviteLedger: Codable, Equatable, Sendable {
         var l = ledger
         if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, e[askedFact] != nil,
            e[offerFact]?.bool == true {
+            if e[askedFact]?.string == Skit.Invite.Pose.palm.rawValue { l.palmsToday = (l.palmsToday ?? 0) + 1 }
             return l
         }
         if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false, let pose = e[askedFact]?.string {
             l.asked += 1
             l.askedToday += 1
+            if pose == Skit.Invite.Pose.palm.rawValue { l.palmsToday = (l.palmsToday ?? 0) + 1 }
             if e["open"]?.bool == true { l.playing.open[e.seq] = pose } else { l.poses[pose, default: Pose()].skipped = false }
             return l
         }
@@ -84,6 +89,7 @@ public struct InviteLedger: Codable, Equatable, Sendable {
             } else {
                 l.asked = max(0, l.asked - 1)
                 l.askedToday = max(0, l.askedToday - 1)
+                if pose == Skit.Invite.Pose.palm.rawValue { l.palmsToday = max(0, (l.palmsToday ?? 0) - 1) }
             }
             return l
         }
@@ -171,6 +177,7 @@ public final class InviteReader: TranscriptReader {
     public func open(day: String, carry: InviteLedger?) -> InviteLedger {
         var l = carry ?? InviteLedger()
         l.askedToday = 0
+        l.palmsToday = nil
         return l
     }
 

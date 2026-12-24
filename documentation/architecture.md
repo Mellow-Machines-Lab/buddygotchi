@@ -185,6 +185,10 @@ We don't tune the numbers by hand. We describe Boop's feelings in plain words, i
 pokes wear on it. A stroke calms it." A large model then judges many made-up moments by that text,
 and the small one learns from its judgements. It never learns from anybody's real days.
 
+One number in the same file is ours to set, and training leaves it alone: **liveliness**, how
+readily Boop asks, moves and talks. The limits hold whatever it is, such as a couple of high
+fives a day.
+
 ### <a id="one-moment"></a>One event, one Moment
 
 Every event gets at most one Moment, in two parts. The **reflex** is what the event itself earns:

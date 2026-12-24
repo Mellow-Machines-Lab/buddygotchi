@@ -105,15 +105,17 @@ final class InviteTests: XCTestCase {
         return nil
     }
 
-    /// An offer: no word, a short wait, and nothing counted or lost, but
-    /// the very first invite, which is asked whole.
+    /// An offer: no word, a short wait, and nothing counted or lost but
+    /// the day's high fives; the very first invite is asked whole.
     func testAnOfferCountsForNothing() {
         let offer = Event.did("Boop had a happy moment", for: 1, action: MomentOutput.outputName, by: "brain",
                               facts: [InviteLedger.askedFact: "palm", InviteLedger.offerFact: true], at: 0)
         var went = ended(.missed)
         went.data[InviteLedger.offerFact] = true
         let before = fold([asked(.palm), ended(.answered)])
-        let after = fold([offer, went, offer, went, offer, went, offer, went], into: before)
+        var after = fold([offer, went, offer, went, offer, went, offer, went], into: before)
+        XCTAssertEqual([before.palmsToday, after.palmsToday], [1, 5], "a high five held up is one of the day's")
+        after.palmsToday = before.palmsToday
         XCTAssertEqual(after, before, "four offers that went by: no count, no miss")
         XCTAssertTrue(InviteLedger.ends(.missed, after: [offer]), "the board's end is still heard")
         let light = try! XCTUnwrap(asks(before.asking(InviteTests.win, label: { _ in "tap" }, xp: 3, offer: true)))
@@ -158,6 +160,7 @@ final class InviteTests: XCTestCase {
         let next = reader.open(day: "2026-11-05", carry: l)
         XCTAssertNotNil(asks(asking(next)), "the next Boop day")
         XCTAssertEqual([next.asked, next.askedToday], [10, 0])
+        XCTAssertEqual(next.palmsToday ?? 0, 0, "a new day has its high fives back")
         XCTAssertEqual(next.poses, l.poses)
         XCTAssertEqual(asking(InviteLedger(), Skit(id: "fix", slots: [.checkFixed])), .nothing, "no invite, nothing to ask")
     }

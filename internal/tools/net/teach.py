@@ -13,6 +13,7 @@ numbers that ship. It ends with what the change did to what Boop does. With
 would earn more. `--model NAME` is the judge's model.
 """
 import hashlib, json, subprocess, sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import torch
 import judge, mix, nets as N, race
@@ -36,6 +37,12 @@ def learn(v, key):
     b, weigh = N.batch(scenes, labels), torch.tensor(weigh)
     b["rare"] = b["rare"] * weigh / (b["rare"] * weigh).mean()
     return b
+
+
+def seeded(job):
+    torch.set_num_threads(2)
+    data, dev, seed = job
+    return race.run("rows", data, dev, seed)
 
 
 def main():
@@ -67,10 +74,10 @@ def main():
     data, dev, hidden = learn(v, key), *(N.batch(*race.load(DATA / f"{p}.jsonl", DATA / f"{p}.{key}.jsonl")) for p in mix.FIXED)
     was = N.Rows()
     best, net = -9, None
-    for seed in range(3):
-        one = race.run("rows", data, dev, seed)
-        if (t := race.total(race.score(one, dev))) > best:
-            best, net = t, one
+    with ProcessPoolExecutor(3) as pool:  # a seed each, at once
+        for one in pool.map(seeded, [(data, dev, seed) for seed in range(3)]):
+            if (t := race.total(race.score(one, dev))) > best:
+                best, net = t, one
     race.write(net, TABLE)
     race.examples(net, race.load(DATA / "choose.jsonl", DATA / f"choose.{key}.jsonl")[0], EXAMPLES)
     print(f"\n{net.size()} numbers in {TABLE.relative_to(ROOT)}. On moments it never saw, of 100:")

@@ -703,12 +703,14 @@ public final class MomentOutput: Output {
     }
 
     /// The meme face `about` calls for, as an option of the emotion
-    /// question: offered there alone (`RulesDecision.meme`), never at your
-    /// words, nor where the rules make the Moment whole.
+    /// question: offered there alone (`RulesDecision.meme`), never where the
+    /// rules make the Moment whole.
     func meme(_ about: Event?) -> Option? {
-        guard let about, !Self.isTalk(about) else { return nil }
+        guard let about else { return nil }
         let facts = line(about)?.facts ?? [:]
-        return RulesDecision.meme(RulesDecision.read(about, facts: facts), facts: facts).flatMap { pack.memes[$0] }
+        let read = RulesDecision.read(about, facts: facts)
+        // Or one the slot has among its own: smug at praise.
+        return (RulesDecision.meme(read, facts: facts) ?? RulesDecision.faces[read.slot]?.first { pack.memes[$0] != nil }).flatMap { pack.memes[$0] }
     }
 
     /// The slot the rules read `about` as, whose line has `facts`, for its

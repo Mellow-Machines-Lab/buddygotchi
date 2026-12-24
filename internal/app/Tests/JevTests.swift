@@ -123,16 +123,18 @@ final class JevTests: XCTestCase, HeadlessRig {
         let done = DecisionTests.event(.turn, .end, "Stop", ["outcome": "done"])
         let q = Question(key: Actions.questionKey, text: "Ask?", about: "x", judgeBy: "y",
                          options: [Option(Actions.none, "No."), Option("high five", "A high five.")])
-        var kept: [Bool] = []
-        for busy in [false, true] {
-            let rules = RulesDecision(seed: 7, facts: { _ in ["outcome": "done", "length": "long", "length_ms": 720_000, "tools": 40] },
-                                      mood: { _, _ in ("proud", 1) }, standing: { _ in var s = Feelings.Standing(); s.busy = busy; return s })
-            let page = rules.pages.page(for: done, Self.log.view(now: done.at)), call = rules.call(page)
-            let keeps = Decision.ask.rulesOnly(q, page, call)
-            if Decision.ask.rule(call, q)?.choice == Actions.none { XCTAssertTrue(keeps, "the rules ask nothing, so nobody does") }
-            kept.append(keeps)
+        // Free, a big win asks on some rolls and not on others; busy, on none.
+        for (busy, some) in [(false, Set([true, false])), (true, [true])] {
+            let kept = Set((UInt64(0)..<40).map { seed -> Bool in
+                let rules = RulesDecision(seed: seed, facts: { _ in ["outcome": "done", "length": "long", "length_ms": 720_000, "tools": 40] },
+                                          mood: { _, _ in ("proud", 1) }, standing: { _ in var s = Feelings.Standing(); s.busy = busy; return s })
+                let page = rules.pages.page(for: done, Self.log.view(now: done.at)), call = rules.call(page)
+                let keeps = Decision.ask.rulesOnly(q, page, call)
+                if Decision.ask.rule(call, q)?.choice == Actions.none { XCTAssertTrue(keeps, "the rules ask nothing, so nobody does") }
+                return keeps
+            })
+            XCTAssertEqual(kept, some, busy ? "busy" : "free")
         }
-        XCTAssertEqual(kept, [false, true])
     }
 
     /// Late, refused or broken, it costs nothing but its answer, and nothing

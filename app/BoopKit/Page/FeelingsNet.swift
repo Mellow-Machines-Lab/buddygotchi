@@ -53,6 +53,11 @@ public struct FeelingsNet: Sendable, Equatable {
         }
     }
 
+    /// How readily Boop asks, moves and talks: 0 as it learned, 1 much
+    /// more, -1 much less. The owner's to set; training leaves it alone.
+    /// The limits hold whatever it is.
+    public var liveliness = 0.0
+
     var pushes: [Feelings.Happening: Push] = [:]
     var near: [Feeling: Push] = [:]
     var minutes: Push = [:]
@@ -131,6 +136,16 @@ public struct FeelingsNet: Sendable, Equatable {
 
     // MARK: Choosing
 
+    /// What a full `liveliness` takes from doing nothing.
+    static let lively = 0.5
+
+    /// `rows`' scores, with doing nothing, the row `still`, worth less the livelier Boop is.
+    private func scores(_ rows: [String: Row], still: String, _ s: Feelings.State, _ x: [Feelings.Moment: Double], _ t: Temperament?) -> [String: Double] {
+        var out = rows.mapValues { $0.score(s, x, t) }
+        out[still]? -= liveliness * Self.lively
+        return out
+    }
+
     /// A face's weight in the pick among those that fit.
     func weight(_ face: String, first: Bool, _ s: Feelings.State, _ x: [Feelings.Moment: Double], _ t: Temperament?) -> Double {
         exp(((faces[face] ?? Row()).score(s, x, t) + (first ? firstFace : 0)) / Feelings.tossUp)
@@ -145,7 +160,7 @@ public struct FeelingsNet: Sendable, Equatable {
 
     /// Every ask's score: what a replay shows beside the pick.
     public func askScores(_ s: Feelings.State, at x: [Feelings.Moment: Double], temperament: Temperament? = nil) -> [String: Double] {
-        asks.mapValues { $0.score(s, x, temperament) }
+        scores(asks, still: Actions.none, s, x, temperament)
     }
 
     /// The step for `ask`, the pick, for the feelings `s` at the moment
@@ -155,7 +170,7 @@ public struct FeelingsNet: Sendable, Equatable {
         let all = askScores(s, at: x, temperament: temperament)
         guard ask != Actions.none, let score = all[ask] else { return .show }
         let over = score - (all[Actions.none] ?? 0)
-        if over < 0 || x[.offeredLately] != nil { return .show }
+        if x[.offeredLately] != nil { return .show }
         let asked = (x[.asksToday] ?? 0) * Double(InviteLedger.mostADay)
         return over >= askOver.score(s, x, temperament) && asked < Double(Feelings.asksADay) && x[.askedLately] == nil ? .ask : .offer
     }
@@ -164,7 +179,7 @@ public struct FeelingsNet: Sendable, Equatable {
     /// `s` at the moment `x`.
     public func whim(_ s: Feelings.State, at x: [Feelings.Moment: Double], among offered: [String], roll: UInt64,
                      temperament: Temperament? = nil) -> (choice: String, p: [String: Double])? {
-        Feelings.pick(whims.mapValues { $0.score(s, x, temperament) }, among: offered, roll: roll)
+        Feelings.pick(scores(whims, still: Actions.none, s, x, temperament), among: offered, roll: roll)
     }
 
     /// Whether Boop says its small talk or keeps it to itself
@@ -172,18 +187,18 @@ public struct FeelingsNet: Sendable, Equatable {
     /// (`Feelings.moment(_:standing:at:)`), and each choice's share of the roll.
     public func speaks(_ s: Feelings.State, at x: [Feelings.Moment: Double], roll: UInt64,
                        temperament: Temperament? = nil) -> (say: Bool, p: [String: Double]) {
-        let pick = Feelings.pick(notices.mapValues { $0.score(s, x, temperament) }, among: [NoticingRules.say, NoticingRules.keep], roll: roll)
+        let pick = Feelings.pick(scores(notices, still: NoticingRules.keep, s, x, temperament), among: [NoticingRules.say, NoticingRules.keep], roll: roll)
         return (pick?.choice == NoticingRules.say, pick?.p ?? [:])
     }
 
     /// Whether Boop says the small talk `n` it noticed at the event `seq`,
-    /// for the feelings `s` as things `stand` at `now`, and saying's share
+    /// for the feelings `s` at the moment `x`, and saying's share
     /// of the roll: rolled by the event and the noticing, so a replay
     /// answers the same (`NoticingRules.roll`). Nil for what isn't small talk.
-    public func speaks(_ n: NoticingRules.Noticing, feels s: Feelings.State, standing: Feelings.Standing, at now: Int64,
+    public func speaks(_ n: NoticingRules.Noticing, feels s: Feelings.State, at x: [Feelings.Moment: Double],
                        seq: Int, temperament: Temperament? = nil) -> (say: Bool, share: Double)? {
         guard let w = n.weigh else { return nil }
-        let pick = speaks(s, at: Feelings.moment(w, standing: standing, at: now), roll: NoticingRules.roll(seq, n), temperament: temperament)
+        let pick = speaks(s, at: x.merging(Feelings.moment(w)) { _, b in b }, roll: NoticingRules.roll(seq, n), temperament: temperament)
         return (pick.say, pick.p[NoticingRules.say] ?? 0)
     }
 }
@@ -200,7 +215,7 @@ extension FeelingsNet: Decodable {
     }
 
     private enum Key: String, CodingKey {
-        case pushes, near, minutes, standing, temperaments, faces, firstFace, asks, askOver, whims, notices
+        case liveliness, pushes, near, minutes, standing, temperaments, faces, firstFace, asks, askOver, whims, notices
     }
 
     /// Names as the file has them. One nobody knows is an error: a number
@@ -221,6 +236,7 @@ extension FeelingsNet: Decodable {
         func pushes(_ raw: [String: [String: Double]]) throws -> [Feelings.Happening: Push] {
             try Self.named(raw, Feelings.Happening.init(rawValue:)).mapValues { try Self.named($0, Self.feeling) }
         }
+        liveliness = max(-1, min(1, try c.decodeIfPresent(Double.self, forKey: .liveliness) ?? 0))
         self.pushes = try pushes(c.decode([String: [String: Double]].self, forKey: .pushes))
         near = try Self.named(c.decode([String: [String: Double]].self, forKey: .near), Self.feeling).mapValues { try Self.named($0, Self.feeling) }
         minutes = try Self.named(c.decode([String: Double].self, forKey: .minutes), Self.feeling)

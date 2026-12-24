@@ -50,7 +50,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case checkFailed, checkFailing, checkFixed, failing
         case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
-        case words, wordsKind, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
+        case words, wordsKind, wordsPraise, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
         case back, backDays, backMissingYou
         case idle, quick, other
         /// Something Boop noticed of your day (`Signal`): the rules answer
@@ -330,15 +330,27 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         return felt.map { $0.net.askStep($0.feels, at: $0.moment, ask: ask, temperament: $0.style) }
     }
 
+    /// Something of your day just now, which leans a whim and small talk: a
+    /// look round at an arrival, a peek at a distraction.
+    private func noticed(_ log: LogView) -> Read? {
+        log.recent(within: Derived.recentMs).last { $0.type == .signal }.map { Self.read($0, facts: pages.facts($0.seq) ?? [:]) }
+    }
+
+    /// How long Boop has sat still, with you there, for `Moment.still`.
+    static func still(_ log: LogView, hereMs: Int64?) -> Double {
+        let long = Feelings.stillLongMs
+        let moved = log.recent(within: long).last { $0.kind == Event.did && $0.action == MomentOutput.outputName && $0["ok"]?.bool != false }
+        return Double(min(long, hereMs ?? long, moved.map { max(0, log.now - $0.at) } ?? long)) / Double(long)
+    }
+
     /// The whim Boop has at a check-in, of `ids`, or nil for none
     /// (`Whims`): the feelings brain's pick. `working` at a working check-in.
     public func whim(_ log: LogView, among ids: [String], working: Bool) -> String? {
         guard let standing = pages.standing, let felt = feels(log) else { return nil }
-        // Something noticed of your day just now leans the whim: a look
-        // round at an arrival, a peek at a distraction.
-        let noticed = log.recent(within: Derived.recentMs).last { $0.type == .signal }.map { Self.read($0, facts: pages.facts($0.seq) ?? [:]) }
         let (mood, level) = pages.mood(log, nil)
-        var moment = Feelings.moment(noticed, standing: standing(log.now), working: working, at: log.now, mood: mood, level: level)
+        let stands = standing(log.now)
+        var moment = Feelings.moment(noticed(log), standing: stands, working: working, at: log.now, mood: mood, level: level)
+        moment[.still] = Self.still(log, hereMs: stands.hereMs)
         if !working { moment[.quiet] = 1 }
         let pick = pages.net.whim(felt.feels, at: moment, among: ids + [Actions.none], roll: lock.withLock { rng.next() },
                                   temperament: pages.temperament())
@@ -353,7 +365,9 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         guard let standing = pages.standing else { return nil }
         let read = lock.withLock { feltAt.flatMap { $0.seq == seq ? $0.felt.feels : nil } }
         guard let feels = read ?? feels(log)?.feels else { return nil }
-        return pages.net.speaks(n, feels: feels, standing: standing(log.now), at: log.now, seq: seq, temperament: pages.temperament())
+        let (mood, level) = pages.mood(log, nil)
+        return pages.net.speaks(n, feels: feels, at: Feelings.moment(noticed(log), standing: standing(log.now), at: log.now, mood: mood, level: level),
+                                seq: seq, temperament: pages.temperament())
     }
 
     /// Asked with no reading, as a forced pass from outside is: the mood
@@ -398,6 +412,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .otherTouch: ["curious"],
         .words: ["curious", "happy"],
         .wordsKind: ["affectionate", "happy"],
+        .wordsPraise: ["proud", "smug", "happy", "affectionate"],
         .wordsRude: ["wounded"],
         .wordsSad: ["sad"],
         .wordsSorry: ["pleased", "calm"],
@@ -486,7 +501,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// The slots of a win, where a low mood is grudging, not glum.
     static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
     /// Your hand and your words to Boop: what may cheer a lonely moment.
-    static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind,
+    static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind, .wordsPraise,
                                              .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush]
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
@@ -624,15 +639,17 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     public enum Words {
         static let sorry = ["sorry", "my bad", "apolog", "didn't mean", "just kidding", "jk", "it's fine", "its fine"]
         static let thanks = ["thank", "thx", "ty "]
-        static let kind = ["love you", "good boy", "good girl", "good job", "you're the best", "youre the best", "best buddy",
-                           "cute", "cheer up", "proud of you", "well done", "nice work", "great job", "love ya", "awesome", "great work",
-                           "good work", "shipped", "we did it", "nailed it", "wish me luck", "wish us luck", "fingers crossed", "you rock", "amazing", "thanks for",
-                           "nice one", "good one", "well played", "it's ok", "its ok", "it's alright", "don't worry", "dont worry",
+        static let kind = ["love you", "good boy", "good girl", "you're the best", "youre the best", "best buddy",
+                           "cute", "cheer up", "love ya", "awesome", "shipped", "we did it", "nailed it", "wish me luck", "wish us luck", "fingers crossed", "you rock", "amazing", "thanks for",
+                           "it's ok", "its ok", "it's alright", "don't worry", "dont worry",
                            "no worries", "not your fault", "you tried", "did your best", "hang in there",
-                           "you did it", "missed you", "miss you", "high five", "a hug", "hug me", "a kiss",
+                           "missed you", "miss you", "high five", "a hug", "hug me", "a kiss",
                            "merry christmas", "happy new year", "happy holidays", "happy birthday", "happy halloween",
                            "yay", "woohoo", "woo hoo", "hooray", "good news", "great news", "got the job", "promoted", "i passed",
                            "i won", "we won", "my birthday", "i'm happy", "im happy", "so happy", "it's friday", "its friday"]
+        /// Praise for the work: Boop's, an agent's or the day's.
+        static let praise = ["good job", "great job", "nice job", "well done", "good work", "great work", "nice work", "proud of you",
+                             "nice one", "good one", "well played", "you did it"]
         /// You off to something and wishing for luck, and your good news:
         /// both get a cheer, not a thank-you (`cheer`).
         static let luck = ["wish me luck", "wish us luck", "fingers crossed"]
@@ -643,7 +660,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         /// (`MomentOutput.luckTag`, `newsTag`), or nil when it asks for none.
         static func cheer(_ said: String) -> String? {
             let w = " " + said.lowercased() + " "
-            guard !said.contains("?"), read(said).slot == .wordsKind else { return nil }
+            guard !said.contains("?"), [.wordsKind, .wordsPraise].contains(read(said).slot) else { return nil }
             if luck.contains(where: w.contains) { return MomentOutput.luckTag }
             return news.contains(where: w.contains) ? MomentOutput.newsTag : nil
         }
@@ -734,6 +751,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if greets { return Read(slot: .wordsHello, reply: "hello") }
             if has(status) { return Read(slot: .wordsQuestion, reply: "status") }
             if has(thanks) { return Read(slot: .wordsThanks, cues: [.kindWords], reply: "thanks") }
+            if has(praise) { return Read(slot: .wordsPraise, cues: [.kindWords, .praise], reply: "thanks") }
             if has(kind) || glad.contains(whole) { return Read(slot: .wordsKind, cues: [.kindWords], reply: "thanks") }
             if has(bye) { return Read(slot: .wordsBye, reply: "bye") }
             if has(hello) || w.contains("how are you") { return Read(slot: .wordsHello, reply: "hello") }

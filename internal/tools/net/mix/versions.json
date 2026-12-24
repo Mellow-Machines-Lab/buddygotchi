@@ -1,6 +1,7 @@
 {
  "judges": {
-  "1": "the strong model of autumn 2026"
+  "1": "the strong model until December 2026",
+  "2": "the strong model from 2026-12-24"
  },
  "sets": {
   "v1": {
@@ -14,6 +15,22 @@
   "hidden": {
    "moments": 597,
    "sha": "86a78fc7e20bfbc7"
+  },
+  "v2": {
+   "moments": 5918,
+   "sha": "5f7bb126b1d54dfd"
+  },
+  "v3": {
+   "moments": 1832,
+   "sha": "23238a513e0f67a5"
+  },
+  "v4": {
+   "moments": 2689,
+   "sha": "898d803a2d1a8fb6"
+  },
+  "v5": {
+   "moments": 3079,
+   "sha": "e01fb36b652ec394"
   }
  },
  "versions": [
@@ -30,6 +47,70 @@
    "earns": {
     "hidden": 83.3,
     "real": 72.1
+   }
+  },
+  {
+   "version": 2,
+   "date": "2026-12-24",
+   "note": "Adds 560 days of what the first mix had little of: long work sessions, a lonely Boop, afternoons with no agents, late nights, and a lot of your hand. The words say the owner's first ten answers, and praise for the work is its own thing. No net of it shipped: version 4 came the same day.",
+   "learn": {
+    "v1": 1,
+    "v2": 1
+   },
+   "drop": [],
+   "judge": 2,
+   "scores": "7a09f237-2",
+   "earns": {}
+  },
+  {
+   "version": 3,
+   "date": "2026-12-24",
+   "note": "Adds 170 days that say how long Boop has sat still. The words now say how lively it should be over a day, and that a day with no touch is clearly lonely. No net of it shipped either.",
+   "learn": {
+    "v1": 1,
+    "v2": 1,
+    "v3": 1
+   },
+   "drop": [],
+   "judge": 2,
+   "scores": "e012344a-2",
+   "earns": {}
+  },
+  {
+   "version": 4,
+   "date": "2026-12-24",
+   "note": "Adds 260 days the net itself lived, with the moments its own choices led to.",
+   "learn": {
+    "v1": 1,
+    "v2": 1,
+    "v3": 1,
+    "v4": 1
+   },
+   "drop": [],
+   "judge": 2,
+   "scores": "e012344a-2",
+   "earns": {
+    "hidden": 85.7,
+    "real": 77.2
+   }
+  },
+  {
+   "version": 5,
+   "date": "2026-12-24",
+   "note": "Adds small talk in pairs that differ only in whether an agent works, quiet moments after an upset, and 200 more days the net lived. The table now also reads the mood on the screen, which it never saw.",
+   "learn": {
+    "v1": 1,
+    "v2": 1,
+    "v3": 1,
+    "v4": 1,
+    "v5": 1
+   },
+   "drop": [],
+   "judge": 2,
+   "scores": "e012344a-2",
+   "earns": {
+    "hidden": 87.3,
+    "real": 81.5
    }
   }
  ]

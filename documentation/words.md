@@ -283,6 +283,7 @@ place and size.
 | steering | The pack's text files that shape Boop's words, and what it does at the small moments | | |
 | manners | What Boop does at the small moments no brain is asked about, and how it takes a finish, one row for each case (`steering/manners.md`, `Manners`) | | |
 | learned feelings | The feelings' numbers, which a trainer learns from the pack's words (`steering/feelings.json`, `FeelingsNet`) | the model, the AI | `FeelingsNet` |
+| liveliness | How readily Boop asks, moves and talks, over what it learned: -1 to 1, 0 as learned (`steering/feelings.json`) | energy, the Lively tier | `liveliness` |
 | tag | A fact that is true now, sent to the board | flag, label | `when` |
 | buddy | One board that runs one pack, with its own name and mood (`Buddy`) | body, creature | |
 | step | One row of a demo script or an eval scenario | line | |

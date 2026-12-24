@@ -26,7 +26,15 @@ STEPS = 64
 STANDS = ["hourUntouched", "evening", "night", "longDay", "littleTime", "dayApart"]
 TOSS = 0.25
 ASKS_A_DAY = 10.0
+PALMS_A_DAY = 2
 NEVER = 12.0
+MOST = 1.5
+
+
+def still(s):
+    """Minutes since Boop last did anything you could see: it answers what happens, and has whims."""
+    seen = [s["now"] - at for what, at, _ in s["tokens"] if what != "longWorking"]
+    return min([60, s["here"], *seen[-1:], *([s["moved"]] if s.get("moved") is not None else [])])
 
 
 def moment(s):
@@ -38,6 +46,8 @@ def moment(s):
     was = s.get("was", s["mood"])
     if was != s["mood"] and was in ("cross", "sad", "lonely"):
         x["was" + was.capitalize()] = 1
+    if s["mood"] != "calm":
+        x["shown" + s["mood"].capitalize()] = 1
     x["away"] = (s.get("away") or 0) / 180
     if slot in ("doneVeryShort", "doneShort", "doneLong", "checkFixed", "doneVeryLong"):
         x["win"] = 1
@@ -59,6 +69,7 @@ def moment(s):
     x["late"] = float(s["minute"] >= 22 * 60 or s["minute"] < 5 * 60)
     x["asksToday"] = s["asked_today"] / ASKS_A_DAY
     event = s["kind"] == "event"
+    x["palmsDone"] = float(s.get("palms", 0) >= PALMS_A_DAY)
     x["askedLately"] = float(event and s["asked_ago"] is not None and s["asked_ago"] < 60)
     x["offeredLately"] = float(event and s["offered_ago"] is not None and s["offered_ago"] < 20)
     for p in D.POSES:
@@ -70,6 +81,8 @@ def moment(s):
         x["saidToday"], x["common"], x["alertsToday"] = w["said"] / 3, (w["same"] - 1) / 10, w["alerts"] / 8
         if w["said_ago"] is not None:
             x["saidLately"] = 1 - w["said_ago"] / 60
+    if "whim" in s["options"]:
+        x["still"] = still(s) / 60
     v = torch.zeros(len(MI))
     for k, n in x.items():
         v[MI[k]] = min(1.0, max(0.0, n))
@@ -242,13 +255,19 @@ class Rows(nn.Module):
     def held(self):
         # What is never learned. No ask in the middle of work, and an upset
         # never plays: more than the rest of a row can add up to. And the
-        # owner's rule: a whole day with no touch is lonely.
+        # owner's rules: a couple of high fives a day, and lonely comes of
+        # little time together or a whole day with no touch, nothing else.
+        # Past this a push says no more, and it would drown the others.
+        for k in ("push", "push_lean", "stand", "near"):
+            self.w[k].clamp_(-MOST, MOST)
         self.w["push_lean"][0] = 0  # no temperament leans on nothing
         self.w["fade_lean"][0] = 0
+        self.w["stand"][:STANDS.index("littleTime"), FI["lonely"]] = self.w["stand"][:STANDS.index("littleTime"), FI["lonely"]].clamp(-0.15, 0)
         self.w["stand"][STANDS.index("dayApart"), FI["lonely"]] = 1.2
         for ask in ("high five", "nose", "pick me up"):
             self.w["ask_at"][ASKS.index(ask), MI["upset"]] = -NEVER
         self.w["ask_at"][ASKS.index("none"), MI["busy"]] = NEVER
+        self.w["ask_at"][ASKS.index("high five"), MI["palmsDone"]] = -NEVER
         for k, m in (self.keep or {}).items():
             self.w[k].mul_(m)
 
@@ -298,6 +317,7 @@ class Rows(nn.Module):
         none["bias"] = round(w["ask_bias"][-1] + w["over"][0], 2)
         none["at"] = named([a + b for a, b in zip(w["ask_at"][-1], w["over_at"][0])], T.MOMENTS)
         return dict(
+            liveliness=T.NUMBERS.get("liveliness", 0),  # the owner's, never learned
             pushes=full({h: named(w["push"][i], FEELS) for i, h in enumerate(T.HAPPENINGS)}),
             near=full({f: named([max(0, v) for v in w["near"][i]], FEELS) for i, f in enumerate(FEELS)}),
             minutes={f: round(math.exp(v), 1) for f, v in zip(FEELS, w["fade"])},
@@ -316,7 +336,7 @@ class Trained(nn.Module):
 
     def __init__(self, width=32, head=32):
         super().__init__()
-        size = 32 + 3 + 5
+        size = len(AT) + 3 + 5
         self.read = nn.GRU(size, width, batch_first=True)
         self.feel = nn.Linear(width + 11, 10)
         self.mix = nn.Sequential(nn.Linear(10 + 8 + len(MI) + 5, head), nn.GELU())
@@ -325,7 +345,7 @@ class Trained(nn.Module):
 
     def events(self, b):
         on = b["kind"] >= 0
-        what = nn.functional.one_hot(b["kind"].clamp(min=0), 32).float() * on[..., None]
+        what = nn.functional.one_hot(b["kind"].clamp(min=0), len(AT)).float() * on[..., None]
         ago = b["ago"]
         gap = torch.cat([torch.zeros(len(ago), 1), (ago[:, :-1] - ago[:, 1:]).clamp(min=0) * on[:, :-1]], 1)
         t = nn.functional.one_hot(b["temperament"], 5).float()
@@ -350,6 +370,17 @@ def logits(out, b, q):
     if q == "ask":
         v = torch.cat([v[:, :-1], v[:, -1:] + out["over"][:, :1]], 1)
     return v
+
+
+LIVELY = 0.5  # `FeelingsNet.lively`
+
+
+def livelier(out, by):
+    """`out` with doing nothing worth less, as `liveliness` makes it in the app."""
+    out = {k: v.clone() for k, v in out.items()}
+    for q in ("ask", "whim", "say"):
+        out[q][:, -1] -= by * LIVELY / TOSS
+    return out
 
 
 def choices(out, b, q):

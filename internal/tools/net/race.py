@@ -8,7 +8,7 @@ import json, re
 import torch
 import nets as N
 
-HOW = 1.0  # how sharp the judged scores are as a target: a point is e times likelier
+HOW = 0.6  # how sharp the judged scores are as a target: 0.6 points more is e times likelier. Equal ones stay equal, so what varies is what is as right
 
 
 def load(scenes, labels):
@@ -77,7 +77,7 @@ def show(name, r):
         flush=True)
 
 
-def train(net, data, dev, epochs, lr, size=128, near=0.0, decay=1e-2, seed=0, said=None):
+def train(net, data, dev, epochs, lr, size=256, near=0.0, decay=1e-2, seed=0, said=None):
     torch.manual_seed(seed)
     opt = torch.optim.AdamW([p for p in net.parameters() if p.requires_grad], lr=lr, weight_decay=decay)
     steps = epochs * (len(data["x"]) // size + 1)
@@ -112,7 +112,7 @@ def train(net, data, dev, epochs, lr, size=128, near=0.0, decay=1e-2, seed=0, sa
 # and then to see whether a bigger one would earn more. It didn't.
 MAKE = dict(rows=N.Rows, gru=lambda: N.Trained(16, 24))
 # epochs, step size, and the pull back to where the numbers began
-PLAN = dict(rows=(24, 0.01, 1e-3), gru=(60, 5e-3, 0))
+PLAN = dict(rows=(40, 0.01, 3e-4), gru=(60, 5e-3, 0))
 
 
 def run(name, data, dev, seed, epochs=None, said=None, near=None):

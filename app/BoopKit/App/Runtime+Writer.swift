@@ -763,7 +763,8 @@ extension Runtime {
         let facts = harness.line(e.seq)?.facts ?? [:]
         let ruled = Set(Feelings.happenings(RulesDecision.read(e, facts: facts))).intersection(Feelings.words)
         let minded = WriterAnswer.happening(heard, at: target)
-        guard ruled != Set([minded].compactMap { $0 }) else { return }
+        // Praise is kind words too, and the rules' name for it says more.
+        guard ruled != Set([minded].compactMap { $0 }), !(ruled == [.praise] && minded == .kindWords) else { return }
         run([.record(Event(at: now, source: .boop, type: .heard, row: HeardRow(specificType: heard, about: e.seq, at: target)))])
         options.log("writer: read your words as \(heard.rawValue), not as the rules did")
         let hurt: Set<Feelings.Happening> = [.rudeWords, .frustrated]

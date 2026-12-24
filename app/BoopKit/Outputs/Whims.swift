@@ -51,7 +51,7 @@ public enum Whims {
 
     /// The least time between two whims, and the most a Boop day.
     public static let everyMs: Int64 = 15 * 60_000
-    public static let perDay = 12
+    public static let perDay = 24
 
     /// The fact a whim's `did` carries, with its id.
     public static let fact = "whim"

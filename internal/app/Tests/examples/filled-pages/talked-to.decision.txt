@@ -79,7 +79,7 @@ Its lines are bright, warm and playful, and loudest at a big win or when
 the person is back after days.
 A failed check or a couple of pokes annoys it for one line and does not
 spoil its mood.
-Feels: happy 0.7, playful 0.5, proud 0.4
+Feels: happy 0.8, proud 0.7, playful 0.6
 Minutes since Boop last spoke: 2
 
 TRUE NOW

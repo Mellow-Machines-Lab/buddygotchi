@@ -9,7 +9,7 @@ A small net works them out. Its numbers are learned from words you can edit.
         ▼
  race.py                trains one table a seed, keeps the best on moments it didn't learn from
         ▼
- characters/boop/steering/feelings.json   about 800 named numbers
+ characters/boop/steering/feelings.json   about 1,100 named numbers
         ▼
  app/BoopKit/Page/FeelingsNet.swift       the app reads it; no special cases in code
 ```
@@ -22,10 +22,18 @@ A small net works them out. Its numbers are learned from words you can edit.
    it again if it stops: it goes on from there.
 3. Read what it prints: the score on hidden moments, and what moved.
 4. `.build/debug/boopdev eval`, and `boopdev feel DIR` on a kept day.
-5. `python3 internal/tools/net/mix.py keep`, and commit the scores with the numbers.
+5. `.venv/bin/python balance.py` here: whole days, and the owner's own answers.
+6. `python3 internal/tools/net/mix.py keep`, and commit the scores with the numbers.
 
 One number can also be changed by hand in `feelings.json`; the next training
 writes over it.
+
+## To make Boop livelier, or calmer
+
+Change `liveliness` at the top of `feelings.json`, from -1 to 1. No training is
+needed, and training leaves it alone. At 0 Boop does what it learned. Higher
+makes doing nothing worth less, so it asks, moves and talks more. The limits
+hold at any value. `balance.py --lively 0.5` shows a day with it first.
 
 ## The training mix
 
@@ -65,7 +73,8 @@ and `affectionate` lean on those two, so they come up more.
 ## What stays in code
 
 Limits, not taste: asks a day, the time between two asks, no playful ask while
-Boop is upset, and none while an agent works or you're busy. Training holds
+Boop is upset, none while an agent works or you're busy, and two high fives a
+day, held up or asked. Training holds
 those (`Rows.held`), and `FeelingsNetTests` checks them.
 
 ## The files
@@ -77,5 +86,7 @@ those (`Rows.held`), and `FeelingsNetTests` checks them.
 | `tables.py`, `nets.py` | The names and numbers the app has, and the nets |
 | `race.py` | Training and the score: 0 is a random pick, 100 the judge's best |
 | `teach.py` | All of it, in order. `--bigger` trains a bigger net beside it |
+| `balance.py` | Whole made-up days where the net decides: how often it asks, moves and talks. Fails at more than two high fives a day |
 | `mix.py`, `mix/` | The training mix and its versions |
+| `mix/taste.json` | The owner's own answers. `balance.py` tests a net on them, and nothing learns from them |
 | `data/` | What a run is working on, and real days. On this Mac only |

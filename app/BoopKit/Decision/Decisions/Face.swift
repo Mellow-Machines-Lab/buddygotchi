@@ -12,7 +12,8 @@ extension Decision {
             // What you said always gets a face.
             if at.talk {
                 return Question(key: MomentOutput.emotionKey, text: "Which emotion does \(name) show at what you said? It always shows one.",
-                                about: "the JUST HAPPENED section", judgeBy: "PERSONALITY and MOOD", options: at.react.pack.faces)
+                                about: "the JUST HAPPENED section", judgeBy: "PERSONALITY and MOOD",
+                                options: at.react.pack.faces + (at.react.meme(at.about).map { [$0] } ?? []))
             }
             let none = Option("none", "Stay quiet: most check-ins where nothing has happened; nothing that just happened is worth a moment, "
                                   + "or RECENTLY shows \(name) still having the one it calls for, about the same thing (in progress).",

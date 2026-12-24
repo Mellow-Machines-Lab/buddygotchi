@@ -21,15 +21,15 @@ ALL_WHIMS = [w for w in T.NUMBERS["whims"] if w != "none"]
 CUES = dict(shortDone=["turnDone"], longDone=["turnDone", "longDone"], veryLongDone=["turnDone", "longDone", "veryLongDone"],
             checkFixed=["checkFixed"], checkFailed=["checkFailed"], checkFailedAgain=["checkFailed", "checkFailedAgain"],
             turnFailed=["turnFailed"], veryLongFailed=["veryLongFailed"], gaveUp=["gaveUp"], frustrated=["frustrated"], thanks=["thanks"],
-            kindWords=["kindWords"], sorry=["sorry"], rudeWords=["rudeWords"], sadNews=["sadNews"], stroke=["stroke"],
+            kindWords=["kindWords"], praise=["kindWords"], sorry=["sorry"], rudeWords=["rudeWords"], sadNews=["sadNews"], stroke=["stroke"],
             twoPokes=["twoPokes"], threePokes=["twoPokes", "threePokes"], back=["back"], backDays=["back"], longWorking=["longWorking"])
 SLOTS = dict(shortDone=["doneShort", "doneVeryShort"], longDone=["doneLong"], veryLongDone=["doneVeryLong"], checkFixed=["checkFixed"],
              checkFailed=["checkFailed"], checkFailedAgain=["checkFailing"], turnFailed=["failed"], veryLongFailed=["failedVeryLong"],
-             gaveUp=["gaveUp"], frustrated=["promptFrustrated"], thanks=["promptPolite"], kindWords=["wordsKind", "wordsThanks"],
+             gaveUp=["gaveUp"], frustrated=["promptFrustrated"], thanks=["promptPolite"], kindWords=["wordsKind", "wordsThanks"], praise=["wordsPraise"],
              sorry=["wordsSorry"], rudeWords=["wordsRude"], sadNews=["wordsSad"], hush=["wordsHush"], stroke=["stroke", "hold"], poke=["poke"],
              twoPokes=["pokes"], threePokes=["pokesMany"], shake=["shake"], back=["back"], backDays=["backDays"])
 WINS = {"doneVeryShort", "doneShort", "doneLong", "doneVeryLong", "checkFixed", "echo"}
-YOURS = {"poke", "pokes", "pokesMany", "stroke", "hold", "shake", "pickup", "otherTouch", "words", "wordsKind", "wordsRude", "wordsSad",
+YOURS = {"poke", "pokes", "pokesMany", "stroke", "hold", "shake", "pickup", "otherTouch", "words", "wordsKind", "wordsPraise", "wordsRude", "wordsSad",
          "wordsSorry", "wordsThanks", "wordsHello", "wordsBye", "wordsQuestion", "wordsHush"}
 # `Actions.offered`, by the pack's pose for the slot.
 POSE = dict(doneLong="palm", doneVeryLong="palm", checkFixed="palm", failed="back", failedVeryLong="back", gaveUp="back",
@@ -76,6 +76,7 @@ def colour(faces, mood, level, slot):
 
 class Day:
     """One day as it goes: the clock, the mood, and what happened."""
+    whims_made_up = True
 
     def __init__(self, rng, temperament="none", closeness=60.0, start=None):
         self.r, self.temperament, self.closeness = rng, temperament, closeness
@@ -86,13 +87,17 @@ class Day:
         self.tokens, self.touched, self.last_touch_before = [], None, rng.choice([600, 900, 1500, 2900])
         self.busy = False
         self.away_for = None  # minutes, as you come back
-        self.failed = self.asked = 0
+        self.failed = self.asked = self.palms = 0
         self.asked_at = self.offered_at = None
         self.missed, self.answered = dict.fromkeys(POSES, 0), dict.fromkeys(POSES, 0)
-        self.work_since = None
+        self.work_since = self.moved_at = None
         self.said = self.alerts = 0
         self.said_at = None
         self.scenes, self.pokes, self.failing = [], 0, 0
+
+    def looks(self, share):
+        """The share of working check-ins to keep: made-up days need only some."""
+        return share
 
     def fade(self):
         if self.mood == "lonely" and self.closeness >= 40:
@@ -140,7 +145,7 @@ class Day:
                 self.set("cross", max(self.level + 1, count))
         if what != "idle":
             self.tokens.append([what, round(self.t, 3), weight])
-        if what in ("stroke", "poke", "twoPokes", "threePokes", "shake", "kindWords", "sorry", "rudeWords", "sadNews", "hush"):
+        if what in ("stroke", "poke", "twoPokes", "threePokes", "shake", "kindWords", "praise", "sorry", "rudeWords", "sadNews", "hush"):
             self.touched = self.t
         if what in ("turnFailed", "veryLongFailed", "gaveUp"):
             self.failed += 1
@@ -171,9 +176,12 @@ class Day:
             was=self.was, away=self.away_for, temperament=self.temperament, tokens=[list(x) for x in self.tokens if self.t - x[1] <= 360][-64:],
             busy=self.busy, untouched=round(self.t - max(self.touched or 0, self.here), 2),
             since_touched=round(self.t - self.touched, 2) if self.touched else round(self.last_touch_before + self.t - self.here, 2),
-            here=round(self.t - self.here, 2), closeness=self.closeness, asked_today=self.asked, asked_ago=ago(self.asked_at),
+            here=round(self.t - self.here, 2), closeness=self.closeness, asked_today=self.asked, palms=self.palms, asked_ago=ago(self.asked_at),
             offered_ago=ago(self.offered_at), missed=dict(self.missed), answered=dict(self.answered),
-            work=ago(self.work_since), small=small, options=opts))
+            work=ago(self.work_since), moved=ago(self.moved_at), small=small, options=opts))
+        # A small thing of its own now and then, 15 minutes apart at least.
+        if self.whims_made_up and "whim" in opts and (self.moved_at is None or self.t - self.moved_at >= 15) and self.r.random() < 0.35:
+            self.moved_at = self.t
 
     def event(self, what, weight=1.0, scene=1.0):
         self.feel(what, weight)
@@ -200,7 +208,7 @@ class Day:
         while nxt < end:
             self.go(nxt - self.t)
             self.feel("longWorking")
-            if r.random() < 0.35:
+            if r.random() < self.looks(0.35):
                 self.scene("checkin", working=True)
             nxt += r.uniform(4, 6)
         if checks and length != "short" and r.random() < 0.4:
@@ -229,6 +237,7 @@ class Day:
         if self.r.random() < 0.08 and self.asked < 4:
             pose = self.r.choice(POSES)
             self.asked += 1
+            self.palms += pose == "Palm"
             self.asked_at = self.offered_at = self.t
             self.go(0.3)
             if self.r.random() < 0.5:
@@ -247,7 +256,7 @@ class Day:
 
     def touch(self):
         r = self.r
-        w = r.choices(["stroke", "poke", "shake", "kindWords", "pickup"], [40, 35, 6, 14, 5])[0]
+        w = r.choices(["stroke", "poke", "shake", "kindWords", "praise", "pickup"], [38, 33, 6, 10, 8, 5])[0]
         if w == "poke":
             self.pokes_(r.choices([1, 2, 3, 5], [60, 20, 10, 10])[0])
         elif w == "pickup":
@@ -342,6 +351,7 @@ def hard(d):
             pose = r.choice(POSES)
             for _ in range(r.randrange(2, 4)):
                 d.asked += 1
+                d.palms += pose == "Palm"
                 d.missed[pose] = min(3, d.missed[pose] + 1)
                 d.asked_at = d.offered_at = d.t
                 d.feel("missed")
@@ -370,7 +380,7 @@ def still(d):
             for _ in range(d.r.randrange(3, 9)):
                 d.go(d.r.uniform(4, 6))
                 d.feel("longWorking")
-                if d.r.random() < 0.4:
+                if d.r.random() < d.looks(0.4):
                     d.scene("checkin", working=True)
             d.event(d.r.choice(["longDone", "shortDone", "veryLongDone"]))
             d.busy = False
@@ -394,6 +404,163 @@ def rare(d):
             d.scene("checkin", slot="idle", asked=d.r.random() < 0.4)
 
 
+def session(d):
+    """Two to five hours at work with agents: long turns, two at once, and little of you."""
+    r = d.r
+    d.work_since, end = d.t, d.t + r.uniform(120, 300)
+    gap = 1 / r.choice([1, 3, 8])
+    while d.t < end:
+        k = r.choices(["turn", "burst", "signal", "touch", "praise", "away"], [60, 14, 12, 8, 3, 3])[0]
+        if k == "burst":  # back-and-forth, seconds apart
+            for _ in range(r.randrange(3, 9)):
+                d.go(r.uniform(0.3, 2))
+                d.event("shortDone", scene=0.3)
+        elif k == "praise":
+            d.event("praise")
+        else:
+            dict(turn=d.turn, signal=d.signal, touch=d.touch, away=d.away)[k]()
+        if r.random() < 0.25:
+            # Another agent works on while you do.
+            d.busy = True
+            for _ in range(r.randrange(1, 5)):
+                d.go(r.uniform(4, 6))
+                d.feel("longWorking")
+                if r.random() < d.looks(0.4):
+                    d.scene("checkin", working=True)
+            if r.random() < 0.4:
+                d.signal()
+            d.busy = False
+        d.go(r.expovariate(gap))
+
+
+def low(d):
+    """Little time together: quiet hours, coming back, and a touch now and then."""
+    r = d.r
+    d.closeness = r.choice([3.0, 10.0, 18.0, 25.0, 32.0, 38.0])
+    d.set("lonely")
+    d.was = "lonely"
+    for _ in range(r.randrange(4, 9)):
+        k = r.choices(["quiet", "away", "turn", "touch", "signal", "missed"], [45, 15, 16, 8, 8, 8])[0]
+        if k == "missed" and d.asked < 6:
+            d.asked, d.asked_at, d.offered_at = d.asked + 1, d.t, d.t
+            d.missed["Lean"] = min(3, d.missed["Lean"] + 1)
+            d.go(0.3)
+            d.feel("missed")
+        elif k != "missed":
+            dict(turn=d.turn, quiet=d.quiet, touch=d.touch, away=d.away, signal=d.signal)[k]()
+        d.go(r.expovariate(1 / 8))
+        if d.mood == "calm" and r.random() < 0.5:
+            d.set("lonely")
+            d.was = "lonely"
+
+
+def free(d):
+    """No agents: you read, watch, play, or work alone, and Boop is there."""
+    r = d.r
+    d.work_since = d.t if r.random() < 0.3 else None
+    for _ in range(r.randrange(6, 14)):
+        k = r.choices(["quiet", "signal", "touch", "away", "words", "praise"], [34, 30, 16, 8, 8, 4])[0]
+        if k == "words":
+            d.scene("event", r.choice(["wordsHello", "wordsBye", "pickup", "promptPlayful"]))
+        elif k == "praise":
+            d.event("praise")
+        else:
+            dict(quiet=d.quiet, touch=d.touch, away=d.away, signal=d.signal)[k]()
+        d.go(r.expovariate(1 / 10))
+
+
+def night(d):
+    """Late, after a long day."""
+    r = d.r
+    d.t = float(r.randrange(20 * 60 + 30, 26 * 60))
+    d.here = d.t - r.uniform(60, 700)
+    d.since = d.t
+    d.work_since = d.t - r.uniform(5, 200) if r.random() < 0.6 else None
+    for _ in range(r.randrange(4, 9)):
+        k = r.choices(["turn", "quiet", "touch", "signal", "bye", "praise"], [40, 26, 12, 10, 6, 6])[0]
+        if k == "bye":
+            d.scene("event", "wordsBye")
+        elif k == "praise":
+            d.event("praise")
+        else:
+            dict(turn=d.turn, quiet=d.quiet, touch=d.touch, signal=d.signal)[k]()
+        d.go(r.expovariate(1 / 7))
+
+
+def play(d):
+    """Your hand, a lot: pokes, strokes and words, between turns or after a fight."""
+    r = d.r
+    for _ in range(r.randrange(3, 8)):
+        if r.random() < 0.5:
+            for _ in range(r.randrange(1, 6)):
+                d.event(r.choice(["shortDone", "shortDone", "longDone"]), scene=0.2)
+                d.go(r.uniform(0.3, 6))
+        k = r.choices(["pokes", "stroke", "rude", "praise", "kind", "shake"], [40, 20, 14, 10, 10, 6])[0]
+        if k == "pokes":
+            d.pokes_(r.randrange(1, 7))
+        elif k == "rude":
+            d.event("rudeWords")
+            for _ in range(r.randrange(1, 4)):
+                d.go(r.uniform(0.2, 6))
+                d.event(r.choice(["sorry", "sorry", "stroke", "kindWords"]))
+        else:
+            d.event(dict(stroke="stroke", praise="praise", kind="kindWords", shake="shake")[k])
+        d.go(r.choice([r.uniform(0.2, 3), r.uniform(5, 60)]))
+        if r.random() < 0.4:
+            d.scene("checkin", slot="idle", asked=r.random() < 0.4)
+
+
+def upset(d):
+    """Something goes wrong, and then the quiet after it: what a cross or sad Boop does by itself."""
+    r = d.r
+    for _ in range(r.randrange(2, 5)):
+        for _ in range(r.randrange(0, 4)):
+            d.turn()
+            d.go(r.uniform(0.5, 8))
+        for _ in range(r.randrange(1, 4)):
+            d.event(r.choice(["threePokes", "threePokes", "shake", "rudeWords", "turnFailed", "veryLongFailed", "gaveUp", "sadNews"]), scene=0.4)
+            d.go(r.uniform(0.1, 3))
+        for _ in range(r.randrange(1, 4)):
+            d.go(r.uniform(4, 28))
+            d.scene("checkin", slot="idle", asked=r.random() < 0.4)
+        if r.random() < 0.5:
+            d.event(r.choice(["stroke", "sorry", "kindWords", "longDone"]))
+
+
+def paired(seed, count):
+    """Small talk twice each: with an agent at work, and with none."""
+    out = []
+    for s in small_talk(seed, count):
+        t = copy.deepcopy(s)
+        t.update(id=s["id"] + "-busy", busy=not s["busy"], work=s["work"] if s["work"] is not None else 30.0)
+        out += [s, t]
+    return out
+
+
+# The days of the mix's second set: what the first had little of.
+MORE = [("session", 34), ("low", 20), ("free", 18), ("night", 12), ("play", 16)]
+
+
+def more(days, seed, most=10):
+    """Days of `MORE`, some with a twin of a moment that differs in one fact."""
+    rng, out, count = random.Random(seed), [], {}
+    makes = dict(session=session, low=low, free=free, night=night, play=play)
+    for n in range(days):
+        group = rng.choices([g for g, _ in MORE], [w for _, w in MORE])[0]
+        d = Day(rng, rng.choices(TEMPERAMENTS, [36, 16, 16, 16, 16])[0], float(rng.randrange(40, 100)))
+        if rng.random() < 0.35:
+            d.palms, d.asked = rng.choice([1, 1, 2]), rng.choice([1, 2])
+            d.asked_at = d.offered_at = d.t - rng.uniform(5, 200)
+        makes[group](d)
+        # Small talk and asks are few in a day, and wanted: they go first.
+        scenes = sorted(d.scenes, key=lambda s: rng.random() * (0.5 if s["kind"] == "small" or "ask" in s["options"] else 1))[:most]
+        scenes += [x for s in rng.sample(scenes, min(2, len(scenes))) for x in [twin(rng, s)] if x]
+        for i, s in enumerate(scenes):
+            s.update(id=f"d{seed}-{n}-{i}", day=f"d{seed}-{n}", group=group)
+        out += scenes
+    return out
+
+
 def day(rng, group):
     t = rng.choices(TEMPERAMENTS, [52, 12, 12, 12, 12])[0]
     c = rng.choices([10.0, 28.0, 45.0, 60.0, 90.0], [10 if group != "rare" else 25, 8, 25, 35, 22])[0]
@@ -406,7 +573,7 @@ def twin(rng, s):
     """`s` with one fact changed, or None where none can be."""
     s = copy.deepcopy(s)
     s.pop("id", None)
-    how = rng.choice(["temperament", "late", "missed", "untouched", "drop", "swap", "older"])
+    how = rng.choice(["temperament", "late", "missed", "untouched", "drop", "swap", "older", "still", "palms", "rested", "close", "away", "same", "busy"])
     if how == "temperament":
         s["temperament"] = rng.choice([t for t in TEMPERAMENTS if t != s["temperament"]])
     elif how == "late":
@@ -416,6 +583,26 @@ def twin(rng, s):
     elif how == "untouched":
         s["untouched"] = 4.0 if s["untouched"] > 90 else 240.0
         s["here"] = max(s["here"], s["untouched"])
+    elif how == "still" and "whim" in s["options"] and s["here"] > 60:
+        s["moved"] = 4.0 if s["moved"] is None or s["moved"] > 15 else None
+    elif how == "palms" and "high five" in s["options"].get("ask", []):
+        s["palms"] = 0 if s["palms"] >= 2 else 2
+        s["asked_today"] = max(s["asked_today"], s["palms"])
+    elif how == "rested" and "ask" in s["options"]:
+        s["asked_ago"] = s["offered_ago"] = None if s["offered_ago"] is not None else 25.0
+        s["asked_today"] = max(s["asked_today"], 1) if s["asked_ago"] else 0
+        s["palms"] = min(s["palms"], s["asked_today"])
+    elif how == "close" and s["mood"] == "lonely":
+        s["mood"], s["was"], s["closeness"], s["since_touched"] = "calm", "calm", 70.0, min(s["since_touched"], 200.0)
+        if "face" in s["options"]:
+            return None  # its faces were the lonely mood's
+    elif how == "away" and s["slot"] == "back" and s["away"]:
+        s["away"] = 15.0 if s["away"] > 60 else 170.0
+    elif how == "busy" and s["small"]:
+        # An agent works, and nothing else tells: the feelings stay as they were.
+        s["busy"], s["work"] = not s["busy"], s["work"] if s["work"] is not None else 30.0
+    elif how == "same" and s["small"]:
+        s["small"]["same"] = 9 if s["small"]["same"] == 1 else 1
     elif len(s["tokens"]) > 2 and how in ("drop", "swap", "older"):
         i = rng.randrange(max(0, len(s["tokens"]) - 5), len(s["tokens"]) - 1)
         if how == "drop":
@@ -488,3 +675,15 @@ def real(folder, seed=5, most=40):
             s.update(id=f"real-{f.stem}-{i}", day=f"real-{f.stem}", group="real")
         out += scenes[:most]
     return out
+
+
+def told(m, i, options):
+    """A moment told by a few facts (`mix/taste.json`) as a scene."""
+    now = 14 * 60 + 20.0
+    here = m.get("here", 200)
+    return dict(id=f"taste-{i}", day=f"taste-{i}", group="taste", kind=m.get("kind", "event"), slot=m["slot"], working=False, minute=int(now), now=now,
+                mood=m["mood"], level=1, was=m["mood"], away=m.get("away"), temperament="none", tokens=[[w, now - a, 1.0] for w, a in m["ago"]],
+                busy=False, untouched=min(here, 150), since_touched=m.get("since_touched", 150), here=here, closeness=m.get("closeness", 60.0),
+                asked_today=m.get("asked_today", 0), palms=m.get("palms", 0), asked_ago=m.get("asked_ago"), offered_ago=m.get("asked_ago"),
+                missed={**dict.fromkeys(POSES, 0), **m.get("missed", {})}, answered=dict.fromkeys(POSES, 1), work=m.get("work"), moved=None,
+                small=None, options={m["q"]: options})

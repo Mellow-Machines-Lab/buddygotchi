@@ -607,7 +607,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// Three days replayed (`Feel`), each through the feelings: a quiet
     /// day of your own work, the same with an agent busy most of it, and a
     /// day of many switches. Small talk lands in a band per day: two or
-    /// three on a quiet day, about one on an agent day, and never over its
+    /// three on a quiet day, no more on an agent day, and never over its
     /// budget, which every one said reaches. The same each replay, and the
     /// rest of the day's noticings still play.
     func testTheReplayKeepsSmallTalkToItsRate() throws {
