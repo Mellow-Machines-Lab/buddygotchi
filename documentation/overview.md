@@ -1,61 +1,110 @@
 # <a id="what"></a>What Boop is
 
-You run several Claude Code and Codex sessions. One of them has waited ten minutes for your
-approval, and you did not see it. Boop sits beside your screen and saw it.
+You have three Claude Code sessions and a Codex thread running. One of them stopped ten minutes
+ago to ask whether it may run a command, and you did not notice, because you were reading
+something else. Everyone who works with coding agents knows this moment.
+
+Boop is a small gel creature that sits on your desk and notices for you. When an agent works,
+Boop works at its own tiny desk. When an agent needs you, Boop turns amber, knocks on the inside
+of the glass, and says which one. When a long job finishes, it celebrates.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../characters/boop/tests/golden-gel/stream/edit.png" width="170" alt="Boop typing at its desk"> | **It shows the work.** An agent edits a file, and Boop works along. |
-| <img src="../characters/boop/tests/golden-gel/knock/1-knock.png" width="170" alt="Boop knocks on the glass; the request in the amber top line"> | **It tells you who needs you.** Amber, a knock on the glass, and the thread's name. |
-| <img src="../characters/boop/tests/golden-gel/xp/finish.png" width="170" alt="Boop happy with a green sign that names the finished thread"> | **It celebrates a finish.** A hop, the thread's name and what it earned. |
-| <img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" width="170" alt="Boop with its arms up, asking to be picked up"> | **It is a pet.** It has moods, asks for a touch now and then, and remembers you. |
+| <img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="Boop at its desk, with three small Boops under it, one for each agent"> | **It shows the work.** One agent is on the stage, and every agent has a small Boop below. |
+| <img src="../characters/boop/tests/golden-gel/knock/1-knock.png" width="170" alt="Boop knocks on the glass under an amber line that says Ship the… needs your OK"> | **It tells you who needs you.** An amber line, a knock, and the thread's name. |
+| <img src="../characters/boop/tests/golden-gel/behind-a-finish/low-sign.png" width="170" alt="A smug Boop holds a green sign: Ship it, +5 XP, that was fast"> | **It celebrates a finish.** With an opinion about how it went. |
+| <img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" width="170" alt="Boop holds up both arms, asking to be picked up"> | **It is a pet.** It has moods, asks for a little attention, and remembers you. |
 
-Boop does three jobs at once, and it never stops doing any of them:
+It is also a character. It gets proud, cross and lonely. It sulks if you poke it too much and
+comes round if you say sorry. That half is as important as the first one: a status light would do
+the first job, but nobody grows fond of a status light, and you stop looking at things you are
+not fond of.
 
-- **It watches your agents.** It shows what they do, who waits for you, and who finished.
-- **It stays with you.** It types when you type, listens when you talk, and naps when you leave.
-- **It has feelings of its own.** A long win makes it proud. Too many pokes make it cross.
+> **Boop only watches.** It never approves, denies or blocks anything an agent does. If Boop is
+> closed or broken, your agents run exactly as before.
 
-> **Boop only watches.** It never approves, denies or blocks anything an agent does. Its hooks
-> only report, and if Boop is closed or broken the agents run exactly as before.
+## <a id="parts"></a>What it is made of
 
-## <a id="vision"></a>The vision
+![Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. The world and your own agent tool are optional.](media/diagrams/parts.svg)
 
-These are the owner's decisions. A new feature must fit all of them.
+Boop is two things: a **Mac app** that thinks, and a **body** that performs.
 
-| Principle | What it means |
-| --- | --- |
-| A coworker and a pet, about equally | Every screen serves the work or the bond. The work is never hidden by the pet, and the pet is never a dashboard. |
-| For people who buy a ready-made Boop | Not for people who flash their own board. Nothing may need a terminal after setup. |
-| Whole from the first minute | No key, no account, no bill. Boop's rules give it its full personality on the Mac. Words of its own are an optional extra, written by the Claude Code or Codex you already have. |
-| Nothing to be taught | The screen says what to do, or a touch does the obvious thing. |
-| Everything on the buddy | No phone app, no notifications elsewhere. One buddy on one desk; other buddies live in the world. |
-| Private by design | No code, commands or agent output leave the Mac. The Mac's mic is on only while you hold the button. |
-| Calm | If you can ignore a thing and lose nothing, it does not rise, glow or make a sound. Boop never nags and never scolds. |
+The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
+keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
+or USB. It draws Boop, plays its voice and answers your finger. With no board, you still get the
+app: a menu-bar face, small Boops at the side of your screen, and a window.
 
-## <a id="parts"></a>The parts
-
-![Agents report to the Mac app, which drives the board; the Mac app also talks to the world server](media/diagrams/parts.svg)
-
-Who Boop is (its moods, faces, voice and words) is a **character pack**, kept apart from the
-engine. There is one pack: the gel slime, `characters/boop/`.
+**Who** Boop is sits apart from both, in a folder called the **character pack**: its looks, its
+voice, its lines and its personality. The app and the board could run a different creature. Today
+there is one, the blue gel slime.
 
 ## <a id="day"></a>A day with Boop
 
-The fastest way to understand Boop is to follow one day. Every picture below is the real
-firmware's output, taken from the repository's test pictures.
+The quickest way to understand Boop is to follow it through a day. These pictures are what the
+board really draws.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../characters/boop/tests/golden-gel/moods/happy.png" width="170" alt=""> | **9:02. You unlock the Mac.** Boop wakes, stretches, and says hello. If it dreamed last night, it tells you the dream in one line. |
-| <img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" width="170" alt=""> | **9:05. You ask Claude a question.** Every turn starts in *chat mode*: Boop leans toward the Mac and thinks along. The top line names each call. |
-| <img src="../characters/boop/tests/golden-gel/chat-to-work/at-work.png" width="170" alt=""> | **9:06. Claude starts to edit.** The first call that makes or runs something turns the turn into *work mode*: the desk comes out and Boop types. |
-| <img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" width="170" alt=""> | **9:14. The tests fail.** Boop flinches, the monitor turns red and the top line says "tests failed". It grumbles at the test, never at you. |
-| <img src="../characters/boop/tests/golden-gel/fix/flat-on-the-glass.png" width="170" alt=""> | **9:19. They pass.** A relieved flop against the glass, "Phew... Fixed", and +5 XP. |
-| <img src="../characters/boop/tests/golden-gel/knock/1-knock.png" width="170" alt=""> | **9:31. Codex needs a yes or no.** The request takes the top line in amber and Boop knocks on the glass. Press the button and that thread opens on the Mac. |
-| <img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" width="170" alt=""> | **9:48. A long turn finishes.** Boop says "Nailed it" and holds up a palm. Tap it for a high five. |
-| <img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" width="170" alt=""> | **11:30. You put music on.** Boop jams along. It knows only that sound plays, never what. |
-| <img src="../characters/boop/tests/golden-gel/nose/nose-on-the-glass.png" width="170" alt=""> | **14:10. A quiet stretch.** Boop presses its nose to the glass. Tap it for a boop. If you miss it, it shrugs and moves on. |
-| <img src="../characters/boop/tests/golden-gel/v1/ring-closed.png" width="170" alt=""> | **16:40. Today's ring is full.** 100 XP makes a good day. The gold sign also counts your days in a row. |
-| <img src="../characters/boop/tests/golden-gel/energy/tired.png" width="170" alt=""> | **22:15. It is late.** Heavy eyelids and a slower tempo. Boop needs no nightcap to say what time it is. |
-| <img src="../characters/boop/tests/golden-gel/layers/asleep-night.png" width="170" alt=""> | **23:00. You lock the Mac.** A wave, "good night", and it sleeps. While it sleeps it dreams, and the dream updates what it remembers of you. |
+| <img src="../characters/boop/tests/golden-gel/moods/happy.png" width="170" alt="A happy Boop"> | **9:02. You unlock the Mac.** Boop wakes, stretches and says hello. If it dreamed last night, it may tell you the dream. |
+| <img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" width="170" alt="Boop leans toward the Mac, thinking"> | **9:05. You ask Claude a question.** Boop leans toward the Mac and thinks along. No desk yet: this is only a chat. |
+| <img src="../characters/boop/tests/golden-gel/chat-to-work/at-work.png" width="170" alt="Boop types at its desk; the top line says editing Nav.tsx +12"> | **9:06. Claude starts to edit.** Now it is work. The desk comes out and Boop types. |
+| <img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" width="170" alt="Boop winces beside a red monitor; the top line says tests failed"> | **9:14. The tests fail.** Boop flinches and its monitor turns red. It is annoyed with the test, never with you. |
+| <img src="../characters/boop/tests/golden-gel/fix/flat-on-the-glass.png" width="170" alt="Boop flops flat against the glass with a sign: tests fixed, +5 XP"> | **9:19. They pass.** It flops against the glass in relief. "Phew... Fixed." |
+| <img src="../characters/boop/tests/golden-gel/knock/4-forehead-on-the-glass.png" width="170" alt="Boop presses its forehead and both palms to the glass"> | **9:31. An agent needs a yes or no.** You missed the knock, so Boop is now pressed to the glass. Press its button and that thread opens on the Mac. |
+| <img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" width="170" alt="Boop holds up a palm with the word tap"> | **9:48. A long turn finishes.** A big hop, "Nailed it", and a palm held up. Tap it for a high five. |
+| <img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" width="170" alt="Boop sways with its eyes shut and a music note"> | **11:30. You put music on.** Boop jams along. It knows that sound plays, never what. |
+| <img src="../characters/boop/tests/golden-gel/moods/angry.png" width="170" alt="A cross Boop"> | **14:10. You poke it once too often.** Now it is cross. A stroke helps. "Sorry" helps more. |
+| <img src="../characters/boop/tests/golden-gel/v1/ring-closed.png" width="170" alt="A gold rim and a sign: 100 XP today, day 12"> | **16:40. Today's ring is full.** 100 XP makes a good day, and this is the twelfth good day in a row. |
+| <img src="../characters/boop/tests/golden-gel/layers/asleep-night.png" width="170" alt="Boop asleep"> | **23:00. You lock the Mac.** A wave, "good night", and it sleeps. While it sleeps, it dreams, and that is how it remembers you. |
+
+## <a id="vision"></a>What we hold on to
+
+Boop should be **a coworker and a pet, about equally**. The pet must never hide the work, and the
+work must never turn the pet into a dashboard. Most design arguments end there. A few more
+principles settle the rest:
+
+- **Whole from the first minute.** No key, no account, no bill. Plain rules on your Mac give Boop
+  its moods, its timing and its recorded voice. Words it makes up itself are an optional extra,
+  written by the Claude Code or Codex you already have.
+- **Calm.** If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
+  Boop never nags and never scolds.
+- **Nothing to be taught.** The screen says what to do, or a touch does the obvious thing.
+- **Private by design.** Boop itself keeps your code, commands and agents' output on the Mac.
+  [What does leave](architecture.md#privacy) is a short list.
+- **Everything on the buddy.** No phone app, and no notifications in the corner of your screen.
+- **For people who buy one ready-made.** After setup, nothing may need a terminal.
+
+## <a id="read"></a>How to read this guide
+
+The next two parts need no technical knowledge. **[How Boop behaves](behaviour.md)** is its
+character: what it does, feels and says, and why. **[What you see](design/guidelines.md)** goes
+through the screens. **[How it works](architecture.md)** opens the hood. **[Everything Boop can
+sense](signals.md)** is the complete catalogue of inputs and integrations.
+
+Each part tells the story first. Full lists are folded away under headings like the one below, so
+you can skip them and come back when you need one.
+
+<details>
+<summary>The fifteen words that matter most</summary>
+
+| Word | Means |
+| --- | --- |
+| Agent | Claude Code or Codex |
+| Session, thread | One conversation with an agent |
+| Turn | From your prompt to the end of the agent's answer |
+| Finish | How a turn ended: done, failed, stopped |
+| Front agent | The one agent Boop is following now |
+| Needs you | An agent waits for your approval, your answer, or your look at a plan |
+| Doing | What Boop is busy with |
+| Mood | How Boop has felt for the last while |
+| Moment | A few seconds of reaction to one event |
+| Invite | Boop asks for a touch, such as a high five |
+| Signal | One small fact about your day, such as "it started raining" |
+| Noticing | A signal that Boop decides to remark on |
+| Soul | One of seven personalities |
+| Standard, Lively | Boop's two settings for words: recorded ones, or its own, written by your Claude Code or Codex |
+| Board | Boop's physical body |
+
+Every other word we use is in [words.md](words.md).
+
+</details>

@@ -1,21 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 900 150" role="img" aria-label="An approval nobody answers: a knock at once, a ring at 2 seconds, a climb at 20, a second ring at about 28 and a third about a minute later">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 132" role="img" aria-label="An approval that nobody answers: two knocks at once, a call at 2 seconds, a climb at 20, a second call at about 28 and a third about a minute later. Then it waits in silence.">
 <style>
-svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
-@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
-rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
-rect.hi { stroke: var(--accent); }
-text { fill: var(--ink); font: 14px system-ui, sans-serif; }
-text.s { fill: var(--dim); font-size: 12px; }
-text.h { font-weight: 700; }
-path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
-.arrowhead { fill: var(--dim); stroke: none; }
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
 </style>
-  <text class="s" x="10" y="20">AN APPROVAL NOBODY ANSWERS</text>
-  <line x1="20" y1="70" x2="880" y2="70"/>
-  <path class="arrowhead" d="M890 70l-10-5v10z"/>
-  <circle cx="30" cy="70" r="6" fill="var(--amber)"/><text class="h" x="20" y="50">0 s</text><text class="s" x="20" y="96">Amber top line,</text><text class="s" x="20" y="112">two knocks</text>
-  <circle cx="190" cy="70" r="6" fill="var(--amber)"/><text class="h" x="180" y="50">2 s</text><text class="s" x="180" y="96">Round 1: a ring,</text><text class="s" x="180" y="112">and Boop calls out</text>
-  <circle cx="370" cy="70" r="6" fill="var(--amber)"/><text class="h" x="360" y="50">20 s</text><text class="s" x="360" y="96">The knock climbs:</text><text class="s" x="360" y="112">bigger, both fists</text>
-  <circle cx="530" cy="70" r="6" fill="var(--amber)"/><text class="h" x="520" y="50">26 to 30 s</text><text class="s" x="520" y="96">Round 2</text>
-  <circle cx="710" cy="70" r="6" fill="var(--amber)"/><text class="h" x="700" y="50">50 to 65 s later</text><text class="s" x="700" y="96">Round 3, the last.</text><text class="s" x="700" y="112">The amber stays.</text>
+<path class="l la" d="M20 48 L790 48"/>
+<path class="h ha" d="M790 48l-9 -5v10z"/>
+<circle class="dot" cx="27" cy="48" r="7"/>
+<text class="t" x="20" y="28">At once</text>
+<text class="s" x="20" y="78">Amber, and</text>
+<text class="s" x="20" y="96">two knocks</text>
+<circle class="dot" cx="167" cy="48" r="7"/>
+<text class="t" x="160" y="28">2 s</text>
+<text class="s" x="160" y="78">A ring. Boop</text>
+<text class="s" x="160" y="96">calls out once</text>
+<circle class="dot" cx="317" cy="48" r="7"/>
+<text class="t" x="310" y="28">20 s</text>
+<text class="s" x="310" y="78">It climbs up</text>
+<text class="s" x="310" y="96">to the glass</text>
+<circle class="dot" cx="467" cy="48" r="7"/>
+<text class="t" x="460" y="28">About 28 s</text>
+<text class="s" x="460" y="78">The second</text>
+<text class="s" x="460" y="96">call</text>
+<circle class="dot" cx="627" cy="48" r="7"/>
+<text class="t" x="620" y="28">A minute later</text>
+<text class="s" x="620" y="78">The third, and the last.</text>
+<text class="s" x="620" y="96">After that, only amber</text>
 </svg>

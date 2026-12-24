@@ -268,8 +268,8 @@ useful on its own:
 
 ## Learn more
 
-- **[documentation/](documentation/README.md)**: how Boop behaves, how it
-  looks, how it is built and where it stands, one page each. Or
+- **[documentation/](documentation/README.md)**: how Boop behaves, what you
+  see, how it works, everything it can sense and where it stands, one page each. Or
   [all of it as one designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/wiki.html).
 - **[characters/CHARACTER.md](characters/CHARACTER.md)**: what a
   character pack holds.

@@ -1,99 +1,240 @@
-# <a id="ui"></a>How Boop looks: the UI guidelines
+# <a id="ui"></a>What you see
 
-The board is 502 by 410 pixels, read from a chair. These rules keep it readable. Exact
-positions, sizes and timings are in [the screen guide](screen-guide.md), which is the
-reference the firmware is built against.
+Boop appears in two places: on its own little screen, and on your Mac. Both follow one idea. **The
+black glass belongs to Boop, and anything lit up on it is meant for you.**
 
-## <a id="ui-ideas"></a>The ideas
+## <a id="ui-screen"></a>Boop's own screen
 
-| Idea | Rule | Example |
-| --- | --- | --- |
-| The state picks the star | Every channel is on in every state. The state only decides which one is large. | At work the star is the work. Your typing is one small sway on top. |
-| The work is said once at each zoom | The kind of work: the pose and the monitor's icon. This call: the top line. Progress: a held picture. No two places say the same thing. | Monitor: a pencil. Top line: "editing Nav.tsx +12". Picture: step 3 of 5. |
-| Size follows who it is for | If you can ignore it, it changes in place. If it is for you, it may take space, as much as it deserves. | Needs you takes the top line in an amber capsule. News from another agent is the colour of its name in the row. |
-| Shape says whose it is | Round is Boop's voice. Square, in a lane colour, is an agent's. | The low sign is round. A held picture is square. |
-| Light says it is for you | Only things meant for you glow. The one exception is the still light on the ground under each Boop, which only says whose it is. | A show glows. The monitor does not. |
-| Energy, not costumes | A prop tells you a fact you already know. A sleepy Boop tells you how it is. | No nightcap. Heavy lids. |
-| Never a cut | Every change is a fade, a spring or a short clip. | Idle to work is one turn of attention, not a switch. |
+The screen is about the size of a large watch face, held sideways, and you read it from your chair.
+So it shows few things, and each has a fixed place and one job.
 
-**A small detail earns its place** only if it passes three tests: it tells you something you
-would not know otherwise, it lives on the channel that owns it, and you can see it from your
-chair.
+<img src="media/map-base.svg" width="560" alt="The layout: the top line, Boop in the middle, the monitor and keys at its desk, and the row of small Boops along the bottom">
 
-## <a id="ui-screen"></a>The screen
+The **top line** says who is in front and what they are doing, in words that make sense to
+someone who is not watching the terminal: "running the tests", "editing Nav.tsx +12". **Boop** is
+in the middle, big. Its little **monitor** shows the kind of work and turns red for a failure.
+The **row** holds everyone else.
 
-<img src="media/map-base.svg" width="560" alt="The base layout: top line, Boop, monitor, keys, title, row">
+Things that matter for a moment borrow space and give it back. A finish holds up a **sign** where
+the row was. A live plan sits in Boop's hands. A show takes the whole stage. Only one large thing
+is up at a time.
 
-The base layout, the same for no agent, one or many. The top line and the row never move.
+<details>
+<summary>What wins the space, top first</summary>
 
-| Element | Its one job |
+1. You talking to Boop
+2. An agent that needs you
+3. A show
+4. A finish's sign
+5. News from another agent
+6. An agent you picked
+7. A live picture: a plan, changed files, helpers
+8. Plain work
+
+Exact positions, sizes and times are in the [screen guide](screen-guide.md), which the firmware is
+built against.
+
+</details>
+
+## <a id="mac"></a>On your Mac
+
+The Mac app has no Dock icon and sends no notifications. It shows itself in three places, from
+quiet to detailed.
+
+**In the menu bar** there is a tiny flat face. Its eyes are open when agents are around and shut
+when none are.
+
+**At the side of the screen** there is the **stack**: a slim black bar with one small Boop for
+each agent, each standing on its own light. When an agent needs you, its Boop grows, its light
+turns amber, the others dim, and a bubble says what it wants: "Wants to run the tests", with
+**Open** and **Not now**. When one finishes, it says so for a few seconds and keeps a small green
+tick until you look. If you prefer less, choose **Menu bar only**. The stack goes, and the
+menu-bar face says the same news in a few words beside it.
+
+| Picture | What it shows |
 | --- | --- |
-| Top line | The front agent: its name and what it does, asks or how it ended. A request sits in an amber capsule. |
-| Boop | Pose: who it works for. Rhythm and gaze: you. Face: its feeling. |
-| Monitor | The kind of work. Red for a failure. |
-| Row | Every agent, small, with their names, like tabs; the front one marked; one that needs you first, in its own capsule; "+N" for the rest. |
-| List | Every agent and what it does, from "+N" or a pull up. |
-| Held picture | The work as a live picture. |
-| Show | A result as a picture. |
-| Low sign | A finished turn, in the row's place. Also a ship, a fix, a full ring. |
+| <img src="../media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a big Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
+| <img src="../media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"> | **An agent is done.** It says so, then goes quiet. |
 
-**Who wins the space**, top first: needs you; listening; a show; a low sign; news from another
-agent; your pick; a held picture; plain work. One picture-size thing shows at a time.
+**The window** opens when you click the face. A live Boop sits on black glass at the top. Under
+it is a sheet of paper with three tabs.
 
-| Colour | Means |
+| Picture | What it shows |
 | --- | --- |
-| Amber | Needs you, and nothing else. |
-| A lane colour | One agent, everywhere it appears. Kept away from amber. |
-| Green, clay, orange | Good, bad, not checked: outcomes only, never an agent. |
-| Gold | A celebration: a level, a full ring, a big finish. |
+| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop at its desk, then a list of agents: running the tests, done, stopped, hit its limit"> | **Now.** Who needs you, then every agent and what it does. |
+| <img src="../media/popover-boop.png" width="170" alt="The Boop tab: mood, level and today's ring"> | **Boop.** How it feels and why, its level, today's XP, and the last seven days. |
+| <img src="../media/popover-world.png" width="170" alt="The World tab: a globe and a league"> | **World.** Other people's Boops, today's list and the weekly league. |
 
-**The Mac app's look** (`Theme.swift`):
+The one strong button in the window is **Open**, because the useful thing Boop can do is take you
+to the agent. It never offers "Approve".
 
-- **Boop on black glass, words on paper.** The scene at the top is Boop's, and the sheet under it
-  is yours to read.
-- **Light says whose.** Each agent's Boop stands on its lane colour. Amber is only for one that
-  needs you.
-- **No boxes.** Rows sit on the paper with a hairline between. Only a trouble gets a box.
-- **Each fact once,** and nothing at all when there is nothing to say.
-- **One strong button** on a page, for the thing to do now. Labels are in sentence case.
+You can also talk to Boop from here, hush it for half an hour, or read what it knows about you.
 
-**Type:** one mono face. Nothing a person must read is under 14 px; what you read at a glance,
-the top line, is 22 px, and the names in the row and the list are 17 px. Capitals are for the
-board's own words (LISTENING), and everything Boop holds is lower case.
+| Picture | What it shows |
+| --- | --- |
+| <img src="../media/popover-talk.png" width="170" alt="Talk: Boop listens, a blue sound wave, and the words so far: Is the login page"> | **Talk.** Your words appear as you say them. |
+| <img src="../media/popover-knows.png" width="170" alt="What Mochi knows: short notes under You, Your work, You and Mochi, with a pin and a bin beside each"> | **What it knows.** Read every note, pin one, or delete it. |
 
-## <a id="ui-words"></a>Words
+<details>
+<summary>What the small Boops and rows can say</summary>
 
-**Chinese, Japanese and Korean text.** Boop can show names like 登录测试, 日本語のバグ and 배송 확인 in the
-top line, the row, the list and on a finish. Cards, work labels and signs use the same
-[fonts](../../firmware/README.md#display-text). The Mac shortens the copy it sends to the screen to
-fit both the space and the UTF-8 byte limit. A full-width character takes two Latin columns and
-a halfwidth kana takes one. The pack still supplies Boop’s own words and recorded voice.
-
-### The work's words
-
-What the top line says of the work must make sense to someone who is not watching the terminal.
-It is always a verb and what it is done to, at most 24 UTF-8 bytes, and it never flickers (a
-phrase stays at least 1 s).
-
-| The call | Say | Never |
+| An agent that | In the window | On the stack |
 | --- | --- | --- |
-| A search | "searching TODO" | "grep" |
-| An edit | "editing Core.swift +12" | a bare file name |
-| Tests | "running the tests" | the command line |
-| Git | "pushing to main" | "git" |
-| A helper | "helper at work" | "Task", "subagent" |
-| No call for a while | "thinking" | an empty top line |
-| A failure | "failed: 2 tests", in clay | an exit code |
+| Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Larger, amber light, a bubble |
+| Works | Its current step, or "Working for 12 minutes" | Awake on its own light |
+| Just finished | "Done", or what it said | "… is done", then a green tick |
+| Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then a mark |
+| Rests | "Resting for 2 hours" | Asleep |
 
-### Every other string
+The stack has six places, then "+N". Point at a Boop for its name, click it for its card, and drag
+the bar to either side. It goes when every agent rests. In a full-screen app it hides, and one
+that needs you peeks in.
 
-Short and warm, with no numbers that are not needed. Talk like a friend, not a manual. No game
-jargon except "XP". No exclamation spam.
+</details>
 
-> **Example.** Yes: "82 today. Fill the ring and you're done for the day."<br>
-> No: "A full ring is 100. More doesn't count."
+<details>
+<summary>What the menu bar can say (with the stack off)</summary>
 
-In code, comments and docs, one concept has one word: [words.md](../words.md).
+One thing at a time, the first that applies:
 
-**Before you add something** to the screen, go through the checklist that closes the
-[screen guide](screen-guide.md).
+1. "Landing page needs you", "has a question", "has a plan", or "3 agents need you"
+2. "Listening", then "Thinking", while you talk
+3. "Landing page is done", "stopped" or "hit its limit", for 6 seconds
+4. "Level 12"
+5. "Claude is back", after a usage limit
+6. The name of the one agent at work, with a dot for each step of its plan
+
+A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.
+
+</details>
+
+<details>
+<summary>Every setting</summary>
+
+| Setting | What it does | At first |
+| --- | --- | --- |
+| **Lively** | Boop writes its own words, with the personality you pick | Off |
+| **Show my agents** | On the side, or in the menu bar only | On the side |
+| **Volume** | 0 to 10, for the Mac and the board | 6 |
+| **Colour** | Eight: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Blue |
+| **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
+| **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
+| **More → Name** | Rename it, once a week | From setup |
+| **More → In the world** | Join or leave | Off until you join |
+| **More → Board** | Connect, update or unpair the board | |
+| **More → Where Boop sits** | Lets it look toward your screen and follow your pointer | Not set |
+| **More → Voice key** | Your ElevenLabs key, kept in the Keychain. Lively only | None |
+| **More → Open at login** | | On after setup |
+| **More → Report a bug** | Makes a file you can read, then opens an email. You send it, or you don't | |
+| **More → Uninstall** | Takes the hooks out and quits. Boop's memory stays unless you delete it | |
+
+In debug builds there are two more: **Boop on this Mac**, its body in a small window, and **Mail
+and calendar**.
+
+</details>
+
+<details>
+<summary>Keyboard shortcuts, in the window</summary>
+
+| Keys | Do |
+| --- | --- |
+| ⌘1, ⌘2, ⌘3 | Now, Boop, World |
+| ⌘, | Settings |
+| ⇧⌘M | What Boop knows |
+| ⌘B | Report a bug, from the main page |
+| ⌘[ or Esc | Back |
+
+</details>
+
+## <a id="setup"></a>Meeting Boop for the first time
+
+Setup is a small story in ten acts, not a form. Boop drops in and says "Hi! I'm a Boop." You give
+it a name and find its body on your desk. It teaches you four things by having you do them: tap
+it, press its button, answer an amber request, and talk to it. Then you connect your agents, and
+Boop waits until it really hears from one. "Heard you!"
+
+Each permission is asked at the moment it makes sense. Nothing goes to the world before you say
+yes to it. At the end the window shrinks into the menu bar, and the new face there blinks twice.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="../media/setup-hello.png" width="260" alt="The first page: Boop on black glass says Hi! I'm a Boop"> | **Act 1.** Hello. |
+| <img src="../media/setup-lessons.png" width="260" alt="Four lessons: tap my screen, press my button, when my top line turns amber tap me, hold my button and talk"> | **Act 5.** You learn it by doing it. |
+| <img src="../media/setup-soul.png" width="260" alt="Seven personalities to pick from: Classic, Menace, Softie, Grump, Hype Man, Smart Mouth, Drill Sergeant"> | **Act 9.** Who should it be? |
+
+<details>
+<summary>The ten acts</summary>
+
+| Act | What happens |
+| --- | --- |
+| 1. Hello | "Hi! I'm a Boop." |
+| 2. What I do | A pretend terminal shows how it watches, and says that it never approves anything |
+| 3. Make me yours | A name |
+| 4. My body | Finds the board over Bluetooth. You tap it to choose it. Or "I don't have my Boop yet" |
+| 5. How we get along | The four lessons, done by hand |
+| 6. Your agents | Connects Claude Code and Codex, and waits to hear from one |
+| 7. Small things | Open at login, volume, microphone |
+| 8. The world | Join, or "Not now" |
+| 9. Who should I be? | Lively and a personality, or "Not now" for Standard |
+| 10. All set | A few tips, and off it goes |
+
+</details>
+
+## <a id="ui-ideas"></a>The ideas behind the look
+
+If you add anything to a screen, these are the ideas to hold it against.
+
+- **Size follows who it is for.** Something you can ignore changes in place, quietly. Something
+  for you may take space, as much as it deserves.
+- **Light means it is for you.** A request glows, and so does a show. The monitor does not. The
+  one exception is the soft light on the ground under each Boop, which says whose it is.
+- **Each colour has one meaning.** Amber is "needs you". Green, clay and orange are good, bad and
+  not checked. Gold is a celebration. The other lights each belong to one agent.
+- **Shape says who is talking.** Round things are Boop's. Square things, in an agent's colour, are
+  that agent's.
+- **Say each thing once.** The monitor shows the kind of work, the top line shows this step, and
+  the plan shows the progress. No two places repeat each other.
+- **Energy, no costumes.** A tired Boop has heavy eyelids. It does not need a nightcap.
+- **Never a cut.** Every change is a fade, a spring or a short move, because a creature does not
+  jump from one pose to another.
+
+A small detail earns its place only if it tells you something you would not know otherwise, it
+lives in the place that owns that kind of thing, and you can see it from your chair.
+
+The Mac app adds a few habits of its own: words sit on paper and Boop on glass, there are no boxes
+except around trouble or an offer, each page has one strong button, and a page with nothing to say
+says nothing.
+
+## <a id="ui-words"></a>How it talks to you
+
+Every string is short and warm, and sounds like a friend and not a manual. There are no numbers
+that are not needed, no jargon except "XP", and few exclamation marks.
+
+> **Example.** We write "82 today. Fill the ring and you're done for the day." We do not write "A
+> full ring is 100. More doesn't count."
+
+The words about work follow one more rule. They are a verb and the thing it is done to, in plain
+language, because you should understand them with no terminal in sight.
+
+<details>
+<summary>The words for the work, and other languages</summary>
+
+| The agent | Boop says | Never |
+| --- | --- | --- |
+| Searches | "searching TODO" | "grep" |
+| Edits | "editing Core.swift +12" | only a file name |
+| Runs tests | "running the tests" | the command line |
+| Pushes | "pushing to main" | "git" |
+| Sends a helper | "helper at work" | "subagent" |
+| Is quiet for a while | "thinking" | an empty line |
+| Fails | "failed: 2 tests", in clay | an exit code |
+
+A phrase stays for at least a second, so the line never flickers.
+
+Names in Chinese, Japanese and Korean (登录测试, 日本語のバグ, 배송 확인) show everywhere a name
+can: the top line, the row, the list and the signs. The [fonts](../../firmware/README.md#display-text)
+are shared by every build of the screen. Boop's own words and voice are in English.
+
+In code and docs, one idea has one word: [words.md](../words.md).
+
+</details>

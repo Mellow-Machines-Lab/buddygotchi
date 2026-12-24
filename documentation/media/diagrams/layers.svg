@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 272" role="img" aria-label="An afternoon in three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross, proud and happy. Moments are short beats on top.">
+<style>
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
+</style>
+<text class="t" x="10" y="42">Moment</text>
+<text class="s" x="10" y="59">seconds</text>
+<text class="t" x="10" y="126">Mood</text>
+<text class="s" x="10" y="143">minutes</text>
+<text class="t" x="10" y="194">Doing</text>
+<text class="s" x="10" y="211">while it is true</text>
+<rect class="n" x="110" y="104" width="186" height="44" rx="10"/>
+<text class="s" x="203" y="131" text-anchor="middle">calm</text>
+<rect class="a" x="300" y="104" width="136" height="44" rx="10"/>
+<text class="s" x="368" y="131" text-anchor="middle">cross</text>
+<rect class="b" x="440" y="104" width="186" height="44" rx="10"/>
+<text class="s" x="533" y="131" text-anchor="middle">proud</text>
+<rect class="b" x="630" y="104" width="156" height="44" rx="10"/>
+<text class="s" x="708" y="131" text-anchor="middle">happy</text>
+<rect class="n" x="110" y="172" width="96" height="44" rx="10"/>
+<text class="s" x="158" y="199" text-anchor="middle">chat</text>
+<rect class="b" x="210" y="172" width="366" height="44" rx="10"/>
+<text class="s" x="393" y="199" text-anchor="middle">at its desk, working</text>
+<rect class="n" x="580" y="172" width="206" height="44" rx="10"/>
+<text class="s" x="683" y="199" text-anchor="middle">resting</text>
+<circle class="dotb" cx="300" cy="62" r="7"/>
+<text class="s" x="300" y="44" text-anchor="middle">a flinch</text>
+<path class="l d" d="M300 72V100M300 152V168M300 220V234"/>
+<circle class="dotb" cx="440" cy="62" r="7"/>
+<text class="s" x="440" y="44" text-anchor="middle">&quot;Phew... Fixed&quot;</text>
+<path class="l d" d="M440 72V100M440 152V168M440 220V234"/>
+<circle class="dotb" cx="580" cy="62" r="7"/>
+<text class="s" x="580" y="44" text-anchor="middle">a big hop</text>
+<path class="l d" d="M580 72V100M580 152V168M580 220V234"/>
+<circle class="dotb" cx="710" cy="62" r="7"/>
+<text class="s" x="710" y="44" text-anchor="middle">a purr</text>
+<path class="l d" d="M710 72V100M710 152V168M710 220V234"/>
+<text class="s" x="110" y="250">You ask</text>
+<text class="s" x="210" y="250" text-anchor="middle">it edits</text>
+<text class="s" x="300" y="250" text-anchor="middle">tests fail</text>
+<text class="s" x="440" y="250" text-anchor="middle">they pass</text>
+<text class="s" x="580" y="250" text-anchor="middle">the turn ends</text>
+<text class="s" x="710" y="250" text-anchor="middle">you stroke it</text>
+</svg>

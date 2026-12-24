@@ -1,20 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 900 190" role="img" aria-label="The rules react at once and wake the writer; its line is said by a recorded take, or with a speech key by a made voice">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 184" role="img" aria-label="The rules react at once and wake the writer. Its line is said by the closest recording, or by a made voice if you added a speech key.">
 <style>
-svg { --panel: #f1efe9; --ink: #1d1d1f; --dim: #6b6b70; --line: #dedbd2; --accent: #2f7de1; --amber: #c98a00; }
-@media (prefers-color-scheme: dark) { svg { --panel: #1c1d21; --ink: #e8e6e0; --dim: #9aa0a8; --line: #2e3036; --accent: #6cb0ff; --amber: #f0b56c; } }
-rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
-rect.hi { stroke: var(--accent); }
-text { fill: var(--ink); font: 14px system-ui, sans-serif; }
-text.s { fill: var(--dim); font-size: 12px; }
-text.h { font-weight: 700; }
-path, line { stroke: var(--dim); stroke-width: 1.6; fill: none; }
-.arrowhead { fill: var(--dim); stroke: none; }
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
 </style>
-  <rect class="hi" x="10" y="60" width="180" height="70" rx="8"/><text class="h" x="24" y="86">The rules</text><text class="s" x="24" y="104">face and move, at once</text><text class="s" x="24" y="120">and: words now, or not</text>
-  <rect x="260" y="60" width="200" height="70" rx="8"/><text class="h" x="274" y="86">The writer</text><text class="s" x="274" y="104">say: "oh no, not again"</text><text class="s" x="274" y="120">sign: "codex failed x3. go look"</text>
-  <rect x="540" y="10" width="350" height="70" rx="8"/><text class="h" x="554" y="36">No speech key: a recorded take that means it</text><text class="s" x="554" y="54">You hear "Not again!" in Boop's recorded voice.</text><text class="s" x="554" y="70">The sign carries the writer's own words. Free.</text>
-  <rect x="540" y="110" width="350" height="70" rx="8"/><text class="h" x="554" y="136">With a key: a voice made as Boop speaks</text><text class="s" x="554" y="154">You hear the writer's whole line, by ElevenLabs,</text><text class="s" x="554" y="170">with your key. A short form goes on the sign.</text>
-  <line x1="190" y1="95" x2="254" y2="95"/><path class="arrowhead" d="M260 95l-10-5v10z"/>
-  <path d="M460 88 H500 V45 H534"/><path class="arrowhead" d="M540 45l-10-5v10z"/>
-  <path d="M460 102 H500 V145 H534"/><path class="arrowhead" d="M540 145l-10-5v10z"/>
+<rect class="b" x="4" y="56" width="170" height="72" rx="12"/>
+<text class="t" x="18" y="79.5">The rules</text>
+<text class="s" x="18" y="97.5">the face, at once;</text>
+<text class="s" x="18" y="114.5">whether to speak</text>
+<rect class="n" x="244" y="56" width="216" height="72" rx="12"/>
+<text class="t" x="258" y="79.5">The writer</text>
+<text class="s" x="258" y="97.5">&quot;claude shipped the yearly</text>
+<text class="s" x="258" y="114.5">toggle. finally! up top!&quot;</text>
+<rect class="n" x="540" y="8" width="256" height="72" rx="12"/>
+<text class="t" x="554" y="31.5">No key: the nearest recording</text>
+<text class="s" x="554" y="49.5">You hear &quot;High five! Done&quot;,</text>
+<text class="s" x="554" y="66.5">and read its own words</text>
+<rect class="n" x="540" y="104" width="256" height="72" rx="12"/>
+<text class="t" x="554" y="136">With a key: a made voice</text>
+<text class="s" x="554" y="154">You hear the whole line</text>
+<path class="l" d="M174 92 L244 92"/>
+<path class="h" d="M244 92l-9 -5v10z"/>
+<text class="s" x="209" y="82" text-anchor="middle">wakes</text>
+<path class="l" d="M460 84 L500 84 L500 44 L540 44"/>
+<path class="h" d="M540 44l-9 -5v10z"/>
+<path class="l" d="M460 100 L500 100 L500 140 L540 140"/>
+<path class="h" d="M540 140l-9 -5v10z"/>
 </svg>

@@ -5,14 +5,19 @@ topic whole, in plain words, with examples. **The references** hold the exact co
 each sits beside the code it describes. The code is the source of truth for both.
 
 To read the pages as one designed page, with a menu, open [wiki.html](wiki.html). It is made
-from these files, so edit the Markdown, then run `make -C internal wiki`.
+from these files, so edit the Markdown, then run `make -C internal wiki`. The first five pages
+are also the guide you can send to someone: `wikipage.py OUT` writes it with its pictures.
+
+A long list in a page is folded in a `<details>`, so the page reads as a story and still holds
+everything.
 
 | Topic | Read to understand it | The exact detail, beside its code |
 | --- | --- | --- |
 | What Boop is, and a day with it | [overview.md](overview.md) | [README.md](../README.md): install, run, and the privacy promise |
 | How Boop behaves | [behaviour.md](behaviour.md) | [characters/CHARACTER.md](../characters/CHARACTER.md): its moods, faces, words and voice, and what the pack must hold |
-| How it looks | [design/guidelines.md](design/guidelines.md) | [design/screen-guide.md](design/screen-guide.md): positions, sizes, timings. [slime-blob/](../characters/boop/design/slime-blob/README.md): how the gel moves |
-| How it is built | [architecture.md](architecture.md) | [app/README.md](../app/README.md), [firmware/README.md](../firmware/README.md), [linkkit/SPEC.md](../linkkit/SPEC.md), [simulator/README.md](../simulator/README.md), [internal/world/README.md](../internal/world/README.md) |
+| What you see | [design/guidelines.md](design/guidelines.md) | [design/screen-guide.md](design/screen-guide.md): positions, sizes, timings. [slime-blob/](../characters/boop/design/slime-blob/README.md): how the gel moves |
+| How it works | [architecture.md](architecture.md) | [app/README.md](../app/README.md), [firmware/README.md](../firmware/README.md), [linkkit/SPEC.md](../linkkit/SPEC.md), [simulator/README.md](../simulator/README.md), [internal/world/README.md](../internal/world/README.md) |
+| Everything Boop can sense | [signals.md](signals.md) | [app/README.md](../app/README.md), and the pack's [everyday.md](../characters/boop/steering/sign-lines/everyday.md) |
 | The words we use | [words.md](words.md) | The type each row names |
 | Where it stands, and what is next | [status.md](status.md) | [internal/TESTPASS.md](../internal/TESTPASS.md): every feature, as a case to test |
 

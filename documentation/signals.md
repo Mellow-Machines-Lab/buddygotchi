@@ -1,0 +1,315 @@
+# <a id="signals"></a>Everything Boop can sense
+
+This is the complete list of what goes into Boop and what it connects to. Read the short
+paragraphs to understand each kind of input. Open a section when you need to know exactly what is
+in it.
+
+There are five ways in. Your **agents** report what they do. Your **hand and voice** reach Boop
+directly. Your **rhythm** at the Mac moves its body. Your **day** gives it something to remark on.
+And your own **alerts** can appear on a card.
+
+Two rules hold for all of them. A source only *reports*, and never decides what Boop does. And it
+reports *kinds and counts*, never content.
+
+## <a id="agents-in"></a>Your coding agents
+
+Boop works with **Claude Code** and **Codex**, in the terminal and in their desktop apps. When you
+connect one, Boop adds a tiny program to that agent's hooks. The agent runs it at set moments, it
+writes one line to Boop, and it exits. If Boop is closed, nothing happens at all.
+
+Boop sees only agents on this Mac. A session in the cloud runs no hooks here, so it is invisible.
+
+<details>
+<summary>Claude Code: all 15 hooks</summary>
+
+| Hook | What it tells Boop |
+| --- | --- |
+| `SessionStart` | An agent is here |
+| `UserPromptSubmit` | You asked for something. A turn starts |
+| `PreToolUse` | A tool call starts |
+| `PostToolUse` | It ended |
+| `PostToolUseFailure` | It failed |
+| `PermissionRequest` | It needs your approval |
+| `Notification` | It needs you, or it is idle |
+| `Elicitation` | One of its tools asks you something |
+| `ElicitationResult` | You answered that |
+| `Stop` | The turn is done |
+| `StopFailure` | The turn failed, and why: a usage limit, an overload, a full context |
+| `Interrupt` | You stopped it |
+| `SubagentStart` | It sent out a helper |
+| `SubagentStop` | The helper is back |
+| `SessionEnd` | The session closed |
+
+</details>
+
+<details>
+<summary>Codex: all 9 hooks, and two extra sources</summary>
+
+| Hook | What it tells Boop |
+| --- | --- |
+| `SessionStart` | An agent is here |
+| `UserPromptSubmit` | A turn starts, or you answered its question |
+| `PreToolUse` | A tool call starts |
+| `PostToolUse` | It ended. For its "ask the user" tool, it has a question for you |
+| `PermissionRequest` | Kept as information only. Codex has not yet decided whether it needs you |
+| `Stop` | The turn is done |
+| `Interrupt` | You stopped it |
+| `PostCompact` | It shortened its context |
+| `SessionEnd` | The session closed |
+
+Codex has no hook for a turn that failed or for helpers, so Boop can't show those.
+
+| Extra source | What it adds | At first |
+| --- | --- | --- |
+| Codex's own local files | Desktop chats that send no hooks, as "Chat" and four characters. Only ids, times, status and tool types are read. No alerts, finishes or XP | On, once Codex is connected |
+| Codex's sidebar | "Needs approval" beside a chat's name. It needs Accessibility, one Codex window and a visible sidebar. Not yet seen with a real approval | Off |
+
+</details>
+
+<details>
+<summary>How Boop knows that an agent needs you</summary>
+
+| Sign | Agent |
+| --- | --- |
+| A permission request | Claude Code |
+| A notification that it waits for a permission or an answer | Claude Code |
+| A tool of the agent's asks a question | Claude Code |
+| A call to its "ask the user" tool | Codex |
+| "Needs approval" in the sidebar | Codex app, when switched on |
+
+A turn that simply ends with a question is not "needs you". Boop tilts its head, and taps the
+glass once if you have not answered a minute later.
+
+</details>
+
+<details>
+<summary>Where Boop can take you</summary>
+
+| It opens | How exactly |
+| --- | --- |
+| The Claude app: a project thread, a session, a Remote Control session | That very one |
+| The Codex app | That very thread |
+| tmux | The pane |
+| iTerm2 and Terminal | The tab. macOS asks for permission once |
+| Any other terminal or editor | The app comes to the front |
+| A card's link | A page opens in the browser. A file is shown in Finder, and never run |
+
+</details>
+
+## <a id="cards-in"></a>What agents hand over
+
+Hooks say what an agent does. The `boop-cards` tools let it say what that means. They come with
+the hooks when you connect an agent. Every call only reports, and returns at once.
+
+<details>
+<summary>The four tools</summary>
+
+| Tool | Carries | Where it goes |
+| --- | --- | --- |
+| `status` | What it does now, in 24 characters. The step, and its guess of the minutes left | The live plan picture, if the agent keeps a to-do list, and the agent's line on the Mac |
+| `result` | How it went: a headline, a detail, a link | A card for 15 seconds after the finish |
+| `show` | One of the six scenes, a small drawing, or a picture | The whole stage for 15 seconds after the finish |
+| `note` | One lasting fact about you | The next dream |
+
+A `result` may also carry a short recap for the writer, two lines that Boop might say, how you
+seemed, and something to remember. Boop decides what to use.
+
+</details>
+
+<details>
+<summary>The six scenes, and the pictures Boop makes itself</summary>
+
+| Scene | For | Example |
+| --- | --- | --- |
+| Stuck | Only you can clear it | "The site signed me out" |
+| Your pick | A choice | "Two ways to fix the menu": quick, or tidy |
+| One gap | Done, but for one thing | "Phone view not checked" |
+| It moved | A number changed | "The cloud bill is halved", $42 to $18 |
+| Ready | Something to open | "Your sales page is ready" |
+| Found it | The cause | "One old photo slows it" |
+
+| Boop's own picture | When | Goes after |
+| --- | --- | --- |
+| The plan | The agent keeps a to-do list | 2 minutes with no change |
+| The changes | 10 lines or 2 files changed | 30 seconds with no change |
+| The helpers | Two or more are out | They are back |
+
+</details>
+
+## <a id="hand-in"></a>Your hand and voice
+
+The board feels taps, strokes, a resting finger, a lift, a shake, a tilt, a thump on the desk and
+being turned over. It has one button. The microphone is your Mac's, and it is on only while you
+hold the button or use Talk. All gestures, and what Boop understands when you speak, are in [How
+Boop behaves](behaviour.md#you).
+
+## <a id="rhythm"></a>Your rhythm at the Mac
+
+These move Boop's body as they happen. All are on from the start and need no permission.
+
+<details>
+<summary>All nine</summary>
+
+| You | How it is read | Boop |
+| --- | --- | --- |
+| Type | The time since your last key | Types along |
+| Type fast | Keys in most of the last 2 seconds | Types faster |
+| Scroll | The time and the direction | Looks that way |
+| Read | Still hands, for up to 20 seconds | Reads along |
+| Move the pointer | Its position, once you have shown Boop where it sits | Follows it with its eyes |
+| Sit where you sit | The same setting | Turns to the Mac when something needs you |
+| Play music | Any app's sound for 45 seconds. macOS 14.2 or later | Jams, and stays awake |
+| Dictate | Another app records, with no camera on. macOS 14.2 or later | Leans in, a hand at its ear |
+| Take a call | A camera is on for 5 seconds | Still and silent |
+
+A call with no camera looks like dictation to Boop. It is silent in both.
+
+</details>
+
+<details>
+<summary>Coming and going</summary>
+
+| Event | When | Boop |
+| --- | --- | --- |
+| Lock | The screen locks | A small wave. At night, good night |
+| Unlock | Within 10 minutes | A small greeting |
+| Away | 10 minutes locked or asleep, or 30 minutes untouched | Nothing, and it sleeps |
+| Back | Your first key or move after that | A hello. The longer you were gone, the bigger |
+
+</details>
+
+## <a id="day-in"></a>Your day
+
+Six small **sources** watch one thing each. What they report is a **signal**: a name, three
+labels (what sort of thing it is, whom it is about, how much it weighs) and a few allowed facts.
+Rules then look at the labels and counts and ask whether it is news.
+
+Last, the character's own file must have a line for that situation. No line, no remark. So
+[`everyday.md`](../characters/boop/steering/sign-lines/everyday.md) decides what Boop cares about.
+
+![A source reports a bare fact. It becomes a signal with labels. Rules ask if it is news. If the character has a line for it, Boop remarks on it.](media/diagrams/noticing.svg)
+
+<details>
+<summary>All 16 signals, from 6 sources</summary>
+
+| Source | Signal | Means | Reads |
+| --- | --- | --- | --- |
+| **Along** | `on_call` | A call, start and end | Whether a camera is on |
+| | `music` | Sound plays, start and end | Whether an app plays sound |
+| | `speaking` | You dictate, start and end | Whether another app records |
+| **Front app** | `app` | A kind of app is in front: code, terminal, writing, design, numbers, video, social, game, photos, music, chat, meeting, mail, calendar or learning | The front app's category, after 30 seconds. A browser counts as "other" |
+| | `focus` | You keep at your work | The same. Short looks elsewhere are allowed |
+| **Stretch** | `stretch` | From your first key to a real break | Idle time, lock and sleep |
+| | `break` | A break after an hour or more | The same |
+| **Badges** | `mail` | Messages arrived, and how many | The red numbers on the Dock icons of 17 mail and message apps, every 30 seconds |
+| | `mail_alert` | Your new-mail card was shown | |
+| **Calendar** | `meeting` | A meeting, start and end | The times of today's events, in the calendars you picked |
+| | `free` | Nothing left this afternoon | The same |
+| | `calendar_alert` | A meeting or reminder card was shown | |
+| **Weather** | `rain` | Rain, start and end | [Open-Meteo](https://open-meteo.com), every 15 minutes, for your city |
+| | `snow` | Snow, start and end | The same |
+| | `hot` | 30 °C or more | The same |
+| | `cold` | 0 °C or less | The same |
+
+The calendar source needs calendars picked on the **Mail and calendar** page, which only shows in
+debug builds today. So a new user gets no remarks about meetings. The weather needs a city, typed
+under **What Boop knows** or guessed when you join the world.
+
+Something Boop did not see happen, such as rain that was already falling when it started, is
+marked `unseen` and never remarked on.
+
+</details>
+
+<details>
+<summary>Every situation Boop remarks on</summary>
+
+| Situation | For example |
+| --- | --- |
+| 15 messages today | "busy day? so much mail!" |
+| 3 in 10 minutes | "they're all writing at once" |
+| No messages by the afternoon | "quiet inbox today. nice" |
+| Back at a feed, a film or a game, the third time in an hour | "scrolling again, huh" |
+| A film or a game after 22:00 | "one more game? it's late" |
+| An hour of focus | "deep in the code today" |
+| An hour at the Mac with no break | "an hour straight. break with me?" |
+| Two hours | "still going? i'm worried" |
+| Back from a real break | "better? welcome back" |
+| A meeting of an hour or more is over | "long meeting. you made it" |
+| The fourth meeting today | "4 meetings today. wow" |
+| A free afternoon | "free afternoon. nice" |
+| Rain starts, rain stops | "hear that? rain", "sun's back!" |
+| Snow starts | "snow! look outside" |
+| It turns hot, or cold | "hot one today", "it's freezing out. brr" |
+| The first time today in a kind of app (small talk) | "ooh, hacker mode", "movie? i'm in" |
+
+**The limits.** Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
+day. None on a call, while you speak, on a hush, face down, away, or while an agent needs you.
+Most remarks wait for a quiet check-in, which comes every 15 to 30 minutes. Rain, snow and the end
+of a break are looked at right away. In Lively the writer makes up the line, and Boop's sense of
+when to talk sets the pace.
+
+</details>
+
+## <a id="alerts-in"></a>Your alerts
+
+**Debug builds only.** Boop can show your own meetings, reminders and mail on a card with a ding
+and a short spoken line. The cards appear only on Boop's body in a window on the Mac, which is a
+debug feature. In a normal build nothing is shown, and the settings page is hidden. Before this
+can ship, the cards need another place to appear.
+
+<details>
+<summary>The six alerts</summary>
+
+| Alert | When | Reads |
+| --- | --- | --- |
+| Meeting soon | At its own alarm, or 5 minutes before | Calendar |
+| Reminder due | When a timed reminder is due | Reminders |
+| Invitation | One waits for your answer | Calendar |
+| Cancelled | An event that Boop knew is cancelled | Calendar |
+| Morning summary | Once, between 5:00 and noon | Calendar and Reminders |
+| New mail | Unread mail in the Inbox, checked every 30 seconds | Apple Mail |
+
+Every source starts off and is read-only. A title, sender or subject is on the card and nowhere
+else: it is never spoken, stored or sent. A request from an agent, a call or your own voice comes
+first.
+
+A separate **Windows trial** shows the same six from Outlook
+([simulator/windows](../simulator/windows/README.md)). It is not yet checked on a live account.
+
+</details>
+
+## <a id="integrations"></a>Everything it connects to
+
+<details>
+<summary>Apps and services</summary>
+
+| Works with | What for | At first |
+| --- | --- | --- |
+| Claude Code, Codex | Watching them | Off until you connect them |
+| Claude Code, Codex | Writing the memory at night | On, if you have one |
+| Claude Code, Codex | Writing Boop's words (Lively) | Off |
+| iTerm2, Terminal, tmux | Opening the right tab | When you click |
+| Dock badges | Counting messages | On |
+| Open-Meteo | The weather | Off until Boop has a city |
+| The world | Other people's Boops | Off until you join |
+| ElevenLabs | A made voice, in Lively | Off until you add a key |
+| Calendar, Reminders, Apple Mail | Alerts | Off, and debug only |
+| Outlook | Alerts on Windows | A trial, on its own |
+
+</details>
+
+<details>
+<summary>Every permission macOS may ask about</summary>
+
+| Permission | Asked when | Without it |
+| --- | --- | --- |
+| Bluetooth | You look for the board | Only USB works for the board |
+| Microphone, Speech Recognition | You first talk to Boop | It can't hear you |
+| Automation: Terminal, iTerm2 | You first open a thread there | The app opens, but not the tab |
+| Accessibility | You turn on Codex approvals | Boop can't see those approvals |
+| Calendars, Reminders, Automation: Mail | You connect them (debug only) | No alerts from them |
+
+Boop never asks for notifications, your location, screen recording, input monitoring or the
+camera. It checks only *whether* a camera is on.
+
+</details>

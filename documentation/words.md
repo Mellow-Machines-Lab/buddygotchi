@@ -89,7 +89,7 @@ belong to one of them.
 | speaking | Another app records sound with no camera on, such as dictation | listening, dictating | `speaking` |
 
 **Your day.** How a fact about your day reaches Boop.
-[Signals](architecture.md#signals) has the sources and an example.
+[Signals](signals.md#day-in) has the sources and an example.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |

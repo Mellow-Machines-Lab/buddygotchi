@@ -23,8 +23,9 @@ same list for people, in the same order.
 | --- | --- | --- |
 | What Boop is, and a day with it | [overview.md](documentation/overview.md) | [README.md](README.md): how to run it, the privacy promise |
 | How Boop behaves: Doing, Mood, Moment, words, agents, XP | [behaviour.md](documentation/behaviour.md) | [CHARACTER.md](characters/CHARACTER.md): a mood, a line, a soul, a take, a face, a clip |
-| How it looks | [guidelines.md](documentation/design/guidelines.md) | [screen-guide.md](documentation/design/screen-guide.md): what the board shows, and where. `characters/boop/design/slime-blob/`: how the gel moves |
+| What you see: the board, the Mac app, setup | [guidelines.md](documentation/design/guidelines.md) | [screen-guide.md](documentation/design/screen-guide.md): what the board shows, and where. `characters/boop/design/slime-blob/`: how the gel moves |
 | How it is built: the parts, a turn followed to the screen, the rules | [architecture.md](documentation/architecture.md) | [app/README.md](app/README.md): which file does what in the Mac app, and its tests. The firmware, the simulator, the world: that folder's `README.md`. The link: [linkkit/SPEC.md](linkkit/SPEC.md) |
+| Everything Boop can sense: hooks, tools, signals, alerts, integrations, permissions | [signals.md](documentation/signals.md) | [app/README.md](app/README.md), [CHARACTER.md](characters/CHARACTER.md): the noticings' lines |
 | The words to use | [words.md](documentation/words.md) | |
 | Where it stands, and what is next | [status.md](documentation/status.md) | |
 | How everything is checked, every make target and tool | [VERIFICATION.md](internal/VERIFICATION.md) | [EVALS.md](internal/EVALS.md): the brain's choices. [TESTPASS.md](internal/TESTPASS.md): the test pass |

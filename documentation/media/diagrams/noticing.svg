@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 112" role="img" aria-label="A source reports a bare fact. It becomes a signal with labels. Rules ask if it is news. If the character has a line for it, Boop remarks on it.">
+<style>
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
+</style>
+<rect class="n" x="4" y="16" width="140" height="80" rx="12"/>
+<text class="t" x="18" y="43.5">A source</text>
+<text class="s" x="18" y="61.5">reads one thing:</text>
+<text class="s" x="18" y="78.5">the Dock badges</text>
+<path class="l" d="M144 56 L166 56"/>
+<path class="h" d="M166 56l-9 -5v10z"/>
+<rect class="n" x="166" y="16" width="140" height="80" rx="12"/>
+<text class="t" x="180" y="43.5">A signal</text>
+<text class="s" x="180" y="61.5">&quot;mail, 2 new&quot;</text>
+<text class="s" x="180" y="78.5">with three labels</text>
+<path class="l" d="M306 56 L328 56"/>
+<path class="h" d="M328 56l-9 -5v10z"/>
+<rect class="n" x="328" y="16" width="140" height="80" rx="12"/>
+<text class="t" x="342" y="43.5">Is it news?</text>
+<text class="s" x="342" y="61.5">the third in</text>
+<text class="s" x="342" y="78.5">10 minutes: yes</text>
+<path class="l" d="M468 56 L490 56"/>
+<path class="h" d="M490 56l-9 -5v10z"/>
+<rect class="n" x="490" y="16" width="140" height="80" rx="12"/>
+<text class="t" x="504" y="43.5">Is there a line?</text>
+<text class="s" x="504" y="61.5">in the character&#x27;s</text>
+<text class="s" x="504" y="78.5">own file</text>
+<path class="l" d="M630 56 L652 56"/>
+<path class="h" d="M652 56l-9 -5v10z"/>
+<rect class="b" x="652" y="16" width="140" height="80" rx="12"/>
+<text class="t" x="666" y="43.5">A remark</text>
+<text class="s" x="666" y="61.5">&quot;they&#x27;re all</text>
+<text class="s" x="666" y="78.5">writing at once&quot;</text>
+</svg>

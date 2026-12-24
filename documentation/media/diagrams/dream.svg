@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 150" role="img" aria-label="By day, notes gather. At night, Boop asks your agent tool one question: write the memory again. Code checks the answer. In the morning the new page is used.">
+<style>
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
+</style>
+<rect class="n" x="4" y="16" width="180" height="78" rx="12"/>
+<text class="t" x="18" y="42.5">By day</text>
+<text class="s" x="18" y="60.5">notes gather, from</text>
+<text class="s" x="18" y="77.5">agents and the writer</text>
+<path class="l" d="M184 55 L208 55"/>
+<path class="h" d="M208 55l-9 -5v10z"/>
+<rect class="b" x="208" y="16" width="180" height="78" rx="12"/>
+<text class="t" x="222" y="42.5">Asleep</text>
+<text class="s" x="222" y="60.5">one question to your</text>
+<text class="s" x="222" y="77.5">own agent tool</text>
+<path class="l" d="M388 55 L412 55"/>
+<path class="h" d="M412 55l-9 -5v10z"/>
+<rect class="n" x="412" y="16" width="180" height="78" rx="12"/>
+<text class="t" x="426" y="42.5">Checked</text>
+<text class="s" x="426" y="60.5">pinned notes stay,</text>
+<text class="s" x="426" y="77.5">private things go</text>
+<path class="l" d="M592 55 L616 55"/>
+<path class="h" d="M616 55l-9 -5v10z"/>
+<rect class="b" x="616" y="16" width="180" height="78" rx="12"/>
+<text class="t" x="630" y="42.5">By morning</text>
+<text class="s" x="630" y="60.5">a new page about you:</text>
+<text class="s" x="630" y="77.5">MEMORY.md</text>
+<path class="l d" d="M706 94 L706 128 L94 128 L94 94"/>
+<path class="h" d="M94 94l-5 9h10z"/>
+<text class="s" x="400" y="120" text-anchor="middle">Boop and your agents read it the next day</text>
+</svg>

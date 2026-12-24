@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 318" role="img" aria-label="Claude asks permission. The Mac marks it at once and tells the board, which turns amber and knocks. You press the button, the Mac opens the thread, and you answer in Claude.">
+<style>
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
+</style>
+<rect class="n" x="14" y="6" width="132" height="36" rx="12"/>
+<text class="t" x="80" y="28.5" text-anchor="middle">Claude</text>
+<path class="l d" d="M80 42V310"/>
+<rect class="b" x="234" y="6" width="132" height="36" rx="12"/>
+<text class="t" x="300" y="28.5" text-anchor="middle">The Mac app</text>
+<path class="l d" d="M300 42V310"/>
+<rect class="b" x="454" y="6" width="132" height="36" rx="12"/>
+<text class="t" x="520" y="28.5" text-anchor="middle">The board</text>
+<path class="l d" d="M520 42V310"/>
+<rect class="n" x="654" y="6" width="132" height="36" rx="12"/>
+<text class="t" x="720" y="28.5" text-anchor="middle">You</text>
+<path class="l d" d="M720 42V310"/>
+<path class="l" d="M80 82 L300 82"/>
+<path class="h" d="M300 82l-9 -5v10z"/>
+<text class="s" x="190" y="74" text-anchor="middle">&quot;May I run git push?&quot;</text>
+<path class="l la" d="M300 122 L520 122"/>
+<path class="h ha" d="M520 122l-9 -5v10z"/>
+<text class="s" x="410" y="114" text-anchor="middle">state: claude needs you</text>
+<path class="l la" d="M520 162 L720 162"/>
+<path class="h ha" d="M720 162l-9 -5v10z"/>
+<text class="s" x="620" y="154" text-anchor="middle">amber, two knocks</text>
+<path class="l" d="M720 202 L520 202"/>
+<path class="h" d="M520 202l9 -5v10z"/>
+<text class="s" x="620" y="194" text-anchor="middle">presses the button</text>
+<path class="l" d="M520 238 L300 238"/>
+<path class="h" d="M300 238l9 -5v10z"/>
+<text class="s" x="410" y="230" text-anchor="middle">open that one</text>
+<path class="l" d="M300 274 L720 274"/>
+<path class="h" d="M720 274l-9 -5v10z"/>
+<rect class="bg" x="417.6" y="252" width="184.8" height="18"/>
+<text class="s" x="510" y="266" text-anchor="middle">the thread opens on your Mac</text>
+<path class="l" d="M720 306 L80 306"/>
+<path class="h" d="M80 306l9 -5v10z"/>
+<rect class="bg" x="297.7" y="284" width="204.6" height="18"/>
+<text class="s" x="400" y="298" text-anchor="middle">you approve it there, in Claude</text>
+</svg>
