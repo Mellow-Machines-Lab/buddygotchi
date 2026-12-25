@@ -20,15 +20,26 @@ final class NearestRecordingTests: XCTestCase {
         }
     }
 
-    private func pick(_ line: String, sign: String? = nil, _ wish: Wish, words: Bool = false, gentle: Bool = false, title: AddressTitle? = nil,
+    private func pick(_ line: String, sign: String? = nil, _ wish: Wish, words: Bool = false, heard: WriterAnswer.Heard? = nil, gentle: Bool = false, title: AddressTitle? = nil,
                       lately: RecordingSearch.Lately = .init(), match: Bool = true) -> NearestRecording.Pick {
         var rng = SplitMix64(seed: 7)
-        return NearestRecording.pick(line: line, sign: sign, wish: wish, words: words, gentle: gentle, title: title, lately: lately,
+        return NearestRecording.pick(line: line, sign: sign, wish: wish, words: words, heard: heard, gentle: gentle, title: title, lately: lately,
                                      match: match ? RecordingMatch(WordVectors()) : nil, rng: &rng)
     }
 
     private func wish(_ purpose: Purpose, _ facts: Set<Fact>, face: String = "happy", mood: String? = nil) -> Wish {
         Wish(purpose: purpose, length: .long, facts: facts, face: face, mood: mood)
+    }
+
+    /// A take thanks you, laughs or pities only when the writer read your
+    /// words so, or a laugh when its face laughs.
+    func testAnAnswerThanksOnlyForKindWords() {
+        XCTAssertFalse(NearestRecording.meant(.plain, face: "calm").contains(.praised))
+        XCTAssertTrue(NearestRecording.meant(.thanks, face: "calm").contains(.praised))
+        XCTAssertFalse(NearestRecording.meant(.plain, face: "curious").contains(.playful))
+        XCTAssertTrue(NearestRecording.meant(.plain, face: "amused").contains(.playful), "its own joke may laugh")
+        XCTAssertTrue(NearestRecording.meant(.frustrated, face: "sad").contains(.personSad))
+        XCTAssertFalse(NearestRecording.meant(.plain, face: "sad").contains(.personSad))
     }
 
     /// In a low mood it says no cheer, whatever the writer's line or the face.

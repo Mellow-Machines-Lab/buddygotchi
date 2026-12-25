@@ -1448,6 +1448,7 @@ public final class TranscriptView {
             // verified answer can get a neutral one.
             let quick = shown.map { e.at - $0.at < MomentRule.quickMs } ?? false
             var facts: [String: JSONValue] = ["thread": threadFacts(t), "quick": .bool(quick)]
+            if let shown { facts[Self.waitedFact] = .int(e.at - shown.at) }
             // Faster than a hand: something on the Mac answered, not you.
             if let shown, e.at - shown.at < Self.instantMs { facts[Self.instantFact] = true }
             if e["requires_user_input"]?.bool == true, let kind = shown?.kind {
@@ -1505,6 +1506,8 @@ public final class TranscriptView {
     static let missedFact = "while_needed"
     /// What the person was asked for, never which answer they picked.
     static let answerKindFact = "answer_kind"
+    /// The fact on an answer of how long its request had waited, in ms.
+    static let waitedFact = "waited_ms"
     /// The fact on an answer that came within `instantMs` of its request.
     static let instantFact = "instant"
     static let instantMs: Int64 = 1500

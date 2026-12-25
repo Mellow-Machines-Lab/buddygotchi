@@ -37,7 +37,7 @@ final class NoticesTests: XCTestCase {
         m.resting = [idle(for: 17 * minute)]
         let first = due(m)
         XCTAssertEqual(first?.kind, .waiting)
-        XCTAssertEqual(first?.fact, "claude's turn on \"api\" ended 17 min ago, and nothing has happened there since")
+        XCTAssertEqual(first?.fact, "claude's turn on \"api\" ended 17 min ago, and nobody has been back to it since")
         XCTAssertEqual(first?.thread, "api", "the thread, not its agent: they may all be Claude")
         m.needsYou = true
         XCTAssertNil(due(m), "never during a needs-you")

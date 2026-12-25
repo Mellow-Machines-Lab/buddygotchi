@@ -259,7 +259,7 @@ public struct Narration: Equatable, Sendable {
     }
 
     /// A turn's end: how it went, by its outcome and what its last
-    /// message said. No fact: the finish's sign names the thread.
+    /// message said. Mostly no fact: the finish's sign names the thread.
     static func finish(_ outcome: String, _ facts: [String: JSONValue], agent: String, on: String) -> Narration {
         let message = facts["message"]?.object?["kind"]?.string.flatMap(MessageReading.Kind.init(rawValue:))
         let length = facts["length_ms"]?.int.map { Band.length(ms: $0) }
@@ -271,7 +271,8 @@ public struct Narration: Equatable, Sendable {
         default: break
         }
         if message == .stuck { return Narration(cause: "\(agent) gave up\(on).") }
-        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).") }
+        // Its sign names nothing, as it's no win yet, so the lane says why it looks at you.
+        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).", fact: "not all done yet") }
         if message == .question { return Narration(cause: "\(agent) has a question for you\(on).") }
         if let topic = facts["comeback"]?.string { return Narration(cause: "\(agent) got the \(topic) passing\(on).") }
         if wins > 1 { return Narration(cause: "\(agent) finished \(wins) quick turns in a row\(on).") }

@@ -505,7 +505,8 @@ A swear plays only when failures pile up, and only for a soul that swears.
 
 **Under a line of the writer's** (`NearestRecording`) the writer is shown a few takes
 that are true and copies one, or a take that means the line is found, or else a sound
-plays. Which sounds is the labels' to say: `written_bright`, `written_soft` and
+plays. To your words, a take that needs `praised`, `joked`, `playful` or `person_sad`
+must agree with how the writer read them (`heard`), or with a face that laughs. Which sounds is the labels' to say: `written_bright`, `written_soft` and
 `written_cross` in `needs` are the three kinds of face a line may have.
 
 A new voice file is a new version. A board whose card has the old one stays
