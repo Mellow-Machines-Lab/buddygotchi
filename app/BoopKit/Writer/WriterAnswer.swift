@@ -270,7 +270,7 @@ extension WriterAnswer {
         let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = MomentRule.hardWon(facts)
         let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
         if MomentRule.partly(facts), Moment.tier(lengthMs: ms) >= longTier {
-            return ("a turn of \(minutes) minutes just finished, but \(MomentRule.says(facts) == .stuck ? "it seems it couldn't get there" : "part of it isn't working"). " + partly, false)
+            return ("a turn of \(minutes) minutes just finished, but \(MomentRule.says(facts) == .stuck ? "it seems it couldn't get there" : MomentRule.doneOverRed(facts) ? "a check is still red" : "part of it isn't working"). " + partly, false)
         }
         let nth = { (n: Int) in n == 2 ? "2nd" : n == 3 ? "3rd" : "\(n)th" }
         switch slot {

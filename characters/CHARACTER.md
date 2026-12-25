@@ -324,9 +324,10 @@ agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 keeps a sad Boop's win small; take it out and a win of 15 minutes is a gold
 rush again. `[card chat other] nothing` leaves another agent's chat reply to
 the row. `partly` is a turn whose last message says part of it isn't
-working, or whose push failed, or a win with a check still red, and `fedup` one
+working, or whose push failed, or a win or a "done" with a check still red, and `fedup` one
 whose prompt of yours sounded fed up. `[finish partly] small` stands above every
-win, so gold and confetti want no sign of a part missing. `often` is a day that
+win, so gold and confetti want no sign of a part missing, and `[ask win partly] no`
+keeps the high five for work that is all there. `often` is a day that
 had three gold rushes already: `[finish win huge often] medium` keeps gold rare.
 
 `lock` and `ask` keep it from nagging: `[lock said] slight` says good night
@@ -398,8 +399,8 @@ tags work in every file: `morning`, `night`, `friday` and the special days.
 **An aside** is held low. `{what}` is the check ("the tests") or what the turn
 was about ("writing the report"), so a row must read well with either: no "is".
 The moments are `win`, `upset`, `fix` and `oops` (a first or second failed
-check). More tags narrow a row: `long`, `hard`, `glum`, `check`, `stuck`,
-`again`, `swear`. Some moments are for the voice alone and show no sign:
+check). More tags narrow a row: `long`, `hard`, `glum`, `partly`, `check`,
+`stuck`, `again`, `swear`. A win with a part missing takes only `partly` rows. Some moments are for the voice alone and show no sign:
 `back`, `ship`, `goodnight`, `pet`, `woken`, `lifted`, `quick`, `boom`,
 `better`. `still_cross`, `still_sad` and `made_up` are for making up.
 

@@ -161,9 +161,10 @@ extension MomentOutput {
         var out: Set<Fact> = []
         switch m.slot {
         case .doneVeryShort?, .doneShort?, .doneLong?, .doneVeryLong?:
+            // With a part missing, no word says it's done: the sign tells it (`Asides`).
+            if MomentRule.finishTags(m.facts).contains("partly") { break }
             out = [.finished]
-            // With a part missing, it's no win for the books, however long it ran.
-            if MomentRule.huge(m.facts), !MomentRule.finishTags(m.facts).contains("partly") { out.insert(.finishedLong) }
+            if MomentRule.huge(m.facts) { out.insert(.finishedLong) }
             if MomentRule.hardWon(m.facts) { out.insert(.finishedHard) }
             if !MomentRule.bigWin(m.facts, manners: manners) { out.insert(.finishedLittle) }
             if calendar(about).contains("night") { out.insert(.night) }

@@ -10,8 +10,8 @@ public enum MessageText: ReadingText {
     public enum Kind: String, CaseIterable, Sendable {
         case done, partly, stuck, question, answer, other
 
-        /// What it says, after the finish's line; nil for other, which
-        /// says nothing.
+        /// What it says, after the finish's line; nil for other: it did
+        /// something, and says nothing of how that came out.
         public var words: String? {
             switch self {
             case .done: "saying it's done"
@@ -85,7 +85,7 @@ public enum MessageText: ReadingText {
     /// bug is in the past ("the login was still broken").
     static let claims = Cues<Claim>([
         (.stuck, [
-            #"(?:\b(?:i|we) ?(?:still |also |just |really )?|^)"# + cant + #" (?:\w+ )?(?:get|fix|finish|complete|continue|do|solve|resolve|make|push|proceed|go on|go (?:any )?further|change|download|access|read|reach|build|deploy|implement|apply|merge|locate|install|work out|figure out|(?:find|see) (?:a|any|the)(?: \w+)? (?:way|cause|reason|fix))\b"#,
+            #"(?:\b(?:i|we) ?(?:still |also |just |really )?|^)"# + cant + #" (?:\w+ )?(?:get|fix|finish|complete|continue|do|solve|resolve|make|push|proceed|go on|go (?:any )?further|change|download|access|read|reach|build|deploy|implement|apply|merge|locate|install|work out|figure out|(?:find|see) (?:a|any|the)(?: \w+)? (?:way|cause|reason|fix|leak|bug|problem|issue|source|culprit))\b"#,
             #"\bi \w+ (?:\w+ ){0,4}and (?:can't|couldn't) (?:continue|finish|go on)\b"#, #"\b(?:can't|cannot|couldn't) (?:\w+ ){1,4}from here\b"#,
             #"\bi(?:'m| am) (?:still |now |completely )?(?:stuck|blocked|out of ideas|not making|not getting anywhere|not allowed|(?:going to stop|stopping) here|giving up|stumped|going (?:round )?in circles)\b"#,
             #"\bi(?:'ve| have)? (?:stopped(?: here| there)?(?=\W*$)|gave up|give up|(?:hit|ran into) a wall)\b"#,
@@ -93,7 +93,8 @@ public enum MessageText: ReadingText {
             #"\bi haven't (?:fixed|finished|solved)\b"#, #"\b(?:had|have) to (?:stop|abandon|give up)\b"#, #"^(?:still |sorry, )?no luck\b"#, #"\bdead end\b"#, #"\bbeats? me\b"#,
             #"(?<!was )(?<!were )(?<!been )\bstill (?:fail(?:s|ing)?|broken|red|slow|crash(?:es|ing)?|happens|there|not|won't|doesn't|don't|can't)\b"#,
             #"\b(?:tests?|build|suite|it|this|that|ci) (?:do|does|wo)(?:n't| not) (?:work|pass|build|compile|start)\b(?! (?:on|in|for|with|at|when)\b|.*\byet\b)"#,
-            #"(?:\bis|\bare|:|^) ?not working\b"#,
+            #"(?:\bis|\bare|:|^) ?not working\b"#, #"^nothing was (?:uploaded|sent|saved)(?=\W*$)"#,
+            #"\bstill (?:exits|returns|shows|throws) (?:with )?(?:an? |the (?:same|old) )?(?:code|error|exception|[45]\d\d)\b"#,
         ]),
         (.partly, [
             // "4 of the 5 pass", and not "one of the three was unused".
@@ -116,13 +117,15 @@ public enum MessageText: ReadingText {
             #"\bkeeps? (?:failing|crashing|hanging|timing|returning|throwing|getting|dropping|breaking|flickering|disconnecting|losing)\b"#, #"\b(?:no|see an?(?: \w+)?) way to\b"#,
             // "Not done: a real phone" is a footnote to work that came out.
             #"(?:\bnot|\b(?:is|are)n't) (?:yet )?(?:quite |fully )?(?:done|finished|implemented|ready|complete|hooked up|wired up|in place)\b(?!:)"#,
-            #"\b(?:doesn't|don't|won't|isn't|aren't|not|haven't|hasn't|wouldn't) (?!"# + later + #")(?:\w+ ){1,4}yet\b"#, #"\bno \w+ yet\b"#,
+            #"\b(?:doesn't|don't|won't|isn't|aren't|not|haven't|hasn't|wouldn't) (?!"# + later + #")(?:\w+ ){0,4}yet\b"#, #"\bno \w+ yet\b"#,
             #"\b(?:is|are|does|do) not(?=\W*$|:)"#, #"\b(?:doesn't|don't|isn't|aren't)(?=\W*$)"#,
             #"\b(?:doesn't|don't|won't|isn't|aren't) (?:load|work|start|open|boot|build|compile|render|connect|pass|finish|play|sav|respond|updat|show up|appear)(?:e|ing|ed)?\b(?!.*\b(?:any ?more|any longer|twice|again)\b)"#,
             #"(?<!was )(?<!were )(?<!been )\bstill (?:\w+ )?"# + trouble + #"\b"#, #"\bstill needs? (?:work|\w+ing|to be)\b"#, #"\b(?:is|are) still open(?=\W*$)"#,
             #"\bstill ha(?:s|ve) (?:\w+ ){0,2}(?:wrong|bugs?|issues?|problems?|errors?|gaps?)\b"#,
             #"\b(?:is|are|stays?|looks?|comes? (?:out|up|back)) (?:just |completely |now |still )?(?:blank|empty|broken|cut off|garbled|garbage|flaky|unreliable|unstable|off by(?! default))\b"#,
-            #"\bthrows an? (?:\d+|error|exception)\b"#, #"\bnever (?:completes|finishes|returns|loads|arrives|shows up|starts)\b"#, #"\bdoes nothing\b"#,
+            #"\b(?:isn't|aren't) (?:sent|saved|shown|applied)(?=\W*$)"#, #"\bdidn't get to\b"#, #"\bdoesn't (?:seem to )?have any effect\b"#, #"\bstill (?:\w+ ){1,3}(?:broken|wrong)\b"#,
+            #"\bfails to (?:start|boot|come up|deploy|connect|load)\b"#, #"\bfailed to (?:start|boot|come up|deploy|connect|load) (?:in|on) (?:prod(?:uction)?|staging|main)\b"#,
+            #"(?<!now )\breturns an? [45]\d\d\b(?! now\b)"#, #", except(?=\W*$)"#, #"\bthrows an? (?:\d+|error|exception)\b"#, #"\bnever (?:completes|finishes|returns|loads|arrives|shows up|starts)\b"#, #"\bdoes nothing\b"#,
             #"^(?:so )?(?:nothing (?:was |has )?changed|changed nothing)\W*$"#, #"\bhaven't changed anything\b"#,
         ]),
         (.waits, [
@@ -148,11 +151,15 @@ public enum MessageText: ReadingText {
             #"^(?:done|fixed|resolved|solved|shipped|deployed|published|released|pushed|merged|implemented|finished|completed?|all (?:set|done|good|green)|works)\b"#,
             #"\b(?:is|are|'s|'re|(?:has|have|'ve) been) (?:now |all |both )?(?:fixed|gone|resolved|solved|done|correct|handled|live|up|green|clean|in place|in(?=\W*$| and\b)|working|complete|finished|ready|deployed|implemented|running|published|released|pushed|merged)\b"#,
             #"\b(?:i|we)(?:'ve| have)? (?:just |now |also )?(?:fixed|finished|solved|resolved|implemented|shipped|deployed|completed|published|released|pushed|merged)\b"#,
+            // "Backfill complete", "Draft is in the docs folder".
+            #"^(?!(?:not|no|none|nothing|never|half)\b)(?:\w+ ){1,3}(?:complete|completed|finished|done|succeeded)(?=\W*$|:)"#, #"\b(?:draft|plan|post|page) is (?:in|at)\b"#,
             #"\bfixed (?:it|that|them|this|both|all)\b"#, #"\bworks\b"#, #"\bno longer\b"#, #"\beverything (?:builds|compiles|loads|runs)\b"#,
             #"\b(?:tests?|suite|build|checks?|ci|everything|it|all|now|both)(?: \w+)? pass(?:es|ed)?\b"#, #"\b[1-9][\d,]* passed\b"#,
         ]),
         (.worked, [
-            #"^(?:(?:i|we)(?:'ve| have)? )?(?:also |just |then )?(?!need|indeed|speed|seed|feed|unused|tried|failed|stopped|reverted|crashed|refused|rejected|wanted|needed|looked|checked|reviewed|expected|timed|based)(?:\w+ed|wrote|rewrote|set up|built|made|put|cut|split|written)\b(?! (?:it|them|everything|all of it) back)"#,
+            #"^(?:(?:i|we)(?:'ve| have)? )?(?:also |just |then )?(?!need|indeed|speed|seed|feed|unused|tried|failed|stopped|reverted|crashed|refused|rejected|wanted|needed|looked|checked|reviewed|expected|timed|based)(?:\w+ed|wrote|rewrote|set up|built|made|put|cut|split|written|ran|sent)\b(?! (?:it|them|everything|all of it) back)"#,
+            // "Migration applied in production in 48 s", "40 branches deleted", and not "it was changed on Tuesday".
+            #"^(?!(?:not|no|none|nothing|never)\b)(?!.*\b(?:was|were|is|are|be|got|last)\b)(?:[\w,]+ ){1,3}(?:added|applied|changed|copied|created|deleted|deployed|imported|migrated|moved|processed|removed|renamed|sent|updated)(?=\W*$|: | (?:in|on|to|from|for)\b)"#,
             #"(?<!right )(?<!for )\bnow(?=\W*$|,)"#,
         ]),
     ])
@@ -172,6 +179,7 @@ public enum MessageText: ReadingText {
     /// | a try failed | done when it then works; partly when it did something; else stuck |
     /// | it can't vouch for it | done when it works all the same, else partly |
     /// | it works, or it did something and asks what's next | done |
+    /// | it did something | other |
     /// | nothing | a question if it asks, else nothing: a plain finish, one that then offers more too |
     public static func claim(in text: String) -> (kind: Kind?, asks: Bool) {
         let said = sentences(text), asks = asks(said)
@@ -186,7 +194,7 @@ public enum MessageText: ReadingText {
         if has(.waits) { return (.partly, asks) }
         if has(.blocked) { return (has(.worked) ? .partly : .stuck, asks) }
         if has(.unsure) { return (.partly, asks) }
-        if has(.worked) { return (asks ? .done : nil, asks) }
+        if has(.worked) { return (asks ? .done : .other, asks) }
         return (asks && !(said.count > 1 && said.last.map(offer.matches) == true) ? .question : nil, asks)
     }
 

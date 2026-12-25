@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 27cd0e70c1a74bfc -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 770ddc02e7ba2f42 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -647,16 +647,18 @@ those words with patterns, so now and then it reads them wrong. That is why word
 big sad moment or change its mood:</p>
 <ul>
 <li><strong>A failure is a fact.</strong> The turn ended on an error, or its last check was red and the agent did
-nothing more after it but look. Only then is Boop upset.</li>
+nothing more after it but look. Only then is Boop upset. When the agent still says it's done, the
+check was red before, or stays red on purpose: that gets a tilt.</li>
 <li><strong>&quot;I couldn't fix this&quot;</strong>, with no such fact, gets a tilt of the head, and &quot;stopped there&quot;.</li>
 <li><strong>&quot;I fixed the layout, but the login test still fails&quot;</strong> gets the tilt too, with &quot;not all done yet&quot;:
 no cheer and no sulk. So does a turn whose push was rejected.</li>
 <li><strong>A question is your turn</strong>, whatever else the message says. It gets the tilt. Work that says what
 it did and then offers more is still work done.</li>
-<li><strong>Proof beats a footnote.</strong> The checks all pass, or the push went out, and the agent adds &quot;I left
-the docs for later&quot;. That is a win, a small one.</li>
+<li><strong>Proof beats a footnote.</strong> The checks all pass, and the agent adds &quot;I left the docs for later&quot;.
+That is a win, a small one. A push proves only the push: &quot;it went out, but the server failed to
+start in production&quot; gets the tilt.</li>
 <li><strong>A chat has nothing to finish</strong>, nor has a turn that only looked. &quot;No, that doesn't work offline&quot;
-is a good answer, so it gets the nod.</li>
+is a good answer, so it gets the nod. &quot;Backfill complete&quot; is a job, so it is a win.</li>
 </ul>
 <p>The story of a bug (&quot;the login was still broken because...&quot;) is no give-up, and when Boop isn't sure,
 it takes a plain finish.</p>
@@ -683,8 +685,8 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <td>Small</td>
 </tr>
 <tr>
-<td class="wrap">One that says it couldn't, or that part of it isn't working, or that it can't tell, or whose push failed</td>
-<td>Small, with no cheer, and &quot;stopped there&quot;, &quot;not all done yet&quot; or &quot;the push didn't go&quot;. After 5 minutes of work, Lively says what is left. With checks that pass or a push that went out, a small win</td>
+<td class="wrap">One that says it couldn't, or that part of it isn't working, or that it can't tell, or that it's done over a red check, or whose push failed</td>
+<td>Small, with no cheer, and &quot;stopped there&quot;, &quot;not all done yet&quot; or &quot;the push didn't go&quot;. After 5 minutes of work, Lively says what is left. With checks that pass, a small win that says &quot;most of it&quot;, with no win word aloud and no high five</td>
 </tr>
 <tr>
 <td class="wrap">A win with a red check that never ran again</td>

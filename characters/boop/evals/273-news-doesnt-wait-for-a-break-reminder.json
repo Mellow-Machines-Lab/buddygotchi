@@ -5,7 +5,7 @@
   "scripted": true,
   "here": true,
   "start": "2026-11-04T10:00",
-  "checks": {"signs_seen": "an hour straight. break with me?|that's an hour. stretch?|you haven't moved in an hour|wiggle your toes. i'll wait|up, up. your chair needs a break|bounce with me? just once"},
+  "checks": {"signs_seen": "an hour straight. break with me?|that's an hour. stretch?|you haven't moved in an hour|wiggle your toes. i'll wait|up, up. your chair needs a break|one little stretch? for me?"},
   "steps": [
     {"event": "session started", "at": "0s"},
     {"event": "signal", "at": "1m", "name": "stretch", "phase": "start"},

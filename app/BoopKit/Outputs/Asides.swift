@@ -98,7 +98,7 @@ public enum Asides {
     ///
     /// | The moment | When | `{what}` | `{n}` | Its tags, when true |
     /// | --- | --- | --- | --- | --- |
-    /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a huge turn (`MomentRule.huge`), `hard` a hard-won one (`hardWon`); in a low mood (`Fit.low`: cross, sad, lonely) only `glum` |
+    /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a huge turn (`MomentRule.huge`), `hard` a hard-won one (`hardWon`); in a low mood (`Fit.low`: cross, sad, lonely) only `glum`; with a part missing (`MomentRule.finishTags`) only `partly`, and `glum` |
     /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row, or the thread's failed turns | `check` a check, `stuck` gave up, `long` a very long turn, `again` the thread's `failsWorthWords`th failed turn in a row or later, `swear` when the skit swears |
     /// | `fix` | the `fix` skit: a check passing after it failed | the check | its failures before | `hard` after 2 or more |
     /// | `oops` | a check failing with no skit: the 1st or 2nd time in a row, or past the 3rd | the check | its failures in a row | `again` the 2nd, `more` past the 3rd |
@@ -173,6 +173,7 @@ public enum Asides {
         var on: Set<String> = []
         switch moment {
         case "win":
+            if MomentRule.finishTags(facts).contains("partly") { return Fit.low(mood) ? ["partly", "glum"] : ["partly"] }
             if Fit.low(mood) { return ["glum"] }
             if MomentRule.huge(facts) { on.insert("long") }
             if MomentRule.hardWon(facts) { on.insert("hard") }

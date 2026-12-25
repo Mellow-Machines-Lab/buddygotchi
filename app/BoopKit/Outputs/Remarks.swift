@@ -96,6 +96,8 @@ public enum Remarks {
         var out: [String] = []
         switch skit {
         case "win":
+            // A part is missing: the aside tells that instead.
+            if MomentRule.finishTags(facts).contains("partly") { break }
             let length = Normals.win(facts)
             if let length, usual.turnsMs.count >= turnsNeeded, let median = Normals.median(usual.turnsMs) {
                 if length * 2 < median { out.append("fast") }

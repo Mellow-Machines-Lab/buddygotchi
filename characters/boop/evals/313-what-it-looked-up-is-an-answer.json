@@ -1,0 +1,22 @@
+{
+  "name": "What it looked up is an answer",
+  "case": "You ask about the build and the site, and the agent looks for minutes and tells you. That is no win: a nod, with no confetti, no word and no high five. A job done with commands alone is a win.",
+  "always": true,
+  "why": "MomentRule.finish: a turn that made nothing and claims nothing only answers; MessageText.claim: a job it tells is other or done",
+  "invites": true,
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "is ci green"},
+    {"event": "command", "at": "10s"},
+    {"event": "command", "at": "4m"},
+    {"event": "turn finished", "at": "6m", "message": "Not yet. The `e2e` job failed on `checkout.spec.ts`, which has nothing to do with this branch.", "expect": {"move": "nod|fuller nod|relieved nod", "intensity": "small", "said": "none", "action": "none|unasked"}},
+    {"event": "turn started", "at": "20m", "prompt": "does the og image work"},
+    {"event": "command", "at": "20m10s"},
+    {"event": "turn finished", "at": "26m", "message": "No, it 404s.", "expect": {"move": "nod|fuller nod|relieved nod", "intensity": "small", "said": "none", "action": "none|unasked"}},
+    {"event": "turn started", "at": "40m", "prompt": "run the backfill"},
+    {"event": "command", "at": "40m10s"},
+    {"event": "turn finished", "at": "50m", "message": "Backfill complete: 40,000 rows.", "expect": {"move": "success"}},
+    {"event": "turn started", "at": "60m", "prompt": "apply the migration"},
+    {"event": "command", "at": "60m10s"},
+    {"event": "turn finished", "at": "66m", "message": "Migration applied in production in 48s.", "expect": {"move": "success"}}
+  ]
+}

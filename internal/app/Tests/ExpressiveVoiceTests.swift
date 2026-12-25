@@ -62,7 +62,9 @@ final class ExpressiveVoiceTests: XCTestCase {
         XCTAssertTrue(words("thanks", "good job").isDisjoint(with: ["Love you too", "Forgiven", "We did it"]))
         XCTAssertTrue(words("thanks", "sorry").contains("Forgiven"))
         XCTAssertTrue(words("thanks", "sorry").isDisjoint(with: ["Yay", "Woo", "Nice", "You made my day"]), "never glad of a sorry")
-        XCTAssertTrue(words("thanks", "good job").isDisjoint(with: ["Prego!", "Anytime"]), "no you're welcome for praise")
+        for praise in ["good job", "i'm proud of you"] {
+            XCTAssertTrue(words("thanks", praise).isDisjoint(with: ["Prego!", "Anytime"]), "no you're welcome for praise")
+        }
         XCTAssertTrue(words("thanks", "thank you").contains("Anytime"))
         XCTAssertTrue(words("no", "are you mad at me?").isDisjoint(with: ["Not today", "No can do", "Count me out", "Basta"]), "a question turns nothing down")
         XCTAssertTrue(words("no", "dance").contains("Not today"))

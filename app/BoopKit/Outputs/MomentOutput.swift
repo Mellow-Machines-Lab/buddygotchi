@@ -600,7 +600,7 @@ public final class MomentOutput: Output {
     /// here and not on a call.
     func mayInvite(_ skit: Skit, facts: [String: JSONValue], mood: String?) -> InviteLedger? {
         guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil,
-              manners.way(.ask, [skit.id, inviting.showing() ? "result" : nil, reached() ? Self.reachedTag : nil] + MomentRule.backTags(facts), mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
+              manners.way(.ask, [skit.id, inviting.showing() ? "result" : nil, reached() ? Self.reachedTag : nil] + MomentRule.finishTags(facts) + MomentRule.backTags(facts), mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
         return inviting.ledger()
     }
 

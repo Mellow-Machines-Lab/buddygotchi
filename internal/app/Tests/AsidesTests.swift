@@ -110,6 +110,12 @@ final class AsidesTests: XCTestCase {
             XCTAssertFalse(glum.isEmpty)
             XCTAssertTrue(glum.allSatisfy { !$0.contains("!") && !$0.contains("Yay") }, "\(mood): \(glum)")
         }
+        // A part missing: never said to be done, however hard or long it was.
+        for mood in ["calm", "sad"] {
+            let most = pool("win", .doneVeryLong, win(minutes: 90, checksFailed: 2).merging(["message": ["kind": "partly"], "topics": ["tests": "passing"]]) { $1 }, work: w, mood: mood)
+            XCTAssertTrue(most.contains("Writing the report: most of it."), "\(most)")
+            XCTAssertFalse(most.contains { $0.contains("done") }, "\(most)")
+        }
         // The 3rd failed check in a row: "again".
         let again = pool("upset", .checkFailing, check("failed", before: 2))
         XCTAssertTrue(again.contains("Oh man, the tests failed again."), "\(again)")
@@ -219,7 +225,7 @@ final class AsidesTests: XCTestCase {
         let asides = rows.filter { $0.tags.first == "aside" }
         XCTAssertGreaterThan(asides.count, 40)
         let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp, Asides.cutOff]
-        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "more", "night", "tip", "touch", "words", "yours", "cross", "sad"])
+        let tags = Set<String>(["long", "hard", "glum", "partly", "check", "stuck", "swear", "again", "more", "night", "tip", "touch", "words", "yours", "cross", "sad"])
             .union(TranscriptView.checks).union(MomentRule.cutOffErrors)
         for aside in asides {
             XCTAssertTrue(moments.contains(aside.tags[1]), aside.text)
