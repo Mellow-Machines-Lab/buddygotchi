@@ -49,6 +49,9 @@ public struct SaidWords: Equatable, Sendable {
     /// The words that turn into another by a "not".
     private var turns: Set<String> = []
     private var filler: Set<String> = [], asking: Set<String> = [], nots: Set<String> = [], known: Set<String> = []
+    /// The words of ordinary sentences, which alone name no thread of
+    /// yours: the `[common]` row's, and every set's.
+    public private(set) var common: Set<String> = []
     /// The replies that answer what you say, not what you ask.
     private var said: Set<String> = []
     private var breaks: [[String]] = []
@@ -78,6 +81,7 @@ public struct SaidWords: Equatable, Sendable {
             case "filler"?: filler.formUnion(words)
             case "question"?: asking.formUnion(words)
             case "said"?: said.formUnion(words)
+            case "common"?: common.formUnion(words)
             case "not"?: nots.formUnion(words)
             case "break"?: breaks += list.map(Self.split)
             case "spell"?:
@@ -92,6 +96,7 @@ public struct SaidWords: Equatable, Sendable {
         }
         turns = opposite.keys.reduce(into: []) { $0.formUnion(sets[$1] ?? []) }
         known = sets.values.reduce(into: asking.union(nots).union(filler)) { $0.formUnion($1) }
+        common.formUnion(known)
         for key in spelled.keys { known.formUnion(Self.split(key)) }
         let bare = replies.map { tags, text -> (Phrase, String) in
             var phrase = Phrase(tags: tags), text = text

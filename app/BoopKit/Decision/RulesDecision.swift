@@ -48,7 +48,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case doneVeryShort, doneShort, doneLong, doneVeryLong, chat, echo
         case failed, failedVeryLong, gaveUp
         case checkFailed, checkFailing, checkFixed, failing, shipped
-        case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
+        case prompt, promptFrustrated, promptRushed, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
         case words, wordsKind, wordsPraise, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
         case wordsYes, wordsNo, wordsNews, wordsWorn, wordsFedUp, wordsLaugh, wordsTold
@@ -180,6 +180,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if reading.tone == .frustrated || reading.tone == .shouting { cues.insert(.frustrated) }
             let slot: Slot = !reading.named.isEmpty ? .promptNamed
                 : cues.contains(.frustrated) ? .promptFrustrated
+                : reading.tone == .rushed ? .promptRushed
                 : reading.tone == .playful ? .promptPlayful
                 : reading.tone == .polite || cues.contains(.thanks) ? .promptPolite : .prompt
             return Read(slot: slot, cues: cues)
@@ -418,6 +419,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .failing: [],
         .prompt: [],
         .promptFrustrated: ["determined"],
+        // Alert and at work, no cheer.
+        .promptRushed: ["determined"],
         .promptPlayful: ["mischievous", "amused"],
         .promptPolite: ["pleased", "affectionate"],
         .promptNamed: ["surprised", "curious"],
@@ -526,12 +529,12 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                              .other: Tint()],
     ]
 
-    /// The slots of a win, where a low mood is grudging, not glum.
-    static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo]
+    /// The slots of a win, yours too, where a low mood is grudging, not glum.
+    static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo, .wordsNews]
     /// Your hand and your words to Boop: what may cheer a lonely moment.
     static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind, .wordsPraise,
                                              .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush,
-                                             .wordsYes, .wordsNo, .wordsNews, .wordsWorn, .wordsFedUp, .wordsLaugh, .wordsTold]
+                                             .wordsYes, .wordsNo, .wordsWorn, .wordsFedUp, .wordsLaugh, .wordsTold]
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
     /// slot and its line's facts, or nil at every other: the rules show it
@@ -680,7 +683,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             (["comfort", "sad"], .wordsSad, [.sadNews]), (["comfort", "code"], .wordsFedUp, [.frustrated]), (["comfort"], .wordsWorn, []),
             (["thanks", "sorry"], .wordsSorry, [.sorry]),
             (["thanks", "praise"], .wordsPraise, [.kindWords, .praise]), (["thanks", "thanked"], .wordsThanks, [.kindWords]),
-            (["thanks", "news"], .wordsNews, [.kindWords]), (["thanks", "luck"], .wordsNews, [.kindWords]), (["thanks"], .wordsKind, [.kindWords]),
+            (["thanks", "news"], .wordsNews, [.goodNews]), (["thanks", "luck"], .wordsNews, [.goodNews]),
+            (["thanks", "holiday"], .wordsKind, [.goodNews]), (["thanks"], .wordsKind, [.kindWords]),
             (["put_off"], .wordsHush, []), (["yes", "loved"], .wordsKind, []), (["yes"], .wordsYes, []), (["no"], .wordsNo, []), (["hehe"], .wordsLaugh, []),
             (["hello"], .wordsHello, []), (["bye"], .wordsBye, []),
             (["status"], .wordsQuestion, []), (["dunno"], .wordsQuestion, []), (["mood"], .wordsQuestion, []),

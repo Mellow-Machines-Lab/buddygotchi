@@ -103,19 +103,23 @@ final class SaidWordsTests: XCTestCase {
     /// Boop never answers for, and "not now" puts it off.
     func testAYesWhileAnAgentWaitsIsntBoops() {
         let waits: [String: JSONValue] = [RulesDecision.Words.waitsFact: true]
-        for said in ["yes", "ok", "sure", "go ahead", "no", "approve it", "allow it"] {
+        for said in ["yes", "ok", "sure", "go ahead", "no", "approve it", "allow it", "approved", "press the button for me", "nope, don't do that"] {
             let read = RulesDecision.Words.read(said, facts: waits)
             XCTAssertEqual(read.reply, "no", said)
             XCTAssertTrue(RulesDecision.Words.reading(said, facts: waits).tags.contains("agent"), said)
             XCTAssertFalse(read.putOff, said)
         }
         XCTAssertEqual(RulesDecision.Words.read("yes").reply, "yes", "with nothing waiting it's yours")
-        for said in ["not now", "i'm busy", "stop knocking", "later", "in a minute", "ok i'm looking at it"] {
+        for said in ["not now", "i'm busy", "stop knocking", "later", "in a minute", "ok i'm looking at it", "gimme five minutes", "stop bugging me"] {
             let read = RulesDecision.Words.read(said, facts: waits)
             XCTAssertTrue(read.putOff, said)
             XCTAssertEqual(read.reply, "yes", said)
             XCTAssertTrue(RulesDecision.Words.reading(said, facts: waits).tags.contains(MomentOutput.silentTag), said)
             XCTAssertFalse(RulesDecision.Words.read(said).putOff, said)
+        }
+        for said in ["what?", "what do you want", "who's asking?", "what's the hold up"] {
+            XCTAssertEqual(RulesDecision.Words.read(said, facts: waits).reply, "status", said)
+            XCTAssertNotEqual(RulesDecision.Words.read(said).reply, "status", said)
         }
     }
 
@@ -162,19 +166,57 @@ final class SaidWordsTests: XCTestCase {
         XCTAssertTrue(signs("tell me a joke").isDisjoint(with: ["lol", "hehe"]))
     }
 
-    /// Good news to a cross Boop is answered as news, not as making up,
-    /// though it does ease it.
-    func testGoodNewsIsNoMakingUp() throws {
-        var sent: [Moment] = []
-        let lines = TaggedLine.parse("- [thanks news low] ok, nice\n- [thanks sorry low] it's ok")
-        let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, replies: lines, moodID: { _ in "cross" },
-                                 eased: { _, _ in .init(mood: "cross", left: 1, cue: .kindWords, first: true) })
-        func sign(_ words: String) -> String? {
-            let said = Event(at: 0, source: .mic, type: .said, specificType: "device", data: ["words": .string(words)])
-            _ = react.run(["react.face": .sure("annoyed"), "react.reply": .sure("thanks")], now: said, log: Transcript.log().view(now: 0))
-            return sent.last?.sign
+    /// Every take that may answer `words`, in any of its faces.
+    private func takes(_ words: String) -> Set<String> {
+        let read = RulesDecision.Words.reading(words)
+        let room = MomentOutput(queue: { _, _ in }, blocked: { nil }).room(reply: read.reply, tags: read.tags.sorted(), night: false)
+        return Set(["sad", "affectionate", "calm", "determined", "annoyed", "curious", "happy"].flatMap { face in
+            RecordingSearch.fitting(Wish(purpose: room.purpose ?? .comfort, length: .short, facts: room.facts, face: face), in: .active).map(\.take.text)
+        })
+    }
+
+    /// A word to slow down is for a tired you, never a loss, and cross
+    /// work gets a grumble, never a lullaby.
+    func testComfortFitsWhatIsWrong() {
+        let pacing: Set = ["Slowly", "Slow and steady", "Little steps", "Steady now", "No rush"]
+        for words in ["my dog died", "i feel so lonely", "i lost my wallet"] {
+            XCTAssertTrue(takes(words).isDisjoint(with: pacing), words)
+            XCTAssertTrue(takes(words).contains("I'm here"), words)
         }
-        XCTAssertEqual(sign("we shipped it!"), "ok, nice")
+        for words in ["i'm exhausted", "i'm so stressed"] { XCTAssertFalse(takes(words).isDisjoint(with: pacing), words) }
+        for words in ["the build is broken again", "claude gave up on me"] {
+            XCTAssertTrue(takes(words).isDisjoint(with: pacing.union(["Hush hush...", "Softly", "Hug", "Tiny hug"])), words)
+            XCTAssertTrue(takes(words).isSuperset(of: ["Ugh...", "I'm here"]), words)
+        }
+    }
+
+    /// "Maybe" answers a yes or no question alone, and a welcome a hello.
+    func testATakeAnswersWhatWasAsked() {
+        XCTAssertFalse(takes("what time is it?").contains("Perhaps?"))
+        XCTAssertTrue(takes("will it rain tomorrow?").isSuperset(of: ["Perhaps?", "No idea"]))
+        XCTAssertFalse(takes("how's your day going?").contains("Welcome!"))
+        XCTAssertTrue(takes("hi there!").contains("Welcome!"))
+    }
+
+    /// A goodbye never says Boop has it while an agent waits for you.
+    func testAGoodbyeWhileAnAgentWaits() throws {
+        let lines = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).replies
+        XCTAssertEqual(RulesDecision.Words.read("ok, see you tomorrow", facts: [RulesDecision.Words.waitsFact: true]).reply, "bye", "no yes to the agent")
+        for moment in [["waiting"], ["waiting", "working"]] {
+            XCTAssertEqual(Signs.replies(lines, "bye", calendar: moment), ["psst, one waits"], "\(moment)")
+        }
+    }
+
+    /// Asked what it is, Boop has an answer of its own on the sign, and
+    /// giggles: never "good one", as if you'd told a joke.
+    func testItsOwnAnswersAboutItself() throws {
+        let rows = TaggedLine.parse(try String(contentsOf: CharacterPack.active.directory.appendingPathComponent("steering/words.md"), encoding: .utf8))
+        let lines = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).replies
+        for row in rows where row.tags.contains("about") {
+            XCTAssertTrue(lines.contains { $0.tags == row.tags }, "no sign for \(row.tags)")
+        }
+        let react = MomentOutput(queue: { _, _ in }, blocked: { nil })
+        XCTAssertFalse(react.room(reply: "hehe", tags: ["about", "food"], night: false).facts.contains(.joked))
     }
 
     /// "I'm on a call" is answered by the sign alone, "shh" with a whisper.

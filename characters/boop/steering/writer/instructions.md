@@ -220,8 +220,9 @@ meant as a whole, not the single words in them.
 - heard is one of: {heard}.
   "you're not useless at all" is kind. "ugh this stupid build" is
   frustrated. A tease said fondly is joking. sad_news is only a
-  real loss: someone or something gone. A deadline, a date moved or a
-  worry about work is frustrated or plain, never sad_news.
+  real loss: someone or something gone. A deadline, a date moved, a
+  worry about work or an agent that failed or gave up is frustrated or
+  plain, never sad_news.
 - at is who the words were for: boop, agent or nobody.
 
 NOTE

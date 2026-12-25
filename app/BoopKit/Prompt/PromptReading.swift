@@ -82,7 +82,9 @@ public enum PromptText: ReadingText {
             #"(?=\b(?:fuck\w*|(?<!holy )shit|bullshit)\b(?! (?:good|great|awesome|amazing|yes|yeah)))"#,
         ]),
         (.careful, [#"\b(?:ultrathink|think hard|careful|double-check|check with me)\b"#]),
-        (.rushed, [#"\b(?:asap|quickly|hurry|right now(?!'))\b"#]),
+        (.rushed, [#"\b(?:asap|quickly|hurry|urgent(?:ly)?|emergency|right now(?!'))\b"#,
+                   // Something people use is down, never "is down to two".
+                   #"\b(?:is|are|went) down(?! (?:to|by|from|below|the))\b"#]),
         (.playful, [#"\b(?:lol|haha\w*|lmao)\b"#, "[😂🙃😅🤣]"]),
         (.polite, [#"\b(?:please|thank you(?! (?:page|note|email|screen|message|card))|thanks|sorry|appreciate)\b"#]),
     ])
