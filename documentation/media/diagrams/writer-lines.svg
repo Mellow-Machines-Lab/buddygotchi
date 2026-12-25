@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 184" role="img" aria-label="The rules react at once and wake the writer. Its line is said by the closest recording, or by a made voice if you added a speech key.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 184" role="img" aria-label="The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -29,7 +29,7 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <text class="s" x="258" y="97.5">&quot;claude shipped the yearly</text>
 <text class="s" x="258" y="114.5">toggle. finally! up top!&quot;</text>
 <rect class="n" x="540" y="8" width="256" height="72" rx="12"/>
-<text class="t" x="554" y="31.5">No key: the nearest recording</text>
+<text class="t" x="554" y="31.5">No key: a recording that fits</text>
 <text class="s" x="554" y="49.5">You hear &quot;High five! Done&quot;,</text>
 <text class="s" x="554" y="66.5">and read its own words</text>
 <rect class="n" x="540" y="104" width="256" height="72" rx="12"/>

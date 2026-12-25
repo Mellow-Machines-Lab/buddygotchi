@@ -118,14 +118,13 @@ enum Snapshots {
                 let noMic = model(installer, status: status(micTrouble: "Allow Boop in System Settings, Privacy & Security, Microphone."))
                 noMic.talk.start()
                 shot("talk-no-mic", noMic, pane: .overview)
-                // The Boop tab: the ring part full in two tints, full, past
-                // 100, and on the first day.
-                var part = status(growth: Growth(xp: 3_164, today: 64, care: 9))
+                // The Boop tab: the ring just past full with the bonus, full,
+                // well past 100, and on the first day.
+                var part = status(growth: Growth(xp: 3_202, today: 102, care: 9))
                 part.todayBy = [.turns: .init(n: 8, xp: 40), .ships: .init(n: 1, xp: 10), .fixes: .init(n: 1, xp: 5), .care: .init(n: 3, xp: 9)]
                 part.daysInARow = 12
                 (part.closeness, part.closeEarns) = (Closeness(value: 70).line, Closeness(value: 70).earns)
                 part.bonusXP = 38
-                part.growth = Growth(xp: 3_202, today: 102, care: 9)
                 part.world?.link.medals = .init(gold: 1, silver: 2, bronze: 1)
                 shot("boop", model(installer, status: part), pane: .overview, tab: .boop)
                 var full = status(growth: Growth(xp: 3_200, today: 100, care: 12))
@@ -1000,8 +999,8 @@ enum Snapshots {
                 ["claude", "jetpack", "work"], ["claude", "notes", "idle"],
             ], mood: "determined"))),
             ("needs-you", model(installer, status: status(sessions: [
-                ["codex", "landing-page-redesign-v2", "wait", "Fix the hero image on mobile", "fix-nav"], ["claude", "jetpack", "wait"],
-                ["codex", "buddygotchi", "work"], ["claude", "notes", "idle"],
+                ["codex", "landing-page-redesign-v2", "wait", "Fix the hero image on mobile", "fix-nav"], ["claude", "shop", "wait", "Checkout"],
+                ["codex", "website", "work", "Login page"], ["claude", "notes", "idle", "Docs"],
             ]))),
             // A long project and a long branch: under one another, in full.
             ("needs-you-long", model(installer, status: status(sessions: [

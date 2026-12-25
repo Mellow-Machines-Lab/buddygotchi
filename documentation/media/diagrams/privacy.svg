@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 360" role="img" aria-label="Inside the Mac: the diary, memory and rules. On from the start: the brief to your coding agents and the nightly dream. Only if you turn them on: the writer, a made voice, the world, the weather, and a bug report you send yourself.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -31,34 +31,34 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <text class="s" x="38" y="232">the diary, and all the rules</text>
 <rect class="n" x="24" y="262" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="290">the sound of your voice</text>
-<text class="t" x="420" y="22">On from the start</text>
-<rect class="b" x="420" y="34" width="372" height="46" rx="12"/>
-<text class="s" x="434" y="62">Your coding agents: a brief, with its notes about you</text>
-<rect class="b" x="420" y="88" width="372" height="46" rx="12"/>
-<text class="s" x="434" y="116">Your Claude Code or Codex: the dream, once a night</text>
-<path class="l lb" d="M308 57 L420 57"/>
-<path class="h hb" d="M420 57l-9 -5v10z"/>
-<path class="l lb" d="M308 111 L420 111"/>
-<path class="h hb" d="M420 111l-9 -5v10z"/>
-<text class="t" x="420" y="164">Only when you turn it on</text>
-<rect class="o" x="420" y="174" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="195">Your Claude Code or Codex: the writer (Lively)</text>
-<path class="l d" d="M308 190 L420 190"/>
-<path class="h" d="M420 190l-9 -5v10z"/>
-<rect class="o" x="420" y="211" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="232">ElevenLabs: lines to speak, with your key</text>
-<path class="l d" d="M308 227 L420 227"/>
-<path class="h" d="M420 227l-9 -5v10z"/>
-<rect class="o" x="420" y="248" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="269">The world: name, level, time zone, a few counts</text>
-<path class="l d" d="M308 264 L420 264"/>
-<path class="h" d="M420 264l-9 -5v10z"/>
-<rect class="o" x="420" y="285" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="306">Open-Meteo: a rough place, for the weather</text>
-<path class="l d" d="M308 301 L420 301"/>
-<path class="h" d="M420 301l-9 -5v10z"/>
-<rect class="o" x="420" y="322" width="372" height="32" rx="12"/>
-<text class="s" x="434" y="343">A bug report: you read it and send it yourself</text>
-<path class="l d" d="M308 338 L420 338"/>
-<path class="h" d="M420 338l-9 -5v10z"/>
+<text class="t" x="420" y="22">On after setup, unless you say no</text>
+<rect class="b" x="420" y="34" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="57">Your coding agents: a brief, with its notes about you</text>
+<path class="l lb" d="M308 52 L420 52"/>
+<path class="h hb" d="M420 52l-9 -5v10z"/>
+<rect class="b" x="420" y="78" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="101">Your Claude Code or Codex: the dream, once a night</text>
+<path class="l lb" d="M308 96 L420 96"/>
+<path class="h hb" d="M420 96l-9 -5v10z"/>
+<rect class="b" x="420" y="122" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="145">Your Claude Code or Codex: the writer (Lively)</text>
+<path class="l lb" d="M308 140 L420 140"/>
+<path class="h hb" d="M420 140l-9 -5v10z"/>
+<rect class="b" x="420" y="166" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="189">The world: name, level, time zone, a few counts</text>
+<path class="l lb" d="M308 184 L420 184"/>
+<path class="h hb" d="M420 184l-9 -5v10z"/>
+<rect class="b" x="420" y="210" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="233">Open-Meteo: a rough place, for the weather</text>
+<path class="l lb" d="M308 228 L420 228"/>
+<path class="h hb" d="M420 228l-9 -5v10z"/>
+<text class="t" x="420" y="286">Only if you do it yourself</text>
+<rect class="o" x="420" y="298" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="321">ElevenLabs: lines to speak, with your key</text>
+<path class="l d" d="M308 316 L420 316"/>
+<path class="h" d="M420 316l-9 -5v10z"/>
+<rect class="o" x="420" y="342" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="365">A bug report: you read it and send it</text>
+<path class="l d" d="M364 316 L364 360 L420 360"/>
+<path class="h" d="M420 360l-9 -5v10z"/>
 </svg>

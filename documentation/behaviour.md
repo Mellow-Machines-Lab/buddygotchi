@@ -6,12 +6,12 @@ Look at Boop at any time and you see three things at once. What it is **doing**,
 and what **just happened**. We call them Doing, Mood and Moment, and they are the one idea to
 keep from this page.
 
-![An afternoon as three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross, back to calm, and then to happy. Moments are short beats on top.](media/diagrams/layers.svg)
+![An afternoon as three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross when the tests fail twice, back to calm when they pass, and then to happy. Moments are short beats on top.](media/diagrams/layers.svg)
 
 **Doing** follows the facts: when an agent edits a file, Boop types, and when nobody works, it
-rests. **Mood** follows the story, so when the tests fail Boop gets cross and stays cross for a
-while. A **Moment** is one beat on top, a few seconds long: a flinch, a hop, a word, a held-up
-sign.
+rests. **Mood** follows the story, so when the tests keep failing Boop gets cross and stays cross
+for a while. A **Moment** is one beat on top, a few seconds long: a flinch, a hop, a word, a
+held-up sign.
 
 The layers move at different speeds, and that is what makes Boop feel alive. A cross Boop can
 still smile for a second when something goes right, and be cross again right after.
@@ -39,8 +39,8 @@ get a party.
 | <img src="../characters/boop/tests/golden-gel/acts/build-fail.png" width="170" alt="Boop winces at a red monitor; the top line says build failed"> | **A failure.** A red monitor and a wince. |
 
 With no agent at work, Boop rests: it breathes, blinks, looks around, and now and then stretches
-or sneezes. After an hour of nothing, from an agent or your hands (ten minutes at night), it dozes off. If you come back, touch
-it or speak to it, it wakes.
+or sneezes. After an hour of nothing, from an agent or your hands (ten minutes at night), it dozes
+off. If you come back, touch it or speak to it, it wakes.
 
 If the Mac app goes away, Boop shows a small plug and "no Mac". It still answers your hand, and
 after five minutes alone it falls asleep.
@@ -139,9 +139,9 @@ the Codex app, only after you turn on a setting, and we have not yet seen it cat
 
 A **Moment** is Boop's reaction to one event: a face, a move, and sometimes a sound, a word or a
 sign. Moments play one at a time and whole. Only your own hand or voice, or an agent that needs
-you, may cut in. A line about what just happened doesn't cut in, but it doesn't dawdle either: once a
-reaction has made its move and only holds its face, the line starts. A finish, a greeting and a
-level still play to their end first.
+you, may cut in. A line about what just happened doesn't cut in, but it doesn't dawdle either:
+once a reaction has made its move and only holds its face, the line starts. A finish, a greeting
+and a level still play to their end first.
 
 ### <a id="cheers"></a>How a turn ends
 
@@ -160,26 +160,9 @@ Failures work the same way: a flinch, a red monitor, a sign in a clay red. Boop 
 side, and never blames you. A chat gets only a nod, and if it ended with a question you have
 not answered, one soft tap a minute later.
 
-How a turn came out is first what it did, then what the agent says of it at its end. Boop reads
-those words with patterns, so now and then it reads them wrong. That is why words alone never make a
-big sad moment or change its mood:
-
-- **A failure is a fact.** The turn ended on an error, or its last check was red and the agent did
-  nothing more after it but look. Only then is Boop upset. When the agent still says it's done, the
-  check was red before, or stays red on purpose: that gets a tilt.
-- **"I couldn't fix this"**, with no such fact, gets a tilt of the head, and "stopped there".
-- **"I fixed the layout, but the login test still fails"** gets the tilt too, with "not all done yet":
-  no cheer and no sulk. So does a turn whose push was rejected.
-- **A question is your turn**, whatever else the message says. It gets the tilt. Work that says what
-  it did and then offers more is still work done.
-- **Proof beats a footnote.** The checks all pass, and the agent adds "I left the docs for later".
-  That is a win, a small one. A push proves only the push: "it went out, but the server failed to
-  start in production" gets the tilt.
-- **A chat has nothing to finish**, nor has a turn that only looked. "No, that doesn't work offline"
-  is a good answer, so it gets the nod. "Backfill complete" is a job, so it is a win.
-
-The story of a bug ("the login was still broken because...") is no give-up, and when Boop isn't sure,
-it takes a plain finish.
+Boop judges a turn by what it did first, and by what the agent says of it second. A red check
+that nobody fixed is a failure. "I couldn't fix this" is only words, so it gets a tilt of the head
+and no sulk. And "I fixed the layout, but the login test still fails" gets no cheer.
 
 An agent that is cut off has not failed. A usage limit, a busy server or a lost connection gets a
 small sorry face and a sign that says which ("Claude hit its limit"). Boop's mood stays as it was.
@@ -188,6 +171,28 @@ After a Moment that matters, Boop may ask for something. It holds up a palm for 
 leans in its cheek, or turns its back until you stroke it. We call this an **invite**. Most are
 light offers that last three seconds and cost nothing to ignore. Only about two a day are real
 asks that wait for you. Boop never asks while you are in the middle of work, on a call or away.
+
+<details>
+<summary>How Boop knows how a turn went</summary>
+
+Boop reads the agent's last message with patterns, so now and then it reads one wrong. That is why
+words alone never make a big sad moment or change its mood.
+
+| The turn | Boop |
+| --- | --- |
+| Ended on an error, or its last check was red and the agent did nothing more about it | A failure. Boop is upset |
+| The agent says it's done, but the check was red before, or stays red on purpose | A tilt of the head |
+| "I couldn't fix this", and nothing else shows a failure | A tilt, and "stopped there" |
+| "I fixed the layout, but the login test still fails" | A tilt, and "not all done yet" |
+| The push was rejected, or it went out and the agent says the server didn't start | A tilt, and no cheer |
+| It ends with a question for you | A tilt. If it also says what it did, it is still work done |
+| All checks pass, and "I left the docs for later" | A win, a small one |
+| A chat, or a turn that only looked: "No, that doesn't work offline" | A nod. There was nothing to finish |
+
+The story of a bug ("the login was still broken because...") is not giving up. When Boop isn't
+sure, it takes a plain finish.
+
+</details>
 
 <details>
 <summary>How big a finish is</summary>
@@ -325,10 +330,10 @@ for a couple of weeks: lonely.
 
 Good moods fade in half an hour or less. **Low moods have three levels. They wear off slowly, and
 making up is much faster.** Cross, for example, goes from annoyed to grumpy to angry. Poke Boop
-four times in a row and it is properly angry (when it [only plays](#you) at the third, it takes six). A stroke takes it down one
-level. "Sorry" takes it down two. If that was not enough, it tells you: "You'll need more. Try
-saying sorry." And when it is enough, it does not jump back to happy. It is calm, and a little
-dignified about it.
+four times in a row and it is properly angry (when it [only plays](#you) at the third, it takes
+six). A stroke takes it down one level. "Sorry" takes it down two. If that was not enough, it
+tells you: "You'll need more. Try saying sorry." And when it is enough, it does not jump back to
+happy. It is calm, and a little dignified about it.
 
 ![Four pokes in a row make Boop angry. One stroke brings it down a level, to grumpy. Sorry brings it down two, to calm.](media/diagrams/making-up.svg)
 
@@ -355,7 +360,8 @@ confetti.
   checks and routine finishes. News that takes the stage does.
 - **It forgives you only what you did.** After pokes, shakes or rude words it may ask for a sorry
   and says "I forgive you". After a failure it thanks you: "I needed that".
-- **Being told to hush hurts nobody.** Boop goes quiet and its mood stays. Only a rude "shut up" does.
+- **Being told to hush hurts nobody.** Boop goes quiet and its mood stays. Only a rude "shut up"
+  does.
 
 The rules are one table in the code, `MoodRules`.
 
@@ -389,22 +395,16 @@ A sixth, the squint, is drawn, but nothing uses it yet.
 You touch Boop as you would touch a pet, and it answers at once, because the board handles touch
 itself and tells the Mac afterwards.
 
-**Poke** it and it says something friendly, a different thing each time: "You rang?", "Hehe". Keep
-poking and it gets miffed ("Hey!"). At the third quick poke it is **either really cross, or playing**.
-Playing, it plays dead, grins or huffs at you for show ("Oh, the cheek!"), and it is fine again. Really
-cross, it glares and grumbles ("Basta"), and it stays cross until you make up. How it felt before
-decides, in `manners.md`: one you left in peace for an hour plays, and so does a playful, happy or
-lonely one. A sad, tired or tense one means it, and so does one you poked a lot in the last four
-hours. While an agent works it plays once in two hours, so over a workday you get both. A fourth poke
-is always meant: annoyed first, then grumpy, then angry. The same word rests for 8 seconds, and a sound fills in. The
-day's first touch gets a hello. While a finish shows, a touch moves only the body.
+**Poke** it and it says something friendly: "You rang?", "Hehe". Keep poking and it gets miffed
+("Hey!"). At the third quick poke it is **either really cross, or playing**. Playing, it flops,
+grins or huffs at you for show ("Oh, the cheek!"), and it is fine again. Really cross, it glares
+and grumbles, and it stays cross until you make up. How it felt before the pokes decides.
 
-**Tickle** it and it giggles, however long you keep on: a tickle never makes it cross. **Stroke** it
-and it leans in, and a cross Boop calms down. Stroke it the wrong way and it bristles, half in play:
-that makes nothing up. Rest a finger on its face and it dozes under it. **Pick it up** and it is
-delighted, or wary while it is cross or sad.
-Shake it and it is dizzy, and you have earned what comes next. Tilt it and the gel sloshes. Turn
-it **face down** and it goes dark and silent until you turn it back.
+**Tickle** it and it giggles, however long you keep on. **Stroke** it and it leans in, and a cross
+Boop calms down. Rest a finger on its face and it dozes under it. **Pick it up** and it is
+delighted, or wary while it is cross or sad. Shake it and it is dizzy, and you have earned what
+comes next. Tilt it and the gel sloshes. Turn it **face down** and it goes dark and silent until you
+turn it back.
 
 You can also **talk to it**. Hold the button and speak. Boop turns to you and listens, and it
 answers with a face, a word and a sign. Say "good morning" or "sorry". Ask "how many agents?" or
@@ -442,6 +442,28 @@ Your mouse is a finger too. Tap, stroke or rest it on the Boop in the Mac's wind
 answers there and on its board. It counts once.
 
 Without the Mac, Boop still answers your hand, but it earns nothing and is not remembered.
+
+</details>
+
+<details>
+<summary>Cross, or only playing?</summary>
+
+The first row that fits the third quick poke decides. The rows are in
+[`manners.md`](../characters/boop/steering/manners.md).
+
+| Before the pokes | Boop |
+| --- | --- |
+| It already played in the last two hours, and an agent works | Means it |
+| It was lonely | Plays |
+| It was cross, sad, tired or tense | Means it |
+| Three such runs or more in the last four hours | Means it |
+| You left it in peace for an hour | Plays |
+| It was playful, happy or proud | Plays |
+| Anything else | Means it, unless it wanted company |
+
+A fourth poke is always meant: annoyed first, then grumpy, then angry. The same word rests for 8
+seconds, and a sound fills in. The day's first touch gets a hello. While a finish shows, a touch
+moves only the body.
 
 </details>
 
@@ -499,15 +521,15 @@ Boop can tell *that* you type or that music plays. It can't tell what.
 
 When little is happening, Boop does small things of its own accord. Mostly these are silent
 **whims**: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
-fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
-something it remembers about you, or reminds you of an agent that has waited for a while. What it
-brings up rests for two weeks. In a quiet stretch it holds up a small thought of its own ("do fish
-nap?"), and the ones you just saw wait their turn. Signs like these come well over an
-hour apart and eight a day at most, so a long quiet day has some left for the evening. On a call it brings up nothing.
+fifteen minutes apart, so it stays alive without going off all the time.
 
-Left alone for hours, it keeps itself busy and tries for you only now and then: a peek, a hopeful
-look, a small "psst. nothing" or a lean in for a pet, one of them in two hours at most. A day at the Mac with no agent goes the same way, only quieter.
-Nothing plays to a locked Mac.
+Now and then it holds up something it remembers about you, reminds you of an agent that finished a
+while ago, or shows a small thought of its own ("do fish nap?"). These signs come more than an hour
+apart and eight a day at most, so a long quiet day has some left for the evening.
+
+Left alone for hours, it keeps itself busy. It tries for you only once in two hours: a peek, a
+hopeful look, a small "psst. nothing". A day at the Mac with no agent goes the same way, only
+quieter. On a call it brings up nothing, and nothing plays to a locked Mac.
 
 ### <a id="noticings"></a>It notices your day
 
@@ -534,8 +556,9 @@ Boop also tells you when something in your calendar, reminders or Apple Mail is 
 it gives a hop and holds up a sign: "meeting in 5 min. ready?" or "psst. new mail". It says what
 kind of thing it is, and never a title or a sender, because other people can see your desk.
 
-With no board, a small card under the menu-bar icon says it, with its title. Setup turns the three on
-and macOS asks you about each. We have not yet tried the board's sign with a real calendar. [The catalogue](signals.md#alerts-in) has every alert.
+With no board, a small card under the menu-bar icon says it, with its title. Setup turns the three
+on and macOS asks you about each. We have not yet tried the board's sign with a real calendar.
+[The catalogue](signals.md#alerts-in) has every alert.
 
 ## <a id="speaks"></a>When it speaks, and whose words
 
@@ -552,11 +575,12 @@ small thing has to wait for a longer silence.
 
 ### <a id="whose-words"></a>Recorded words, or its own
 
-Boop has two settings for words.
+Boop has two settings for words. Setup picks Lively if you have Claude Code or Codex, and Standard
+if you have neither. You can switch at any time.
 
-**Standard** is the default. Boop speaks with recordings, thousands of
-them, in one consistent little voice. Each recording carries a label that says what must be true
-for it to play. So Boop can't say "the tests pass" when they don't.
+**Standard** needs nothing. Boop speaks with recordings, thousands of them, in one consistent
+little voice. Each recording carries a label that says what must be true for it to play. So Boop
+can't say "the tests pass" when they don't.
 
 **Lively** gives Boop words of its own. It borrows the Claude Code or Codex you already have and
 asks it for one short line, in character, about what just happened. The rules still decide the
@@ -564,30 +588,36 @@ mood, the face and whether Boop may speak at all. The model only writes the line
 the move come at once, and the words follow a few seconds later. If your agent tool doesn't answer,
 a recording fills in.
 
-![The rules react at once and wake the writer. Its line is said by the closest recording, or by a made voice if you added a speech key.](media/diagrams/writer-lines.svg)
+![The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.](media/diagrams/writer-lines.svg)
 
-In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
-that means the same, which the writer picks from a few that are true right then. When none does,
-you hear a little sound that suits the face, never words that say something else. A recording thanks
-you, laughs or pities you only when your words did, or its face laughs. A recording just
-said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
-Codex plan. We have not yet measured how much.
+In Lively the sign shows the writer's own words, and you hear a recording that means the same. If
+none does, you hear a little sound that suits the face, never words that say something else. If
+you add an ElevenLabs key, a made voice speaks the exact sentence instead. Lively uses your own
+Claude or Codex plan. We have not yet measured how much.
 
-A line too long for the sign is never cut in the middle. The sign keeps the last sentences that fit
-and stand alone, as the joke comes last. "dark mode SHIPPED. invoice PDF still white-on-white"
-shows "invoice PDF still white-on-white". When none can stand alone, a recording says it with no sign.
+What does it find to say in a quiet moment? What an agent finished and you haven't gone back to, or
+a silly thought of its own. When an agent fails again and again, the tease is for the agent, and you
+get it easy.
 
-The day's first hello is about one thing: a big day you spoke of, what an agent finished while you
-were away, or the last thing you said or worked on. With none of these, it tells of something small
-it did alone.
+<details>
+<summary>What Lively's lines hold to</summary>
 
-What it finds to say in a quiet moment is what an agent finished and you haven't gone back to, told
-once, or a silly little thought of its own. Each line is told apart from its last few: it opens another
-way and jokes about something else. That it is quiet is no news. Left alone for hours it keeps
-itself busy, and only now and then asks for you. When an agent fails again and again, the tease is
-for the agent, and you get it easy. When you answer an agent, it
-thanks or teases *you*, or says nothing. A line about something that is over by the time it is written,
-a thread you closed or an agent you answered, is dropped.
+- **The sign keeps the point.** A line too long for it is never cut in the middle. The last
+  sentences that fit and stand alone stay, as the joke comes last: "dark mode SHIPPED. invoice PDF
+  still white-on-white" shows "invoice PDF still white-on-white". If none can stand alone, a
+  recording says it with no sign.
+- **The recording is true too.** The writer picks it from a few that are true right then. One that
+  thanks you, laughs or pities you plays only when your words did, or its face laughs. One you
+  just heard rests.
+- **The day's first hello is about one thing:** a big day you spoke of, what an agent finished
+  while you were away, or the last thing you said or worked on. With none of these, it tells of
+  something small it did alone.
+- **No two alike.** Each line opens another way than the last few, and jokes about something else.
+  That it is quiet is no news.
+- **Never late.** A line about something that is over by the time it is written, such as a thread
+  you closed or an agent you answered, is dropped.
+
+</details>
 
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
@@ -604,8 +634,8 @@ a thread you closed or an agent you answered, is dropped.
 | Never | Tool calls, progress, plain prompts | |
 
 In Standard, simpler rules do the same job: a win, a failure, a fix and your return may get a
-recorded word, and a routine one gets a full sentence at most every 30 minutes. A small win between them gets one
-word now and then, at most every 10 minutes, and fewer as the day fills up.
+recorded word, and a routine one gets a full sentence at most every 30 minutes. A small win
+between them gets one word now and then, at most every 10 minutes, and fewer as the day fills up.
 
 </details>
 
@@ -663,7 +693,8 @@ rings, and forgives two missed days, so that a weekend breaks nothing. Every 500
 Beside that runs something you never see as a number: **closeness**. It grows when you touch Boop,
 talk to it or answer its invites, and it fades slowly when you don't. When it is high, work earns
 up to twice the XP. When it is low, Boop is lonely. One visit a day is enough to keep it content.
-The Mac says it in words, from "adores you" to "further away than before".
+The Mac says it in words, from "adores you" to "further away than before", with
+what it adds to your XP beside it.
 
 <details>
 <summary>What earns XP</summary>
@@ -690,8 +721,7 @@ Nobody sees your name, your projects or your words.
 During the day Boop collects small notes. While it sleeps, it **dreams**: it goes through the day
 and rewrites a short page about you, in three parts: *You*, *Your work*, and *You and Boop*. In
 the morning it knows you a little better. It tells you a line of the dream at the day's first
-hello. If that was cut short, by your next poke too, it tries once more within the hour, ten
-minutes later or more, and only while it isn't cross or sad.
+hello.
 
 > **Example.** An agent leaves the note "You are shipping the landing page on Friday". That night
 > the dream files it under your work. On Thursday, in a quiet moment, Boop may bring it up.
@@ -703,5 +733,4 @@ Your coding agents read it too. When a session starts, Claude or Codex gets a sh
 Boop, with these notes in it, so they can use what Boop has learned.
 
 Boop also learns your usual: how long your turns run, when you start, when you stop. That is where
-remarks like "that was fast" and "you're early" come from. It counts wins in a row only at 3,
-5, 10 and 25, and says none of the others again for two days.
+remarks like "that was fast" and "you're early" come from.

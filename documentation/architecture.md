@@ -20,10 +20,10 @@ Follow the picture from the left.
    approval reaches the screen even if everything after it fails.
 3. **Is it worth a reaction?** Most lines are not. A tool call is only a tool call. A finish, a
    poke or a failed test is.
-4. **Boop gathers a snapshot:** everything that is true right now, such as the event, the last hour,
-   its mood, and what it said lately.
-5. **It decides,** by answering eight small multiple-choice questions about that snapshot. Which mood
-   now? Which face? Ask for a high five? Say something?
+4. **Boop gathers a snapshot:** everything that is true right now, such as the event, the last
+   hour, its mood, and what it said lately.
+5. **It decides,** by answering eight small multiple-choice questions about that snapshot. Which
+   mood now? Which face? Ask for a high five? Say something?
 6. **The answers become one Moment**, which goes to the body to be performed.
 
 The body reports back what it played and what you did to it, and that is a new line in the diary.
@@ -34,7 +34,7 @@ Less than you might think. What decides is **rules you can read**, helped by one
 table that [breaks ties](#feelings). Both run on your Mac, offline, at once and for free. A large
 language model comes in at two places only, through the Claude Code or Codex you already use:
 
-- **The writer** puts Boop's reaction into words, if you turn on Lively. It never picks the mood,
+- **The writer** puts Boop's reaction into words, in Lively. It never picks the mood,
   the action, or whether Boop may speak.
 - **The dream** rewrites Boop's memory of you, once a night.
 
@@ -45,16 +45,14 @@ may be signed out, and may be wrong. So the face goes first, and the words follo
 
 ### <a id="turn"></a>A long turn finishes
 
-Claude worked for 16 minutes on "search". The tests failed once on the way, and then passed.
+Claude worked for 16 minutes on "search". The tests failed twice on the way, and then passed.
 
 1. **Claude Code tells Boop.** Claude has *hooks*: points where it runs a small program of your
    choice. Ours writes one line to Boop and exits. It can't slow Claude down.
-
 2. **Boop writes a line in the diary.** It does not copy Claude's answer. It notes what kind of
    answer it was, such as "done, one sentence".
 3. **The screen updates,** before anything is decided. Nobody works now.
-4. **The line gets its facts:** a very long turn, three steps, one failed check, and a comeback.
-
+4. **The line gets its facts:** a very long turn, three steps, two failed checks, and a comeback.
 5. **The rules decide.** The mood goes from calm to happy. The face is proud. Sixteen minutes is
    a big finish. Hold up a palm. Speak.
 6. **One Moment goes to the board.** The board waits until it is free, then plays it: the leap,
@@ -62,7 +60,8 @@ Claude worked for 16 minutes on "search". The tests failed once on the way, and 
 7. **The board reports** that it played, and then that you tapped the palm. High five, +3 XP.
 
 In Lively, the leap and the gold still come at once, but the words are the writer's. It was woken
-at step 5, and a few seconds later Boop says its sentence in place of the recorded one. If the
+at step 5, and a few seconds later, once the leap is over, Boop says its sentence in place of the
+recorded one. If the
 writer has no answer, Boop plays the recording.
 
 <details>
@@ -84,8 +83,8 @@ What the diary keeps:
 The facts that the decisions read:
 
 ```
-claude finished turn 2 on "search": done, a very long turn, 3 tool calls, after a failed check
-{"length_ms": 969090, "checks_failed": 1, "comeback": "tests"}
+claude finished turn 2 on "search": done, a very long turn, 3 tool calls, after 2 failed checks
+{"length_ms": 969090, "checks_failed": 2, "comeback": "tests"}
 ```
 
 </details>
@@ -162,7 +161,7 @@ model, which would answer the same questions with the rules behind it. We have t
 | A push that worked or failed | A signal of your day: it waits for a quiet moment, unless it is rain or snow |
 | A touch | |
 | You coming back, or answering an agent | |
-| A quiet check-in, every 15 to 30 minutes. None when you are away, or after two quiet hours | |
+| A quiet check-in, every 15 to 30 minutes. None when you are away, or two hours after the last thing you or an agent did | |
 
 An event older than 10 seconds gets no reaction.
 
@@ -189,8 +188,8 @@ One number is ours to set, and training leaves it alone: **liveliness**, how rea
 moves and talks. It sits beside the learned ones, in
 [`feelings.json`](../characters/boop/steering/feelings.json). Turn it up and Boop does something
 more often, turn it down and it sits still. It can lean at a moment too: it is lower while an
-agent works, late at night and when Boop is lonely. The limits hold either way: never more than two high
-fives a day.
+agent works, late at night and when Boop is lonely. The limits hold either way: never more than
+two high fives a day.
 
 ### <a id="one-moment"></a>One event, one Moment
 
@@ -200,6 +199,18 @@ the words. In Lively the words join last, when the writer has them.
 
 If the thought is late or fails, the reflex plays without it. So a finish is never lost, and Boop
 does not react twice to the same thing.
+
+### <a id="tuning"></a>How we tune it
+
+Most of Boop's behaviour is a matter of taste, so we tune it against real days. When its owner
+asks, a coding agent reads a day of what Boop really did and looks for what felt off: a joke told
+twice, a cheer that was too big. It tries small fixes in the character's files, and shows each one
+before and after. The owner accepts or rejects, and nothing changes before that. The day stays on
+the Mac and on the owner's private page.
+
+To keep one fix from breaking something else, more than a hundred small stories are played on every
+change, such as "the tests fail three times". Everything Boop does in them is recorded, so any
+difference shows. ([How that works](../internal/EVALS.md#6-the-recording-has-anything-changed).)
 
 ## <a id="writer"></a>Where its own words come from
 
@@ -247,8 +258,9 @@ the writer can tell that "you little monster" was a joke.
   limit. We have not yet measured what a day costs a plan.
 - **Trouble.** If the tool is signed out or its plan runs out, the writer rests for ten minutes,
   and Boop uses its recordings.
-- **Finding a recording.** Boop measures on the Mac which of its recordings is closest in meaning
-  to the line. If none is close, it says the plain word the rules chose, or makes a sound.
+- **Finding a recording.** The writer sees a few recordings that are true at that moment, and picks
+  one that means its line. If it picks none, Boop looks on the Mac for one close in meaning. If none
+  is close, it makes a sound.
 
 </details>
 
@@ -364,17 +376,20 @@ Boop has no account and no analytics. It never opens your files. It never sends 
 run, their output or your keystrokes. The app names, window titles, senders and subjects it could
 see on your Mac go nowhere either. What does leave goes to a few places.
 
-![Inside the Mac: the diary, memory and rules. On from the start: the brief to your coding agents and the nightly dream. Only if you turn them on: the writer, a made voice, the world, the weather, and a bug report you send yourself.](media/diagrams/privacy.svg)
+![Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.](media/diagrams/privacy.svg)
 
-Two things are on from the start, and both go to tools you already use. When a session starts, your
-coding agents get a short brief: who Boop is, its mood, and its notes about you. And once a night,
-the dream goes to your own Claude Code or Codex. You can turn both off.
+Setup has most of this on, and you can turn it off there or later. Three things go to tools you
+already use. When a session starts, your **coding agents** get a short brief: who Boop
+is, its mood, and its notes about you. Once a night, the **dream** goes to your own Claude Code or
+Codex. And in Lively, short pieces of your prompts and your agents' answers go to that same tool,
+for Boop's **words**. Blocks of code, and anything that looks like a key or a password, are cut
+out first. A command or a file name inside a sentence can still be in them. Pick Standard in
+setup, and the dream and the writer are both off.
 
-The rest waits for you. In Lively, short pieces of your prompts and your agents' answers go to that
-same tool. Blocks of code, and anything that looks like a key or a password, are cut out first. A
-command or a file name inside a sentence can still be in them. Two edges are not as tidy as we want:
-opening the World tab asks our server for the public list, even before you join, and if
-our server has guessed your city, the weather has no off switch.
+Two things go elsewhere. **The world** gets your Boop's name and a few counts, from the moment you
+press "Let's go!". Leave its switch off and it gets nothing. Joining also gives Boop a rough guess
+of your city, for **the weather**. That is the one edge that is not as tidy as we want: once there
+is a guess, the weather has no off switch.
 
 <details>
 <summary>Every destination, what it gets, and how to stop it</summary>
@@ -383,10 +398,10 @@ our server has guessed your city, the weather has no off switch.
 | --- | --- | --- | --- |
 | **Your coding agent's provider** | A session starts. The mood again when an agent sends Boop a status | Who Boop is, its mood, its notes in `MEMORY.md`. In Lively, also your last three days: the hours you were there, up to three projects, what kept failing and where you sounded fed up | Settings → Agents → Disconnect |
 | **Your Claude Code or Codex**, for the dream | Once a sleep, or at once after two days without one | The memory, the day's notes, and short lines of what happened: which project, how it ended, what kind of thing each prompt asked for and how it sounded, and what you said to Boop | What Boop knows → Learns at night |
-| **Your Claude Code or Codex**, for the writer | Lively only, at moments worth words | [The account above](#writer) | More → Lively |
+| **Your Claude Code or Codex**, for the writer | In Lively, at moments worth words | [The account above](#writer) | More → Lively |
 | **ElevenLabs** | Lively only, with your key | Each spoken line, as text, with the feeling to say it in. A line may name a project | Remove the key, or turn Lively off |
 | **The world**: your Boop | Only after you join: "Let's go!" at the end of setup, with its switch left on, or later | `World.State`: its name, colour, level and days in a row, your UTC offset, one word for what it does, and counts of turns, passed tests, ships, lines changed and XP. Also the waves you send, and which Boop's page you open | More → In the world |
-| **The world**: the league | While the World tab is open, also before you have decided whether to join | A plain request, with nothing about you but your IP address, as for any website. Once you have joined, it also says which Boop asks | Don't open the World tab |
+| **The world**: the league | While the World tab is open. Never if you left the world, or said no to it in setup | A plain request, with nothing about you but your IP address, as for any website. Once you have joined, it also says which Boop asks. (A Boop set up before setup asked about the world can read the list before you answer) | Say "Not now" on the World tab |
 | **Open-Meteo**, for the weather | Once Boop has a city: one you type, or the world's guess after you join | The city's name once, then its rough position every 15 minutes | Clear the city you typed. If the world has guessed one, Boop uses that, and there is no switch for it yet |
 | **The people who make Boop** | Only if you email a bug report yourself | The file Boop made and showed you | Don't send it |
 
@@ -418,8 +433,8 @@ These hold the design together.
 **Deciding and acting**
 
 - Decisions and effects are separate. The core and the decisions decide, and outputs act.
-- A decision answers multiple choice only. The writer adds words and a reading, and never picks the
-  mood, an action, or whether Boop may speak.
+- A decision answers multiple choice only. The writer adds words and a reading, and never picks
+  the mood, an action, or whether Boop may speak.
 - One event, one Moment. The rules fill its reflex and the decisions its thought, in one function
   (`MomentOutput.run`). Never send a second Moment to add words to the first.
 - A Moment and its sound go together. Only `MomentPlayer` plays them.
@@ -428,7 +443,8 @@ These hold the design together.
   `Skits`, what an idle check-in holds up in `IdleBeat`, what is noticed in `NoticingRules`, and
   what may never happen in `Limits`.
 - A noticing is decided from labels and counts, never from a source's name.
-- The feelings net is trained, never edited by hand. [Its README](../internal/tools/net/README.md) says how.
+- The feelings net is trained, never edited by hand. [Its README](../internal/tools/net/README.md)
+  says how.
 - The part that decides when to talk (the *speaking head*) reads the transcript alone. No timer is
   behind it.
 - A reminder is never left silent. If the writer has no line within 8 seconds, the recorded one

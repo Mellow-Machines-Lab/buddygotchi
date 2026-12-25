@@ -16,8 +16,8 @@ in the middle, big. Its little **monitor** shows the kind of work and turns red 
 The **row** holds everyone else.
 
 Things that matter for a moment borrow space and give it back. A finish holds up a **sign** in
-Boop's hands, over the row. A live plan puts its step over Boop's head and its bars under the desk. A show takes the whole stage. Only one large thing
-is up at a time.
+Boop's hands, over the row. A live plan puts its step over Boop's head and its bars under the
+desk. A show takes the whole stage. Only one large thing is up at a time.
 
 <details>
 <summary>What wins the space, top first</summary>
@@ -47,10 +47,10 @@ while it sleeps.
 **At the side of the screen** there is the **stack**: a slim black bar with one small Boop for
 each agent, each on its own light, with a short name under it that says which thread it is. Point
 at the bar and it opens, with every full name and what each agent is doing. When an agent needs
-you, its light and its name turn amber, the others dim, and a bubble says what it wants: "Wants to run the tests", with
-**Open** and **Not now**. When one finishes, it says so for a few seconds and keeps a small green
-tick until you look. If you prefer less, choose **Menu bar only**. The stack goes, and the
-menu-bar face says the same news in a few words beside it.
+you, its light and its name turn amber, the others dim, and a bubble says what it wants: "Wants to
+run the tests", with **Open** and **Not now**. When one finishes, it says so for a few seconds and
+keeps a small green tick until you look. If you prefer less, choose **Menu bar only**. The stack
+goes, and the menu-bar face says the same news in a few words beside it.
 
 | Picture | What it shows |
 | --- | --- |
@@ -72,7 +72,8 @@ the top turns amber and says who.
 The one strong button in the window is **Open**, because the useful thing Boop can do is take you
 to the agent.
 
-You can also talk or type to Boop from here, hush it for half an hour, or read what it knows about you.
+You can also talk or type to Boop from here, hush it for half an hour, or read what it knows about
+you.
 
 | Picture | What it shows |
 | --- | --- |
@@ -92,13 +93,14 @@ You can also talk or type to Boop from here, hush it for half an hour, or read w
 | Rests | "Resting for 2 hours". While another works, two or more share a line with only their names; click it for each | Asleep |
 
 An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturday night", or
-"Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8 seconds, and stay
-under the agents in the window until the limit starts over.
+"Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8
+seconds, and stay under the agents in the window until the limit starts over.
 
-The stack has six places, then "+N", which lists the rest. The short name is the agent's own
-when it gives one, else a word or two of its thread's name: "Cut Boop's delay before it speaks"
-is "Delay". Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
-full-screen app it hides, and one that needs you peeks in.
+The stack has six places, then "+N", which lists the rest. The short name is the agent's own when
+it gives one, else a word or two of its thread's name: "Cut Boop's delay before it speaks" is
+"Delay". Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when
+every agent rests and you have seen each finish. In a full-screen app it hides, and one that needs
+you peeks in.
 
 </details>
 
@@ -194,8 +196,8 @@ If you add anything to a screen, these are the ideas to hold it against.
   one exception is the soft light on the ground under each Boop, which says whose it is.
 - **Each colour has one meaning.** Amber is "needs you". Green, clay red and orange are good,
   bad and not checked. Gold is a celebration. The other lights each belong to one agent.
-- **Shape says who is talking.** Round things are Boop's. Square things, in an agent's colour, are
-  that agent's.
+- **Shape says who is talking.** Round things are Boop's. An agent's own card sits open on the
+  black, with its name in the agent's colour. Only the monitor is square.
 - **Say each thing once.** The monitor shows the kind of work, the top line shows this step, and
   the plan shows the progress. No two places repeat each other.
 - **Energy, no costumes.** A tired Boop has heavy eyelids. It does not need a nightcap.
@@ -207,13 +209,13 @@ lives in the place that owns that kind of thing, and you can see it from your ch
 
 The Mac app adds a few habits of its own:
 
-- **Boop's colour is the window's.** The scene, the page's tint, its ink and its bars all turn with
-  the colour you pick (`Tint`). Amber, sage, clay and the medals mean the same on any Boop, so they
-  never turn. The stack and the menu bar stay black, as the board is.
+- **Boop's colour is the window's.** The scene, the page's tint, its ink and its bars all turn
+  with the colour you pick (`Tint`). Amber, sage, clay and the medals mean the same on any Boop,
+  so they never turn. The stack and the menu bar stay black, as the board is.
 - **One typeface,** SF Pro Rounded, at every size.
-- **Few boxes.** Rows run the full width with a hairline between them, and only an offer or a choice
-  has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber from edge
-  to edge.
+- **Few boxes.** Rows run the full width with a hairline between them, and only an offer or a
+  choice has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber
+  from edge to edge.
 - **Small Boops say something.** One is at its desk only when its agent is at work.
 - **Each page has one strong button,** and a page with nothing to say says nothing.
 

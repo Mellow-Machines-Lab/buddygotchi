@@ -223,11 +223,11 @@ browser is never noticed.
 The calendar source reads the calendars you pick in **Settings → Mail and calendar**. The weather
 needs a city, typed under **What Boop knows** or guessed when you join the world.
 
-**An agent's limit.** Codex writes its count in its logs on this Mac. For Claude, Boop runs your own
-Claude Code, which answers with its count. No turn is spent, and Boop never sees your sign-in.
-Codex's is read from the start. Claude's is read once Claude Code is what Boop thinks with (Lively), or once you
-switch it on. Each has its switch under **Settings → Agents**. A limit for one model is not counted.
-The percents that count as low are the pack's, in
+**An agent's limit.** Codex writes its count in its logs on this Mac. For Claude, Boop runs your
+own Claude Code, which answers with its count. No turn is spent, and Boop never sees your sign-in.
+Codex's is read from the start. Claude's is read once Claude Code is what Boop thinks with
+(Lively), or once you switch it on. Each has its switch under **Settings → Agents**. A limit for
+one model is not counted. The percents that count as low are the pack's, in
 [`manners.md`](../characters/boop/steering/manners.md).
 
 Something Boop did not see happen, such as rain that was already falling when it started, is
@@ -260,10 +260,11 @@ marked `unseen` and never remarked on.
 
 **The limits.** Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
 day. How long you have been at it, an hour or two, is said once a day, in a line that then rests
-five days, and no other remark waits for it. None on a call, while you speak, on a hush, face down, away, or while an agent needs you.
-Most remarks wait for a quiet check-in. It comes every 15 to 30 minutes with an agent open, and
-half as often with none. Rain, snow and a limit are looked at sooner. In Lively the
-writer makes up the line, the character's own shows when it has none, and Boop's sense of when to talk sets the pace.
+five days, and no other remark waits for it. None on a call, while you speak, on a hush, face
+down, away, or while an agent needs you. Most remarks wait for a quiet check-in. It comes every 15
+to 30 minutes while you are at the Mac. Rain, snow and a limit are looked at sooner. In Lively the
+writer makes up the line, the character's own shows when it has none, and Boop's sense of when to
+talk sets the pace.
 
 </details>
 
@@ -291,9 +292,9 @@ from the same bare facts. A meeting's title, a sender or a subject never reaches
 Boop only reads. A request from an agent, a call, your own voice or Boop lying face down holds an
 alert back until it is over, if it is still news by then.
 
-With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time and
-no sound. A click opens what it is about, and an invitation, a cancellation and the morning summary
-show there too.
+With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time
+and no sound. A click opens what it is about, and an invitation, a cancellation and the morning
+summary show there too.
 
 In debug builds Boop can also live in a window on the Mac. There an alert is a card with the title
 and time, a ding and a short recorded line. The title is on these cards and nowhere else.
@@ -315,7 +316,7 @@ A separate **Windows trial** shows the same six from Outlook
 | Claude Code, Codex | Writing Boop's words (Lively) | On after setup, if you have one |
 | iTerm2, Terminal, tmux | Opening the right tab | When you click |
 | Dock badges | Counting messages | On |
-| Open-Meteo | The weather | Off until Boop has a city |
+| Open-Meteo | The weather | On once Boop has a city: joining the world gives it a guess |
 | The world | Other people's Boops | Starts with "Let's go!", at the end of setup |
 | ElevenLabs | A made voice, in Lively | Off until you add a key |
 | Calendar, Reminders, Apple Mail | Alerts | On after setup, once macOS has asked you |

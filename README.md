@@ -177,7 +177,7 @@ This is everything that does leave, and what turns it on:
 | **Your own Claude Code or Codex**, for the dream | Once a sleep, or at once after two days with no dream, if you have either tool and **Learns at night** is on. It is on until you switch it off in Settings, or pick Standard in setup | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
 | **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
 | **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
-| **The world of buddies** | Only once you join. Setup's last step has it on, and it starts when you press "Let's go!", unless you switch it off there. "In the world", under More in Settings, switches it off. The World tab reads the public list before that (below) | Your buddy's name, colour, level and days in a row; your offset from UTC, which others see as its place and time on the globe; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP. Also the waves you send, and which buddy's page you open |
+| **The world of buddies** | Only once you join. Setup's last step has it on, and it starts when you press "Let's go!", unless you switch it off there. "In the world", under More in Settings, switches it off. The World tab also reads the public list (below) | Your buddy's name, colour, level and days in a row; your offset from UTC, which others see as its place and time on the globe; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP. Also the waves you send, and which buddy's page you open |
 | **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
 | **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 
@@ -231,9 +231,10 @@ which Boop's own code writes.
   and the server deletes your buddy, as soon as it can be reached. Otherwise it
   forgets your buddy 30 days after the last time it was sent
   ([internal/world/README.md](internal/world/README.md)). The World tab reads
-  the league while it is open, before you join too. That request sends nothing
-  about you, but the server sees your IP address. Once you say no, or leave,
-  the tab asks for nothing.
+  the league while it is open. That request sends nothing about you, but the
+  server sees your IP address. Once you say no, in setup or on the tab, or
+  leave, the tab asks for nothing. A Boop from before setup asked about the
+  world can read it until you answer.
 - **The weather** request names only Boop, with no account and no cookie.
   Open-Meteo sees your IP address, as any site does. The guess is the city
   the world's server sees your IP address in, and the server doesn't keep it.

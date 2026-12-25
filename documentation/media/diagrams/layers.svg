@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 272" role="img" aria-label="An afternoon in three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross, back to calm, and then to happy. Moments are short beats on top.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 272" role="img" aria-label="An afternoon in three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross when the tests fail twice, back to calm when they pass, and then to happy. Moments are short beats on top.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -44,7 +44,7 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <text class="s" x="300" y="44" text-anchor="middle">a flinch</text>
 <path class="l d" d="M300 72V100M300 152V168M300 220V234"/>
 <circle class="dotb" cx="440" cy="62" r="7"/>
-<text class="s" x="440" y="44" text-anchor="middle">&quot;Phew... Fixed&quot;</text>
+<text class="s" x="440" y="44" text-anchor="middle">a sign: fixed</text>
 <path class="l d" d="M440 72V100M440 152V168M440 220V234"/>
 <circle class="dotb" cx="580" cy="62" r="7"/>
 <text class="s" x="580" y="44" text-anchor="middle">a big hop</text>
@@ -53,8 +53,8 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <text class="s" x="710" y="44" text-anchor="middle">it leans in</text>
 <path class="l d" d="M710 72V100M710 152V168M710 220V234"/>
 <text class="s" x="110" y="250">You ask</text>
-<text class="s" x="210" y="250" text-anchor="middle">it edits</text>
-<text class="s" x="300" y="250" text-anchor="middle">tests fail</text>
+<text class="s" x="205" y="250" text-anchor="middle">it edits</text>
+<text class="s" x="300" y="250" text-anchor="middle">they fail twice</text>
 <text class="s" x="440" y="250" text-anchor="middle">they pass</text>
 <text class="s" x="580" y="250" text-anchor="middle">the turn ends</text>
 <text class="s" x="710" y="250" text-anchor="middle">you stroke it</text>
