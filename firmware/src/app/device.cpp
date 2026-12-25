@@ -842,14 +842,14 @@ void Device::readInputs(uint32_t t) {
       const int pulled = live_.touchPath.path().y0 - y, across = x - live_.touchPath.path().x0;
       const int most = b_.face().drawerScrollMax(drawer_.total());
       const bool shut = live_.drawerGrabbed <= 0;
-      if (!live_.drawerPulling && !live_.scrolling && !live_.swiping &&
+      if (!live_.touchSpent && !live_.drawerPulling && !live_.scrolling && !live_.swiping &&
           (shut ? std::max(std::abs(across), pulled) : std::abs(pulled)) >= kDrawerPullPx) {
         if (shut && std::abs(across) > pulled)
           live_.swiping = true;
         else if (live_.drawerGrabbed >= 900 && most > 0 && (pulled > 0 || live_.scrollGrabbed > 0))
           live_.scrolling = true;
         else
-          live_.drawerPulling = true;
+          live_.drawerPulling = true, live_.drawerSlack = pulled > 0 ? kDrawerPullPx : -kDrawerPullPx;
         if (!live_.swiping && !live_.drawerToldOpen) sayOpen(0, t);
       }
       // The strip's row follows a swipe while the screen follows one of several.
@@ -862,7 +862,7 @@ void Device::readInputs(uint32_t t) {
         live_.scrolled = at;
       }
       if (live_.drawerPulling) {
-        int open = live_.drawerGrabbed + pulled * 1000 / std::max(1, b_.face().drawerTravel());
+        int open = live_.drawerGrabbed + (pulled - live_.drawerSlack) * 1000 / std::max(1, b_.face().drawerTravel());
         if (open > 1000) open = 1000 + (open - 1000) / 4;
         if (open < 0) open /= 4;
         live_.drawerPulled = open;

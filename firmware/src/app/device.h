@@ -372,7 +372,9 @@ class Device : public linkkit::App {
     // A touch that began on the card Boop holds: the card's alone. It moves
     // no face, and lets go as a swipe to the next card or a tap that opens it.
     bool cardTouch = false;
-    int drawerGrabbed = 0, drawerPulled = 0;
+    // The way it went before it was a pull (kDrawerPullPx, up or down) moves
+    // nothing: the drawer follows from there.
+    int drawerGrabbed = 0, drawerPulled = 0, drawerSlack = 0;
     uint32_t drawerTouchedAt = 0, drawerSaidAt = 0;
     bool drawerInjected = false, drawerToldOpen = false;
     int drawerPicked = -1;
