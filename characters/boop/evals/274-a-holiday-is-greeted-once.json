@@ -1,0 +1,11 @@
+{
+  "name": "The holidays are greeted once, not each day",
+  "case": "It is two in the morning after December 24, still Boop's day, and the person pokes Boop for the first time in it: it holds up a sign for the holidays. A few hours later a new day of the holidays has begun, and its first poke is an ordinary hello.",
+  "why": "Normals.shown: a special day's words rest once shown, so days in a row with the same words get them once.",
+  "start": "2026-12-25T02:00",
+  "mood": "calm",
+  "steps": [
+    {"event": "poke", "at": "0s", "expect": {"sign": "happy holidays!"}},
+    {"event": "poke", "at": "3h10m", "expect": {"sign": "none"}}
+  ]
+}

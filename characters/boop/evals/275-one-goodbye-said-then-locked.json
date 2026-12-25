@@ -1,0 +1,14 @@
+{
+  "name": "You say bye, then lock the Mac: one goodbye",
+  "case": "In the evening the person says bye to Boop, which waves and answers. They tidy up for four minutes and lock the Mac. Boop has said its goodbye, so the lock gets a small silent wave.",
+  "why": "The pack's manners: `[lock waved]` is a real goodbye in the last hour, at a lock or as you said bye, and it stands above `[lock evening]`.",
+  "scripted": true,
+  "start": "2026-11-04T17:20",
+  "here": true,
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "2m", "words": "bye boop", "expect": {"move": "bye|bye-wave"}},
+    {"event": "wait", "at": "5m"},
+    {"event": "lock", "at": "6m", "expect": {"said": "none", "intensity": "small", "sign": "none"}}
+  ]
+}

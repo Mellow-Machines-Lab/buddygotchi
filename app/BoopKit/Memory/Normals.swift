@@ -16,6 +16,7 @@ import MellowHarness
 /// | Your wins a day | Finishes that are a success with tools, on each Boop day | the last 14 days |
 /// | The hour you stop | Your last lock of the Mac on each Boop day | the last 14 days |
 /// | What Boop said today | Reaction records with a take, on the open Boop day | a count |
+/// | The lines that rest for days | A break reminder's row, a musing's sign, a special day's words, as each shows (`resting`) | the last 14 days |
 /// | Your run of wins | Those wins in a row: a failed turn ends it, another turn neither counts nor ends it | now |
 /// | Skits since the last remark | Reaction records with a `skit`, and whether they carried a `remark`, once each played (`Played`) | a count |
 ///
@@ -53,6 +54,8 @@ public struct Normals: Codable, Equatable, Sendable {
         public var spoken = 0
         /// The remarks shown on it; nil in a day kept before they were.
         public var remarks: [String]?
+        /// The lines shown on it that rest for days (`resting`), each once.
+        public var shown: [String]?
 
         public init(day: String, firstAt: Int64? = nil, wins: Int = 0) {
             self.day = day
@@ -83,9 +86,26 @@ public struct Normals: Codable, Equatable, Sendable {
         return facts["length_ms"]?.int
     }
 
+    /// The line `e` showed that rests for days, or nil: a break
+    /// reminder's row, a musing's sign, or the special day's words your
+    /// hello came with.
+    static func resting(_ e: Event, line: Line?) -> String? {
+        if e.kind == Event.did, e["ok"]?.bool != false {
+            return e[IdleBeat.fact]?.string == IdleBeat.Kind.musing.rawValue ? e["sign"]?.string : NoticingRules.reminded(e)
+        }
+        return line?.facts[TranscriptView.daySignFact]?.string
+    }
+
+    /// The lines that rest (`resting`), shown on the open Boop day and the
+    /// `before` kept before it, the oldest first.
+    public func shown(before: Int) -> [String] { days.suffix(before + 1).flatMap { $0.shown ?? [] } }
+
     /// `normals` with `e` read into it, by its `line`'s facts.
     public static func adding(_ e: Event, line: Line?, to normals: Normals) -> Normals {
         var n = normals
+        if !n.days.isEmpty, let text = resting(e, line: line) {
+            n.days[n.days.count - 1].shown = (n.days[n.days.count - 1].shown ?? []).filter { $0 != text } + [text]
+        }
         if e.kind == Event.did || e.kind == Event.ended {
             if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false,
                e["takes"]?.array?.isEmpty == false || e[MomentOutput.writerAloudFact]?.bool == true,

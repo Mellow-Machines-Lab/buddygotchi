@@ -501,7 +501,7 @@ final class FeelingsTests: XCTestCase {
     }
 
     /// When a whim may play: one in a quarter of an hour, `perDay` a Boop
-    /// day, never the last one again.
+    /// day, never one of the last `restCount` again.
     func testTheWhimsCap() {
         let log = Transcript.log()
         func play(_ id: String, at: Int64) {
@@ -514,7 +514,15 @@ final class FeelingsTests: XCTestCase {
         XCTAssertEqual(offered(at: 1000 + Whims.everyMs - 1), [], "one in a quarter of an hour")
         XCTAssertFalse(offered(at: 1000 + Whims.everyMs).contains("hop"), "never the last one again")
         XCTAssertEqual(offered(at: 1000 + Whims.everyMs).count, Whims.all.count - 1)
-        for i in 1..<Whims.perDay { play("yawn", at: 1000 + Int64(i) * Whims.everyMs) }
+        XCTAssertEqual(Whims.offered(at: 1000 + Whims.everyMs, log: log.view(now: 1000 + Whims.everyMs), mayLook: false, day: { _ in "today" }).filter(\.looks), [],
+                       "it just tried for you")
+        XCTAssertEqual(Whims.all.filter(\.looks).map(\.id), ["hopeful", "peek", "search"])
+        XCTAssertEqual(Whims.restCount, 5)
+        for (i, id) in ["peek", "look", "yawn", "stretch", "rock"].enumerated() { play(id, at: 1000 + Int64(i + 1) * Whims.everyMs) }
+        let sixth = offered(at: 1000 + 6 * Whims.everyMs)
+        XCTAssertTrue(sixth.contains("hop"), "five others since: its turn may come again")
+        XCTAssertTrue(Set(sixth).isDisjoint(with: ["peek", "look", "yawn", "stretch", "rock"]))
+        for i in 6..<Whims.perDay { play("yawn", at: 1000 + Int64(i) * Whims.everyMs) }
         XCTAssertEqual(offered(at: 1000 + Int64(Whims.perDay + 1) * Whims.everyMs), [], "the day has had its whims")
     }
 

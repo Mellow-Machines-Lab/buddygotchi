@@ -59,6 +59,12 @@ import MellowHarness
 /// never on Quiet, nor while you're on a call or speak
 /// (`Override.silences`).
 ///
+/// How long you've been at something (`Pattern.reminds`: `long`,
+/// `longer`) is a break reminder: one a Boop day, whichever condition it
+/// is about, in a line that rests `reminderRestDays`. It's no news, so
+/// it never holds the news back: it starts no `everyMs` for it and
+/// spends none of `perDay`.
+///
 /// How often Boop comments is the decision's (`speak`, `Now.words`), within
 /// those limits. What's news by a count, a length or the hour (a burst, an hour of
 /// work) is always said, and so is what's news only right away, or more
@@ -88,23 +94,29 @@ public enum NoticingRules {
         /// count, length or hour that makes it news: small talk, which the
         /// brain weighs (`Weigh`).
         public var plain: Bool { self == .first || self == .started || self == .ended || self == .arrived }
+
+        /// The patterns that say you've been at it a while: a break reminder.
+        public var reminds: Bool { self == .long || self == .longer }
     }
 
     /// What one report name does its own way: its `many` threshold,
-    /// whether Boop keeps quiet while it's open, and whether its end is a
-    /// rest, noticed only when nothing else had you during it.
+    /// whether Boop keeps quiet while it's open, whether its end is a
+    /// rest, noticed only when nothing else had you during it, and how
+    /// long its end is news, where that isn't `promptMs`.
     public struct Override: Sendable {
         public var many: Int64?
         public var silences = false
         public var rest = false
+        public var endMs: Int64?
     }
 
     /// The only table by report name.
     public static let overrides: [String: Override] = [
         "mail": Override(many: 15),
         "meeting": Override(many: 4),
-        // A break with a call or a feed in it was no rest.
-        "break": Override(rest: true),
+        // A break with a call or a feed in it was no rest. Its welcome goes
+        // with your hello: minutes later you're at work again.
+        "break": Override(rest: true, endMs: 5 * 60_000),
         // Boop never chimes in on a call, or while you speak.
         "on_call": Override(silences: true),
         "speaking": Override(silences: true),
@@ -120,6 +132,8 @@ public enum NoticingRules {
     /// Small talk's own budget is apart from `perDay`.
     public static let perDay = 6, smallPerDay = 3
     public static let everyMs: Int64 = 20 * 60_000
+    /// How many Boop days a break reminder's line rests (`Pattern.reminds`).
+    public static let reminderRestDays = 5
     public static let lookBackMs: Int64 = 30 * 60_000
     /// How long what's news only right away stays news when it didn't
     /// play as it came: a start, while it's on; an end or a one-off.
@@ -259,7 +273,7 @@ public enum NoticingRules {
             let age = now - e.at
             guard age >= 0, age < lookBackMs else { return false }
             guard Signal.Report(e)?.prompt == true else { return true }
-            return age < (e.phase == .start ? promptStartMs : promptMs)
+            return age < (e.phase == .start ? promptStartMs : overrides[e.specificType]?.endMs ?? promptMs)
         }.reversed().compactMap(seen)
         let conditions = open.sorted { ($0.value.since, $0.key) < ($1.value.since, $1.key) }.compactMap { name, was -> Seen? in
             guard let labels = was.labels(of: name) else { return nil }
@@ -406,6 +420,9 @@ public enum NoticingRules {
         public enum Kind: Sendable {
             /// A noticing, news (`perDay`).
             case noticing
+            /// A break reminder (`Pattern.reminds`): one a Boop day, and
+            /// the news doesn't wait for it.
+            case reminder
             /// Small talk (`Pattern.plain`, weighed by the brain; `smallPerDay`).
             case small
             /// Your alert's card (`asked`): no noticing, and none of the
@@ -453,12 +470,21 @@ public enum NoticingRules {
         let events = since.map { log.recent(within: log.now - $0) } ?? log.events
         return events.compactMap { e in
             if said(e), let key = e[fact]?.string {
-                let kind: Played.Kind = e[askedFact]?.bool == true ? .asked : e[smallFact]?.bool == true ? .small : .noticing
+                let kind: Played.Kind = e[askedFact]?.bool == true ? .asked : e[smallFact]?.bool == true ? .small : reminds(key) ? .reminder : .noticing
                 return Played(key: key, row: e[lineFact]?.string ?? "", at: e.at, kind: kind)
             }
             // A silence the writer chose (`Feelings.Speaking.silence`) said nothing.
             return e.kind == Event.did && e["by"]?.string == "mind" && e.action != Feelings.Speaking.silence ? Played(at: e.at, kind: .writer) : nil
         }
+    }
+
+    /// Whether a noticing's key ("stretch long") is a break reminder's.
+    static func reminds(_ key: String) -> Bool { key.split(separator: " ").last.flatMap { Pattern(rawValue: String($0)) }?.reminds == true }
+
+    /// The break reminder's row `e` showed, which rests for days
+    /// (`Normals.shown`), or nil.
+    static func reminded(_ e: Event) -> String? {
+        said(e) && e[fact]?.string.map(reminds) == true ? e[lineFact]?.string : nil
     }
 
     /// How far back `due` reads what played (`played(_:since:)`): the
@@ -484,6 +510,8 @@ public enum NoticingRules {
         /// The last check-in before this one at which nothing was held
         /// back, by its seq: what came since is fresh.
         public var lastCheckIn: Int?
+        /// The break reminders' rows that rest (`reminderRestDays`).
+        public var rested: Set<String> = []
         /// Talk is quiet.
         public var quiet = false
         /// One voice (`Runtime.oneVoice`), where a noticing's words are
@@ -648,7 +676,10 @@ public enum NoticingRules {
             }
             // Your alert just said it: more of the same source's is no burst.
             if p == .burst, afterAlert(s, budget) { continue }
-            guard let thought = thought(p, s, now: now, rows: rows[s.name] ?? [], used: budget.rows, voiced: voiced, roll: roll) else { continue }
+            // One break reminder a day, whatever you've been at.
+            if p.reminds, budget.lastReminder != nil { continue }
+            guard let thought = thought(p, s, now: now, rows: rows[s.name] ?? [], used: p.reminds ? budget.rows.union(now.rested) : budget.rows,
+                                        voiced: voiced, roll: roll) else { continue }
             var noticing = Noticing(report: s.name, pattern: p, face: thought.face, clip: clip(p, s), line: thought.line,
                                     what: what(s, name: now.name), short: short(p, s))
             if small(p, s) {
@@ -688,13 +719,14 @@ public enum NoticingRules {
 
     /// The noticings played this Boop day, as the limits count them: the
     /// rows shown, small talk and the rest apart, and when the last of
-    /// all, and of the rest, played; your alerts' cards shown, and when
-    /// the last did; when the writer last said a line; and when each
-    /// source's alerts showed, any day (`afterAlert`).
+    /// both, and of the rest, played; when a break reminder did; your
+    /// alerts' cards shown, and when the last did; when the writer last
+    /// said a line; and when each source's alerts showed, any day
+    /// (`afterAlert`).
     struct Budget {
         var rows: Set<String> = []
         var small = 0, rest = 0, alerts = 0
-        var last: Int64?, lastRest: Int64?, lastAlert: Int64?, lastWriter: Int64?
+        var last: Int64?, lastRest: Int64?, lastReminder: Int64?, lastAlert: Int64?, lastWriter: Int64?
         var alertsBySource: [String: [Int64]] = [:]
 
         init(_ played: [Played], since dayStart: Int64) {
@@ -712,6 +744,9 @@ public enum NoticingRules {
                     rows.insert(p.row)
                     small += 1
                     last = p.at
+                case .reminder:
+                    rows.insert(p.row)
+                    lastReminder = p.at
                 case .noticing:
                     rows.insert(p.row)
                     rest += 1
@@ -741,12 +776,14 @@ public enum NoticingRules {
         }
         if small, budget.small >= smallPerDay { return "\(smallPerDay) small ones today already" }
         if !small, budget.rest >= perDay { return "\(perDay) today already" }
-        return own ? tooSoon(budget, now: now, prompt: prompt) : nil
+        return own ? tooSoon(budget, now: now, prompt: prompt, small: small) : nil
     }
 
-    /// Whether one played within `everyMs`, in words, or nil.
-    static func tooSoon(_ budget: Budget, now: Now, prompt: Bool) -> String? {
-        guard let last = prompt ? budget.lastRest : budget.last, now.at - last < everyMs else { return nil }
+    /// Whether one played within `everyMs`, in words, or nil. Only small
+    /// talk waits for a break reminder.
+    static func tooSoon(_ budget: Budget, now: Now, prompt: Bool, small: Bool = false) -> String? {
+        let before = prompt ? budget.lastRest : small ? [budget.last, budget.lastReminder].compactMap { $0 }.max() : budget.last
+        guard let last = before, now.at - last < everyMs else { return nil }
         return "one played \((now.at - last) / 60_000) min ago"
     }
 

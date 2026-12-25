@@ -219,6 +219,23 @@ final class NormalsTests: XCTestCase {
         XCTAssertTrue(n.playing.open.isEmpty)
     }
 
+    /// Pins the lines that rest for days: a break reminder's row, a
+    /// musing's sign and a holiday's words, each on its day, the oldest
+    /// first; no other line, and none that didn't play.
+    func testTheLinesThatRest() {
+        let musing = [IdleBeat.fact: JSONValue.string("musing"), "sign": "boop."]
+        let reminder: Facts = [NoticingRules.fact: "stretch long", NoticingRules.lineFact: "up, up"]
+        var hello = Event(at: 0, source: .mac, type: .presence, phase: .end, specificType: "unlocked")
+        hello.seq = 9
+        var n = fold([Self.record(1, musing), Self.record(2, reminder), Self.record(3, [NoticingRules.fact: "rain started", NoticingRules.lineFact: "ooh, rain"]),
+                      Self.record(4, [IdleBeat.fact: "musing", "sign": "cut"], ok: false),
+                      (hello, Line("You came back.", facts: [TranscriptView.daySignFact: "happy holidays!"])), Self.record(5, musing)])
+        XCTAssertEqual(n.shown(before: 0), ["up, up", "happy holidays!", "boop."])
+        n = Normals.opening(day: "2026-11-03", n)
+        XCTAssertEqual(n.shown(before: 0), [])
+        XCTAssertEqual(n.shown(before: 1).count, 3)
+    }
+
     /// Pins the remarks shown lately: each kept on its day, today's and the
     /// `Remarks.restDays` before.
     func testTheRemarksShownLately() {

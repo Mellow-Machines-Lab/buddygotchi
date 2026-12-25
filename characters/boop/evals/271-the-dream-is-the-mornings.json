@@ -1,0 +1,20 @@
+{
+  "name": "A dream cut short may come at the next hello within the hour, never at lunch",
+  "case": "The person comes back in the morning and Boop starts to tell its dream, but something cuts it off. Half an hour later they step out for a few minutes and come back: Boop tries again, and is cut off again. They go to lunch and come back: Boop doesn't tell it then.",
+  "why": "TranscriptView.told: the day's first hello tells the dream, and another only within an hour of it.",
+  "scripted": true,
+  "start": "2026-10-20T21:30",
+  "steps": [
+    {"event": "session started", "at": "0s", "workspace": "api"},
+    {"event": "turn started", "at": "10s", "workspace": "api"},
+    {"event": "command", "at": "10s", "workspace": "api"},
+    {"event": "turn finished", "at": "2m", "workspace": "api"},
+    {"event": "gesture", "at": "5m", "kind": "stroke"},
+    {"event": "away", "at": "30m"},
+    {"event": "back", "at": "8h", "reaction": "failed: cut short: something needed you", "expect": {"dream": "told"}},
+    {"event": "away", "at": "8h20m"},
+    {"event": "back", "at": "8h35m", "reaction": "failed: cut short: something needed you", "expect": {"dream": "told"}},
+    {"event": "away", "at": "9h10m"},
+    {"event": "back", "at": "9h40m", "expect": {"dream": "none"}}
+  ]
+}

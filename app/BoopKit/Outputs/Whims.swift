@@ -11,8 +11,8 @@ import MellowHarness
 /// at a check-in, working or idle. When one may play at all is plain
 /// rules, here: never while something needs you, you're away or Boop
 /// listens (`Core.mayBeOwnBeat`), never while it has dozed off or is on
-/// Quiet, at most one in `everyMs` and `perDay` a Boop day, and never the
-/// one it did last.
+/// Quiet, at most one in `everyMs` and `perDay` a Boop day, and never one
+/// of the `restCount` it did last.
 public enum Whims {
     /// A whim: the clip it plays (a name of the pack's rig, which a board
     /// without it leaves out: the face alone shows), and the face it plays in.
@@ -22,12 +22,14 @@ public enum Whims {
         public let face: String
         /// What HISTORY says it did.
         public let did: String
+        /// It looks for you: one of Boop's few tries (`IdleBeat.reached`).
+        public var looks = false
     }
 
     public static let all: [Whim] = [
         Whim(id: "hop", clip: "hop", face: "happy", did: "did a little hop"),
-        Whim(id: "hopeful", clip: "hopeful", face: "affectionate", did: "looked up at you, hoping"),
-        Whim(id: "peek", clip: "think-peek", face: "curious", did: "peeked over at you"),
+        Whim(id: "hopeful", clip: "hopeful", face: "affectionate", did: "looked up at you, hoping", looks: true),
+        Whim(id: "peek", clip: "think-peek", face: "curious", did: "peeked over at you", looks: true),
         Whim(id: "chin", clip: "think-chin", face: "focused", did: "thought the work over"),
         Whim(id: "twiddle", clip: "think-twiddle", face: "determined", did: "twiddled its thumbs"),
         Whim(id: "drum", clip: "think-drum", face: "annoyed", did: "drummed its fingers"),
@@ -44,7 +46,7 @@ public enum Whims {
         Whim(id: "weigh", clip: "think-weigh", face: "curious", did: "weighed something up"),
         Whim(id: "giggle", clip: "invite-giggle", face: "amused", did: "giggled to itself"),
         Whim(id: "settle", clip: "settle", face: "calm", did: "settled in"),
-        Whim(id: "search", clip: "idle-lonely", face: "lonely", did: "looked around for you"),
+        Whim(id: "search", clip: "idle-lonely", face: "lonely", did: "looked around for you", looks: true),
     ]
 
     public static func whim(_ id: String) -> Whim? { all.first { $0.id == id } }
@@ -52,6 +54,8 @@ public enum Whims {
     /// The least time between two whims, and the most a Boop day.
     public static let everyMs: Int64 = 15 * 60_000
     public static let perDay = 24
+    /// How many of its last whims rest, so a quiet day isn't two in turn.
+    public static let restCount = 5
 
     /// The fact a whim's `did` carries, with its id.
     public static let fact = "whim"
@@ -64,12 +68,14 @@ public enum Whims {
 
     /// The whims Boop may pick among at `at`, or none when it has no room
     /// for one: one played within `everyMs`, or `perDay` have this Boop
-    /// day. The last one played is left out.
-    public static func offered(at: Int64, log: LogView, day: (Int64) -> String) -> [Whim] {
+    /// day. The last `restCount` played are left out, and those that look
+    /// for you unless it `mayLook`.
+    public static func offered(at: Int64, log: LogView, mayLook: Bool = true, day: (Int64) -> String) -> [Whim] {
         let played = played(log)
         if let last = played.last, at - last.at < everyMs { return [] }
         let today = day(at)
         guard played.filter({ day($0.at) == today }).count < perDay else { return [] }
-        return all.filter { $0.id != played.last?.id }
+        let rest = Set(played.suffix(restCount).map(\.id))
+        return all.filter { !rest.contains($0.id) && (mayLook || !$0.looks) }
     }
 }

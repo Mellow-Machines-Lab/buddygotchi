@@ -141,7 +141,7 @@ extension MomentOutput {
         if room == nil, let reply, talk || ruled?.saysWave == true {
             let target = talk ? MomentRule.replySize(reply, base: d.base, quiet: self.talk() == .quiet, strong: strong, rng: &takes) : d.base
             let night = ruled?.night == true
-            var word = self.room(reply: reply, tags: night ? ["night"] : replyTags(about, log), night: night)
+            var word = self.room(reply: reply, tags: night ? calendar(about) : replyTags(about, log), night: night)
             word.length = night ? .long : Self.sizes[target].length
             if talk, self.talk() == .quiet || reply == Self.hushReply { word.atMost = .short }
             room = word
@@ -373,6 +373,14 @@ extension MomentOutput {
         }
     }
 
+    /// Whether it tries for you by itself (`IdleBeat.reached`).
+    func reaches(_ d: Draft) -> Bool {
+        if let whim = d.ruled?.whim { return whim.looks }
+        guard let beat = d.beat, beat.kind == .musing, d.m.skit == nil else { return false }
+        if case .asks = d.invited { return true }
+        return beat.reaches && d.sign != nil
+    }
+
     /// A sentence is said once: said aloud, the bubble has it, and the
     /// sign is the Moment's own, a finish's mark, name and XP or what a
     /// fix or a push earned, else none; with the Mac keeping quiet (the
@@ -466,11 +474,11 @@ extension MomentOutput {
                 // Left with them, the words count as said: they rest, and a
                 // remark isn't due again at the next win.
                 lately.say(d.said)
-                // Your alert is never lost: with no line of the writer's in
-                // time, the pack's own shows after all.
-                if let noticing, noticing.asked {
+                // A face over nothing said means nothing: with no line of
+                // the writer's in time, the pack's own shows after all.
+                if let noticing { left.reserve = noticing.line.text }
+                if noticing?.asked == true {
                     left.noticed = Signal.Report(about).flatMap { WriterAnswer.yourAlert($0, name: pack.name, carded: false) }
-                    left.reserve = noticing.line.text
                 }
                 toWriter?(left)
             } else {
@@ -552,6 +560,7 @@ extension MomentOutput {
         if d.touchWord != nil, !d.said.isEmpty { facts[Self.touchWordFact] = true }
         if d.routineSaid { facts[Self.routineSaidFact] = true }
         if d.ruled?.night == true { facts[Self.goodNightFact] = true }
+        if d.ruled?.saysWave ?? true, d.reply == "bye" { facts[Self.wavedFact] = true }
         if let reply = d.reply { facts["reply"] = .string(reply) }
         if let sign = d.sign { facts["sign"] = .string(sign) }
         if let why = d.why { facts["reason"] = .string(why.reaction(face: d.face, name: pack.name)) }
@@ -560,6 +569,7 @@ extension MomentOutput {
         if let beat = d.beat, d.sign != nil { facts[IdleBeat.fact] = .string(beat.kind.rawValue) }
         // A whim counts against its own cap (`Whims.offered`).
         if let whim = d.ruled?.whim { facts[Whims.fact] = .string(whim.id) }
+        if reaches(d) { facts[IdleBeat.reachFact] = true }
         // A working check-in's face alone: what a noticing needn't wait out.
         if Self.faceAlone(d.ruled, at: d.now) {
             facts[Self.checkInFaceFact] = true

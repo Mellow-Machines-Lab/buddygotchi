@@ -85,7 +85,10 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
     case checkFailed = "check_failed", fixed, fixedHard = "fixed_hard", shipped
     // You at the Mac.
     case youBack = "you_back", awayShort = "away_short", awayHour = "away_hour", awayDays = "away_days"
-    case youLeave = "you_leave", night
+    /// Back on the same day: Boop has not slept since.
+    case sameDay = "same_day"
+    /// At night means good night, which may come in the evening too.
+    case youLeave = "you_leave", night, evening
     // An agent that waits, and your answer to it.
     case waits, waitsApproval = "waits_approval", waitsQuestion = "waits_question", waitsPlan = "waits_plan", pointing, patient
     case answered, answeredQuick = "answered_quick", answeredApproval = "answered_approval"

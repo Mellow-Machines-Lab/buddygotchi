@@ -327,8 +327,10 @@ the row. `partly` is a turn whose last message says part of it isn't
 working, and `fedup` one whose prompt of yours sounded fed up.
 
 `lock` and `ask` keep it from nagging: `[lock said] slight` says good night
-once, and `[ask back] no` keeps a hello's ask to the day's first and to hours
-away.
+once, `[lock waved] slight` keeps a real goodbye to one an hour, the plain
+`[lock] slight` gives a coffee a small wave, `[ask quiet reached] no` and
+`[ask look reached] no` keep a Boop left alone to one try for you in 2 hours,
+and `[ask back] no` keeps a hello's ask to the day's first and to hours away.
 
 `thanks` is your answer to an agent. `[thanks again] nod` keeps the words off
 it for ten minutes after a spoken one, and `[thanks instant] nothing` lets an
@@ -367,7 +369,7 @@ The kinds of line in `sign-lines/everyday.md`:
 | Tag | When Boop uses it | Slots |
 | --- | --- | --- |
 | a prompt's reading: `fix`, `frustrated`, `named`, `essay`… | It reacts to your prompt | `{words}`, `{WORDS}` |
-| `idle` | A musing, in a quiet stretch | `{turns}`, `{thread}` |
+| `idle` | A musing, in a quiet stretch. Half of those that fit rest once shown, so a dozen or more keep Boop from repeating itself. `[idle missed]` calls you, after 2 hours with no touch or word | `{turns}`, `{thread}` |
 | `notice waiting` | A thread finished a while ago | `{thread}` |
 | `special` | The first hello of a special day. A line with no words holds up nothing, as `[special low]` does | `{day}` |
 | `world`, `world boop`, `world wave`, `world heart`, `world cheer` | Another buddy reaches out | |

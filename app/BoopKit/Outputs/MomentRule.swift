@@ -304,18 +304,19 @@ public enum MomentRule {
         return Hello(size: small + warmer, move: nil, wave: nil, whole: true, extra: extra, asksBrain: true)
     }
 
-    /// You went: the bye at your lock of the Mac, `sinceLastMs` after the
-    /// last lock (nil for the first), at `night` or not, with an agent
-    /// `working` or not, in the lasting `mood`, you `stopping` for the day
-    /// or not (`stopping(minutes:usual:)`), Boop `hushed` or not
-    /// (`Core.quietUntil`), good night `said` already or not.
+    /// You went: the bye at your lock of the Mac, `stayedMs` after you
+    /// came (nil when that isn't known), at that part of the `day`
+    /// (`Days.dayPart`), with an agent `working` or not, in the lasting
+    /// `mood`, you `stopping` for the day or not (`stopping(minutes:usual:)`),
+    /// Boop `hushed` or not (`Core.quietUntil`), good night `said` already
+    /// or not, a real goodbye just `waved` or not.
     /// Which wave goes with what is the pack's (`Manners`). Stepping away
     /// has none: nobody's there to see it.
-    public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false,
-                           hushed: Bool = false, said: Bool = false, manners: Manners) -> Wave {
-        let long = sinceLastMs.map { $0 >= lockWhileMs } ?? true
-        return manners.way(.lock, [night ? "night" : nil, working ? "working" : "resting", stopping ? "stopping" : nil,
-                                   hushed ? "hushed" : nil, said ? "said" : nil, long ? "while" : nil], mood: mood).flatMap(Wave.init) ?? .slight
+    public static func bye(stayedMs: Int64?, day: [String], working: Bool, mood: String?, stopping: Bool = false,
+                           hushed: Bool = false, said: Bool = false, waved: Bool = false, manners: Manners) -> Wave {
+        let long = stayedMs.map { $0 >= longStayMs } ?? false
+        return manners.way(.lock, day + [working ? "working" : "resting", stopping ? "stopping" : nil, hushed ? "hushed" : nil,
+                                         said ? "said" : nil, waved ? "waved" : nil, long ? "long" : nil], mood: mood).flatMap(Wave.init) ?? .slight
     }
 
     /// A lock from this many minutes before the hour you usually stop is
@@ -339,7 +340,7 @@ public enum MomentRule {
         case snub
         /// Routine: the slighter wave, small, in silence, no sign.
         case slight
-        /// A first lock in a while: a real wave, medium, with a word and a sign.
+        /// The end of the day, or of a long stay: a real wave, medium, with a word and a sign.
         case wave
         /// A lock at night with nothing to watch: good night, a real wave,
         /// medium, with a word and a sign, and it sleeps at once.
@@ -440,6 +441,11 @@ public enum MomentRule {
 
     /// A lock this long after the last, or the first one, gets a real wave.
     public static let lockWhileMs = EventLine.lockWhileMs
+
+    /// You were at the Mac this long before a lock: a long stay, no coffee.
+    public static let longStayMs: Int64 = 3 * 60 * 60_000
+    /// A real goodbye this lately needs no second one.
+    public static let wavedMs: Int64 = 60 * 60_000
 
     // MARK: The working check-in
 

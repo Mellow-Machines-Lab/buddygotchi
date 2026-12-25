@@ -1619,6 +1619,9 @@ final class RuntimeTests: XCTestCase {
         let transport = FakeTransport()
         var options = try options(transport, brain: nil)
         options.debug = true
+        let skew = VirtualClock(0)
+        options.clock = { Int64(Date().timeIntervalSince1970 * 1000) + skew.now }
+        options.advance = { skew.now += $0 }
         let runtime = try Runtime(options)
         try runtime.start()
         defer { runtime.stop() }
@@ -1641,8 +1644,9 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(runtime.home.sync { runtime.remembers?.dream?.day }, day)
         XCTAssertTrue(runtime.home.sync { runtime.remembers?.span?.new } == false, "the span starts again")
         dev(#"{"dev":"dream_now"}"#)
+        dev(#"{"dev":"advance","ms":86400000}"#)
         dev(#"{"dev":"tap"}"#)
-        eventually("the next touch tells it") {
+        eventually("the next day's first touch tells it") {
             self.debugLines().contains { (($0["view"] as? [String: Any])?["facts"] as? [String: Any])?["dream_day"] as? String == day }
         }
         XCTAssertEqual(dreams().count, 1, "nothing new since: no second dream")
@@ -2024,8 +2028,8 @@ final class RuntimeTests: XCTestCase {
         eventually("a session") { transport.sent.contains { $0.contains("\"base\":\"idle\"") } }
         XCTAssertTrue(HookSocket.send(Data(#"{"dev":"advance","ms":4200000}"#.utf8), to: socketPath))
         eventually("clock moved") { skew.now == 4_200_000 }
-        dev(#"{"dev":"answer","answers":{"react.face":"curious","react.sign":"still here, u?"}}"#)
-        eventually("the musing", timeout: 4) { transport.dos("react").contains { $0.contains(#""sign":"still here, u?""#) } }
+        dev(#"{"dev":"answer","answers":{"react.face":"curious","react.sign":"i ate a pixel"}}"#)
+        eventually("the musing", timeout: 4) { transport.dos("react").contains { $0.contains(#""sign":"i ate a pixel""#) } }
     }
 
     /// A long turn, finished after `{"dev":"advance"}`: no rule plays its

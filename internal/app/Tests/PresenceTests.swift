@@ -18,7 +18,7 @@ final class PresenceTests: XCTestCase {
         var lastInput = presenceT0
         var made: [Event] = []
 
-        init(away: Bool = false) { detector = PresenceDetector(away: away) }
+        init(away: Bool = false, offSince: Int64? = nil) { detector = PresenceDetector(away: away, offSince: offSince) }
 
         mutating func wait(_ ms: Int64) {
             let end = now + ms
@@ -154,6 +154,26 @@ final class PresenceTests: XCTestCase {
         XCTAssertEqual(launched.names, [], "nobody touched it yet")
         launched.touch()
         XCTAssertEqual(launched.names, ["end input"])
+    }
+
+    /// No app ran for many hours: the launch makes the away nobody saw,
+    /// since the last event, and your hand on the Mac the back. A restart
+    /// or a lunch makes none.
+    func testAnAwayNoAppSaw() {
+        let hour = 60 * minute
+        var rig = Rig(offSince: presenceT0 - 9 * hour)
+        rig.touch()
+        rig.touch()
+        rig.wait(minute)
+        XCTAssertEqual(rig.names, ["start off", "end input"])
+        XCTAssertEqual(rig.made.first?["since"]?.int, presenceT0 - 9 * hour)
+        var soon = Rig(offSince: presenceT0 - 3 * hour)
+        soon.touch()
+        soon.touch()
+        XCTAssertEqual(soon.names, [])
+        var away = Rig(away: true, offSince: presenceT0 - 9 * hour)
+        away.touch()
+        XCTAssertEqual(away.names, ["end input"], "the away it kept")
     }
 
     /// The two events as the transcript keeps them, the
@@ -491,6 +511,34 @@ final class PresenceRuntimeTests: XCTestCase, HeadlessRig {
             dev(runtime, #"{"dev":"presence","signal":"locked"}"#)
             dev(runtime, #"{"dev":"advance","ms":1000}"#)
             XCTAssertTrue(runtime.home.sync { runtime.core.screenLocked })
+            runtime.stop()
+            try? FileManager.default.removeItem(at: dir)
+        }
+    }
+
+    /// Through the runtime, after a night and after a week, whose events
+    /// are in the files alone: your coming back, with how long.
+    func testALaunchAfterANightSaysHello() throws {
+        for hours in [9, 7 * 24] {
+            let clock = VirtualClock(presenceT0)
+            do {
+                let first = try makeRuntime(clock: clock)
+                dev(first, #"{"dev":"said","words":"hello"}"#)
+                // A Moment cut by the quit, which the launch ends.
+                var cut = Event.did("Boop waved", for: nil, action: MomentOutput.outputName, by: "rule", at: clock.now)
+                cut.data["open"] = true
+                first.home.sync { first.run([.record(cut)]) }
+                first.stop()
+            }
+            clock.now += Int64(hours) * 60 * minute
+            let runtime = try makeRuntime(clock: clock)
+            for _ in 0..<2 {
+                dev(runtime, #"{"dev":"presence","idle_ms":0}"#)
+                dev(runtime, #"{"dev":"advance","ms":1000}"#)
+            }
+            XCTAssertEqual(presence(runtime).suffix(2), ["start off", "end input"], "\(hours) h")
+            let back = runtime.home.sync { runtime.pipeline.views.last { $0.type == .presence } }
+            XCTAssertEqual(back?.facts["away_ms"]?.int.map { $0 / (60 * minute) }, Int64(hours))
             runtime.stop()
             try? FileManager.default.removeItem(at: dir)
         }

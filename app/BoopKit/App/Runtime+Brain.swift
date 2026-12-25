@@ -13,6 +13,10 @@ extension Runtime {
         // Which signals' ends are rests, for their derived facts: the noticings' say.
         pipeline.view.rest = NoticingRules.rests
         pipeline.view.lastInputAt = { [core = pipeline.core] in core.lastInputAt }
+        // A holiday of a few days is greeted once.
+        pipeline.view.daySign = { [core = pipeline.core] at in
+            core.daySign(at: at).flatMap { m.shown(Normals.daysKept).contains($0) ? nil : $0 }
+        }
         let parts = BrainParts(pipeline, m)
         let mood = parts.moodOutput()
         moodRules(mood, on: h, view: parts.view, pack: parts.pack, closeness: { parts.core.closeness() })
@@ -128,10 +132,10 @@ struct BrainParts {
     func idleBeat(_ about: Event, _ log: LogView, _ forced: Bool) -> [IdleBeat.Candidate] {
         let now = about.at, wall = core.wall(about.at), time = core.config.time
         let atWork = MomentOutput.isWorkingCheckIn(about)
-        guard MomentOutput.isCheckIn(about) || atWork, core.mayBeOwnBeat else { return [] }
+        guard MomentOutput.isCheckIn(about) || atWork, core.mayBeOwnBeat, forced || !core.along.onCall else { return [] }
         if atWork {
             guard IdleBeat.atWork(stretchMs: core.stretchSince(at: now).map { now - $0 }, mayStart: mayStartOwn(now, log),
-                                  quiet: talk() == .quiet, onCall: core.along.onCall) else { return [] }
+                                  quiet: talk() == .quiet) else { return [] }
         }
         let room = IdleBeat.room(IdleBeat.shownAt(log), now: now, sameDay: { time.boopDay(core.wall($0)) == time.boopDay(wall) })
         // Dozed off, it holds up nothing.
@@ -147,7 +151,8 @@ struct BrainParts {
                 IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, thread: $0.thread), notice: $0)
             }
         }
-        let tags = core.calendar(at: now)
+        let missed = (m.company()?.untouchedMs(at: now) ?? 0) >= IdleBeat.missedMs && !IdleBeat.reached(log, at: now)
+        let tags = core.calendar(at: now) + (missed ? [Signs.missedTag] : [])
         let offer = { (kind: IdleBeat.Kind) -> IdleBeat.Candidate? in
             if dozing, !forced, kind != .waiting { return nil }
             switch kind {
@@ -155,7 +160,10 @@ struct BrainParts {
             case .remembered:
                 return m.felt(now).first.map { IdleBeat.Candidate(.remembered, signs: [$0.line], remembered: $0) }
             case .musing:
-                return IdleBeat.Candidate(.musing, signs: Signs.musings(m.steering.signs, tags: tags, turns: m.company()?.turns ?? 0))
+                var beat = IdleBeat.Candidate(.musing, signs: Signs.musings(m.steering.signs, tags: tags, turns: m.company()?.turns ?? 0,
+                                                                            shown: m.shown(Normals.daysKept), roll: UInt64(about.seq), every: forced))
+                beat.reaches = missed
+                return beat
             }
         }
         if forced { return IdleBeat.every(offer: offer) }
@@ -269,6 +277,7 @@ struct BrainParts {
             return core.result(for: key)
         }
         react.inviting = m.inviting
+        react.reached = { [weak h] in h.map { IdleBeat.reached($0.log.view(now: $0.clock.now()), at: $0.clock.now()) } ?? false }
         react.macLocked = m.macLocked
         // A whim at a check-in: where Boop may start something of its own
         // (`mayStartOwn`), not on Quiet or a call, and the whims' cap has
@@ -277,7 +286,8 @@ struct BrainParts {
             react.whim = { about, log in
                 let now = about.at, time = core.config.time
                 guard talk() != .quiet, !core.along.onCall, mayStartOwn(now, log) else { return nil }
-                let offered = Whims.offered(at: now, log: log, day: { time.boopDay(core.wall($0)) })
+                let mayLook = !IdleBeat.reached(log, at: now) || m.steering.manners.way(.ask, ["look", MomentOutput.reachedTag], mood: nil) != "no"
+                let offered = Whims.offered(at: now, log: log, mayLook: mayLook, day: { time.boopDay(core.wall($0)) })
                 guard !offered.isEmpty else { return nil }
                 return pick(log, offered.map(\.id), MomentOutput.isWorkingCheckIn(about)).flatMap(Whims.whim)
             }
@@ -370,6 +380,7 @@ final class NoticingGate {
         var stands = NoticingRules.Now(at: about.at, time: time, wall: core.wall)
         stands.open = open
         stands.lastCheckIn = freshFrom
+        stands.rested = Set(m.shown(NoticingRules.reminderRestDays))
         stands.quiet = parts.talk() == .quiet
         // One voice: whether its words may come now, the speaking head's
         // answer, and for small talk the routine's room.

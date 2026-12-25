@@ -18,6 +18,9 @@ public struct PresenceDetector {
         public var idleAwayMs: Int64 = 30 * 60_000
         /// While away, a key or mouse within this long is you, back.
         public var backInputMs: Int64 = 5_000
+        /// No app ran for this long before a launch: from Boop's side you
+        /// were away, longer than any break.
+        public var offAwayMs: Int64 = Normals.breakUntilMs
 
         public init() {}
     }
@@ -38,6 +41,8 @@ public struct PresenceDetector {
     /// app ran, and then no signal of the Mac's will say so.
     private(set) var lockRead = false
     var asleepAt: Int64?
+    /// When the last run's transcript ended, till the first tick.
+    private var offSince: Int64?
     /// The last unlock or wake since the away, which names the back.
     var cleared: Signal?
 
@@ -47,11 +52,12 @@ public struct PresenceDetector {
 
     /// `away` is where the last launch left it: whether the transcript's
     /// last `presence` is a start (`TranscriptView.away`); `lockedAt`, the
-    /// lock the transcript ends in, if it does.
-    public init(config: Config = Config(), away: Bool = false, lockedAt: Int64? = nil) {
+    /// lock the transcript ends in, if it does; `offSince`, its last event.
+    public init(config: Config = Config(), away: Bool = false, lockedAt: Int64? = nil, offSince: Int64? = nil) {
         self.config = config
         self.away = away
         self.lockedAt = lockedAt
+        self.offSince = offSince
         lockRead = lockedAt != nil
     }
 
@@ -91,11 +97,14 @@ public struct PresenceDetector {
         }
     }
 
-    /// Every tick, with the Mac's idle time: an away once a lock or sleep
+    /// Every tick, with the Mac's idle time: at a launch the away that no
+    /// app saw (`offAwayMs`), an away once a lock or sleep
     /// has lasted `lockAwayMs` or you've been idle long enough, and a back
     /// once you touch the Mac while it's unlocked and awake. At most one.
     public mutating func tick(at now: Int64, idleMs: Int64) -> Event? {
         let lastInput = now - max(0, idleMs)
+        defer { offSince = nil }
+        if !away, let at = offSince, now - at >= config.offAwayMs { return goAway("off", since: at, at: now) }
         if away {
             guard lockedAt == nil, asleepAt == nil, idleMs <= config.backInputMs else { return nil }
             away = false

@@ -84,45 +84,49 @@ final class LockTests: XCTestCase {
 
     /// Pins `MomentRule.bye` and an unlock's `hello`, the whole table: a
     /// snub when cross; good night and the nap at a night lock with no
-    /// agent working, once; a real wave at the first lock or one 3 hours or more
-    /// (`lockWhileMs`) after the last; a slight wave at any other lock, and
-    /// at every unlock.
+    /// agent working, once; a real wave from the evening on, and after a stay of
+    /// 3 hours or more (`longStayMs`), but not twice in an hour; a slight wave at
+    /// any other lock, and at every unlock.
     func testTheWaveIsARule() {
-        XCTAssertEqual(MomentRule.lockWhileMs, 180 * minute)
+        XCTAssertEqual(MomentRule.longStayMs, 180 * minute)
+        XCTAssertEqual(MomentRule.wavedMs, 60 * minute)
         let unlock = Event(at: 0, source: .mac, type: .lock, phase: .end, specificType: "screen")
-        func wave(lock: Bool = true, since: Int64? = nil, night: Bool = false, working: Bool = false, mood: String = "calm") -> MomentRule.Wave? {
-            lock ? MomentRule.bye(sinceLastMs: since, night: night, working: working, mood: mood)
+        func wave(lock: Bool = true, stayed: Int64? = nil, _ part: String = "day", working: Bool = false, mood: String = "calm", waved: Bool = false) -> MomentRule.Wave? {
+            lock ? MomentRule.bye(stayedMs: stayed, day: [part], working: working, mood: mood, waved: waved)
                 : MomentRule.hello(unlock, facts: [:], mood: mood)?.wave
         }
         XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm")?.asksBrain, false, "an unlock's hello is the rule's")
-        XCTAssertEqual(wave(), .wave, "the first lock")
-        XCTAssertEqual(wave(since: 180 * minute), .wave, "3 hours on")
-        XCTAssertEqual(wave(since: 180 * minute - 1), .slight, "each coffee is no goodbye")
+        XCTAssertEqual(wave(stayed: 90 * minute, "morning"), .slight, "the morning's first coffee is no goodbye")
+        XCTAssertEqual(wave(stayed: 180 * minute), .wave, "a long stay")
+        XCTAssertEqual(wave(stayed: 180 * minute - 1), .slight)
+        XCTAssertEqual(wave(), .slight, "nobody saw you come")
+        XCTAssertEqual(wave(stayed: 30 * minute, "evening"), .wave, "the day's end, whatever lock came before it")
+        XCTAssertEqual(wave(stayed: 2 * minute, "evening", waved: true), .slight, "two goodbyes in an hour are one too many")
         XCTAssertEqual(wave(lock: false), .slight, "an unlock is routine")
-        XCTAssertEqual(wave(lock: false, night: true), .slight, "an unlock never naps")
-        XCTAssertEqual(wave(since: minute, night: true), .nap, "a night lock naps, however soon after the last")
-        XCTAssertEqual(MomentRule.bye(sinceLastMs: minute, night: true, working: false, mood: "calm", said: true, manners: MomentRule.own), .slight, "good night is said once")
-        XCTAssertEqual(wave(since: minute, night: true, working: true), .slight, "it keeps watching")
-        XCTAssertEqual(wave(night: true, working: true), .wave)
+        XCTAssertEqual(wave(lock: false, "night"), .slight, "an unlock never naps")
+        XCTAssertEqual(wave(stayed: minute, "night"), .nap, "a night lock naps, however soon after the last")
+        XCTAssertEqual(MomentRule.bye(stayedMs: minute, day: ["night"], working: false, mood: "calm", said: true, manners: MomentRule.own), .slight, "good night is said once")
+        XCTAssertEqual(wave("night", working: true, waved: true), .slight, "it keeps watching")
+        XCTAssertEqual(wave("night", working: true), .wave)
         for mood in ["cross"] {
             XCTAssertEqual(wave(mood: mood), .snub)
             XCTAssertEqual(wave(lock: false, mood: mood), .snub)
-            XCTAssertEqual(wave(night: true, mood: mood), .snub, "no nap in a huff")
+            XCTAssertEqual(wave("night", mood: mood), .snub, "no nap in a huff")
         }
-        XCTAssertEqual(wave(mood: "sad"), .wave, "only cross snubs")
+        XCTAssertEqual(wave("evening", mood: "sad"), .wave, "only cross snubs")
         // You stopping for the day: good night, an agent working or not, and no nap but the night's.
-        func stop(since: Int64? = nil, night: Bool = false, working: Bool = false, mood: String = "calm") -> MomentRule.Wave {
-            MomentRule.bye(sinceLastMs: since, night: night, working: working, mood: mood, stopping: true)
+        func stop(_ part: String = "day", working: Bool = false, mood: String = "calm") -> MomentRule.Wave {
+            MomentRule.bye(stayedMs: minute, day: [part], working: working, mood: mood, stopping: true)
         }
-        XCTAssertEqual(stop(since: minute), .night, "however soon after the last")
+        XCTAssertEqual(stop(), .night, "however soon after the last")
         XCTAssertEqual(stop(working: true), .night)
-        XCTAssertEqual(stop(night: true, working: true), .night)
-        XCTAssertEqual(stop(night: true), .nap, "the night's nap is still its")
+        XCTAssertEqual(stop("night", working: true), .night)
+        XCTAssertEqual(stop("night"), .nap, "the night's nap is still its")
         XCTAssertEqual(stop(mood: "cross"), .snub)
         // Told to hush: slight at any lock, and still a snub when cross.
-        for night in [false, true] {
-            XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: night, working: false, mood: "calm", stopping: true, hushed: true), .slight)
-            XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: night, working: false, mood: "cross", hushed: true), .snub)
+        for part in ["evening", "night"] {
+            XCTAssertEqual(MomentRule.bye(stayedMs: nil, day: [part], working: false, mood: "calm", stopping: true, hushed: true), .slight)
+            XCTAssertEqual(MomentRule.bye(stayedMs: nil, day: [part], working: false, mood: "cross", hushed: true), .snub)
         }
     }
 
@@ -152,7 +156,7 @@ final class LockTests: XCTestCase {
     /// and nothing else; the nap a real wave, and it sleeps.
     func testTheWaveAsItPlays() throws {
         var queued: [Moment] = [], napped: [Int64] = []
-        var tags = ["day"], moment: [String] = [], mood = "calm", sinceLast: Int64?
+        var tags = ["day"], moment: [String] = [], mood = "calm", stayed: Int64? = 180 * minute
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, manners: MomentRule.own, calendar: { _ in tags }, replies: lines,
                                  moment: { _ in moment }, nap: { napped.append($0) },
                                  moodFace: { _ in mood == "cross" ? "grumpy" : "calm" }, moodID: { _ in mood },
@@ -160,7 +164,7 @@ final class LockTests: XCTestCase {
         let log = Transcript.log().view(now: t0)
         let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0, at: t0 + 1)
         func play(_ e: Event) throws -> String {
-            let facts: [String: JSONValue] = sinceLast.map { ["since_last_ms": .int($0)] } ?? [:]
+            let facts: [String: JSONValue] = stayed.map { [TranscriptView.stayedFact: .int($0)] } ?? [:]
             let ruled = try XCTUnwrap(react.ruled(e, facts: facts, log: log))
             return try XCTUnwrap(react.play(ruled, about: e, log: log)?.message)
         }
@@ -173,7 +177,7 @@ final class LockTests: XCTestCase {
         XCTAssertTrue(real.contains("moment (medium), waving, holding up a sign: \"see ya!\""), real)
         if !Recording.all.isEmpty { XCTAssertEqual(queued.last?.say?.takes.isEmpty, false, "with a word") }
 
-        sinceLast = 5 * minute
+        stayed = 5 * minute
         let slight = try play(lock)
         XCTAssertTrue(MomentRule.Greeting.slightBye.clips.contains(queued.last?.reply ?? ""))
         XCTAssertEqual(queued.last?.say?.takes, [], "in silence")
@@ -191,7 +195,7 @@ final class LockTests: XCTestCase {
         XCTAssertNil(queued.last?.sign)
 
         moment = ["working"]
-        sinceLast = nil
+        stayed = 180 * minute
         _ = try play(lock)
         XCTAssertEqual(queued.last?.sign, "i got this", "it keeps watching")
         XCTAssertEqual(napped, [])
@@ -213,7 +217,7 @@ final class LockTests: XCTestCase {
         tags = ["day"]
         moment = ["working"]
         napped = []
-        sinceLast = 5 * minute
+        stayed = 5 * minute
         let stopLock = PresenceDetector.lockEvent(at: 600 * minute)
         let stopped = try play(stopLock)
         XCTAssertTrue(MomentRule.Greeting.night.clips.contains(queued.last?.reply ?? ""), "good night is a real wave")
@@ -245,7 +249,8 @@ final class LockTests: XCTestCase {
                                  replies: lines, hushed: { _ in hushed }, talk: { hushed ? .quiet : .normal }, moodFace: { _ in "happy" }, moodID: { _ in "happy" })
         let log = Transcript.log()
         let lock = PresenceDetector.lockEvent(at: t0), unlock = PresenceDetector.unlockEvent(since: t0 - 2 * 3_600_000, at: t0)
-        for (e, facts, clips) in [(lock, [String: JSONValue](), MomentRule.Greeting.slightBye.clips),
+        let stayed: [String: JSONValue] = [TranscriptView.stayedFact: .int(MomentRule.longStayMs)]
+        for (e, facts, clips) in [(lock, stayed, MomentRule.Greeting.slightBye.clips),
                                   (unlock, ["locked_ms": .int(2 * 3_600_000)], MomentRule.Greeting.slightHello.clips)] {
             let ruled = try XCTUnwrap(react.ruled(e, facts: facts, log: log.view(now: t0)))
             let result = react.play(ruled, about: e, log: log.view(now: t0))
@@ -257,10 +262,10 @@ final class LockTests: XCTestCase {
             XCTAssertEqual(queued.last?.mood, "calm", "the hush's calm face, not a happy one")
             XCTAssertTrue(said.hasSuffix("(small), waving."), said)
         }
-        // Your words end the hush: the first lock in a while waves for real.
+        // Your words end the hush: a lock after a long stay waves for real.
         hushed = false
         let later = PresenceDetector.lockEvent(at: t0 + 2000)
-        let ruled = try XCTUnwrap(react.ruled(later, facts: [:], log: log.view(now: t0 + 2000)))
+        let ruled = try XCTUnwrap(react.ruled(later, facts: stayed, log: log.view(now: t0 + 2000)))
         _ = react.play(ruled, about: later, log: log.view(now: t0 + 2000))
         XCTAssertEqual(queued.last?.sign, "see ya!")
         XCTAssertEqual(queued.last?.mood, "happy")
@@ -276,7 +281,7 @@ final class LockTests: XCTestCase {
             let writer = Runtime.BuddySetup(buddy: rig.pipeline.buddy, steering: RuntimeTests.steering, reactions: Reactions(),
                                     queue: { r, p in queued.append(r); p.finish(.done) }, speaks: { false }, talk: { .normal })
             _ = Runtime.brain(rig.pipeline, writer)
-            rig.wait(1000)  // the harness's clock is its inputs'
+            stay(rig)
             rig.pipeline.harness.emit(Event.did("Boop replied bye", for: nil, action: MomentOutput.outputName, by: "brain", facts: ["reply": "bye"], at: rig.now))
             rig.now += after
             rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
@@ -284,6 +289,13 @@ final class LockTests: XCTestCase {
             XCTAssertTrue(clips.contains(queued.last?.reply ?? ""), "\(after) ms after: \(queued.last?.reply ?? "-")")
             XCTAssertEqual(queued.last?.sign == nil, !second)
         }
+    }
+
+    /// You came to the Mac, and stay for `MomentRule.longStayMs`.
+    private func stay(_ rig: CoreRig) {
+        rig.pipeline.lock(PresenceDetector.unlockEvent(since: rig.now - minute, at: rig.now))
+        rig.now += MomentRule.longStayMs
+        rig.wait(1000)  // the harness's clock is its inputs'
     }
 
     /// Through the pipeline, as the app runs: a lock plays its wave with
@@ -295,9 +307,11 @@ final class LockTests: XCTestCase {
                                 queue: { r, p in queued.append(r); p.finish(.done) }, speaks: { false }, talk: { .normal })
         _ = Runtime.brain(rig.pipeline, writer)
         rig.pipeline.brain = false
+        stay(rig)
+        queued = []
         let step = rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))
         XCTAssertEqual(queued.count, 1)
-        XCTAssertTrue(MomentRule.Greeting.bye.clips.contains(queued.last?.reply ?? ""), "a first lock: a real wave")
+        XCTAssertTrue(MomentRule.Greeting.bye.clips.contains(queued.last?.reply ?? ""), "after a long stay: a real wave")
         let did = try XCTUnwrap(step.recorded.first { $0.kind == Event.did && $0.action == MomentOutput.outputName })
         XCTAssertEqual(did["by"]?.string, "rule")
         XCTAssertEqual(step.views.map(\.wakesBrain), [false], "and no pass")

@@ -144,9 +144,12 @@ public final class TranscriptView {
         /// The away you haven't come back from, paired as the memory
         /// reader pairs it.
         var away = AwayAndBack()
-        /// The newest dream not yet told (a `dream` event): the first line
-        /// that's yours while you're at the Mac tells it.
+        /// The newest dream not yet told (a `dream` event): the day's first
+        /// hello tells it (`told`).
         var untold: Event?
+        /// When the day's first hello came: one cut short may tell its
+        /// dream again for `retellMs`.
+        var firstHelloAt: Int64?
         /// The line that's telling it, until the moment it brought has
         /// played: its event, when it came, and the moment's `did`, once one
         /// started.
@@ -164,9 +167,11 @@ public final class TranscriptView {
         /// The last agent event, poke, thing you said or coming back.
         var lastActivityAt: Int64?
         /// When the screen last locked, for the next lock's line, and
-        /// whether it's locked now.
+        /// whether it's locked now; and when you last came to the Mac, by
+        /// an unlock or back from an away.
         var lastLockAt: Int64?
         var locked = false
+        var cameAt: Int64?
         /// The last event folded, and whether the last agent event had a
         /// line: a request it answered says so only when it didn't.
         var at = 0
@@ -536,7 +541,7 @@ public final class TranscriptView {
     /// you (`closeFact`). And at most one extra, the first that's there:
     /// on that first time, a special day's words (`daySignFact`), which
     /// the pack's steering says or lets go by (`Signs.specialDay`); else the
-    /// dream not yet told (`told`); else what happened while you were away,
+    /// dream (`told`); else what happened while you were away,
     /// which your coming back's line already carries (`noticedFact`).
     ///
     /// A request that needs you holds the screen, so no hello plays: the
@@ -546,6 +551,7 @@ public final class TranscriptView {
         let today = time.boopDay(e.at)
         let first = fold.shownUp != today
         fold.shownUp = today
+        if first { fold.firstHelloAt = e.at }
         if holdsScreen() {
             if first {
                 fold.helloOwed = today
@@ -567,6 +573,8 @@ public final class TranscriptView {
         if first, let sign = daySign(e.at) {
             line.facts[Self.daySignFact] = .string(sign)
             line.facts[Self.noticedFact] = nil
+            // The day had its one extra: at lunch a dream is old news.
+            fold.untold = nil
             return line
         }
         return told(line, e)
@@ -613,6 +621,10 @@ public final class TranscriptView {
     /// Whether `e` is you showing up: back at the Mac, or a touch.
     static func showsUp(_ e: Event) -> Bool { (e.type == .presence && e.phase == .end) || Yours.touch(e) }
 
+    /// How long after the day's first hello another may still tell the
+    /// dream that one didn't get to.
+    static let retellMs: Int64 = 60 * 60_000
+
     /// How long a line that tells the dream waits for its moment to start
     /// before another may tell it: past a pass's deadline. A moment that
     /// started ends by itself, within `MomentOutput.openForMs`.
@@ -651,19 +663,24 @@ public final class TranscriptView {
         }
     }
 
-    /// Tells the dream not yet told the first time you show up after it
-    /// was dreamed: your coming back or, with none, your first touch (a
-    /// poke or a care gesture). Never a prompt (it has its own sign), a
-    /// word to the buddy (its reply's sign), an agent's event or a
-    /// check-in, so it never plays to an empty room. It stays untold until
-    /// the moment has played (`played`): a brain that failed or a needs-you
-    /// doesn't lose it, and your next showing up tells it. Its facts say
-    /// which dream, for the memory to mark it told, the reason and the
-    /// dream's signs.
+    /// Tells the dream not yet told at the day's first hello: your coming
+    /// back or, with none, your first touch (a poke or a care gesture).
+    /// Never a prompt (it has its own sign), a word to the buddy (its
+    /// reply's sign), an agent's event or a check-in, so it never plays to
+    /// an empty room. It stays untold until the moment has played
+    /// (`played`): cut short, by a brain that failed or a needs-you, your
+    /// next showing up within `retellMs` tells it, and after that nothing
+    /// does. Its facts say which dream, for the memory to mark it told, the
+    /// reason and the dream's signs.
     func told(_ line: Line, _ e: Event) -> Line {
         var line = line
-        guard let dream = fold.untold,
-              let about = (dream["about"] ?? dream["weekday"])?.string, let sentence = dream["sentence"]?.string else { return line }
+        // One dreamed since the day's first hello waits for the next day's.
+        guard let dream = fold.untold, let helloAt = fold.firstHelloAt, helloAt >= dream.at else { return line }
+        guard e.at - helloAt <= Self.retellMs else {
+            fold.untold = nil
+            return line
+        }
+        guard let about = (dream["about"] ?? dream["weekday"])?.string, let sentence = dream["sentence"]?.string else { return line }
         if let telling = fold.telling, telling.did != nil || e.at - telling.at < Self.tellingWaitMs { return line }
         fold.telling = (e.seq, e.at, nil)
         let told = EventLine.dreamed(about: about, sentence: sentence, name: name)
@@ -1284,6 +1301,7 @@ public final class TranscriptView {
             return Line(EventLine.away, facts: ["why": .string(e.specificType), "since": .int(since)])
         case .back(let ms?)?:
             noteActivity(e.at)
+            fold.cameAt = e.at
             var facts: [String: JSONValue] = ["away": .string(Band.away(ms: ms)), "away_ms": .int(ms)]
             if let noticed = Notices.whileAway(fold.whileAway) { facts[Self.noticedFact] = .string(noticed) }
             fold.whileAway = []
@@ -1294,7 +1312,8 @@ public final class TranscriptView {
     }
 
     /// The Mac's screen locked or unlocked. A lock says how long since the
-    /// last, and an unlock how long it was locked; an unlock ending an away
+    /// last and how long you were there (`stayedFact`), and an unlock how
+    /// long it was locked; an unlock ending an away
     /// has no line, so no pass: the back that follows at your first touch is
     /// the one reaction. An unlock is you, so it's activity.
     func lock(_ e: Event) -> Line? {
@@ -1302,9 +1321,13 @@ public final class TranscriptView {
         if e.phase == .start {
             let sinceLast = fold.lastLockAt.map { max(0, e.at - $0) }
             fold.lastLockAt = e.at
-            return Line(EventLine.locked(sinceLastMs: sinceLast), facts: sinceLast.map { ["since_last_ms": .int($0)] } ?? [:])
+            var facts: [String: JSONValue] = [:]
+            facts["since_last_ms"] = sinceLast.map { .int($0) }
+            facts[Self.stayedFact] = fold.cameAt.map { .int(max(0, e.at - $0)) }
+            return Line(EventLine.locked(sinceLastMs: sinceLast), facts: facts)
         }
         noteActivity(e.at)
+        fold.cameAt = e.at
         guard fold.away.since == nil, let since = e["since"]?.int else { return nil }
         let ms = max(0, e.at - since)
         return Line(EventLine.unlocked(afterMs: ms), facts: ["locked_ms": .int(ms)])
@@ -1500,6 +1523,9 @@ public final class TranscriptView {
     public static let noticedFact = "noticed"
     /// The dream's own line, on the line of the moment that tells it.
     public static let dreamToldFact = "dream_told"
+
+    /// A lock's fact: how long since you came to the Mac.
+    static let stayedFact = "stayed_ms"
 
     /// The fact on a finish brought back once nothing needs you.
     static let missedFact = "while_needed"
