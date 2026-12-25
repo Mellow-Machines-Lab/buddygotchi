@@ -109,7 +109,7 @@ struct StackView: View {
         return Button { stack.press(session) } label: {
             LitBoop(look: SmallBoop(session, finished: finished), color: model.color, light: AgentLights.shared.light(session),
                     width: asks ? Self.asker : Self.boop)
-                .overlay(alignment: .bottomTrailing) { if finished, !asks, session.finish?.how != .limit { EndMark(done: session.finish?.how == .done).offset(x: 0, y: 3) } }
+                .overlay(alignment: .bottomTrailing) { if finished, !asks, session.finish?.how != .limit, session.finish?.how != .signedOut { EndMark(done: session.finish?.how == .done).offset(x: 0, y: 3) } }
                 .frame(width: Self.boop, height: asks ? Self.askerPlace : Self.place)
                 .offset(x: out)
                 // Resting, or while another needs you, it's in the dark.
@@ -175,16 +175,24 @@ struct StackBeside: View {
     enum Says: Equatable {
         /// `asking` is how many ask for you, this one first.
         case label(SessionSummary), bubble(SessionSummary, asking: Int = 1), more([SessionSummary])
+        /// An agent's limit, beside the first of its sessions, `at`.
+        case limit(LimitsSource.Standing, at: String)
 
         /// The place it's about: a session's, or nil for "+N"'s.
         var key: String? {
             switch self {
             case .label(let s), .bubble(let s, _): s.key
+            case .limit(_, let at): at
             case .more: nil
             }
         }
         /// There's something to click on it.
-        var isClicked: Bool { if case .label = self { false } else { true } }
+        var isClicked: Bool {
+            switch self {
+            case .label, .limit: false
+            case .bubble, .more: true
+            }
+        }
     }
 
     @ObservedObject var model: AppModel
@@ -200,6 +208,7 @@ struct StackBeside: View {
         case .label(let s):
             StackLabel(title: s.needsYou ? s.callsYou : s.title, line: s.needsYou ? s.askLine : s.doing(), needsYou: s.needsYou)
         case .bubble(let s, let asking): StackBubble(model: model, session: s, asking: asking) { stack.press(s) }
+        case .limit(let l, _): StackLabel(title: l.title, line: l.line)
         case .more(let sessions): StackMore(model: model, sessions: sessions) { stack.press($0) }
         }
     }
@@ -261,9 +270,9 @@ private struct StackBubble: View {
                 .padding(.top, 9)
             }
         }
-        // As wide as its words: a finish asks nothing, so it's small.
-        .frame(width: asks ? 178 : nil, alignment: .leading)
-        .frame(maxWidth: 192, alignment: .leading)
+        // As wide as its words: a finish asks nothing, so it's small. Words
+        // that wrap need their width said, to get the height they take.
+        .frame(width: asks ? 178 : max(title.count, line?.count ?? 0) > 32 ? 240 : nil, alignment: .leading)
         .fixedSize()
         .padding(.horizontal, asks ? 13 : Theme.gapMid).padding(.vertical, asks ? 11 : Theme.gapSnug)
         .besideTheBar()

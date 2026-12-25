@@ -52,6 +52,7 @@ final class MenuBarItem: NSObject {
         }
         let pill = status.flatMap {
             MenuBarPill.now($0.sessions, news: model.news, listening: $0.listening, thinking: model.talk.phase == .thinking,
+                            limits: $0.limits,
                             stack: $0.settings.stack.on, at: now)
         }
         if pill?.words != noRoomFor { noRoomFor = nil }

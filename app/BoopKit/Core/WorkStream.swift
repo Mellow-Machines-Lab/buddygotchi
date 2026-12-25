@@ -497,6 +497,8 @@ struct WorkStream {
             case "context_limit": shown = ("context full", "drop")
             case "rate_limit": shown = ("rate limit", "drop")
             case "overloaded": shown = ("overloaded", "drop")
+            // Its sign says why (`MomentDraft.limitSign`).
+            case MomentRule.signedOutError: shown = ("stopped", "drop")
             default: shown = ("failed", "drop")
             }
         case .stopped?: shown = ("stopped", "drop")

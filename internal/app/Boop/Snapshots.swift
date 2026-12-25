@@ -1264,6 +1264,13 @@ enum Snapshots {
             }()),
             // Every notice, each with its longest words, Details open.
             ("long-notices", longNotices(installer)),
+            // An agent low on its limit, under the list.
+            ("limits", {
+                var s = finishes()
+                s.limits = [limit(.claude, .low, left: 8)]
+                return model(installer, status: s)
+            }()),
+            ("signed-out", model(installer, status: signedOut())),
             // Many sessions, a long project, two in one project told apart
             // by their threads' names, and one needing you from no folder.
             ("crowded", model(installer, status: status(sessions: [
@@ -1283,6 +1290,19 @@ enum Snapshots {
         s.sessions[0].finish = .init(.done, at: Date(), said: "All 24 tests passed")
         s.sessions[1].finish = .init(.failed, at: Date(), said: "The build broke")
         s.sessions[2].finish = .init(.limit, at: Date(), said: nil)
+        return s
+    }
+
+    /// How an agent stands with its limit.
+    static func limit(_ agent: Agent, _ stage: LimitsSource.Stage, left: Int) -> LimitsSource.Standing {
+        .init(agent: agent, stage: stage, left: left, resetsAt: 0, back: "Saturday night", gone: stage == .fast ? "Saturday" : nil)
+    }
+
+    /// Two of Claude's stopped, signed out: one says so.
+    static func signedOut() -> Runtime.Status {
+        var s = status(sessions: [["claude", "boop-website", "idle", "Checkout"], ["codex", "api", "work", "Billing"], ["claude", "jetpack", "idle", "Prices"]])
+        for i in [0, 2] { s.sessions[i].finish = .init(.signedOut, at: Date()) }
+        s.sessions[0].wantsSignIn = true
         return s
     }
 
@@ -1320,6 +1340,12 @@ enum Snapshots {
         one("asks-pointed", status(sessions: asking)) { $0.pointed = $1[0].key }
         one("two-ask", status(sessions: [["claude", "jetpack", "wait", "Prices"]] + asking)) { $0.saying = $1[0].key }
         one("done", finishes()) { $0.saying = $1.first { $0.finish != nil }?.key }
+        var replied = finishes()
+        replied.sessions[0].finish?.said = "Paying by card works again, and the cart keeps what you put in it."
+        one("done-reply", replied) { $0.saying = $1.first { $0.finish != nil }?.key }
+        one("limit", status(sessions: working)) { state, _ in state.limit = limit(.claude, .low, left: 8) }
+        one("limit-pace", status(sessions: working)) { state, _ in state.limit = limit(.codex, .fast, left: 25) }
+        one("signed-out", signedOut()) { $0.saying = $1[0].key }
         one("many", status(sessions: many))
         one("many-open", status(sessions: many)) { state, _ in state.moreOpen = true }
         one("full-screen", status(sessions: asking)) { state, _ in state.peeking = true }

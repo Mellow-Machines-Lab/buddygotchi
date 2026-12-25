@@ -157,6 +157,7 @@ extension Runtime {
         s.minuteOfDay = time.minuteOfDay(core.wall(now))
         s.needsYou = core.needsYouShowing
         s.waiting = core.waiting
+        s.limits = core.limits
         s.onCall = core.along.onCall
         s.youSpeak = core.along.speaking
         return s

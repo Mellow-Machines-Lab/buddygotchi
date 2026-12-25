@@ -341,6 +341,7 @@ final class AppModel: ObservableObject {
         latest = status
         var news = news
         news.take(status.sessions)
+        news.take(limits: status.limits)
         if news != self.news { self.news = news }
         AgentLights.shared.use(status.sessions)
         if shown || onboardingShown { catchUp() }
@@ -600,6 +601,7 @@ final class AppModel: ObservableObject {
     /// Takes you to where an agent runs, since you always answer it there.
     func open(_ session: SessionSummary) {
         news.saw(session.key)
+        if session.wantsSignIn { runtime?.putOffSignIn(session.agent) }
         if let thread = session.thread { runtime?.openThread(thread) }
     }
 
@@ -609,6 +611,7 @@ final class AppModel: ObservableObject {
     /// Stops showing an agent's request, as a finger held on the board's
     /// does; it still waits for you where it runs.
     func dismiss(_ session: SessionSummary) {
+        if session.wantsSignIn { runtime?.putOffSignIn(session.agent); return }
         guard let thread = session.thread, let id = session.request else { return }
         runtime?.dismiss(thread, request: id)
     }
@@ -782,6 +785,7 @@ final class AppModel: ObservableObject {
     var dreams: Bool { kept.dreams }
     /// Whether Boop may look for Codex approvals in its sidebar.
     var codexApprovalAlerts: Bool { kept.codexApprovalAlerts }
+    func readsLimits(_ agent: Agent) -> Bool { kept.readsLimits(agent) }
 
     /// Changes Settings (`Runtime.change`), the one way in for the
     /// popover and onboarding. The views show it at once; the runtime's
@@ -1251,7 +1255,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // reads the Mac; the runtime starts and stops them.
         let meetings = MeetingsReader(log: options.log)
         AgendaController.shared.meetings = meetings
-        options.sources = [FrontAppReader(), BadgesReader(log: options.log), meetings, WeatherReader(log: options.log)]
+        options.sources = [FrontAppReader(), BadgesReader(log: options.log), meetings, WeatherReader(log: options.log),
+                           LimitsReader(asks: [.codex: CodexLimits.ask(home: URL(fileURLWithPath: ThreadName.codexHome)),
+                                               .claude: ClaudeLimits.ask(folder: stateDir.appendingPathComponent("limits"))], log: options.log)]
         options.displays = { AlongReader.displays() }
         options.onScreen = { BoardWindow.place.now }
         // Your prompts, read on this Mac on macOS 26 whenever Apple

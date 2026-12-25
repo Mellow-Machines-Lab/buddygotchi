@@ -16,6 +16,7 @@ TRUE NOW
 [true_now.raining] It is raining.
 [true_now.agents_work] An agent is at work.
 {true_now.waiting} waits for the person.
+{true_now.limits}
 
 RECENTLY
 {recent.rows}

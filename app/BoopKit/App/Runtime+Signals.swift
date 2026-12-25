@@ -1,3 +1,4 @@
+import AgentHooks
 import Foundation
 import MellowHarness
 
@@ -169,6 +170,7 @@ extension Runtime {
             }
         }
         tellWeather()
+        tellLimits()
         noteSourcesReading(at: options.clock())
     }
 
@@ -183,6 +185,25 @@ extension Runtime {
             for source in options.sources { reports += source.look(mac) }
         }
         reports.forEach(signal)
+    }
+
+    /// Hands the limits' reader who works and whose limits it may read, at
+    /// every tick: it looks only when that matters. How each agent stands
+    /// comes back here.
+    func tellLimits() {
+        guard sourcesStarted, let reader = options.sources.lazy.compactMap({ $0 as? LimitsReader }).first else { return }
+        let working = Set(core.sessions.values.filter { $0.turn.startedAt != nil }.map(\.agent))
+        reader.tell(.init(on: Set(Agent.allCases.filter(settings.readsLimits)), working: working, marks: .init(rig.steering.manners))) { [weak self] stands in
+            self?.home.async { [weak self] in
+                guard let self, core.limits != stands else { return }
+                core.limits = stands
+                changed()
+            }
+        }
+        for (agent, at) in core.limitHits where at > limitsHurried[agent] ?? .min {
+            limitsHurried[agent] = at
+            reader.hurry(agent)
+        }
     }
 
     /// Hands the weather's reader the city in the settings

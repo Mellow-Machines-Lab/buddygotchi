@@ -14,6 +14,7 @@ struct AgentsPane: View {
             DeskRows {
                 ForEach(Agent.allCases, id: \.self, content: agentRow)
                 if model.hooks[.codex] == .installed { approvalsRow }
+                ForEach(Agent.allCases.filter { model.hooks[$0] == .installed }, id: \.self, content: limitsRow)
             }
             if model.restartAgents {
                 Text("Restart the agents you have open, so \(model.name) sees them.").font(.deskLine).foregroundStyle(Theme.inkSoft)
@@ -44,6 +45,17 @@ struct AgentsPane: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             mayLook = Runtime.canReadCodexApprovals
         }
+    }
+
+    /// Whether Boop looks at how much is left of an agent's plan.
+    private func limitsRow(_ agent: Agent) -> some View {
+        let on = model.readsLimits(agent), who = agent.shortName
+        return DeskRow(title: "\(who)’s limit", sub: on ? "\(model.name) says when it runs low" : "Off. \(model.name) won’t see it run low") {
+            Toggle("\(who)’s limit", isOn: Binding(get: { on }, set: { value in model.change { $0.setReadsLimits(agent, value) } }))
+                .toggleStyle(.boop).labelsHidden()
+        }
+        .help(agent == .codex ? "Read from Codex’s own logs on this Mac: only the percent used and when it starts over."
+            : "\(model.name) asks Claude Code on this Mac how much is used. That spends none of it, and \(model.name) never sees your sign-in.")
     }
 
     private static let accessibility = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!

@@ -20,6 +20,8 @@ public enum Asides {
     /// your stroke or your words took a step off it and it holds
     /// (`MoodOutput.eased`), and when they ended it.
     public static let stillCross = "still_cross", stillSad = "still_sad", madeUp = "made_up"
+    /// An agent's turn couldn't go on: you're signed out of it. `{what}` is the agent.
+    public static let signedOut = "signed_out"
     /// The facts `tags` reads for those: whether it's the first step of
     /// this upset (the row with the tip), and what you did.
     static let firstFact = "making_up_first", byFact = "making_up_by", moodFact = "making_up_mood"

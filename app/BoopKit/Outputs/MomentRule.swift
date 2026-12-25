@@ -80,6 +80,13 @@ public enum MomentRule {
         }
     }
 
+    /// The class of a turn's error that says its agent is signed out
+    /// (`ErrorClass`), and whether a finish's line `facts` tell that.
+    static let signedOutError = "auth"
+    static func signedOut(_ facts: [String: JSONValue]) -> Bool {
+        facts["outcome"] != nil && facts["error"]?.string == signedOutError
+    }
+
     /// Whether a finished turn's last message asks you something.
     static func asks(_ facts: [String: JSONValue]) -> Bool {
         facts["message"]?.object?["kind"]?.string == MessageText.Kind.question.rawValue
@@ -102,7 +109,7 @@ public enum MomentRule {
     /// Whether a finished turn's face names its thread on the board (the
     /// low sign): a work turn's, but a reply.
     static func namesTurn(_ facts: [String: JSONValue]) -> Bool {
-        finish(facts) != .reply && TurnMode.of(facts) == .work
+        finish(facts) != .reply && !signedOut(facts) && TurnMode.of(facts) == .work
     }
 
     // MARK: The agent's line

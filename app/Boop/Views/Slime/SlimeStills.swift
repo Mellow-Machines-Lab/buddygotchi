@@ -133,6 +133,7 @@ extension SmallBoop {
     /// The look an agent has: asking while it needs you, asleep while it
     /// rests, and as its finish went while that is news.
     init(_ session: SessionSummary, finished: Bool = false, now: Date = Date()) {
+        guard !session.wantsSignIn else { self = .asking; return }
         self = switch session.status {
         case .waiting: .asking
         case .working: .awake
@@ -145,7 +146,7 @@ extension SmallBoop {
     private static func finished(_ how: SessionSummary.Finish.How?) -> SmallBoop {
         switch how {
         case .failed?: SmallBoop(mood: "sad")
-        case .limit?: .asleep
+        case .limit?, .signedOut?: .asleep
         default: SmallBoop(mood: "proud")
         }
     }

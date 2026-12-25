@@ -113,7 +113,7 @@ public enum StatusReply {
     static func isWorkQuestion(_ words: String) -> Bool {
         let said = tokens(words)
         let phrase = " " + said.joined(separator: " ") + " "
-        return directWork(said) || asksWaiting(said) || phrase.contains(" what needs my input ")
+        return directWork(said) || asksWaiting(said) || asksLimits(said) || phrase.contains(" what needs my input ")
     }
 
     /// Whether `said` asks who, or what, waits on you: "who needs me?",
@@ -151,6 +151,21 @@ public enum StatusReply {
             && pairs.contains { (by.contains($0.0) && you.contains($0.1)) || (you.contains($0.0) && after.contains($0.1)) }
     }
 
+    /// Whether `said` asks what's left of a limit: "how much claude is
+    /// left?", "what's my usage?", not "how much is left to do?".
+    static func asksLimits(_ said: [String]) -> Bool {
+        if !["limit", "limits", "usage", "quota"].allSatisfy({ !said.contains($0) }) { return true }
+        return zip(said, said.dropFirst()).contains { $0 == ("how", "much") } && said.contains("left") && agents.contains(where: said.contains)
+    }
+
+    /// What's left, of the agents you named or of every one Boop knows it of.
+    static func left(_ limits: [LimitsSource.Standing], named: [String]) -> Answer {
+        let these = limits.filter { named.isEmpty || named.contains($0.agent.rawValue) }
+        guard !these.isEmpty else { return Answer(sign: "i can't see that") }
+        if these.count == 1 { return Answer(sign: "\(these[0].agent.rawValue): \(these[0].left)% left") }
+        return Answer(sign: these.map { "\($0.agent.rawValue) \($0.left)%" }.joined(separator: " "))
+    }
+
     /// Whether `said` asks how many: "how many agents do I have?".
     static func asksCount(_ said: [String]) -> Bool { zip(said, said.dropFirst()).contains { $0 == ("how", "many") } }
 
@@ -170,9 +185,10 @@ public enum StatusReply {
     /// asked how long you've been at it, the stretch, once nothing waits on
     /// you.
     public static func answer(_ sessions: [Agent], words: String, at now: Int64, stretchSince: Int64? = nil,
-                              focusedDesk: Int? = nil) -> Answer {
+                              focusedDesk: Int? = nil, limits: [LimitsSource.Standing] = []) -> Answer {
         let said = tokens(words)
         let named = agents.filter { said.contains($0) }
+        if asksLimits(said) { return left(limits, named: named) }
         let asked = sessions.filter { s in named.contains(s.agent) || s.places.contains { mentions(said, $0) } }
         if named.isEmpty, asked.isEmpty, !asksCount(said), directWork(said), let focusedDesk {
             guard let target = sessions.first(where: { $0.desk == focusedDesk }) else {

@@ -774,6 +774,7 @@ public enum NoticingRules {
     /// in 10 min"; for a condition open, "code for 75 min"; for a day,
     /// "no mail today". Nil when none fits.
     static func short(_ p: Pattern, _ s: Seen) -> String? {
+        if let limit = LimitsSource.short(s.name, s.facts) { return limit }
         let ones = (Signal.catalog[s.name]?.entry.facts ?? [:]).filter { if case .one = $0.value { true } else { false } }
         let subject = ones.keys.sorted().lazy.compactMap { s.facts[$0]?.string }.first ?? s.name.replacingOccurrences(of: "_", with: " ")
         switch s.kind {

@@ -106,7 +106,8 @@ extension PageBuilder {
                         feelings: feels.map { Feelings.inWords($0, mood: page.mood) } ?? "", missesYou: misses,
                         minutesSinceBoopSpoke: page.said.last.map { Int(max(0, page.now - $0.at) / 60_000) }),
             trueNow: .init(clock: words.heading(page.now), today: words.today(page.now), onCall: stands.onCall, personSpeaks: stands.youSpeak, hushed: stands.hushed,
-                           raining: stands.open["rain"] != nil, agentsWork: stands.busy, waiting: stands.waiting),
+                           raining: stands.open["rain"] != nil, agentsWork: stands.busy, waiting: stands.waiting,
+                           limits: stands.limits.map(\.sentence)),
             recent: .init(rows: rows(before: page.event, words, log)),
             justHappened: .init(text: words.line(page.event.seq).map { ([$0.text] + $0.notes).joined(separator: "\n") } ?? "",
                                 took: Self.took(page.facts)))

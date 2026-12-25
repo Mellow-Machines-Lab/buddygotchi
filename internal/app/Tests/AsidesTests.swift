@@ -211,7 +211,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(Asides.whatLength, 24)
         let asides = rows.filter { $0.tags.first == "aside" }
         XCTAssertGreaterThan(asides.count, 40)
-        let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp]
+        let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp, Asides.signedOut]
         let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "night", "tip", "touch", "words", "cross", "sad"])
             .union(TranscriptView.checks)
         for aside in asides {

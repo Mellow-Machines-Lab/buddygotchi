@@ -198,6 +198,7 @@ private struct NowSheet: View {
                 case .agents: AgentList(model: model, sessions: now.listed)
                 case .starting, .stopped: EmptyView()
                 }
+                if now.kind == .agents || now.kind == .empty { LimitRows(limits: model.status?.limits ?? []) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, Theme.gapMid)
@@ -235,6 +236,24 @@ private struct NowSheet: View {
     }
 }
 
+/// What's left of an agent's limit, under your agents while it's low: a
+/// line of text for each, until it starts over.
+private struct LimitRows: View {
+    let limits: [LimitsSource.Standing]
+
+    var body: some View {
+        ForEach(limits, id: \.agent) { limit in
+            Hairline()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(limit.title).font(.deskRowStrong).foregroundStyle(Theme.ink)
+                Text(limit.line).font(.deskLine).foregroundStyle(Theme.inkSoft)
+            }
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 /// The agents that need you: solid amber from edge to edge of the window,
 /// the only amber on it. A click opens the agent, where you answer it.
 private struct AskRows: View {
@@ -254,6 +273,7 @@ private struct AskRows: View {
 
     private func row(_ session: SessionSummary) -> some View {
         let sub = session.target == nil ? session.askLine : session.ask
+        let title = session.wantsSignIn ? session.callsYou : session.title
         return HStack(spacing: Theme.gapSnug) {
             HStack(spacing: 4) {
                 // Its middle is over the rows' Boops', and so is its text.
@@ -261,7 +281,7 @@ private struct AskRows: View {
                     .shadow(color: Color(hex: "#5A3200").opacity(0.35), radius: 3, y: 3)
                     .padding(.leading, -4)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(session.title).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.onAmber)
+                    Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.onAmber)
                         .lineLimit(2)  // cut: whole in .help
                     Text(sub).font(.deskSub).foregroundStyle(Theme.onAmberSoft)
                         .lineLimit(2)  // cut: whole in .help
@@ -278,7 +298,7 @@ private struct AskRows: View {
                     .frame(width: 28, height: 28).background(Theme.onAmber.opacity(0.12), in: Circle()).contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .help("Not now. It still waits for you where it runs.")
+            .help(session.wantsSignIn ? "Not now. It stays signed out." : "Not now. It still waits for you where it runs.")
             .accessibilityLabel("Not now")
             if let opens = session.target {
                 Button("Open") { model.open(session) }.buttonStyle(.desk(.onAmber)).help(openVerb(opens).capitalisedFirst)
@@ -370,7 +390,7 @@ struct AgentRow: View {
                         Text("Open").font(.boop(12)).foregroundStyle(Theme.fillLabel)
                             .padding(.horizontal, 11).frame(height: Theme.button)
                             .background(Theme.fill, in: Capsule())
-                    } else if fresh, let how = session.finish?.how, how != .limit {
+                    } else if fresh, let how = session.finish?.how, how != .limit, how != .signedOut {
                         // It just ended: how, until you look.
                         Image(systemName: how == .failed ? "exclamationmark" : "checkmark").font(.system(size: 10, weight: .bold))
                             .foregroundStyle(.white).frame(width: 18, height: 18)

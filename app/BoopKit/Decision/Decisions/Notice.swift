@@ -49,7 +49,8 @@ extension NoticingRules {
     /// The lines for `p` of `s`: the pack's `[noticing <report> <pattern>
     /// <tags…>]` rows whose extra tags are each one of the report's facts'
     /// values (`code`, the category), not shown today (`used`), with `{n}`
-    /// filled from `n` (a row with `{n}` and no number is left out), each
+    /// filled from `n` (a row with `{n}` and no number is left out) and a
+    /// fact's slot with its words ("{back}", "Saturday night"), each
     /// fitting the low sign. Of those, the rows with the most tags, so a
     /// line about code beats one about any app; and of them, the ones the
     /// board can say whole (`voiced`) when there are any.
@@ -60,7 +61,8 @@ extension NoticingRules {
             guard row.tags.count >= 3, row.tags[0] == fact, row.tags[1] == s.name, row.tags[2] == p.rawValue,
                   Set(row.tags.dropFirst(3)).isSubset(of: values), !used.contains(row.text) else { return nil }
             if row.text.contains("{n}"), n == nil { return nil }
-            guard let text = Signs.drawn(row.text.replacingOccurrences(of: "{n}", with: n.map(String.init) ?? "")),
+            let words = Signal.catalog[s.name]?.entry.filled(row.text, s.facts) ?? row.text
+            guard let text = Signs.drawn(words.replacingOccurrences(of: "{n}", with: n.map(String.init) ?? "")),
                   !text.isEmpty, Asides.fits(text) else { return nil }
             return (Line(row: row.text, text: text, take: row.take), row.tags.count)
         }

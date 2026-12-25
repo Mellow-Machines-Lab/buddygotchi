@@ -1,4 +1,5 @@
 import Darwin
+import AgentHooks
 import Foundation
 
 /// The app's own settings, in `settings.json` next to the memory files. Name
@@ -76,6 +77,22 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// Lively speaks with your ElevenLabs key when there is one. Off, the
     /// recorded voice does, and the key stays where it is.
     public var liveVoice = true
+    /// Whether Boop looks at how much is left of Codex's limit, and of
+    /// Claude's. Nil, not chosen: Codex's, which it reads on this Mac, and
+    /// Claude's once Boop may run your Claude Code anyway (`writer`).
+    public var codexLimits: Bool?, claudeLimits: Bool?
+    public func readsLimits(_ agent: Agent) -> Bool {
+        switch agent {
+        case .codex: codexLimits ?? true
+        case .claude: claudeLimits ?? (writer == .claude)
+        }
+    }
+    public mutating func setReadsLimits(_ agent: Agent, _ on: Bool) {
+        switch agent {
+        case .codex: codexLimits = on
+        case .claude: claudeLimits = on
+        }
+    }
     /// Your city as you typed it, for the weather (`WeatherReader`). None,
     /// the guess (`weatherGuess`) stands.
     public var weatherCity: String? {
@@ -184,6 +201,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if soul == nil, (try? c.decode(Tier.self, forKey: .tier)) == .lively, let old = try? c.decodeIfPresent(Temperament.self, forKey: .temperament), old != .cheeky {
             soul = old.rawValue
         }
+        codexLimits = try? c.decodeIfPresent(Bool.self, forKey: .codexLimits)
+        claudeLimits = try? c.decodeIfPresent(Bool.self, forKey: .claudeLimits)
         weatherCity = try? c.decodeIfPresent(String.self, forKey: .weatherCity)
         weatherPlace = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherPlace)
         weatherNotFound = try? c.decodeIfPresent(String.self, forKey: .weatherNotFound)
@@ -195,7 +214,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case writer = "mind"
         case temperament, soul, dreams, liveVoice, codexApprovalAlerts
         case renamed, volume, board, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
-        case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
+        case codexLimits, claudeLimits, weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -215,6 +234,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(soul, forKey: .soul)
         if !dreams { try c.encode(dreams, forKey: .dreams) }
         if !liveVoice { try c.encode(liveVoice, forKey: .liveVoice) }
+        try c.encodeIfPresent(codexLimits, forKey: .codexLimits)
+        try c.encodeIfPresent(claudeLimits, forKey: .claudeLimits)
         try c.encodeIfPresent(weatherCity, forKey: .weatherCity)
         try c.encodeIfPresent(weatherPlace, forKey: .weatherPlace)
         try c.encodeIfPresent(weatherNotFound, forKey: .weatherNotFound)

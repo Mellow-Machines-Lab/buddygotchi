@@ -143,6 +143,6 @@ extension Signal {
     /// `Runtime.Options.sources`).
     public static var sources: [any SignalSource.Type] { [
         AlongSource.self, FrontAppSource.self, StretchSource.self, BadgesSource.self, CalendarSource.self,
-        WeatherSource.self,
+        WeatherSource.self, LimitsSource.self,
     ] }
 }

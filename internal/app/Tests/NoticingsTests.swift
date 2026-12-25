@@ -105,7 +105,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let prompt = Signal.catalog.flatMap { name, known in
             [Event.Phase.start, .end, nil].compactMap { phase in known.entry.part(phase)?.prompt == true ? "\(name) \(phase?.rawValue ?? "")" : nil }
         }
-        XCTAssertEqual(Set(prompt), ["rain start", "rain end", "snow start", "snow end", "break end"])
+        let limits = ["claude", "codex"].flatMap { ["\($0)_fast start", "\($0)_low start", "\($0)_out end"] }
+        XCTAssertEqual(Set(prompt), Set(["rain start", "rain end", "snow start", "snow end", "break end"] + limits))
         for (name, phase) in [("rain", .start), ("break", .end), ("meeting", .end), ("free", .start),
                               ("hot", .start)] as [(String, Event.Phase?)] {
             XCTAssertEqual(Signal.catalog[name]?.entry.labels(phase)?.weight, .medium, name)
@@ -196,11 +197,12 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
                 return []
             }
             XCTAssertTrue(Set(row.tags.dropFirst(3)).isSubset(of: values), row.text)
-            let filled = row.text.replacingOccurrences(of: "{n}", with: "100")
+            let filled = row.text.replacingOccurrences(of: "{n}", with: "100").replacingOccurrences(of: "{gone}", with: "Wednesday")
             XCTAssertTrue(Asides.fits(filled), row.text)
             XCTAssertEqual(Signs.drawn(filled), filled, row.text)
             // Your alerts' board lines aren't recorded: the sign has them.
-            if row.tags[2] == NoticingRules.Pattern.asked.rawValue {
+            // Nor are a limit's, which have a number or an agent's name in them.
+            if row.tags[2] == NoticingRules.Pattern.asked.rawValue || LimitsSource.entries[row.tags[1]] != nil {
                 XCTAssertNil(row.take, row.text)
                 continue
             }
@@ -1146,9 +1148,11 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         }
         XCTAssertEqual(reports.filter { $0.name == "meeting" }.map(\.phase), [.start, .end])
         XCTAssertFalse(reports.contains { $0.labels.sort == .arrived }, "no soon of the watch's")
-        let soon = Signal.catalog.filter { _, known in
+        // A limit comes back soon: no meeting's.
+        let soon = Signal.catalog.filter { name, known in
+            LimitsSource.entries[name] == nil && (
             [Event.Phase.start, .end, nil].contains { known.entry.part($0)?.sentence.lowercased().contains("soon") == true }
-                || known.entry.facts.values.contains { if case .one(let v, _) = $0 { v.values.contains { $0.contains("soon") } } else { false } }
+                || known.entry.facts.values.contains { if case .one(let v, _) = $0 { v.values.contains { $0.contains("soon") } } else { false } })
         }
         XCTAssertEqual(Set(soon.keys), ["calendar_alert"])
     }

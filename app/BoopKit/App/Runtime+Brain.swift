@@ -208,7 +208,7 @@ struct BrainParts {
             let now = h.clock.now(), log = h.log.view(now: now)
             return StatusReply.answer(core.status(at: now, results: view.results(log), asked: view.asked(log), forLocalReply: true),
                                       words: words, at: now,
-                                      stretchSince: core.stretchSince(at: now), focusedDesk: core.deskForReply(to: said.seq))
+                                      stretchSince: core.stretchSince(at: now), focusedDesk: core.deskForReply(to: said.seq), limits: core.limits)
         }, moment: { core.moment(at: $0.at) }, quiet: { at in
             // Asked to hush: quiet for a while.
             core.quiet(at: at)

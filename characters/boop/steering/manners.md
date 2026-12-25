@@ -10,7 +10,8 @@ idle: a quiet moment with a sign due, by its kind (waiting, remembered, musing):
 finish: an agent's turn ended: small (a little win), medium (confetti) or big (the gold rush). win, loss, stopped, chat (a chat turn), question (it ended by asking you); minute (it ran 1 minute or more), long (5 or more); hard (checks failed on the way), run (the 3rd quick win in a row or later), fixed (Boop just cheered its fix).
 card: where another agent's routine finish says whose it was, with a finish's tags and other: row (its little Boop in the row shows its XP, and nothing is held up) or sign (Boop holds its name up).
 line: which of the lines an agent offered may be said at its finish, with a finish's tags: plain (none that cheers), doubtful (one that doesn't cheer first) or any (the one in Boop's face first).
-ask: whether Boop may ask for a touch, such as a high five: no or yes. result: the agent has a result to show, which comes up next. -->
+ask: whether Boop may ask for a touch, such as a high five: no or yes. result: the agent has a result to show, which comes up next.
+limit: how much of an agent's limit is left, in percent, when Boop first says so. fast: at this pace it runs out well before it starts over. -->
 - [lock cross] snub
 - [lock hushed] slight
 - [lock night resting] nap
@@ -66,3 +67,5 @@ ask: whether Boop may ask for a touch, such as a high five: no or yes. result: t
 - [line] any
 - [ask result] no
 - [ask] yes
+- [limit fast] 50
+- [limit] 10

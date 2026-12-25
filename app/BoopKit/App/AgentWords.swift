@@ -14,7 +14,7 @@ extension SessionSummary {
     }
 
     /// It waits on you, and you haven't put that off.
-    public var needsYou: Bool { status == .waiting && !dismissed }
+    public var needsYou: Bool { status == .waiting && !dismissed || wantsSignIn }
 
     /// A turn that ended this long ago still reads as done, not as resting.
     static let doneFor: TimeInterval = 3600
@@ -37,13 +37,15 @@ extension SessionSummary {
             case .failed: finish.said.map { "Stopped: \($0)" } ?? "Stopped"
             case .stopped: "You stopped it"
             case .limit: "Hit its limit"
+            case .signedOut: "Signed out"
             }
         }
     }
 
     /// What it asks of you: "Wants to run the tests".
     public var ask: String {
-        switch asks {
+        if wantsSignIn { return "Sign in to carry on" }
+        return switch asks {
         case .question?: "Has a question"
         case .plan?: "Has a plan to read"
         case .approve?, nil: wants.map { "Wants to \($0)" } ?? "Waiting for you"
@@ -52,7 +54,8 @@ extension SessionSummary {
 
     /// The same as a headline, which says who: "Checkout needs you".
     public var callsYou: String {
-        switch asks {
+        if wantsSignIn { return "\(Agent(rawValue: agent)?.shortName ?? agent) is signed out" }
+        return switch asks {
         case .question?: "\(title) has a question"
         case .plan?: "\(title) has a plan"
         case .approve?, nil: "\(title) needs you"
@@ -81,6 +84,7 @@ extension SessionSummary {
 
     /// Its card's line: "Working for 12 minutes", "Needs you", "Resting for 2 hours".
     public func standing(at now: Date = Date()) -> String {
+        if wantsSignIn { return "Signed out" }
         if needsYou { return "Needs you" }
         let what = status == .working ? "Working" : status == .waiting ? "Waiting" : "Resting"
         guard let since else { return what }
@@ -97,7 +101,8 @@ extension SessionSummary {
         case .done?: "\(title) is done"
         case .failed?: "\(title) stopped"
         case .limit?: "\(title) hit its limit"
-        case .stopped?, nil: nil
+        // One of them says so for all, as it needs you.
+        case .stopped?, .signedOut?, nil: nil
         }
     }
 
@@ -125,7 +130,7 @@ extension SessionSummary {
             switch s.status {
             case .waiting: s.dismissed ? 2 : 0
             case .working: 1
-            case .idle: finished.contains(s.key) ? 2 : 3
+            case .idle: s.needsYou ? 0 : finished.contains(s.key) ? 2 : 3
             }
         }
         return sessions.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
@@ -155,7 +160,7 @@ public struct StackPlaces: Equatable, Sendable {
     /// `finished` are the ones whose finish you haven't seen yet. With no
     /// agent awake, and none of those, there's nothing to show.
     public init(_ sessions: [SessionSummary], finished: Set<String> = []) {
-        guard sessions.contains(where: { $0.status != .idle || finished.contains($0.key) }) else {
+        guard sessions.contains(where: { $0.status != .idle || $0.needsYou || finished.contains($0.key) }) else {
             (shown, more) = ([], [])
             return
         }
@@ -170,10 +175,14 @@ public struct StackPlaces: Equatable, Sendable {
 public struct AgentNews: Equatable, Sendable {
     /// How long a piece of news shows.
     public static let showFor: TimeInterval = 5
+    /// And of a limit, which has two lines to read.
+    public static let limitFor: TimeInterval = 8
 
     /// The sessions whose finish you haven't looked at, and when each came.
     private var finishes: [String: Date] = [:]
     private var known: [String: Date]?
+    /// The limits told, each once (`LimitsSource.Standing.key`), and when.
+    private var limits: [String: Date] = [:]
 
     public init() {}
 
@@ -191,6 +200,19 @@ public struct AgentNews: Equatable, Sendable {
         known = (known ?? [:]).filter { here.contains($0.key) }.merging(ended) { _, now in now }
         // Another turn, a session gone: its finish is old news.
         finishes = finishes.filter { ended[$0.key] != nil }
+    }
+
+    /// How the agents stand with their limits. An agent that hit its limit
+    /// says so itself, by its finish.
+    public mutating func take(limits now: [LimitsSource.Standing], at time: Date = Date()) {
+        for l in now where Self.isNews(l) && limits[l.key] == nil { limits[l.key] = time }
+    }
+
+    static func isNews(_ l: LimitsSource.Standing) -> Bool { l.stage == .low || l.stage == .fast }
+
+    /// The limit to tell of at `time`, the one with least left.
+    public func limit(in now: [LimitsSource.Standing], at time: Date = Date()) -> LimitsSource.Standing? {
+        now.filter { l in Self.isNews(l) && limits[l.key].map { time.timeIntervalSince($0) < Self.limitFor } == true }.min { $0.left < $1.left }
     }
 
     /// You looked at it, or went there.
@@ -211,7 +233,7 @@ public struct AgentNews: Equatable, Sendable {
 
     /// When what shows now stops showing, for whoever draws it.
     public func changes(after time: Date = Date()) -> Date? {
-        finishes.values.map { $0.addingTimeInterval(Self.showFor) }.filter { $0 > time }.min()
+        (finishes.values.map { $0.addingTimeInterval(Self.showFor) } + limits.values.map { $0.addingTimeInterval(Self.limitFor) }).filter { $0 > time }.min()
     }
 }
 
@@ -224,6 +246,8 @@ public enum MenuBarPill: Equatable, Sendable {
     /// It has heard you, and makes up its mind.
     case thinking
     case done([SessionSummary])
+    /// An agent is low on its limit, or will be: said once.
+    case limit(LimitsSource.Standing)
     /// The one agent at work, with a short to-do list: a dot for each step.
     case progress(SessionSummary, done: Int, of: Int)
 
@@ -232,7 +256,7 @@ public enum MenuBarPill: Equatable, Sendable {
 
     /// One at a time, who needs you first. With the stack on, the agents
     /// speak there and the menu bar keeps to its face.
-    public static func now(_ sessions: [SessionSummary], news: AgentNews, listening: Bool, thinking: Bool = false, stack: Bool, at time: Date = Date()) -> MenuBarPill? {
+    public static func now(_ sessions: [SessionSummary], news: AgentNews, listening: Bool, thinking: Bool = false, limits: [LimitsSource.Standing] = [], stack: Bool, at time: Date = Date()) -> MenuBarPill? {
         guard !stack else { return nil }
         let asking = sessions.filter(\.needsYou)
         if !asking.isEmpty { return .needsYou(asking) }
@@ -241,6 +265,7 @@ public enum MenuBarPill: Equatable, Sendable {
         // A finish goes on its own; a stop stays until you look.
         let finished = news.finished(in: sessions, at: time), ended = finished.isEmpty ? news.stopped(in: sessions) : finished
         if !ended.isEmpty { return .done(ended) }
+        if let limit = news.limit(in: limits, at: time) { return .limit(limit) }
         let working = sessions.filter { $0.status == .working }
         if working.count == 1, let todo = working[0].todo, (2...mostDots).contains(todo.total) {
             return .progress(working[0], done: todo.done, of: todo.total)
@@ -255,6 +280,7 @@ public enum MenuBarPill: Equatable, Sendable {
         case .listening: ""
         case .thinking: "Thinking"
         case .done(let s): s.count == 1 ? s[0].short().news ?? "" : "\(s.count) agents \(Self.good(s) ? "are done" : "stopped")"
+        case .limit(let l): l.title
         case .progress(let s, _, _): s.short().title
         }
     }
@@ -271,7 +297,7 @@ public enum MenuBarPill: Equatable, Sendable {
         switch self {
         case .needsYou: .curious
         case .listening, .progress: .open
-        case .thinking: .surprised
+        case .thinking, .limit: .surprised
         case .done(let s):
             Self.good(s) ? .glad : s.contains { $0.finish?.how == .failed } ? .sad : .crossed
         }

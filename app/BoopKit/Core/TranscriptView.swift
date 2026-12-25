@@ -844,6 +844,8 @@ public final class TranscriptView {
             guard t.turn > 0 else { return nil }
             let outcome: String
             switch step {
+            // Signed out, the turn couldn't go on: nothing went wrong in it.
+            case .turnFailed where a.error == MomentRule.signedOutError: outcome = "stopped"
             case .turnFailed: outcome = "failed"
             case .turnStopped: outcome = "stopped"
             default: outcome = check?.failed == true ? "failed" : "done"

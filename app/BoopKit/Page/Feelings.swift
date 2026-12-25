@@ -167,6 +167,8 @@ public enum Feelings {
         public var needsYou = false, onCall = false, youSpeak = false, hushed = false
         /// The agent that waits on you, `codex on "api"`, for the page.
         public var waiting: String?
+        /// How each agent stands with its plan's limit.
+        public var limits: [LimitsSource.Standing] = []
         /// The conditions true now (on a call, the app in front), each
         /// with when it started and its facts (`OpenConditions`).
         public var open: [String: OpenConditions.Open] = [:]

@@ -109,6 +109,15 @@ public final class Core {
         didSet { if along.music, !oldValue.music { napping = false } }
     }
     public var macSide: Anchor.Side?
+    /// How each agent stands with its plan's limit (`LimitsReader`), as the
+    /// runtime last heard: facts for the pages, your questions and the Mac.
+    public var limits: [LimitsSource.Standing] = []
+    /// The agents you're signed out of, each with the session that says so
+    /// for all of its own, or none once you've put it off. A turn done
+    /// says you're back in.
+    var signedOut: [Agent: String?] = [:]
+    /// When each agent's turn last stopped at a limit.
+    var limitHits: [Agent: Int64] = [:]
     /// The cards the agents handed Boop, and the one it holds (`Cards`).
     var cards = Cards()
     var lastSessions: [SessionSummary] = []
@@ -329,7 +338,9 @@ public final class Core {
             // The front agent's work turn ending keeps the screen while its finish plays.
             let finishes = mode == .work && (agentEvent.outcome == .done || agentEvent.outcome == .failed)
             if finishes, front == agentEvent.key { finishHold = (agentEvent.key, now) }
-            turnEndedElsewhere(agentEvent.key, outcome: agentEvent.outcome, chat: mode == .chat, at: now)
+            // Signed out, it stopped: nothing of its own went wrong.
+            let outcome = agentEvent.error == MomentRule.signedOutError ? .stopped : agentEvent.outcome
+            turnEndedElsewhere(agentEvent.key, outcome: outcome, chat: mode == .chat, at: now)
             boardShowsTurnEnded(agentEvent.key, at: now)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
@@ -1228,7 +1239,10 @@ public final class Core {
             if config.workStream { summary.slot = slot(of: s.key) }
             if status == .waiting { (summary.wants, summary.request) = (wants(s), s.request) }
             if status == .working { summary.saying = cards.held[s.key]?.status?.text }
-            if status == .idle { summary.finish = finishes[s.key] }
+            if status == .idle {
+                summary.finish = finishes[s.key]
+                summary.wantsSignIn = summary.finish?.how == .signedOut && signedOut[s.agent] == .some(.some(s.key))
+            }
             if status == .working, config.workStream, let lane = stream.lanes[s.key] {
                 summary.word = lane.shown(at: now)
             }
@@ -1686,13 +1700,17 @@ public struct SessionSummary: Equatable, Sendable {
     public var finish: Finish?
     /// While it works, its own words for what it's at: its status card's.
     public var saying: String?
+    /// You're signed out of its agent, and it's the one that says so: it
+    /// needs you as one that waits does, until you put that off.
+    public var wantsSignIn = false
 
     /// How a turn ended.
     public struct Finish: Equatable, Sendable {
-        public enum How: String, Sendable { case done, failed, stopped, limit }
+        public enum How: String, Sendable { case done, failed, stopped, limit, signedOut }
         public var how: How
         public var at: Date
-        /// The agent's own words for what came of it: its result card's.
+        /// The agent's own words for what came of it: its result card's,
+        /// else the first line of its last message. Only the Mac shows them.
         public var said: String?
 
         public init(_ how: How, at: Date, said: String? = nil) {

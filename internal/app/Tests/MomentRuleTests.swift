@@ -272,7 +272,8 @@ final class MomentRuleTests: XCTestCase {
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "while"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright"], .idle: ["waiting", "remembered", "musing"],
-            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result"]]
+            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result"],
+            .limit: LimitsSource.Stage.allCases.map(\.rawValue)]
         let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)
         let waves: Set = ["snub", "slight", "wave", "night", "nap"]
         for row in MomentRule.own.rows {
@@ -291,6 +292,7 @@ final class MomentRuleTests: XCTestCase {
             case .card: ["row", "sign"]
             case .line: ["plain", "doubtful", "any"]
             case .ask: ["no", "yes"]
+            case .limit: Set((1..<100).map(String.init))
             }
             XCTAssertTrue(ways.contains(row.text), "\(row.tags): \(row.text)")
         }

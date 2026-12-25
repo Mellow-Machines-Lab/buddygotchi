@@ -49,6 +49,8 @@ public struct PageFields: CheckedShape, Equatable {
         public var agentsWork = false
         /// The agent that waits on the person, and where.
         public var waiting: String?
+        /// What's left of each agent's usage limit, a sentence each.
+        public var limits: [String] = []
     }
 
     public struct Recent: Codable, Equatable, Sendable {
@@ -120,7 +122,7 @@ public struct PageFields: CheckedShape, Equatable {
         mood: Mood(name: "calm", level: 1, text: "Calm. Boop is settled and content, at rest.", feelings: "happy 0.4, tired 0.3",
                    missesYou: true, minutesSinceBoopSpoke: 47),
         trueNow: TrueNow(clock: "Thursday, 14:14", today: "2026-12-24", onCall: true, personSpeaks: true, hushed: true, raining: true, agentsWork: true,
-                         waiting: "codex on \"api\""),
+                         waiting: "codex on \"api\"", limits: ["Claude has 8% of its usage limit left. It starts over Saturday night."]),
         recent: Recent(rows: ["[13:27] Boop said something.", "[14:11] It started raining."],
                        rowsWithBoopsWords: ["[13:27] Boop said: \"tests again? bold.\"", "[14:11] It started raining."]),
         agentTalk: AgentTalk(youAsked: "Fix the checkout total.", steps: "finding the cause; fixing the tax", resultCard: "total fixed / tests green",
@@ -136,7 +138,7 @@ public struct PageFields: CheckedShape, Equatable {
     static let forDecision: Set = ["personality.name", "personality.text",
                                    "mood.name", "mood.level", "mood.text", "mood.feelings", "mood.misses_you", "mood.minutes_since_boop_spoke",
                                    "true_now.clock", "true_now.today", "true_now.on_call", "true_now.person_speaks", "true_now.hushed",
-                                   "true_now.raining", "true_now.agents_work", "true_now.waiting",
+                                   "true_now.raining", "true_now.agents_work", "true_now.waiting", "true_now.limits",
                                    "recent.rows", "just_happened.text", "just_happened.took"]
 
     /// The fields that stay as they are for hours: a conversation is told a

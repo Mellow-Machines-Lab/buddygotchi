@@ -241,6 +241,8 @@ public final class Runtime: @unchecked Sendable {
     /// The conditions true now, as the key-value store keeps them
     /// (`Runtime.signal`).
     var openConditions = OpenConditions()
+    /// The last limit each agent hit that its reader was hurried for (`tellLimits`).
+    var limitsHurried: [Agent: Int64] = [:]
     /// The names of the sources whose readers read now (`Options.sources`,
     /// `ReadingSource.reading`), each with since when, with no break; and
     /// whether the readers are started, so a report after they stop is
@@ -882,6 +884,10 @@ public final class Runtime: @unchecked Sendable {
         if !line.session.hasPrefix("doctor-") { onAgentHook?(line.agent) }
         guard let text, let turn = step.recorded.first else { return }
         writerHeardText(text, session: turn.session)
+        if case .message(let message) = text, let agent = turn.agent, let session = turn.session, let line = TurnDigest.firstLine(message) {
+            core.lastWords(line, of: SessionFold.key(agent, session))
+            changed()
+        }
         var labels: PromptIntake.Labels?
         if case .prompt(let prompt) = text { labels = demoReadings[Scrubber.scrub(prompt)].map(PromptIntake.Labels.prompt) }
         run(pipeline.read(PromptIntake.heard(text, names: [buddy.name], labels: labels), about: turn, at: options.clock()))
@@ -982,6 +988,7 @@ public final class Runtime: @unchecked Sendable {
         updateCrew(at: now)
         pollCrewTitles()
         closeStaleConditions(at: now)
+        tellLimits()
         noteSourcesReading(at: now)
         worldTick(at: now)
         if let e = presence.tick(at: now, idleMs: idle ?? 0) { recordPresence(e) }
@@ -1191,6 +1198,15 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
+    /// Stops an agent's "signed out" showing, until you've been back in.
+    public func putOffSignIn(_ agent: String) {
+        home.async { [self] in
+            guard let agent = Agent(rawValue: agent) else { return }
+            core.putOffSignIn(agent)
+            changed()
+        }
+    }
+
     /// Opens a thread on the Mac, after a tap or a click.
     /// What opened is a log line: only the tap's is Boop's doing,
     /// and the core records it.
@@ -1243,6 +1259,7 @@ public final class Runtime: @unchecked Sendable {
             writeBrief()
         }
         if settings.weatherCity != before.weatherCity { tellWeather() }
+        tellLimits()
         if settings.codexApprovalAlerts != before.codexApprovalAlerts { updateCodexApprovals() }
     }
 

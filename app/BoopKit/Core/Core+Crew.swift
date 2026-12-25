@@ -149,8 +149,18 @@ extension Core {
     private func noteFinish(_ event: AgentEvent, _ outcome: AgentEvent.Outcome) {
         let how: SessionSummary.Finish.How = switch outcome {
         case .done: .done
-        case .failed: event.error == "rate_limit" ? .limit : .failed
+        case .failed: event.error == "rate_limit" ? .limit : event.error == MomentRule.signedOutError ? .signedOut : .failed
         case .stopped: .stopped
+        }
+        if how == .limit { limitHits[event.agent] = event.at }
+        if how == .done { signedOut[event.agent] = nil }
+        if how == .signedOut {
+            // Several stop at once: one says so. A new one only when that one has gone.
+            switch signedOut[event.agent] {
+            case .some(.none): break
+            case .some(.some(let key)) where sessions[key] != nil: break
+            default: signedOut[event.agent] = .some(event.key)
+            }
         }
         guard let s = sessions[event.key] else { return }
         var then = SessionSummary(s, .idle)
@@ -162,6 +172,21 @@ extension Core {
         finishes[event.key] = finish
         if how != .stopped { earlier = [then] + earlier.filter { $0.key != then.key }.prefix(Self.earlierKept - 1) }
         for key in finishes.keys where sessions[key] == nil { finishes[key] = nil }
+    }
+
+    /// You put off signing in to `agent`: no one asks for it again until
+    /// you've been back in.
+    public func putOffSignIn(_ agent: Agent) {
+        if signedOut[agent] != nil { signedOut[agent] = .some(nil) }
+    }
+
+    /// The first line of the last message of session `key`'s turn, just
+    /// ended, where the agent handed over no words of its own. In memory
+    /// and on the Mac only.
+    public func lastWords(_ line: String, of key: String) {
+        guard finishes[key] != nil, finishes[key]?.said == nil else { return }
+        finishes[key]?.said = line
+        if let i = earlier.firstIndex(where: { $0.key == key }) { earlier[i].finish?.said = line }
     }
 
     /// How many sessions' last turns are kept once they've gone.

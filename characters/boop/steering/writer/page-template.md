@@ -24,6 +24,7 @@ Feels: {mood.feelings}
 [true_now.hushed] The person asked for quiet.
 [true_now.raining] It is raining.
 {true_now.waiting} waits for the person.
+{true_now.limits}
 
 RECENTLY
 {recent.rows_with_boops_words}

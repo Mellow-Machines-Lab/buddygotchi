@@ -15,6 +15,8 @@ final class StackState: ObservableObject {
     /// The agent whose words show in a bubble: one that has just asked for
     /// you, or has just finished.
     @Published var saying: String?
+    /// An agent's limit, told once in a bubble of its own.
+    @Published var limit: LimitsSource.Standing?
     /// Being dragged, leaning into it.
     @Published var dragging = false
     /// A full-screen app is in front: only who asks for you peeks in.
@@ -30,7 +32,8 @@ final class StackState: ObservableObject {
         // Two that ask say so once, beside the first.
         let asking = places.shown.filter(\.needsYou)
         if let one = session(saying), one.needsYou, asking.count > 1 { return .bubble(asking[0], asking: asking.count) }
-        return session(saying).map { .bubble($0) }
+        if let session = session(saying) { return .bubble(session) }
+        return limit.flatMap { l in places.shown.first { $0.agent == l.agent.rawValue }.map { .limit(l, at: $0.key) } }
     }
 }
 
@@ -59,6 +62,8 @@ final class StackWindow {
     private var bubble: Task<Void, Never>?
     /// The requests and finishes that have had their bubble.
     private var said: Set<String> = []
+    /// The limits that have had theirs.
+    private var limitsSaid: Set<String> = []
     /// The agents whose bubble waits its turn.
     private var queue: [String] = []
     private var dragFrom: (mouse: NSPoint, frame: NSRect)?
@@ -127,12 +132,27 @@ final class StackWindow {
         if peeks != state.peeking { state.peeking = peeks }
         guard !peeks || places.shown.contains(where: \.needsYou) else { return hide() }
         show()
+        speakOfLimits(status)
+    }
+
+    /// An agent low on its limit, once no other bubble shows.
+    private func speakOfLimits(_ status: Runtime.Status) {
+        guard state.limit == nil, state.saying == nil, !state.peeking,
+              let next = status.limits.first(where: { l in
+                  (l.stage == .low || l.stage == .fast) && !limitsSaid.contains(l.key) && state.places.shown.contains { $0.agent == l.agent.rawValue }
+              }) else { return }
+        limitsSaid.insert(next.key)
+        withAnimation(.boopPop) { state.limit = next }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(AgentNews.limitFor))
+            withAnimation(.boopSettle) { self?.state.limit = nil }
+        }
     }
 
     /// Who has just asked for you, or finished, says so in a bubble: one at
     /// a time, who asks first.
     private func speak(_ status: Runtime.Status) {
-        func id(_ s: SessionSummary) -> String { "\(s.key) \(s.needsYou ? "asks \(s.request ?? 0)" : "ended \(s.finish?.at.timeIntervalSince1970 ?? 0)")" }
+        func id(_ s: SessionSummary) -> String { "\(s.key) \(s.wantsSignIn ? "signed out" : s.needsYou ? "asks \(s.request ?? 0)" : "ended \(s.finish?.at.timeIntervalSince1970 ?? 0)")" }
         let now = (status.sessions.filter(\.needsYou) + model.news.finished(in: status.sessions))
             .filter { s in state.places.shown.contains { $0.key == s.key } }
         let fresh = now.filter { !said.contains(id($0)) }

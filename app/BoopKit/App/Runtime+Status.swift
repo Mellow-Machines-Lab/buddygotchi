@@ -81,6 +81,8 @@ extension Runtime {
         public var doingReason: Narration?
         /// What Boop celebrates today.
         public var celebrating: [Narration.Celebrating] = []
+        /// The agents running low on their plan's limit, or out of it.
+        public var limits: [LimitsSource.Standing] = []
 
         /// A day's line, as the popover shows it.
         /// One day's ring: its XP, whether it's today, and its short name,
@@ -222,6 +224,7 @@ extension Runtime {
         status.recently = written.recently.map { Status.DayLine(day: $0.day, line: $0.text, today: today) }
         status.moodReason = MoodOutput.reason(mood, harness.log.view(now: now), line: { [harness] in harness.line($0) })
         status.moodLevel = MoodOutput.level(mood, harness.log.view(now: now))
+        status.limits = core.limits.filter { $0.stage != nil }
         status.moodEased = MoodOutput.easedByYou(mood, harness.log.view(now: now))
         status.doingReason = core.doingReason(at: now)
         let config = core.config

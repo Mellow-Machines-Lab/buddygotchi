@@ -98,6 +98,21 @@ public struct TurnDigest: Equatable, Sendable {
         return wordEnd(String(s.prefix(head))) + cutMark + wordStart(String(s.suffix(tail)))
     }
 
+    /// The first line of `text` with words in it, for the Mac to show under
+    /// a finish: secrets out, no code, table or markdown, a heading only
+    /// where there's nothing else.
+    public static func firstLine(_ text: String, most: Int = 160) -> String? {
+        var fenced = false, heading: String?
+        for raw in Scrubber.scrub(text).split(whereSeparator: \.isNewline) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("```") || line.hasPrefix("~~~") { fenced.toggle(); continue }
+            guard !fenced, !line.hasPrefix("|"), let clean = clean(line, most: most) else { continue }
+            guard line.hasPrefix("#") else { return clean }
+            heading = heading ?? clean
+        }
+        return heading
+    }
+
     /// What stands for a block of code, and for the middle a cut took.
     static let codeMark = "(code)", cutMark = " (...) "
 
