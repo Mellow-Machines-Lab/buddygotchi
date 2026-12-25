@@ -56,20 +56,15 @@ public enum WriterAnswer {
             && !NoteRules.hasSecret(line)
     }
 
-    /// `line` cut to `most`, the sign's room: whole when it fits; else its
-    /// first sentences whole, when they fill a third of it or more, with what
-    /// the next says up to a comma ("fourth fail. go look"); else whole words
-    /// and three dots, with no comma or little word ("a", "the", "on")
-    /// left hanging before them. Only one long word is ever cut inside.
-    public static func short(_ line: String, most: Int = NoteRules.signMax) -> String {
+    /// A speech cut to `most`: its first sentences whole, when they fill a
+    /// third of it or more; else whole words and three dots, with no comma or
+    /// little word ("a", "the", "on") left hanging before them. Only one
+    /// long word is ever cut inside.
+    static func short(_ line: String, most: Int) -> String {
         guard line.count > most else { return line }
         let head = line.prefix(most)
         if let end = head.lastIndex(where: { ".!?".contains($0) }), head.distance(from: head.startIndex, to: end) >= most / 3,
-           line[line.index(after: end)...].first?.isWhitespace != false {
-            let next = head[head.index(after: end)...]
-            if let comma = next.lastIndex(of: ","), next[..<comma].split(separator: " ").count > 1 { return String(head[..<comma]) }
-            return String(head[...end])
-        }
+           line[line.index(after: end)...].first?.isWhitespace != false { return String(head[...end]) }
         let room = line.prefix(most - 3)
         var words = room.split(separator: " ").map(String.init)
         if words.count > 1, line[room.endIndex] != " " { words.removeLast() }
@@ -78,13 +73,37 @@ public enum WriterAnswer {
         return words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-")) + "..."
     }
 
-    /// `line` as the sign can show it, whole or cut (`short`): it must fit
-    /// the sign's two rows too, which a long word can break. Nil for one a
-    /// sign can't draw.
+    /// `line` as the sign can show it: whole when it fits; else its last
+    /// sentences, as many as fit, since the joke comes last and the screen
+    /// names the thread already; else its first ones. Never a part of a
+    /// sentence, and never without the one that says what isn't done:
+    /// "dark mode SHIPPED. invoice PDF still white-on-white" is no plain win.
+    /// Nil where nothing of it may stand alone, or a sign can't draw it: a
+    /// recording says it then.
+    ///
+    /// | The line | The sign |
+    /// | --- | --- |
+    /// | one zip with everyone's notes. the customer is SAFE | the customer is SAFE |
+    /// | claude lost the seating chart to a test. three times | claude lost the seating chart to a test. |
+    /// | all the invoices went out this morning. but not the one for Lisbon | none |
     static func fitted(_ line: String) -> String? {
-        [NoteRules.signMax, LiveLines.asked, 38, 30].map { short(line, most: $0) }
-            .first { mayBeSaid($0, most: NoteRules.signMax) && Asides.fits($0) }
+        let fits = { (s: String) in mayBeSaid(s, most: NoteRules.signMax) && Asides.fits(s) }
+        if fits(line) { return line }
+        let said = sentenceEnd.split(line)
+        let part = { (kept: ArraySlice<String>, rest: ArraySlice<String>) -> String? in
+            let own = kept.joined(separator: " "), left = rest.joined(separator: " ")
+            guard own.split(separator: " ").count > 2, !leaning.matches(own), !undone.matches(left) || undone.matches(own) else { return nil }
+            return fits(own) ? own : nil
+        }
+        return (1..<max(1, said.count)).lazy.compactMap { part(said[$0...], said[..<$0]) }.first
+            ?? (1..<max(1, said.count)).reversed().lazy.compactMap { part(said[..<$0], said[$0...]) }.first
     }
+
+    private static let sentenceEnd = Pattern(#"(?<=[.!?])\s+"#)
+    /// A sentence that leans on the one before it.
+    private static let leaning = Pattern(#"^(?:but|and|or|so|which|because|except|then|than)\b"#)
+    /// Words that say something isn't done, or isn't so.
+    private static let undone = Pattern(#"\b(?:not|never|no|none|nobody|nothing|still|yet|except|almost|half|\w+n't)\b"#)
 
     /// Little words a cut line never ends on.
     static let hanging: Set<String> = ["an", "the", "and", "or", "but", "to", "of", "with", "for", "my", "your",
@@ -146,9 +165,9 @@ public enum WriterAnswer {
         /// The line, or nil for none: one that may be said out loud
         /// (`mayBeSaid`); shown only, the runtime asks for a drawable one.
         public var say: String?
-        /// The line as the sign shows it: the writer's own short form if a
-        /// sign draws it, else the line whole or cut (`short`) if a sign
-        /// draws that, else nil, for a line said with no sign.
+        /// The line as the sign shows it (`fitted`): the writer's own short
+        /// form, else what stands alone of the line, else nil, for a line
+        /// said with no sign.
         public var sign: String?
         public var face: String?
         /// Something worth keeping for the next dream, or nil: one line
@@ -265,7 +284,7 @@ extension WriterAnswer {
         if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return ("a push just went out. " + sent, false) }
         let slot = RulesDecision.reading(e, facts: facts).slot
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
-            return ("the person shows up for the first time today. Always say hello, with a take on one thing this page tells: the hour, the weekday, last night. That they are back, how long it was, or that \(name) waited or missed them is no news", false)
+            return ("the person shows up for the first time today. Always a line", false)
         }
         let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = MomentRule.hardWon(facts)
         let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
@@ -296,6 +315,15 @@ extension WriterAnswer {
         case .checkFixed where facts["failed_before"]?.int ?? 0 >= MomentRule.hardFrom: return ("an agent's check passes again after failing. " + made(name), false)
         default: return touches.contains(slot) ? Touch.told(e, facts: facts, name: name).map { ($0 + ". " + reflex, false) } : nil
         }
+    }
+
+    /// What the day's first hello is about: with only that you are back to
+    /// tell, the writer read out the day and the hour. `about`: the one thing
+    /// there is to bring up (`Runtime.writerNews`), nil for none.
+    static func hello(about: String?, name: String) -> String {
+        (about.map { "It is only about this, a question or a tease, and of what is past it asks how it went: \($0.hasSuffix(".") ? String($0.dropLast()) : $0)" }
+            ?? "It is only about one odd little thing \(name) did or found while alone, told as news")
+            + ". No greeting in the sign, no day or hour, nothing of being back, waiting or missing"
     }
 
     /// A finish that isn't all there is worth words from this tier on

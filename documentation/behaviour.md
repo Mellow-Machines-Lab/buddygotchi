@@ -568,6 +568,14 @@ you, laughs or pities you only when your words did, or its face laughs. A record
 said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.
 
+A line too long for the sign is never cut in the middle. The sign keeps the last sentences that fit
+and stand alone, as the joke comes last. "dark mode SHIPPED. invoice PDF still white-on-white"
+shows "invoice PDF still white-on-white". When none can stand alone, a recording says it with no sign.
+
+The day's first hello is about one thing: a big day you spoke of, what an agent finished while you
+were away, or the last thing you said or worked on. With none of these, it tells of something small
+it did alone.
+
 What it finds to say in a quiet moment is what an agent finished and you haven't gone back to, told
 once, or a silly little thought of its own. Each line is told apart from its last few: it opens another
 way and jokes about something else. That it is quiet is no news. Left alone for hours it keeps
@@ -605,7 +613,7 @@ word now and then, at most every 10 minutes, and fewer as the day fills up.
 | Volume 0 | No sound. The words still go on the sign |
 | Face down | Dark and silent. A request still lights the screen |
 | A call, or you dictating | Silent |
-| The Mac is locked | Whatever the agents do is shown and not spoken. A request still calls out |
+| The Mac is locked | Whatever the agents do is shown and not spoken, in Lively too. A request still calls out |
 | An agent needs you | Other words wait. Talk to Boop and it still answers, on the sign under the request |
 | Another agent's routine finish | A nod, no words. A chat reply, nothing |
 | You just had a spoken thank-you | The next answers get the nod, for ten minutes |

@@ -196,7 +196,14 @@ extension PageBuilder {
     func writerRows(besides event: Event, _ words: Words, _ log: LogView) -> [Page.Row] {
         var rows: [Page.Row] = []
         let day = max(0, log.now - words.dawn(log.now))
+        // Your hand came late to what an invite asked: that it was missed is taken back.
+        var lateAt: Int64?
         for e in log.recent(within: day).reversed() where e.seq != event.seq {
+            if e.type == .invite {
+                let end = Moment.Invite.End(rawValue: e.specificType)
+                if end == .missed, let at = lateAt, at - e.at < 60_000 { continue }
+                lateAt = end == .late ? e.at : nil
+            }
             // A few to spare: a row can settle later than its place here.
             guard rows.count < 2 * Page.rowsMost else { break }
             let at = "[\(words.clock(e.at))] "

@@ -238,7 +238,8 @@ the writer can tell that "you little monster" was a joke.
   recap it handed Boop. Blocks of code and anything like a key or password are cut out. A routine
   turn gives up to 160 characters of your prompt and 300 of the agent's. One worth words gives up
   to about 2,300 in all.
-- **About the day:** what happened so far, as short lines. What you said to Boop. Plain facts,
+- **About the day:** what happened so far, as short lines. What you said to Boop, and the last
+  things you said on your last day with it. The notes no dream has read yet. Plain facts,
   such as "a call", "rain" or the kind of app in front. Boop's mood and memory.
 - **It goes to one place:** the agent tool you picked, on your own plan. That provider already has
   your prompts.

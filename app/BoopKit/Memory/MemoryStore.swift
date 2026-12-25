@@ -194,6 +194,15 @@ public final class MemoryStore {
         return names.filter { $0.hasSuffix(".md") }.map { String($0.dropLast(3)) }.filter(LocalTime.isDay).sorted()
     }
 
+    /// The notes of the days before `today` that no dream has read yet, the
+    /// newest `most`, oldest first: their words alone. Last night's "a demo at
+    /// nine" is worth knowing in the morning, dream or no dream.
+    public func undreamt(before today: String, most: Int = 5) -> [String] {
+        noteDays().filter { $0 < today }.flatMap(notes(day:)).suffix(most).map { note in
+            note.components(separatedBy: " · ").dropFirst(2).joined(separator: " · ")
+        }
+    }
+
     /// Adds a note to `day`'s file: one line, by who left it (`mind`, or an
     /// agent's name). False, with nothing written, for one that says what
     /// the day already holds, or past `notesADay`.

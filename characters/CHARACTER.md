@@ -415,7 +415,7 @@ Limits:
 | Line | At most |
 | --- | --- |
 | A sign | 18 Latin columns and 36 UTF-8 bytes. A full-width character takes two columns |
-| An aside, a noticing or the writer's sign | 50 characters, in two rows of 26 |
+| An aside, a noticing or the writer's sign | 50 characters, in two rows of 26. A longer line of the writer's keeps the last whole sentences that fit (`WriterAnswer.fitted`), so end on the joke |
 | A phrase of yours in a reply | 12 characters |
 
 Keep the pack's own lines in printable ASCII. Your phrases may also hold

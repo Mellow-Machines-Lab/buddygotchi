@@ -721,6 +721,102 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(stub.texts.count, woken + 1, "a push spoke a while ago")
     }
 
+    /// A thread's finish with the Mac locked is shown and never said, in live
+    /// speech or by a recording; unlocked, the next is said again.
+    func testWithTheMacLockedAThreadsLineOnlyShows() throws {
+        for speech in [true, false] {
+            try? FileManager.default.removeItem(at: dir)
+            let clock = VirtualClock(harnessT0)
+            let stub = LineWriterTests.Stub((0..<9).map { .success(#"{"say": "", "sign": "the price page is number \#($0)"}"#) })
+            let run = try runtime(stub, speech: speech, clock: clock)
+            defer { run.stop() }
+            try start(run, speech: speech)
+            for locked in [true, false] {
+                run.home.sync { run.core.screenLocked = locked }
+                turn(run, clock, minutes: 12)
+                answered(run)
+                let page = try XCTUnwrap(stub.texts.last)
+                XCTAssertEqual(page.contains("on the sign only"), locked, page)
+                let line = try XCTUnwrap(run.home.sync { run.harness.log.events.last { PageBuilder.wrote($0) != nil } })
+                let heard = line[MomentOutput.writerAloudFact]?.bool == true || line[NearestRecording.stepFact] != nil
+                XCTAssertEqual(heard, !locked, "\(line)")
+                clock.now += 60 * 60_000
+            }
+        }
+    }
+
+    /// The day's first hello is given one thing to be about: a big day you
+    /// spoke of, dreamt of or not, while it's close; else the last time.
+    func testTheHelloHasOneThingToBringUp() throws {
+        let clock = VirtualClock(harnessT0)
+        let run = try runtime(LineWriterTests.Stub([]), speech: false, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: false)
+        let back = Event(at: clock.now, source: .mac, type: .presence, phase: .end, specificType: "")
+        let news = { run.home.sync { run.writerNews(back, facts: [:]) } }
+        XCTAssertNil(news())
+        XCTAssertTrue(WriterAnswer.hello(about: nil, name: "Pip").contains("odd little thing Pip did"))
+        let today = run.home.sync { run.options.time.boopDay(clock.now) }, number = try XCTUnwrap(LocalTime.dayNumber(today))
+        let days = (0..<4).compactMap { back in (0..<40).map { run.options.time.boopDay(clock.now - Int64($0) * 43_200_000) }.first { LocalTime.dayNumber($0) == number - back } }
+        let store = run.memory
+        try store.keep(note: "You have a demo on \(days[0]) at 9.", by: "mind", at: "21:46", day: days[1])
+        XCTAssertEqual(news()?.hasPrefix("You have a demo on \(today) (today) at 9, and it is "), true, news() ?? "none")
+        // With no big day, what an agent finished after you left.
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent(MemoryStore.notesDir))
+        let left = clock.now
+        turn(run, clock, minutes: 12)
+        var after = Event(at: clock.now + 60_000, source: .mac, type: .presence, phase: .end, specificType: "")
+        after.seq = .max
+        let missed = { (away: Int64) in run.home.sync { run.writerNews(after, facts: ["away_ms": .int(away)]) } }
+        XCTAssertEqual(missed(after.at - left)?.hasPrefix("claude finished \"proj\", which they haven't seen"), true, missed(after.at - left) ?? "none")
+        XCTAssertNil(missed(30_000), "you saw it finish")
+        // Only what is close, and came since you were last here.
+        let notes = ["You launched on \(days[3])."]
+        XCTAssertEqual(LiveLines.near(notes, last: nil, today: today), notes[0])
+        XCTAssertNil(LiveLines.near(notes, last: days[2], today: today), "you were here since")
+        XCTAssertEqual(LocalTime.dated("a 2026-12-17 b 2026-12-24", today: "2026-12-23"), "a 2026-12-17 (6 days ago) b 2026-12-24 (tomorrow)")
+        // The last time: your words, else the work.
+        var d = DayDigest(day: "2026-12-16", weekday: "Wednesday")
+        (d.last, d.threads, d.failed) = ("23:50", ["landing": 9, "docs": 1], 6)
+        XCTAssertNil(LiveLines.lastSaid(d))
+        XCTAssertEqual(LiveLines.lastWork(d), "Wednesday, their work was on landing until 23:50, and it failed 6 times")
+        d.said = [.init(at: "17:28", words: "my eyes hurt"), .init(at: "09:00", words: "hi")]
+        XCTAssertEqual(LiveLines.lastSaid(d), #"Wednesday, the last they said to the pet: "hi", "my eyes hurt""#)
+    }
+
+    /// A hand that came late to a high five gave it: the page no longer says
+    /// that you didn't.
+    func testALateHighFiveWasGiven() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = LineWriterTests.Stub((0..<9).map { _ in .success(#"{"say": ""}"#) })
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        let page = { () -> String in
+            clock.now += 20_000
+            run.said("hello there")
+            self.settle(run)
+            self.answered(run)
+            return stub.texts.last ?? ""
+        }
+        let ends = { (dids: [String]) in
+            for did in dids {
+                clock.now += 2000
+                run.home.sync {
+                    run.harness.emit(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule",
+                                               facts: [InviteLedger.askedFact: "palm", InviteLedger.offerFact: true], at: clock.now))
+                    run.device(#"{"t":"ev","kind":"invite","did":"\#(did)","data":{"skit":"win","touch":"tap","ms":1300}}"#)
+                }
+            }
+        }
+        ends(["missed", "late"])
+        let gave = page()
+        XCTAssertTrue(gave.contains("and you gave it, late"), gave)
+        XCTAssertFalse(gave.contains("and you didn't"), gave)
+        ends(["missed"])
+        XCTAssertTrue(page().contains("and you didn't"))
+    }
+
     /// A writer that answers too late gives the moment no voice: no line, and
     /// no recorded take played late in its place.
     func testALateAnswerLeavesTheMomentSilent() throws {
