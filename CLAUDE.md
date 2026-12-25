@@ -258,3 +258,7 @@ only when the owner asks for a test pass (the `test-pass` skill). For a
 change or a pull request, run at most the few cases its §5 picks for
 what changed. The `nightly` skill is that run with fixes: test, fix and
 test again on a branch of its own, also only when the owner asks.
+
+The `tune` skill is for behaviour: it reads a day of the owner's real use,
+tries small fixes in the steering files, and gives the owner a page to
+accept or reject each one. It changes nothing before that answer.
