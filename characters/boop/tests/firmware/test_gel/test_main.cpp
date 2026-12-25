@@ -1816,6 +1816,32 @@ static void test_a_low_or_cross_mood_keeps_its_face_through_a_gesture() {
   }
 }
 
+// While an agent needs you, a mood that rests with its eyes shut or in
+// tears looks at you instead, and is back once you've answered; any other
+// keeps its own face.
+static void test_it_looks_at_you_while_an_agent_needs_you() {
+  linkkit::Rng rng;
+  for (Mood mood : {Mood::kProud, Mood::kSad, Mood::kWounded, Mood::kCalm, Mood::kGrumpy}) {
+    GelFace face;
+    face.reset(0, rng);
+    FaceSource s;
+    FaceContext c;
+    c.mood = s.mood = mood;
+    face.sync(s, c, 0);
+    face.step(16, rng);
+    const int own = face.engine().expression;
+    c.attention = true, c.attentionId = 4, s.look = SceneState::kNeedsYou;
+    face.sync(s, c, 32);
+    face.step(48, rng);
+    const bool keeps = mood == Mood::kCalm || mood == Mood::kGrumpy;
+    TEST_ASSERT_EQUAL_INT(keeps ? own : slime::kCurious, face.engine().expression);
+    c.attention = false, s.look = SceneState::kIdle;
+    face.sync(s, c, 64);
+    face.step(80, rng);
+    TEST_ASSERT_EQUAL_INT(own, face.engine().expression);
+  }
+}
+
 // The gesture state has a take for each of
 // render::Gesture, each its own bit under the face it borrows; the board
 // names the take, and no bag deals it. Each plays held, under its face with
@@ -3756,6 +3782,7 @@ int main() {
   RUN_TEST(test_comedy_plays_in_idle_and_asleep);
   RUN_TEST(test_each_gesture_plays_its_own_gag);
   RUN_TEST(test_a_low_or_cross_mood_keeps_its_face_through_a_gesture);
+  RUN_TEST(test_it_looks_at_you_while_an_agent_needs_you);
   RUN_TEST(test_a_notice_plays_its_rig_clip);
   RUN_TEST(test_a_reply_plays_its_clip_once);
   RUN_TEST(test_a_rig_clip_plays_on_the_gel);

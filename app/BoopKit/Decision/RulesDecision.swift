@@ -126,7 +126,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     }
 
     /// What `n` pokes or shakes in a row are to the mood.
-    static func rough(_ n: Int) -> Set<MoodRules.Cue> { n >= 3 ? [.twoPokes, .threePokes] : n == 2 ? [.twoPokes] : [] }
+    static func rough(_ n: Int) -> Set<MoodRules.Cue> { n >= 3 ? [.threePokes] : [] }
 
     public static func read(_ e: Event, facts f: [String: JSONValue]) -> Read {
         // The last message can carry a finish, as can clearing another
@@ -409,7 +409,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .hold: ["affectionate", "calm"],
         .shake: ["surprised", "annoyed"],
         .pickup: ["happy", "curious"],
-        .otherTouch: ["curious"],
+        .otherTouch: ["surprised", "curious"],
         .words: ["curious", "happy"],
         .wordsKind: ["affectionate", "happy"],
         .wordsPraise: ["proud", "smug", "happy", "affectionate"],

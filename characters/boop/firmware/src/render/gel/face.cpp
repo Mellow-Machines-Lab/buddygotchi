@@ -1130,6 +1130,12 @@ void GelFace::sync(const FaceSource& source, const FaceContext& context, uint32_
   if (borrowed < 0 && context.invite.shows() &&
       (sideEye || !slime::kKeepsFaceThroughGestures[profileFor(context.mood)]))
     borrowed = expressionFromName(inviteFace(context.invite));
+  // While an agent needs you it looks at you, eyes open: proud's rest looks
+  // asleep through the wait, and sad's cries at you over it.
+  const int rest = profileFor(context.mood);
+  if (borrowed < 0 && context.attention && source.anim == SceneState::kNone &&
+      (rest == slime::kProud || rest == slime::kSad || rest == slime::kWounded))
+    borrowed = slime::kCurious;
   // A work act that failed, while its sign says so (answerAct, as the last
   // step found it): a miffed face, not the working face's little smile under
   // "build failed", unless its mood keeps its own.

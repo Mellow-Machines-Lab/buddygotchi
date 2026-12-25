@@ -91,9 +91,9 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
     case answered, answeredQuick = "answered_quick", answeredApproval = "answered_approval"
     case answeredQuestion = "answered_question", answeredPlan = "answered_plan"
     // Your hand.
-    case poked, tickled, lifted, woken, wantsPet = "wants_pet", highFive = "high_five", soothed
+    case poked, pokedAgain = "poked_again", pokedLots = "poked_lots", tickled, lifted, woken, wantsPet = "wants_pet", highFive = "high_five", soothed
     case stillCross = "still_cross", stillSad = "still_sad", madeUpCross = "made_up_cross", madeUpSad = "made_up_sad"
-    case firstTime = "first_time", byTouch = "by_touch", byWords = "by_words"
+    case yourDoing = "your_doing", firstTime = "first_time", byTouch = "by_touch", byWords = "by_words"
     // Your words.
     case youSpoke = "you_spoke", greeted, praised, loved, sorry, luck, goodNews = "good_news", personSad = "person_sad"
     case playful, joked, rude, misheard, asked, askedStatus = "asked_status", agentsWork = "agents_work", hushed
@@ -120,7 +120,8 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
         (.awayDays, "They were away for days."), (.youLeave, "The person leaves the desk."), (.night, "It is late at night."),
         (.waits, "An agent waits for the person."), (.answered, "The person answered an agent."), (.answeredQuick, "They were very quick."),
         (.answeredApproval, "They let it go ahead."), (.answeredQuestion, "It was a question."), (.answeredPlan, "It was a plan."),
-        (.poked, "Someone pokes Boop."), (.tickled, "Someone tickles Boop."), (.lifted, "The person picks Boop up."), (.woken, "A touch wakes Boop up."),
+        (.poked, "Someone pokes Boop, once and friendly."), (.pokedAgain, "Someone keeps poking or shaking Boop."),
+        (.pokedLots, "Someone does not stop poking or shaking Boop."), (.tickled, "Someone tickles Boop."), (.lifted, "The person picks Boop up."), (.woken, "A touch wakes Boop up."),
         (.wantsPet, "Boop wants a pet."), (.highFive, "The person gave Boop a high five."), (.soothed, "The person stroked Boop."),
         (.stillCross, "Boop is still cross."), (.stillSad, "Boop is still sad."), (.madeUpCross, "Boop is no longer cross."), (.madeUpSad, "Boop is no longer sad."),
         (.greeted, "The person says hello."), (.praised, "The person is kind to Boop."), (.loved, "They love Boop."), (.sorry, "They are sorry."),

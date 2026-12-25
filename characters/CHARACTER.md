@@ -196,7 +196,7 @@ lasting mood rests in. Calm rests in `calm`. Cross rests in `annoyed`,
 | What happens | Lasting mood | Face on the wire |
 | --- | --- | --- |
 | A quiet afternoon | calm | `calm` |
-| Two pokes | cross, level 1 | `annoyed` |
+| Two quick pokes | calm: an annoyed face, no more | `calm` |
 | A third poke | cross, level 2 | `grumpy` |
 | You stroke it | cross, level 1 | `annoyed` |
 | 6 minutes pass | calm | `calm` |

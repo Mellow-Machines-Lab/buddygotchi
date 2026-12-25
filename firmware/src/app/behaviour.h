@@ -472,18 +472,20 @@ class Behaviour {
   // or a shrug, and only then is its reaction played out. After a miss the
   // ask is held: Boop goes back to what it was doing and keeps it out,
   // small, and a touch of its kind still pays off, late. It's held for
-  // kHeldMs at most, and taken back sooner by the next finished turn, a new
-  // invite, a call or sleep; while something needs you, it listens or it
-  // lies face down the held ask waits unseen.
+  // kHeldMs at most, so it never hangs over what comes after, and taken
+  // back sooner by the next turn, a new invite, a call or sleep; while
+  // something needs you, it listens or it lies face down the held ask waits
+  // unseen.
   // Needs you, face down and listening cut it, and so does a newer reaction
   // (dropInvite), before its answer; a payoff or a shrug they only stop.
-  static constexpr uint32_t kHeldMs = 30 * 60000;
+  static constexpr uint32_t kHeldMs = 2 * 60000;
   // A touch, a tap, a stroke or a lift, at t: true when it's the invite's,
   // which answers it (or, after a miss, pays off late): it plays nothing
-  // else and goes to the Mac as no touch. A tap on a back turned is a pat,
-  // and pets it as a stroke does. One that takes more touches than one
-  // (`times`) shrugs each but the last off: its pose plays again from its
-  // start, and its wait starts again. Its end waits in takeInviteEnd.
+  // else and goes to the Mac as no touch. A tap where it asks for a stroke
+  // is a pat, and pets it as a stroke does. One that takes more touches
+  // than one (`times`) shrugs each but the last off: its pose plays again
+  // from its start, and its wait starts again. Its end waits in
+  // takeInviteEnd.
   bool inviteTouch(render::InviteTouch touch, uint32_t t, bool injected);
   // A newer reaction is about to play: the invite before its answer is
   // cut, its end before the kit ends its reaction; an ask held after a

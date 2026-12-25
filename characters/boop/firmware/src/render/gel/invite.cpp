@@ -404,8 +404,8 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
       x = (p.from + p.to - w) / 2;
       y = turned(v) ? p.y + p.reach * 3 / 4 : std::max(4, p.y - p.reach - f.h);
     } else if (v.pose == InvitePose::kUp) {
-      // Over its head, above the glow.
-      x = spot.x - w / 2, y = std::max(4, spot.y - radius - f.h - 6);
+      // On its belly, under its face: over its head is the top line.
+      x = at.mouth.x / 16 - w / 2, y = at.mouth.y / 16 + f.h * 3 / 4;
     } else if (v.pose == InvitePose::kNose) {
       // Over its eyes, clear of its face.
       x = spot.x - w / 2, y = std::max(4, at.crown.y / 16 + 6);

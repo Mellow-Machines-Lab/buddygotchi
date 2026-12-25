@@ -423,37 +423,57 @@ public enum MomentRule {
     // MARK: A touch's word
 
     /// A touch's word comes no sooner than this after the last one, so a
-    /// run of pokes says one thing.
-    public static let touchWordRestMs: Int64 = 20_000
+    /// run of pokes isn't a word each; but a run that wears on it
+    /// (`wearing`) gets the next step's at once.
+    public static let touchWordRestMs: Int64 = 8_000
+    /// Pokes or shakes that keep coming: a friendly word, a miffed one, a
+    /// fed-up one from `fedUpFrom` in a row, as the mood turns cross.
+    static let wearing: [Fact] = [.poked, .pokedAgain, .pokedLots]
+    static let fedUpFrom = 3
+    /// What a touch's word may be.
+    static let touchWords: Set<Fact> = Set(wearing + [.greeted, .tickled, .woken, .lifted])
     /// A pick-up says something only this long after the last one.
     public static let liftWordRestMs: Int64 = 3_600_000
 
-    /// What a touch that gets a word is, `sinceLastMs` after the last touch's word, or
-    /// nil for none. A touch never counts toward the day's speech
-    /// (`Remarks.speaks`): you asked for it.
+    /// What a touch that gets a word is, by the `last` touch's word and how
+    /// long ago it was, or nil for none. A touch never counts toward the
+    /// day's speech (`Remarks.speaks`): you asked for it.
     ///
     /// | The touch | It says |
     /// | --- | --- |
     /// | a poke that wakes it | "Mm? I'm up." |
+    /// | the day's first touch (`hello`), but a shake | a hello, such as "Hiya" |
     /// | a tickle | a giggle, such as "Hehe" |
-    /// | any other poke | a short protest, such as "Hey!" |
+    /// | a poke on its own | something friendly, such as "You rang?" |
+    /// | the 2nd poke in a row, a shake | a short protest, such as "Hey!" |
+    /// | the 3rd in a row and on | it's fed up: "Personal space" |
     /// | a pick-up that wakes it | "Mm? I'm up." |
     /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
     /// | any other pick-up | nothing: you're moving it about, and the body answers |
-    /// | a stroke, a finger at rest, a shake, a swipe, face down | nothing: the body answers |
-    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?, sinceLiftMs: Int64? = nil) -> Fact? {
-        if let sinceLastMs, sinceLastMs < touchWordRestMs { return nil }
+    /// | a stroke, a finger at rest, a thump on the desk, a swipe, face down | nothing: the body answers |
+    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], hello: Bool = false, last: (ago: Int64, fact: Fact?)? = nil,
+                                 sinceLiftMs: Int64? = nil) -> Fact? {
+        let inARow = Int(facts["in_a_row"]?.int ?? 1)
+        let word: Fact
         switch touch {
-        case .poke:
-            if facts["asleep"]?.bool == true { return .woken }
-            if facts["tickle"]?.bool == true { return .tickled }
-            return .poked
-        case .pickup:
-            if facts["asleep"]?.bool == true { return .woken }
-            if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
-            return .lifted
-        case .stroke, .hold, .shake, .swipe, .facedown: return nil
+        case .poke, .pickup:
+            if facts["asleep"]?.bool == true { word = .woken }
+            else if hello { word = .greeted }
+            else if touch == .pickup {
+                if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
+                word = .lifted
+            }
+            else if facts["tickle"]?.bool == true { word = .tickled }
+            else { word = inARow >= fedUpFrom ? .pokedLots : inARow > 1 ? .pokedAgain : .poked }
+        case .shake: word = inARow >= fedUpFrom ? .pokedLots : .pokedAgain
+        case .stroke, .hold:
+            guard hello else { return nil }
+            word = .greeted
+        case .thump, .swipe, .facedown: return nil
         }
+        func step(_ fact: Fact?) -> Int { fact.flatMap(wearing.firstIndex(of:)) ?? 0 }
+        if let last, last.ago < touchWordRestMs, step(word) <= step(last.fact) { return nil }
+        return word
     }
 
     /// An agent that needed you, answered within this, was answered quickly.
