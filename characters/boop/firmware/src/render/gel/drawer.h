@@ -94,7 +94,11 @@ DrawerPose drawerPose(const Surface& s, const Drawer& d, const FinishPose& from 
 // many.
 int drawerPoses(const Surface& s, const Drawer& d, MiniPose* poses);
 // The sheet, its header (the agents, how many need you, from `strip`'s
-// pips, and the close button) and cells.
-void paintDrawer(Surface& s, const Drawer& d, const Strip& strip);
+// pips, and the close button) and cells. All the way open it's kept as a
+// lane is (Surface::laneKey), under `key`: the surface's own already, only
+// the cells whose small Boop moved are drawn again.
+void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, uint32_t key);
+// What the sheet shows, but for its small Boops: 0 while it opens or shuts.
+uint32_t drawerKey(const Drawer& d, const Strip& strip);
 
 }  // namespace render::gel

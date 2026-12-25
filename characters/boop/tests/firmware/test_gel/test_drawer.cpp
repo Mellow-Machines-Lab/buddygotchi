@@ -221,6 +221,58 @@ void test_it_shuts_itself_and_says_its_open_till_then() {
   TEST_ASSERT_EQUAL_INT(1, b.count(kClosed));
 }
 
+// Open, the sheet is kept from frame to frame and only the small Boops that
+// moved are drawn again: every pixel is a fresh frame's, as the list opens,
+// rests, scrolls, changes under a finger and shuts.
+void test_an_open_list_is_kept() {
+  constexpr int kW = 502, kH = 410;
+  std::vector<uint16_t> px[3];
+  Surface s[3];
+  for (int i = 0; i < 3; ++i) {
+    px[i].resize(size_t(kW) * kH);
+    s[i].width = kW, s[i].height = kH, s[i].pixels = px[i].data(), s[i].corner = 110;
+  }
+  auto e = std::make_unique<Engine>();
+  Facts f;
+  f.base = SceneState::kWorking;
+  e->setFacts(f);
+  Drawer d;
+  d.listed = true, d.count = Drawer::kRows, d.unlisted = 5;
+  const char kinds[] = "wnwidw";
+  for (int i = 0; i < d.count; ++i) {
+    Drawer::Row& row = d.rows[i];
+    row.id = uint32_t(i + 1), row.kind = kinds[i], row.slot = int8_t(i % 4);
+    std::snprintf(row.title, sizeof row.title, "Thread %d", i);
+  }
+  Strip strip;
+  strip.pipCount = 2, strip.pipKind[0] = 'w', strip.pipKind[1] = 'n', strip.total = 11;
+  int keeps = 0, moved = 0;
+  uint32_t t = 1000;
+  for (int i = 0; i < 300; ++i, t += 25) {
+    e->step(t);
+    d.open = i < 20 ? 50 * i + 25 : i < 25 ? 1030 : i < 270 ? 1000 : std::max(1, 1000 - (i - 270) * 40);
+    d.scroll = i < 120 ? 0 : std::min(20, i - 119);
+    d.rows[2].kind = i < 180 ? 'w' : 'd';
+    std::snprintf(d.rows[0].doing, sizeof d.rows[0].doing, i < 200 ? "reading" : "running");
+    d.picked = i < 240 ? -1 : 3;
+    Surface &back = s[i % 2], &fresh = s[2];
+    const uint32_t was = back.laneKey;
+    uint32_t parts[Surface::kLaneParts] = {};
+    for (int k = 0; k < back.lanePartCount; ++k) parts[k] = back.laneParts[k].key;
+    paintFrame(back, *e, false, 0, nullptr, {}, strip, {}, rig::kRest, nullptr, t, nullptr, t, nullptr, &d);
+    const bool kept = was && was == back.laneKey;
+    keeps += kept;
+    for (int k = 0; kept && k < back.lanePartCount; ++k) moved += parts[k] != back.laneParts[k].key;
+    fresh.invalidate();
+    paintFrame(fresh, *e, false, 0, nullptr, {}, strip, {}, rig::kRest, nullptr, t, nullptr, t, nullptr, &d);
+    char msg[48];
+    std::snprintf(msg, sizeof msg, "frame %d", i);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, std::memcmp(back.pixels, fresh.pixels, back.bytes()), msg);
+  }
+  TEST_ASSERT_TRUE(keeps > 150);
+  TEST_ASSERT_TRUE(moved > 50);
+}
+
 // A reaction that asks for the drawer (`show`, a reply about every agent)
 // opens it kShowDrawerMs in, once its sign has been read, tells the Mac
 // as a pull does, and shuts itself kDrawerShutMs on.

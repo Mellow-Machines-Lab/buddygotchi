@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "render/font.h"
 #include "render/gel/frame.h"
 #include "render/gel/lane.h"
+#include "render/gel/light.h"
 #include "render/gel/painter.h"
 #include "render/gel/raster.h"
 #include "render/gel/row.h"
@@ -47,8 +49,10 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
 }
 
 // One cell, sprite `slot`: its small Boop, the thread's name and under it
-// what it does now.
-void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot) {
+// what it does now; inside `list`, the list's rows, and the raster's own
+// bounds.
+void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot,
+          const Box& list) {
   const int cw = l.cellW(), ch = l.cellH();
   const bool asks = pipAsks(row.kind);
   r.round(x, y, cw, ch, kCellRadius, picked ? kCellPicked : asks ? kCellAsks : kCell);
@@ -56,14 +60,13 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
   miniSize(r.s, mw, mh);
   if (slot >= 0) {
     // Inside the list's rows only, as the rest of the cell.
-    const Box list = r.bounds;
     if (y + (ch - mh) / 2 >= list.y0 && y + (ch + mh) / 2 <= list.y1)
       paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, (row.kind == 'i' ? 140 : 255) * r.fade / 255,
                 row.slot,
                 picked ? kCellPicked
                 : asks ? kCellAsks
                        : kCell,
-                list);
+                r.bounds);
   }
   const Font& f = nameFont();
   const int tx = x + kMiniInset + mw - 2 * kMiniSide + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
@@ -74,6 +77,51 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
   char fitted[Stream::kDoingBytes];
   const char* doing = fitTerm(doingOf(row, ink), f, room, fitted);
   text(r, f, tx, mid + l.u(1), doing, ink, room);
+}
+
+// What of a cell its small Boop's moves change: the sprite's box and the
+// light round its foot.
+Box cellPart(const Surface& s, const DrawerLayout& l, int x, int y) {
+  int w, h;
+  miniSize(s, w, h);
+  const int side = std::max(1, h * kMiniLightSide / 44), low = std::max(1, h * kMiniLightLow / 44);
+  const int left = x + kMiniInset - kMiniSide, top = y + (l.cellH() - h) / 2;
+  return {std::max(0, left - side), std::clamp(top, l.listTop(1000), s.height), std::min(s.width, left + w + side),
+          std::clamp(top + h + low, l.listTop(1000), s.height)};
+}
+
+// The cells fade into the sheet at the panel's foot: inside `b`.
+void fadeFoot(Surface& s, const Box& b) {
+  for (int y = std::max(b.y0, s.height - kFadeRows); y < b.y1; ++y) {
+    const int alpha = 255 * (s.height - y) / (kFadeRows + 1);
+    uint16_t* line = s.pixels + y * s.width;
+    for (int x = b.x0; x < b.x1; ++x)
+      if (line[x]) line[x] = mix565(0, line[x], alpha);
+  }
+}
+
+// An open sheet kept from the frame before: the cells whose small Boop
+// moved, each drawn again inside its part.
+void tendCells(Surface& s, const DrawerLayout& l, const Drawer& d) {
+  Raster r{s};
+  r.limit = s.height;
+  int first, last;
+  l.shown(d, first, last);
+  for (int k = 0; k < s.lanePartCount && first + k <= last; ++k) {
+    Surface::LanePart& part = s.laneParts[k];
+    const uint32_t version = miniVersion(k);
+    const Drawer::Row* row = d.at(first + k);
+    if (part.key == version || !row) continue;
+    part.key = version;
+    const Box& b = part.box;
+    if (b.x0 >= b.x1 || b.y0 >= b.y1) continue;
+    for (int y = b.y0; y < b.y1; ++y)
+      std::fill(s.pixels + y * s.width + b.x0, s.pixels + y * s.width + b.x1, uint16_t(0));
+    r.bounds = b;
+    cell(r, l, *row, l.cellX(first + k), l.cellTop(d.open, first + k) - l.px(d.scroll), first + k == d.picked, k,
+         {0, l.listTop(d.open), s.width, s.height});
+    fadeFoot(s, b);
+  }
 }
 
 }  // namespace
@@ -138,15 +186,41 @@ DrawerPose drawerPose(const Surface& s, const Drawer& d, const FinishPose& from)
   return p;
 }
 
-void paintDrawer(Surface& s, const Drawer& d, const Strip& strip) {
+uint32_t drawerKey(const Drawer& d, const Strip& strip) {
+  if (d.open != 1000) return 0;
+  uint32_t h = 2166136261u;
+  auto add = [&](const void* data, size_t n) {
+    for (size_t i = 0; i < n; ++i) h = (h ^ static_cast<const uint8_t*>(data)[i]) * 16777619u;
+  };
+  // The list's own mark first, then the sheet's, the header's and the
+  // cells'. The small Boops are its parts.
+  const int numbers[] = {'L', d.count, d.skip, d.unlisted, d.listed, d.scroll, d.picked, strip.total, strip.pipCount};
+  add(numbers, sizeof numbers);
+  add(strip.pipKind, size_t(std::clamp(strip.pipCount, 0, int(Strip::kPips))) * sizeof strip.pipKind[0]);
+  for (int i = 0; i < d.count; ++i) {
+    const Drawer::Row& row = d.rows[i];
+    add(&row.kind, 1), add(&row.slot, 1);
+    add(row.title, std::strlen(row.title) + 1), add(row.doing, std::strlen(row.doing) + 1);
+  }
+  return h ? h : 1;
+}
+
+void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, uint32_t key) {
   const DrawerLayout l(s.width, s.height, s.corner);
+  if (key && key == s.laneKey) return tendCells(s, l, d);
   Raster r{s};
   r.limit = s.height;
   const int top = l.top(d.open), open = std::clamp(d.open, 0, 1000);
   // The sheet, black, its corners rounding as it comes.
   r.alpha = std::min(255, open * 255 / 200);
   const int radius = l.u(kSheetRadius) * open / 1000;
-  r.round(0, top, s.width, s.height - top + radius + 1, radius, kSheet);
+  // Only over the rows with something in them: the rest are black already,
+  // and painting them again took a quarter of the list's frame.
+  int under = s.height;
+  while (under > std::max(0, top) && !s.rowsWritten(under - 1, under)) --under;
+  r.bounds.y1 = under;
+  if (under > top) r.round(0, top, s.width, s.height - top + radius + 1, radius, kSheet);
+  r.bounds = Raster::kEverywhere;
   r.alpha = std::min(255, open * 255 / 600);
   // The header: "20 Boops", "3 need you" in amber when any do, and the
   // close button.
@@ -177,33 +251,34 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip) {
   // yet is an empty one till it does.
   int first, last;
   l.shown(d, first, last);
-  r.bounds = {0, l.listTop(d.open), s.width, s.height};
+  const Box list{0, l.listTop(d.open), s.width, s.height};
+  r.bounds = list;
   r.fade = std::clamp((open - kDrawerCovers) * 255 / kDrawerCovers, 0, 255);
   const int scrolled = l.px(d.scroll);
   if (r.fade > 0)
     for (int i = first; i <= last; ++i) {
       const int y = l.cellTop(d.open, i) - scrolled, cx = l.cellX(i);
       if (const Drawer::Row* at = d.at(i))
-        cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1);
+        cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1, list);
       else
         r.round(cx, y, l.cellW(), l.cellH(), kCellRadius, kCell);
     }
   r.bounds = Raster::kEverywhere;
   r.fade = 255;
-  // The cells fade into the sheet at the panel's foot, and with more than a
-  // screenful, a thumb beside them says where the list is.
-  if (open >= kDrawerCovers)
-    for (int y = std::max(l.listTop(d.open), s.height - kFadeRows); y < s.height; ++y) {
-      const int alpha = 255 * (s.height - y) / (kFadeRows + 1);
-      uint16_t* line = s.pixels + y * s.width;
-      for (int x = 0; x < s.width; ++x)
-        if (line[x]) line[x] = mix565(0, line[x], alpha);
-    }
+  if (open >= kDrawerCovers) fadeFoot(s, list);
+  // With more than a screenful, a thumb beside them says where the list is.
   if (DrawerLayout::rows(d.total()) > l.fits() && open > 500) {
     const int most = l.scrollMax(d.total()), span = s.height - kFadeRows - l.listTop(d.open) - kThumbH;
     const int ty = l.listTop(d.open) + (most > 0 ? span * std::clamp(d.scroll, 0, most) / most : 0);
     r.round(s.width - (l.margin() + kThumbW) / 2, ty, kThumbW, kThumbH, 1, rgb565(kGrabberRgb));
   }
+  if (!key) return;
+  // Kept from here on, each cell's small Boop a part of its own.
+  s.laneKey = key, s.laneKeyFrom = top, s.lanePartCount = 0;
+  static_assert(kMinis <= Surface::kLaneParts, "a part for every small Boop");
+  for (int i = first; i <= last && i - first < kMinis; ++i)
+    s.laneParts[s.lanePartCount++] = {cellPart(s, l, l.cellX(i), l.cellTop(d.open, i) - scrolled),
+                                      miniVersion(i - first)};
 }
 
 }  // namespace render::gel

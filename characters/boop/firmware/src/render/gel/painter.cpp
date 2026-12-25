@@ -677,7 +677,8 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   // The body stops above the host's lane, the bottom fifth, and at `foot`,
   // the edge of a desk it stands behind. With a helper,
   // it erases and draws the lower rows while this core does the upper ones.
-  const int rows = std::min(s.height * 4 / 5, foot);
+  // The agents' list, kept, starts higher: nothing is drawn over it.
+  const int rows = std::min({s.height * 4 / 5, foot, erase ? erase->to : s.height});
   const bool lit = light && !small && readyLight();
   Rows upper{&s, erase, 0, s.height, rows, lit, 0};
   // A small body is too little work to share, and timing it would pull

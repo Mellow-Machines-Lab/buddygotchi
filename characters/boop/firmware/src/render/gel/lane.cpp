@@ -911,7 +911,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   gHeadShown = gRowShown = false;
   gWords[0] = 0;
   if (drawer && drawer->shows()) {
-    // The lane's rows are the sheet's: erased, and drawn again after.
+    // The lane's rows are the sheet's: kept, or erased and drawn again after.
     hands.at[0] = hands.at[1] = HandsAt::kDesk;
     tend(true);
     const DrawerPose pose = drawerPose(surface, *drawer, e.scene.on ? e.scene.move : FinishPose{});
@@ -928,7 +928,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       gWatchSlot = s.pipCount > 1 && s.watch >= 0 && s.watch < s.pipCount ? s.pipSlot[s.watch] : -1;
     }
     noteLight(pose.shows > 0 && e.deskShows ? gWatchSlot : -1, now);
-    paint(surface, e, mouthOpen, dy, 0, &at, rig, layers, t, nullptr, &pose, stream, now, nullptr,
+    // Over all of it and still, the sheet is kept (drawerKey).
+    const uint32_t key = pose.shows == 0 ? drawerKey(*drawer, s) : 0;
+    paint(surface, e, mouthOpen, dy, key, &at, rig, layers, t, nullptr, &pose, stream, now, nullptr,
           carded ? &under : nullptr);
     if (carded && !under.scene) paintCard(surface, under, rowTaken(s));
     Measure measure(profile.lane);
@@ -938,8 +940,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       else
         paintLane(surface, nullptr, s, note, pose.shows);
     }
-    paintDrawer(surface, *drawer, s);
-    surface.laneKey = 0, surface.lanePartCount = 0;
+    paintDrawer(surface, *drawer, s, key);
+    if (!key) surface.laneKey = 0, surface.lanePartCount = 0;
     if (pose.shows > 0 && !s.bare && !carded) {
       const int watched = s.watch >= 0 && s.watch < s.pipCount ? s.pipSlot[s.watch] : -1;
       const Term term = stream ? termFor(*stream, now, watched) : Term{};
