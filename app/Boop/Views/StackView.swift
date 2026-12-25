@@ -86,7 +86,7 @@ struct StackView: View {
         .offset(x: state.dragging ? (state.left ? 10 : -10) : 0)
         .contentShape(Rectangle())
         // Before its buttons, which would keep a drag that starts on one.
-        .highPriorityGesture(DragGesture(minimumDistance: 6, coordinateSpace: .global).onChanged { _ in stack.drag() }.onEnded { _ in stack.drop() })
+        .highPriorityGesture(DragGesture(minimumDistance: 6, coordinateSpace: .global).onChanged { stack.drag(from: $0.startLocation) }.onEnded { _ in stack.drop() })
         // One watcher for the whole bar: with one for each place, the
         // pointer left one and came to the next, with nothing between.
         .overlay(PointedAt { stack.point($0) })

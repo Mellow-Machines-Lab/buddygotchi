@@ -300,14 +300,17 @@ final class StackWindow {
     // MARK: Moving it
 
     /// A drag moves it under the pointer; let go, it lands on the nearer side.
-    func drag() {
+    /// `pressed` is where in its window the drag began: a quick one is far
+    /// along by the time it's known for a drag, and the bar has to catch up.
+    func drag(from pressed: CGPoint) {
         let mouse = NSEvent.mouseLocation
         guard let panel, let screen = NSScreen.screens.first else { return }
         if dragFrom == nil {
+            let began = NSPoint(x: panel.frame.minX + pressed.x, y: panel.frame.maxY - pressed.y)
             (state.moreOpen, state.pointed, state.saying) = (false, nil, nil)
             // As it is with nothing beside it, before it leaves its edge.
             place()
-            dragFrom = (mouse, panel.frame)
+            dragFrom = (began, panel.frame)
             withAnimation(.boopPop) { state.dragging = true }
         }
         guard let from = dragFrom else { return }
