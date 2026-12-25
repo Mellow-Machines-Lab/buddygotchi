@@ -322,7 +322,7 @@ tag of any row: to have a sad Boop turn away at your lock too, add
 A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 (whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
-win small; take it out and a long win is a gold rush again.
+win small; take it out and a win of 15 minutes is a gold rush again.
 
 `limit` says from what percent left Boop first tells you of an agent's limit:
 `[limit] 10`, and `[limit fast] 50` where it would run out early at this pace.

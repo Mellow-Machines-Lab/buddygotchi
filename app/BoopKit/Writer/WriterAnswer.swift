@@ -217,17 +217,17 @@ extension WriterAnswer {
     /// | you show up for the first time today | that, and that a hello is always due |
     /// | you come back from a break, or after days away | that; from a break, that most get silence |
     /// | a turn of `longTurnMs` or more done | that, with its minutes |
-    /// | a turn of a minute or more done after failed checks on the way (not the echo of a fix Boop just cheered) | that |
+    /// | a turn of a minute or more done after checks failed twice or more on the way (not the echo of a fix Boop just cheered) | that |
     /// | a thread's `Asides.failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
     /// | a failed turn of `longTurnMs` or more | that, with its minutes |
     /// | an agent giving up | that |
-    /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again | that |
+    /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again after two failures or more | that |
     /// | a push going out | that |
     /// | a stroke, a hold, a pick-up, a shake, pokes on end | your hand |
     /// | an idle check-in, a few times an hour | that it's quiet, and a musing is welcome |
     ///
-    /// A plain prompt, a turn done in under `longTurnMs` with no failed
-    /// check, a first or second failure in a row of any length under
+    /// A plain prompt, a turn done in under `longTurnMs` with no two failed
+    /// checks, a fix after one failure, a first or second failure in a row of any length under
     /// `longTurnMs`, a tool call and a single poke wake nothing here: their
     /// rows go with the next wake. In one voice, where the rules would have
     /// voiced one of them, it wakes the writer as `voiced` says, the routine
@@ -247,7 +247,7 @@ extension WriterAnswer {
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
             return ("the person shows up for the first time today. Always say hello", false)
         }
-        let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = (facts["checks_failed"]?.int ?? 0) > 0
+        let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = MomentRule.hardWon(facts)
         let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
         let nth = { (n: Int) in n == 2 ? "2nd" : n == 3 ? "3rd" : "\(n)th" }
         switch slot {
@@ -265,7 +265,7 @@ extension WriterAnswer {
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
             return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
-        case .checkFixed: return ("an agent's check passes again after failing", false)
+        case .checkFixed where facts["failed_before"]?.int ?? 0 >= MomentRule.hardFrom: return ("an agent's check passes again after failing", false)
         case .stroke, .hold: return ("the person is stroking \(name). " + reflex, false)
         case .pickup: return ("the person just picked \(name) up. " + reflex, false)
         case .shake: return ("the person is shaking \(name). " + reflex, false)
@@ -418,7 +418,7 @@ extension WriterAnswer {
             case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished"
             case .failed, .failedVeryLong: what = "an agent's turn failed"
             case .gaveUp: what = "an agent just gave up and said it is stuck"
-            case .checkFailed, .checkFailing: what = "an agent's check failed"
+            case .checkFailed, .checkFailing: what = MomentOutput.pushFailed(e) ? "an agent's push failed" : "an agent's check failed"
             case .checkFixed: what = "an agent's check passes again after failing"
             case .quick:
                 what = "the person just answered an agent that was waiting on them"

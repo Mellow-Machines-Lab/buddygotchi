@@ -439,6 +439,9 @@ extension Runtime {
     /// now. Your words to Boop always wake it, to be read.
     func writerConsider(_ e: Event, facts: [String: JSONValue], left: MomentOutput.Withheld?, answered: String? = nil) {
         guard let lineWriter else { return }
+        // A push and the finish right after it are said once, and not at
+        // each push: the rules keep that, and left no words here.
+        if oneVoice, left == nil, MomentOutput.pushed(e) || facts["reacted_to_push"]?.bool == true { return }
         // What Boop noticed, or your alert, is the moment, even at a check-in;
         // so is a notice or a note it remembers, at a quiet one.
         let bringsUp = e.type == .checkIn && !MomentOutput.isWorkingCheckIn(e) ? left?.context.map(WriterAnswer.bringsUp) : nil

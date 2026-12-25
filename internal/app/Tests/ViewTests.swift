@@ -223,7 +223,21 @@ final class ViewTests: XCTestCase {
                        #"claude finished turn 1 on "x": stopped, a very short turn, 2 tool calls."#, "a stopped one doesn't")
     }
 
-    /// Pins `TranscriptView.fixJustNowMs`: a finish within the minute of a
+    /// The same for a push that went out, by its own name.
+    func testAFinishJustAfterAPushItReactedToSaysSo() throws {
+        hook(.turnStart)
+        let key = try XCTUnwrap(rig.core.sessions.keys.first)
+        let push = rig.pipeline.harness.emit(Event(at: rig.now, source: .claude, type: .act, phase: .end,
+                                                            row: ActRow(specificType: "push", session: key, words: "git push", passed: true)))
+        rig.pipeline.harness.emit(Event.did("Boop had a proud moment.", for: push.seq, action: MomentOutput.outputName, by: "brain", open: true, at: rig.now))
+        rig.wait(20_000)
+        let just = try XCTUnwrap(hook(.turnEnd).first)
+        XCTAssertTrue(just.line.hasSuffix("just after the push Boop already reacted to."), just.line)
+        XCTAssertEqual(just.facts["reacted_to_push"], .bool(true))
+        XCTAssertEqual(just.facts["reacted_to_fix"], .bool(false))
+    }
+
+    /// Pins `TranscriptView.cheeredJustNowMs`: a finish within the minute of a
     /// fix says the fix was reacted to, as that win was the reaction's. A
     /// reaction that never played, no reaction, a minute gone, or a failed
     /// finish says nothing: then the finish carries the win or the failure.

@@ -128,16 +128,21 @@ public enum MoodOutput {
         pack.restingFace(value(mood, log, pack: pack), level: level(mood, log))
     }
 
+    /// How cross failed checks alone make Boop: grumpy, never angry, however
+    /// many in a row, so the fix ends it (`MoodRules`).
+    static let checksMost = 2
+
     /// How much an event provokes a levelled mood, from the facts of its
     /// line, or nil when it doesn't: pokes in a row (the second is 1, the
     /// third 2…), shakes the same, but one shake counts too, a check failing in a
-    /// row (the first is 1), but another agent's, and a turn that failed (1).
-    public static func provocation(_ e: Event, facts: [String: JSONValue]) -> Int? {
+    /// row (the first is 1, up to `checksMost`, so not from a mood's `level`
+    /// already there), but another agent's, and a turn that failed (1).
+    public static func provocation(_ e: Event, facts: [String: JSONValue], level: Int = 0) -> Int? {
         let inARow = facts["in_a_row"]?.int.map(Int.init) ?? 1
         if e.type == .poke { return inARow >= 2 ? inARow - 1 : nil }
         if Touch(e) == .shake { return max(1, inARow - 1) }
         if facts["result"]?.string == "failed", facts[Core.elsewhere]?.bool != true, let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
-            return (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1
+            return level >= checksMost ? nil : min(checksMost, (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1)
         }
         if e.type == .turn, e.phase == .end, facts["outcome"]?.string == "failed" { return 1 }
         return nil

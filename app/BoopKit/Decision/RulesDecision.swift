@@ -47,7 +47,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     public enum Slot: String, Sendable, CaseIterable {
         case doneVeryShort, doneShort, doneLong, doneVeryLong, chat, echo
         case failed, failedVeryLong, gaveUp
-        case checkFailed, checkFailing, checkFixed, failing
+        case checkFailed, checkFailing, checkFixed, failing, shipped
         case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
         case words, wordsKind, wordsPraise, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
@@ -111,16 +111,22 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if f["message"]?.object?["kind"]?.string == MessageText.Kind.stuck.rawValue { return Read(slot: .gaveUp, cues: [.gaveUp]) }
             return band == "very long" ? Read(slot: .failedVeryLong, cues: [.veryLongFailed]) : Read(slot: .failed, cues: [.turnFailed])
         case .success?:
-            // Just after a fix Boop already reacted to: no new win, a quiet
-            // echo of that face. The turn is still done, which takes what
-            // the fix left of a cross mood.
-            if f["reacted_to_fix"]?.bool == true { return Read(slot: .echo, cues: [.turnDone]) }
-            switch band {
-            case "very long": return Read(slot: .doneVeryLong, cues: [.turnDone, .longDone, .veryLongDone])
-            case "long": return Read(slot: .doneLong, cues: [.turnDone, .longDone])
-            case "very short": return Read(slot: .doneVeryShort, cues: [.turnDone])
-            default: return Read(slot: .doneShort, cues: [.turnDone])
+            var read = switch band {
+            case "very long": Read(slot: .doneVeryLong, cues: [.turnDone, .longDone, .veryLongDone])
+            case "long": Read(slot: .doneLong, cues: [.turnDone, .longDone])
+            case "very short": Read(slot: .doneVeryShort, cues: [.turnDone])
+            default: Read(slot: .doneShort, cues: [.turnDone])
             }
+            // Just after a fix or a push Boop already reacted to: no new
+            // win, a quiet echo of that face, but for a big one, whose
+            // cheer is still to come. The turn is still done, which takes
+            // what a fix left of a cross mood; the fix lifted the rest.
+            let fixed = f["reacted_to_fix"]?.bool == true
+            if fixed || f["reacted_to_push"]?.bool == true, !MomentRule.bigWin(f) {
+                read.slot = .echo
+                if fixed { read.cues = [.turnDone] }
+            }
+            return read
         default: return Read(slot: .chat)
         }
     }
@@ -135,6 +141,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             (e.type == .needsYou && e.phase == .end && f[TranscriptView.missedFact] == true) {
             return finish(f)
         }
+        if MomentOutput.pushed(e) { return Read(slot: .shipped) }
+        if MomentOutput.pushFailed(e) { return Read(slot: .checkFailed) }
         switch e.type {
         case .turn? where e.phase == .end:
             return finish(f)
@@ -149,7 +157,9 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                 let again = (f["failed_before"]?.int ?? 0) > 0
                 return Read(slot: again ? .checkFailing : .checkFailed, cues: !here ? [] : again ? [.checkFailed, .checkFailedAgain] : [.checkFailed])
             }
-            return (f["failed_before"]?.int ?? 0) > 0 ? Read(slot: .checkFixed, cues: here ? [.checkFixed] : []) : Read(slot: .other)
+            let before = f["failed_before"]?.int ?? 0
+            guard before > 0 else { return Read(slot: .other) }
+            return Read(slot: .checkFixed, cues: !here ? [] : before >= MomentRule.hardFrom ? [.checkFixed, .checkFixedAtLast] : [.checkFixed])
         case .prompt?:
             guard let reading = PromptReading(facts: e.data) else { return Read(slot: .prompt) }
             var cues: Set<MoodRules.Cue> = []
@@ -179,7 +189,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             return Words.read(words)
         case .presence? where e.phase == .end:
             let ms = f["away_ms"]?.int ?? 0
-            return Read(slot: ms >= MomentRule.daysMs ? .backDays : .back, cues: [.back])
+            return Read(slot: ms >= Band.daysAwayMs ? .backDays : .back, cues: [.back])
         case .checkIn?:
             return Read(slot: .idle)
         case .signal?:
@@ -396,6 +406,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .checkFailed: ["annoyed", "curious", "determined"],
         .checkFailing: ["determined", "grumpy"],
         .checkFixed: ["proud", "pleased"],
+        .shipped: ["pleased", "proud"],
         .failing: [],
         .prompt: [],
         .promptFrustrated: ["determined"],
@@ -499,7 +510,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     ]
 
     /// The slots of a win, where a low mood is grudging, not glum.
-    static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
+    static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo]
     /// Your hand and your words to Boop: what may cheer a lonely moment.
     static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind, .wordsPraise,
                                              .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush]
@@ -546,7 +557,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .pokes: ["grumpy"], .pokesMany: ["annoyed"],
         .stroke: ["happy", "calm"], .hold: ["pleased"], .pickup: ["surprised"],
         .shake: ["curious"], .doneVeryShort: ["amused"], .doneShort: ["proud"],
-        .doneLong: ["excited"], .doneVeryLong: ["pleased"], .checkFixed: ["happy"],
+        .doneLong: ["excited"], .doneVeryLong: ["pleased"], .checkFixed: ["happy"], .shipped: ["excited"],
         .failed: ["sad"], .back: ["excited", "pleased"], .quick: ["affectionate"],
         .wordsHello: ["pleased", "affectionate"], .wordsThanks: ["affectionate"],
         .wordsKind: ["pleased"], .wordsBye: ["pleased"], .promptPlayful: ["happy"],
@@ -568,12 +579,11 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if !$0.contains($1) { $0.append($1) }
         }
         if read.asked { options = Self.glad }
-        // The echo of a fix is the fix's own face, not what came between.
-        if read.slot == .echo { return lock.withLock { lastFace[.checkFixed] ?? "pleased" } }
+        // The echo of a fix or a push is its own face, not what came between.
+        if read.slot == .echo { return lock.withLock { lastFace[.echo] ?? "pleased" } }
         if let meme, let picked = lock.withLock({ () -> String? in
             guard meme != lastFace[read.slot], meme != lastAny else { return nil }
-            lastFace[read.slot] = meme
-            lastAny = meme
+            wore(meme, at: read.slot)
             return meme
         }) { return picked }
         guard !options.isEmpty else { return nil }
@@ -588,10 +598,16 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                 return max(1, Int(100 * felt.net.weight(fresh[i], first: i == 0, felt.feels, felt.moment, style)))
             }
             let pick = fresh[SplitMix64.pick(weights, roll: rng.next()) ?? 0]
-            lastFace[read.slot] = pick
-            lastAny = pick
+            wore(pick, at: read.slot)
             return pick
         }
+    }
+
+    /// Keeps the face `slot` showed; a fix's and a push's is their echo's too.
+    private func wore(_ face: String, at slot: Slot) {
+        lastFace[slot] = face
+        if slot == .checkFixed || slot == .shipped { lastFace[.echo] = face }
+        lastAny = face
     }
 
     /// One call's answers, fixed as it was prepared.

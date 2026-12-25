@@ -45,11 +45,17 @@ public enum Fit {
         return !bright.contains(take.moods.first ?? "") && !brightFamilies.contains(family(take))
     }
 
-    /// Whether `take` has the voice for `face`: it was recorded for it, or,
+    /// The meme faces with few takes of their own, and the face whose takes
+    /// they speak in too, but for your title, which each has takes for.
+    static let lends = ["smug": "proud", "faint": "sad", "silent_scream": "angry"]
+
+    /// Whether `take` has the voice for `face`: it was recorded for it or for
+    /// the face that lends it takes (`lends`), or,
     /// in a low mood, it's a calm take. A win then shows a proud or pleased
     /// face (`RulesDecision.tints`), and its quiet lines have no take there.
     static func voices(_ take: Recording, face: String, mood: String?) -> Bool {
-        take.moods.contains(face) || (low(mood) && bright.contains(face) && take.moods.contains("calm"))
+        take.moods.contains(face) || (take.title == nil && lends[face].map(take.moods.contains) == true)
+            || (low(mood) && bright.contains(face) && take.moods.contains("calm"))
     }
 
     /// Whether `take` plays in `face` and fits `mood`: what every take

@@ -206,6 +206,9 @@ public final class MomentOutput: Output {
     /// When a routine moment last spoke (`Asides.routineSays`), which the
     /// next routine one waits a while after.
     var lastRoutineSaidAt: Int64?
+    /// When it last said anything, which a win's one word waits a while
+    /// after (`Asides.winWordSays`), and when a push last spoke.
+    var lastSaidAt: Int64?, lastShipSaidAt: Int64?
     /// The last sign it held up, of any kind, which the next doesn't hold up
     /// again while another fits.
     var lastSign: String?
@@ -223,8 +226,15 @@ public final class MomentOutput: Output {
             lately.say(said)
             if event[Self.touchWordFact]?.bool == true, !said.isEmpty, event.at <= log.now { lastTouchWordAt = event.at }
             if event[Self.routineSaidFact]?.bool == true, event.at <= log.now { lastRoutineSaidAt = event.at }
+            if !said.isEmpty, event.at <= log.now { spoke(at: event.at, about: event.about.flatMap { log.event($0) }) }
         }
         lastSign = lastSign ?? mine.last { $0["sign"] != nil }?["sign"]?.string
+    }
+
+    /// Boop said something at `at`, about `about`.
+    func spoke(at: Int64, about: Event?) {
+        lastSaidAt = at
+        if about.map(Self.pushed) == true { lastShipSaidAt = at }
     }
 
     public init(queue: @escaping (Moment, Pending) -> Void, blocked: @escaping () -> String?,
@@ -313,8 +323,10 @@ public final class MomentOutput: Output {
     /// The clip it plays bringing up what it remembers: the pack's
     /// `reply-remember`.
     public static let rememberClip = "remember"
-    /// The low signs a ship and a fix hold up, with what they earned.
-    public static let shippedSign = "shipped", fixedSign = "tests fixed"
+    /// The low signs a ship and a fix hold up, with what they earned: the
+    /// fix's names its check.
+    public static let shippedSign = "shipped"
+    public static func fixedSign(_ topic: String?) -> String { topic.map { "\($0) fixed" } ?? "fixed!" }
 
     /// A move as a reply: to what you said, or a hello's or a bye's wave.
     struct Reply {
@@ -643,6 +655,10 @@ public final class MomentOutput: Output {
 
     /// Whether `e` is a push that went out.
     static func pushed(_ e: Event) -> Bool { e.type == .act && e.specificType == "push" && e["passed"]?.bool == true }
+    /// And one that didn't, but a deploy's, whose failed check is its own line.
+    static func pushFailed(_ e: Event) -> Bool {
+        e.type == .act && e.specificType == "push" && e["passed"]?.bool == false && e["topic"]?.string.map(TranscriptView.checks.contains) != true
+    }
 
     /// What the turn `about` finished was, as its agent put it
     /// (`Asides.work`): its last status card's `doing` this turn, its

@@ -33,8 +33,8 @@ struct MomentReading {
 
     /// A routine moment (`Asides.routine`), which speaks only now and then.
     func routine(_ ruled: MomentOutput.Ruled?) -> Bool { Asides.routine(skit: skit, slot: slot ?? .other, facts: facts, ruled: ruled) }
-    /// A routine win, which gets one word when it doesn't get a sentence.
-    var routineWin: Bool { Asides.routineWin(skit: skit, slot: slot ?? .other, facts: facts) }
+    /// A routine win, which gets one word now and then when it doesn't get a sentence.
+    var routineWin: Bool { Asides.routineWin(skit: skit, facts: facts) }
 }
 
 extension MomentOutput {
@@ -57,9 +57,11 @@ extension MomentOutput {
     /// | The moment | The longest line |
     /// | --- | --- |
     /// | a stroke or your words that ease an upset; an ask for a pet; picked up or woken | a sentence |
-    /// | a win, a failure, a fix, a push, you back | a sentence |
-    /// | a routine one within half an hour of the last (`Asides.routineSays`) | a win or a failure: a word; else nothing |
-    /// | a short turn done | a word |
+    /// | a win, a failure, a fix, you back | a sentence |
+    /// | a push | a sentence, once in `Asides.routineRestMs` |
+    /// | a big win just after a push that spoke | nothing |
+    /// | a routine one within half an hour of the last (`Asides.routineSays`) | a failure: a word; a win or a fix: a word now and then (`Asides.winWordSays`); else nothing |
+    /// | a short turn done | a word now and then, the same |
     /// | your answer to an agent | a sentence, short unless it was quick |
     /// | a poke, a tickle | a word |
     /// | anything else | nothing |
@@ -72,21 +74,23 @@ extension MomentOutput {
             return room(answered: m, faded: fadedOut(about))
         }
         let routine = m.routine(nil), says = routine ? routineRoom(at: about) : true
-        var room = LineRoom(facts: facts(m, about), subject: subject(m.facts))
+        var room = LineRoom(facts: facts(m, about), subject: subject(m, about))
         if let skit = m.skit {
             room.leads = true
             room.titled = ["win", "back"].contains(skit.skit.id)
+            if pushJustSpoke(about, m) { return nil }
             if says { return room }
-            if skit.skit.id == "back" || (m.routineWin && holdsVoice) { return nil }
+            if skit.skit.id == "back" || ((m.routineWin || m.slot == .checkFixed) && !winWordRoom(at: about)) { return nil }
             (room.atMost, room.leads, room.titled) = (.short, !m.routineWin, false)
             return room
         }
         if m.shortWin {
-            guard !holdsVoice else { return nil }
+            guard winWordRoom(at: about) else { return nil }
             room.atMost = .short
             return room
         }
-        if Self.pushed(about) || m.slot == .checkFailed || m.slot == .checkFailing {
+        if m.slot == .shipped { return lastShipSaidAt.map { about.at - $0 >= Asides.routineRestMs } ?? true ? room : nil }
+        if m.slot == .checkFailed || m.slot == .checkFailing {
             return says && !fadedOut(about) ? room : nil
         }
         guard hello(about) == nil, let touch = Touch(about),
@@ -99,6 +103,16 @@ extension MomentOutput {
             (room.atMost, room.maxMs, room.length) = (.short, 1250, about.seq.isMultiple(of: 2) ? .sound : .short)
         }
         return room
+    }
+
+    /// Whether a win or a fix at `about` may say its one word.
+    private func winWordRoom(at about: Event) -> Bool {
+        !holdsVoice && Asides.winWordSays(sinceSaidMs: lastSaidAt.map { about.at - $0 }, faded: fadedOut(about))
+    }
+
+    /// Whether `about` ends a turn whose push spoke just now: one of the two does.
+    func pushJustSpoke(_ about: Event, _ m: MomentReading) -> Bool {
+        m.facts["reacted_to_push"]?.bool == true && (lastShipSaidAt.map { about.at - $0 < TranscriptView.cheeredJustNowMs } ?? false)
     }
 
     /// Your hand or your words took a step off an upset, or ended it. The
@@ -129,13 +143,13 @@ extension MomentOutput {
 
     /// What is true at a work moment, or as you come back.
     private func facts(_ m: MomentReading, _ about: Event) -> Set<Fact> {
-        let checksFailed = m.facts["checks_failed"]?.int ?? 0, before = m.facts["failed_before"]?.int ?? 0
+        let before = m.facts["failed_before"]?.int ?? 0
         var out: Set<Fact> = []
         switch m.slot {
         case .doneVeryShort?, .doneShort?, .doneLong?, .doneVeryLong?:
             out = [.finished]
-            if m.slot == .doneVeryLong { out.insert(.finishedLong) }
-            if checksFailed > 0 { out.insert(.finishedHard) }
+            if MomentRule.huge(m.facts) { out.insert(.finishedLong) }
+            if MomentRule.hardWon(m.facts) { out.insert(.finishedHard) }
             if calendar(about).contains("night") { out.insert(.night) }
         case .checkFixed?: out = before >= 2 ? [.fixed, .fixedHard] : [.fixed]
         case .checkFailed?, .checkFailing?:
@@ -149,22 +163,26 @@ extension MomentOutput {
         case .back?, .backDays?, .backMissingYou?:
             out = [.youBack]
             let away = m.facts["away_ms"]?.int ?? 0
-            if m.slot == .backDays || away >= MomentRule.daysMs {
+            // One night and a day off are no "days".
+            if away >= Band.daysAwayMs {
                 out.insert(.awayDays)
             } else if away >= MomentRule.longAwayMs {
                 out.insert(.awayHour)
             } else if away > 0, Band.away(ms: away) == "short" {
                 out.insert(.awayShort)
             }
-        default: if Self.pushed(about) { out = [.shipped] }
+        case .shipped?: out = [.shipped]
+        default: break
         }
         if m.skit?.swears == true { out.insert(.swears) }
         return out
     }
 
     /// What it's about: the check, or a result card that came with a finish.
-    private func subject(_ facts: [String: JSONValue]) -> Subject? {
-        switch facts["topic"]?.string {
+    private func subject(_ m: MomentReading, _ about: Event) -> Subject? {
+        if m.slot == .shipped { return .ship }
+        if offered(about) != nil { return .result }
+        return switch m.facts["topic"]?.string {
         case "tests": .tests
         case "build": .build
         case "deploy": .ship

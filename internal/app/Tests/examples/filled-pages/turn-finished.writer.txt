@@ -31,7 +31,7 @@ JUST HAPPENED
 claude finished turn 1 on "shop": done, a long turn, 1 tool call.
 It took 3 min.
 [14:04] Boop's mood changed: calm → happy.
-[14:04] Boop had a proud moment (medium), playing a success, and said "Look at us go!". It never got to show.
+[14:04] Boop had a proud moment (small), playing a success, and said "Tiny confetti time!". It never got to show.
 
 NOW: a turn just finished.
 The line wanted: cheer, a word or two.

@@ -40,8 +40,10 @@ final class MoodMapTests: XCTestCase {
     func testCalm() {
         for c: Cue in [.kindWords, .longDone, .thanks, .back] { XCTAssertEqual(move("calm", c), "happy", c.rawValue) }
         for c: Cue in [.longWorking, .frustrated] { XCTAssertEqual(move("calm", c), "focused", c.rawValue) }
-        XCTAssertEqual(move("calm", .checkFixed), "proud")
-        for c: Cue in [.checkFailed, .turnFailed, .twoPokes] { XCTAssertEqual(move("calm", c), "cross", c.rawValue) }
+        XCTAssertEqual(move("calm", .checkFixed), "happy")
+        XCTAssertEqual(move("calm", .checkFixed, .checkFixedAtLast), "proud")
+        XCTAssertNil(move("calm", .checkFailed), "one failed check is a face, not a mood")
+        for c: Cue in [.checkFailedAgain, .turnFailed, .twoPokes] { XCTAssertEqual(move("calm", c), "cross", c.rawValue) }
         XCTAssertNil(move("calm", .hush), "it goes quiet and stays calm")
         for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("calm", c), "sad", c.rawValue) }
         XCTAssertEqual(move("calm", .missesYou, .back), "lonely", "missing you wins over a plain hello")
@@ -52,7 +54,7 @@ final class MoodMapTests: XCTestCase {
     /// pokes, cross; the sad four, sad. A good mood is a cushion: two
     /// pokes or one failed check leave it be.
     func testHappy() {
-        for c: Cue in [.checkFixed, .longDone] { XCTAssertEqual(move("happy", c), "proud", c.rawValue) }
+        for c: Cue in [.checkFixedAtLast, .longDone] { XCTAssertEqual(move("happy", c), "proud", c.rawValue) }
         for c: Cue in [.longWorking, .frustrated] { XCTAssertEqual(move("happy", c), "focused", c.rawValue) }
         for c: Cue in [.turnFailed, .checkFailedAgain, .threePokes] { XCTAssertEqual(move("happy", c), "cross", c.rawValue) }
         for c: Cue in [.checkFailed, .twoPokes] { XCTAssertNil(move("happy", c), "the cushion: \(c.rawValue)") }
@@ -83,16 +85,18 @@ final class MoodMapTests: XCTestCase {
     }
 
     /// cross.md: making up ends it only from the strength its cue is
-    /// worth: a stroke, kind words, thanks, a check fixed or a turn done
-    /// from annoyed, sorry from grumpy too. Frustration, focused; the sad
+    /// worth: a stroke, kind words, thanks or a turn done from annoyed, a
+    /// check fixed or sorry from grumpy too. Frustration, focused; the sad
     /// four, sad. A failed check makes it dig in, focused, but not at angry.
     func testCross() {
-        for c: Cue in [.stroke, .kindWords, .thanks, .checkFixed, .turnDone] {
+        for c: Cue in [.stroke, .kindWords, .thanks, .turnDone] {
             XCTAssertEqual(move("cross", c, level: 1), "calm", "annoyed: \(c.rawValue) ends it")
             XCTAssertNil(move("cross", c, level: 2), "grumpy: \(c.rawValue) only takes a step off, code's")
             XCTAssertEqual(MoodRules.eased(from: "cross", cues: [c], level: 3)?.to, 2, c.rawValue)
             XCTAssertNil(MoodRules.eased(from: "cross", cues: [c], level: 1), "it ends it there")
         }
+        XCTAssertEqual(move("cross", .checkFixed, level: 2), "calm", "a fix is worth two steps, as far as failed checks go")
+        XCTAssertEqual(MoodRules.eased(from: "cross", cues: [.checkFixed], level: 3)?.to, 1)
         XCTAssertEqual(move("cross", .sorry, level: 2), "calm", "sorry is worth two steps")
         XCTAssertNil(move("cross", .sorry, level: 3), "and at angry it isn't enough")
         XCTAssertEqual(MoodRules.eased(from: "cross", cues: [.sorry], level: 3)?.to, 1)
@@ -172,7 +176,7 @@ final class RulesDecisionTests: XCTestCase {
             for mood in ["cross", "sad", "lonely"] {
                 for level in 1...3 {
                     for face in RulesDecision.colour(all, mood: mood, level: level, slot: slot) where Fit.bright.contains(face) {
-                        let win = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo].contains(slot)
+                        let win = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo].contains(slot)
                         let yours = mood == "lonely" && face == "affectionate"
                         XCTAssertTrue(win && ["pleased", "proud"].contains(face) || win && face == "smug" && mood == "cross" || yours, "\(mood) \(level), \(slot): \(face)")
                     }
@@ -292,10 +296,17 @@ final class RulesDecisionTests: XCTestCase {
         XCTAssertEqual(read(end, finish(length: "long")).cues, [.turnDone, .longDone])
         XCTAssertEqual(read(end, finish(length: "very long")).cues, [.turnDone, .longDone, .veryLongDone])
         XCTAssertEqual(read(end, finish().merging(["reacted_to_fix": true]) { a, _ in a }).cues, [.turnDone], "no new win, but done")
+        // A big one has its own cheer even then, and a push it reacted to
+        // echoes a smaller win, which still lifts the mood.
+        let huge: Facts = ["length_ms": 1_200_000], push: Facts = ["reacted_to_push": true]
+        XCTAssertEqual(read(end, finish(length: "very long").merging(["reacted_to_fix": true]) { $1 }.merging(huge) { $1 }).slot, .doneVeryLong)
+        XCTAssertEqual(read(end, finish(length: "long").merging(push) { $1 }), RulesDecision.Read(slot: .echo, cues: [.turnDone, .longDone]))
         XCTAssertEqual(read(end, finish("failed")).cues, [.turnFailed])
         XCTAssertEqual(read(end, finish("failed", length: "very long")).cues, [.veryLongFailed])
         XCTAssertEqual(read(end, finish(kind: "stuck")).cues, [.gaveUp], "done, but it says it couldn't finish")
         XCTAssertEqual(read(end, finish(kind: "question")).slot, .chat)
+        XCTAssertEqual(read(event(.act, .end, "push", data: ["passed": true]), [:]).slot, .shipped)
+        XCTAssertEqual(read(event(.act, .end, "push", data: ["passed": false]), [:]).slot, .checkFailed)
     }
 
     func testARequestClearingCanCarryAnotherThreadsFinish() {
@@ -316,6 +327,7 @@ final class RulesDecisionTests: XCTestCase {
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 0]).slot, .checkFailed)
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 2]).slot, .checkFailing)
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "passed", "failed_before": 1]).cues, [.checkFixed])
+        XCTAssertEqual(read(tool, ["topic": "tests", "result": "passed", "failed_before": 2]).cues, [.checkFixed, .checkFixedAtLast])
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "failed", "failed_before": 2, "elsewhere": true]).cues, [], "another agent's: the row says it")
         XCTAssertEqual(read(tool, ["topic": "tests", "result": "passed", "failed_before": 1, "elsewhere": true]).cues, [])
         let poke = event(.poke)

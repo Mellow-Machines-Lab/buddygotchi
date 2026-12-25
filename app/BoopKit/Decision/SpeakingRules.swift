@@ -209,7 +209,7 @@ extension Feelings {
         // MARK: Reading the moment
 
         /// The finishes and failures that happen all day.
-        static let everyday: Set<RulesDecision.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .checkFailed, .checkFailing]
+        static let everyday: Set<RulesDecision.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .checkFailed, .checkFailing, .checkFixed]
 
         /// The kind of moment the event `e` is, by its line's `facts`: what
         /// the writer was woken for before this (`WriterAnswer.moment`), sorted.
@@ -219,9 +219,9 @@ extension Feelings {
         /// | your hand on Boop, a single poke too | touch |
         /// | a quiet check-in | muse |
         /// | you back from a break that isn't the first of the day | routine |
-        /// | all else that woke the writer: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix, an agent giving up, a push | always |
+        /// | all else that woke the writer: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix after two or more, an agent giving up, a push | always |
         /// | any other win cheered at medium or bigger | cheer |
-        /// | any other finish or failure | routine |
+        /// | any other finish, failure or fix | routine |
         /// | all else: a tool call, progress, a plain prompt, a working check-in | never |
         ///
         /// A working check-in is `work` where the rules leave a work line to

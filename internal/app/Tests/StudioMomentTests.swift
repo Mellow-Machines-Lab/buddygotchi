@@ -38,7 +38,7 @@ final class StudioMomentTests: XCTestCase {
         let failed = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "StopFailure")
         let check = Event(at: 1000, source: .claude, type: .tool, phase: .end, specificType: "PostToolUse")
         let events: [String: (Event, InviteTests.Facts, (source: Growth.Source, xp: Int)?)] = [
-            "win": (InviteTests.finish, InviteTests.won, (.turns, Growth.turnXP)),
+            "win": (InviteTests.finish, ["outcome": "done", "length_ms": 420_000, "length": "very long", "tools": 3], (.turns, Growth.turnXP)),
             "upset": (failed, ["outcome": "failed", "length_ms": 180_000, "length": "long", "tools": 3], nil),
             "fix": (check, ["topic": "tests", "result": "ok", "failed_before": 2], (.fixes, Growth.fixXP)),
             "back": (RemarksTests.cameBack(), ["away_ms": 3_600_000], nil),
