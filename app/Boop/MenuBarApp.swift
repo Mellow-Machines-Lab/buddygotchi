@@ -497,6 +497,7 @@ final class AppModel: ObservableObject {
             placeHelpers()
             try installer.install(agent)
             changeCards(agent) { try cards.install(agent) }
+            restartAgents = true
         }
     }
 
@@ -507,6 +508,7 @@ final class AppModel: ObservableObject {
             // Connecting again asks for it again.
             if agent == .codex { change { $0.codexApprovalAlerts = false } }
         }
+        restartedAll()
     }
 
     /// The card server's entry goes in and out with the hooks. Its failing
@@ -515,8 +517,7 @@ final class AppModel: ObservableObject {
         do { try change() } catch { log("cards: \(agent.rawValue): \(error.localizedDescription)") }
     }
 
-    /// Only a change that worked asks for a restart; one that failed says
-    /// why on the agent's row.
+    /// A change that failed says why on the agent's row.
     private func changeHooks(_ agent: Agent, _ change: () throws -> Void) {
         hookErrorsDismissed.remove(agent)
         guard changesHooks else {
@@ -527,7 +528,6 @@ final class AppModel: ObservableObject {
         if let backupStateDir { HookBackup.once(installer, agent, stateDir: backupStateDir) }
         do {
             try change()
-            restartAgents = true
         } catch {
             why = error.localizedDescription
         }
@@ -545,7 +545,19 @@ final class AppModel: ObservableObject {
     func heard(_ agent: Agent, at now: Date = Date()) {
         if let last = lastHook[agent], Calendar.current.isDate(last, equalTo: now, toGranularity: .minute) { return }
         lastHook[agent] = now
-        if restartAgents, Agent.allCases.allSatisfy({ hooks[$0] != .installed || lastHook[$0] != nil }) { restartAgents = false }
+        restartedAll()
+    }
+
+    private func restartedAll() {
+        if restartAgents, unheard.isEmpty { restartAgents = false }
+    }
+
+    /// Connected, with no word from it yet.
+    private var unheard: [Agent] { Agent.allCases.filter { hooks[$0] == .installed && lastHook[$0] == nil } }
+
+    /// Who to restart: the one Boop hasn't heard, or all you have open.
+    var toRestart: (who: String, them: String) {
+        unheard.count == 1 ? (unheard[0].displayName, "it") : ("the agents you have open", "them")
     }
 
     var listening: Bool { (latest ?? status)?.listening == true }
@@ -1056,6 +1068,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             model.startTalking()
         }, openSettings: settings)
         stack = StackWindow(model: model, openSettings: settings) { [weak self] in
+            // An agent was asked for, not the page you left.
+            self?.returnTo = nil
             self?.model.pane = .overview
             self?.model.tab = .now
             if self?.popover.isShown == false { self?.showPopover() }
@@ -1457,7 +1471,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ask.informativeText = "\(name) takes its hooks and its cards out of Claude Code and Codex, stops opening at login"
             + (bundled ? ", moves Boop.app to the Trash" : "") + " and quits.\n\n"
             + "Its memory stays in \(folder), so if you install Boop again, it remembers you. Delete that folder to erase that too."
-        ask.addButton(withTitle: "Uninstall")
+        // Never by Return alone.
+        let go = ask.addButton(withTitle: "Uninstall")
+        go.hasDestructiveAction = true
+        go.keyEquivalent = ""
         ask.addButton(withTitle: "Cancel")
         guard ask.runModal() == .alertFirstButtonReturn else { return }
         guard model.ownsHooks else {

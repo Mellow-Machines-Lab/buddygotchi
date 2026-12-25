@@ -14,7 +14,7 @@ struct WorldAct: View {
                  bar: ActBar(model: model, next: "Join the world", quiet: ("Not now", { model.answerWorld(join: false) }),
                              action: { model.answerWorld(join: true) })) {
             HStack(spacing: Theme.gapMid) {
-                side("Others see", ["My name, colour and level", "My continent, roughly", "One word for what I’m doing", "Counts like tests passed, and my XP"])
+                side("Others see", ["My name, colour and level", "My time zone", "One word for what I’m doing", "Counts like tests passed, and my XP"])
                 side("Nobody sees", ["Who you are", "Your projects, files and code", "What you or your agents say", "What I remember about you"])
             }
             .fixedSize(horizontal: false, vertical: true)

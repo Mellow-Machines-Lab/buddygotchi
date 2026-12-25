@@ -275,7 +275,9 @@ struct DeskHeader<Trailing: View>: View {
 extension DeskHeader {
     /// "**Focused** · the tests are running", on two lines when it needs them.
     private func feeling(_ mood: String, _ why: String?) -> some View {
-        (Text(mood).fontWeight(.semibold).foregroundStyle(.white)
+        // The core's words are the board's too, which has only straight ones.
+        let why = why?.replacingOccurrences(of: "'", with: "\u{2019}")
+        return (Text(mood).fontWeight(.semibold).foregroundStyle(.white)
             + Text(why.map { " \u{00B7} \($0)" } ?? "").foregroundStyle(Theme.nightSoft))
             .font(.deskSub)
             .lineLimit(2)  // cut: whole in .help
@@ -340,6 +342,14 @@ extension ButtonStyle where Self == DeskButtonStyle {
     static func deskSmall(_ kind: DeskButtonStyle.Kind) -> DeskButtonStyle { DeskButtonStyle(kind: kind, height: Theme.button) }
     static func desk(_ kind: DeskButtonStyle.Kind, height: CGFloat = Theme.buttonTall, wide: Bool = false) -> DeskButtonStyle {
         DeskButtonStyle(kind: kind, height: height, wide: wide)
+    }
+}
+
+/// A whole row as a button. One with nowhere to go looks no different: an
+/// agent Boop can't open still works.
+struct RowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
@@ -429,7 +439,10 @@ struct OpensRow: View {
 
     var body: some View {
         Button(action: open) {
-            DeskRow(title: title, tip: tip) { Opens(value: value, trouble: trouble) }
+            DeskRow(title: title, tip: tip) {
+                // On one line when the row has the room.
+                Opens(value: value, trouble: trouble).layoutPriority(1)
+            }
         }
         .buttonStyle(.plain)
     }

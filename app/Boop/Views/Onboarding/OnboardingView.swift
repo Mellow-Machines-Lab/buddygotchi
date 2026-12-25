@@ -212,6 +212,10 @@ private struct ActBoop: View {
         model.feed.reaction(Moment(anim: "wake_up"))
         OnboardingSound.play(.step)
         withAnimation(.boopPop) { model.greeted = true }
+        // The next step's small Boops, drawn while you read: their page
+        // took a third of that step's opening.
+        try? await Task.sleep(for: .milliseconds(500))
+        SlimeStills.shared.want([SmallBoop.awake, .asking, .happy].map { $0.snapshot(color: 0) })
     }
 }
 

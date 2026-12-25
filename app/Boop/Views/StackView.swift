@@ -209,7 +209,7 @@ struct StackBeside: View {
             StackLabel(title: s.needsYou ? s.callsYou : s.title, line: s.needsYou ? s.askLine : s.doing(), needsYou: s.needsYou)
         case .bubble(let s, let asking): StackBubble(model: model, session: s, asking: asking) { stack.press(s) }
         case .limit(let l, _): StackLabel(title: l.title, line: l.line)
-        case .more(let sessions): StackMore(model: model, sessions: sessions) { stack.press($0) }
+        case .more(let sessions): StackMore(model: model, sessions: sessions, open: { stack.press($0) }, openAll: stack.pressAll)
         }
     }
 }
@@ -284,14 +284,24 @@ private struct StackBubble: View {
 private struct StackMore: View {
     @ObservedObject var model: AppModel
     let sessions: [SessionSummary]
-    let open: (SessionSummary) -> Void
-    /// The most that fit beside the bar; the window has them all.
+    let open: (SessionSummary) -> Void, openAll: () -> Void
+    /// The most rows that fit beside the bar. With more agents than that,
+    /// the last row says how many, and opens the window, which has them all.
     private static let most = 8
+    private var shown: Int { sessions.count > Self.most ? Self.most - 1 : sessions.count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(sessions.prefix(Self.most), id: \.key) { session in
+            ForEach(sessions.prefix(shown), id: \.key) { session in
                 StackRow(model: model, session: session) { open(session) }
+            }
+            if sessions.count > shown {
+                Button(action: openAll) {
+                    Text("\(sessions.count - shown) more").font(.bodyStrong).foregroundStyle(Theme.nightSoft)
+                        .padding(.leading, 47).frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(6)

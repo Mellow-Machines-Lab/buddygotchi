@@ -91,7 +91,7 @@ An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturd
 "Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8 seconds, and stay
 under the agents in the window until the limit starts over.
 
-The stack has six places, then "+N". Point at a Boop for its name, click it to go to its agent, and
+The stack has six places, then "+N", which lists the rest. Point at a Boop for its name, click it to go to its agent, and
 drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
 full-screen app it hides, and one that needs you peeks in.
 

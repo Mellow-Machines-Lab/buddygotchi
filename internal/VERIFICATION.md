@@ -132,7 +132,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   states and gel frames as PNGs (L0); `--body-check`, the stack and Boop's
   body on the screen, worked as a hand would (L0, `make -C internal body`); `--walk SCRIPT --state-dir DIR`, the
   app's real window, or setup's with `--setup`, worked from a script on a runtime with a home
-  of its own (TESTPASS L12b). Besides the `{"dev":…}` lines `--help`
+  of its own, with each click's pause in ms (TESTPASS L12b). Besides the `{"dev":…}` lines `--help`
   lists, a headless socket takes `{"dev":"presence",…}`, the Mac's lock, the time since the last key (`key_idle_ms`, for your hands),
   sleep and idle time; `{"dev":"along",…}`, the rest of you at the Mac
   (`Along.Facts`): `scroll_idle_ms`, `pointer` [x, y]

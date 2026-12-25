@@ -290,6 +290,13 @@ final class StackWindow {
 
     func pressMore() { state.moreOpen.toggle() }
 
+    /// The rest of a long "+N" list: the window has everyone.
+    func pressAll() {
+        (state.pointed, state.moreOpen) = (nil, false)
+        openWindow()
+        update()
+    }
+
     // MARK: Moving it
 
     /// A drag moves it under the pointer; let go, it lands on the nearer side.

@@ -13,6 +13,7 @@ import SwiftUI
 ///     hover LABEL       the pointer on it
 ///     type WORDS        into the field with the focus
 ///     key esc|return|cmd-X
+///                       a click and a key say the longest the window stood still
 ///     hook AGENT JSON   what that agent's hook would send
 ///     wait SECONDS
 ///     shot NAME         DIR/NAME.png
@@ -104,6 +105,7 @@ final class Walk {
             if said != .success { print("walk: accessibility says \(said.rawValue)") }
         }
         pause(1.5)
+        watchPauses()
         print("walk: at \(window.frame), key \(window.isKeyWindow), first \(window.firstResponder.map { "\(type(of: $0))" } ?? "none")")
     }
 
@@ -144,6 +146,26 @@ final class Walk {
         } catch { fail("walk: \(error)") }
     }
 
+    // MARK: Its speed
+
+    /// The longest the main thread was at one thing since `longest` was last
+    /// set to 0, in ms: a click's pause, as an eye would see it.
+    private var longest = 0.0
+
+    private func watchPauses() {
+        var woke = CACurrentMediaTime()
+        let watch = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.allActivities.rawValue, true, .max) { [weak self] _, what in
+            MainActor.assumeIsolated {
+                let now = CACurrentMediaTime()
+                if what == .afterWaiting || what == .entry { woke = now } else if what == .beforeWaiting || what == .exit {
+                    self?.longest = max(self?.longest ?? 0, (now - woke) * 1000)
+                    woke = now
+                }
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), watch, .commonModes)
+    }
+
     // MARK: A step
 
     private func step(_ line: String) {
@@ -156,8 +178,10 @@ final class Walk {
             pause(0.05)
             mouse(.leftMouseDown, at)
             pause(0.03)
+            longest = 0
             mouse(.leftMouseUp, at)
             pause(0.7)
+            print("  \(Int(longest.rounded())) ms")
         case "at":
             let xy = rest.split(separator: " ").compactMap { Double($0) }, at = NSPoint(x: xy[0], y: xy[1])
             mouse(.mouseMoved, at)
@@ -174,6 +198,7 @@ final class Walk {
             for c in rest { key(String(c), code: 0) }
             pause(0.3)
         case "key":
+            longest = 0
             switch rest {
             case "esc": key("\u{1B}", code: 53)
             case "return": key("\r", code: 36)
@@ -181,6 +206,7 @@ final class Walk {
             default: if rest.hasPrefix("cmd-") { key(String(rest.dropFirst(4)), code: 0, flags: .command) }
             }
             pause(0.6)
+            print("  \(Int(longest.rounded())) ms")
         case "hook":
             let hook = rest.split(separator: " ", maxSplits: 1).map(String.init)
             let run = Process(), pipe = Pipe()

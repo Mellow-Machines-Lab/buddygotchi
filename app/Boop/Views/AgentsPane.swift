@@ -17,7 +17,7 @@ struct AgentsPane: View {
                 ForEach(Agent.allCases.filter { model.hooks[$0] == .installed }, id: \.self, content: limitsRow)
             }
             if model.restartAgents {
-                Text("Restart the agents you have open, so \(model.name) sees them.").font(.deskLine).foregroundStyle(Theme.inkSoft)
+                Text("Restart \(model.toRestart.who), so \(model.name) sees \(model.toRestart.them).").font(.deskLine).foregroundStyle(Theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

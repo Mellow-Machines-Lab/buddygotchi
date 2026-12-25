@@ -26,7 +26,7 @@ enum Tip: CaseIterable {
         case .lively: "\(name) makes up its own lines, with your \(tool)."
         case .login: "\(name) wakes up with your Mac."
         case .bug: "Packs up what \(name) saw, for you to email to us."
-        case .uninstall: "Takes \(name) out of your agents and off this Mac. Its memory stays."
+        case .uninstall: "Takes \(name) off this Mac. Its memory stays."
         }
     }
 
@@ -61,18 +61,34 @@ final class PointedTip: ObservableObject {
     @Published var tip: Tip?
 }
 
+private struct BuddyName: EnvironmentKey { static let defaultValue = CharacterPack.active.name }
+extension EnvironmentValues {
+    /// The name you gave Boop, for a tip's words.
+    var buddyName: String {
+        get { self[BuddyName.self] }
+        set { self[BuddyName.self] = newValue }
+    }
+}
+
 extension View {
     /// Pointing at this has Boop explain it.
-    @ViewBuilder func explains(_ tip: Tip?) -> some View {
+    func explains(_ tip: Tip?) -> some View { modifier(Explained(tip: tip)) }
+}
+
+private struct Explained: ViewModifier {
+    let tip: Tip?
+    @Environment(\.buddyName) private var name
+
+    @ViewBuilder func body(content: Content) -> some View {
         if let tip {
-            onHover { over in
+            content.onHover { over in
                 withAnimation(.easeOut(duration: 0.16)) {
                     if over { PointedTip.shared.tip = tip } else if PointedTip.shared.tip == tip { PointedTip.shared.tip = nil }
                 }
             }
-            .accessibilityHint(tip.words(CharacterPack.active.name))
+            .accessibilityHint(tip.words(name))
         } else {
-            self
+            content
         }
     }
 }
@@ -113,6 +129,7 @@ struct SettingsPage<Content: View>: View {
                 VStack(alignment: .leading, spacing: Theme.deskGap) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, foot == nil ? Theme.gap : 0)
+                    .environment(\.buddyName, model.name)
             }
             if let foot { footer(foot) }
         }

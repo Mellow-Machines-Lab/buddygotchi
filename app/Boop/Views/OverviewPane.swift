@@ -406,7 +406,7 @@ struct AgentRow: View {
                 .contentShape(Rectangle())
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowButtonStyle())
         .onHover { hovering = $0 }
         .disabled(opens == nil)
         .help(help(opens))
@@ -476,7 +476,7 @@ extension AppModel {
                                   action: ("Sign in", signInToWriter)))
         }
         if restartAgents {
-            all.append(PaneNotice(title: "Restart the agents you have open", detail: "\(name) can’t see them until then",
+            all.append(PaneNotice(title: "Restart \(toRestart.who)", detail: "\(name) can’t see \(toRestart.them) until then",
                                   dismiss: ("OK", { [self] in restartAgents = false })))
         }
         // A change that failed, at setup or in Settings, until it's dismissed

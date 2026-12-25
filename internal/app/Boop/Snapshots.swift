@@ -1319,7 +1319,7 @@ enum Snapshots {
             state.left = left
             set(state, state.places.shown)
             // Its two windows as they stand on the screen.
-            let size = CGSize(width: 360, height: max(StackView.size(state).height, 250)), bar = StackView.barHeight(state.places)
+            let size = CGSize(width: 360, height: max(StackView.size(state).height, state.moreOpen ? 760 : 250)), bar = StackView.barHeight(state.places)
             let i = state.beside.map { says in state.places.shown.firstIndex { $0.key == says.key } ?? state.places.shown.count }
             let asks = i.map { $0 < state.places.shown.count && state.places.shown[$0].needsYou } ?? false
             render(ZStack(alignment: left ? .leading : .trailing) {
@@ -1348,6 +1348,7 @@ enum Snapshots {
         one("signed-out", signedOut()) { $0.saying = $1[0].key }
         one("many", status(sessions: many))
         one("many-open", status(sessions: many)) { state, _ in state.moreOpen = true }
+        one("crowd-open", status(sessions: many + many.map { $0.dropLast() + [$0[3] + " two"] })) { state, _ in state.moreOpen = true }
         one("full-screen", status(sessions: asking)) { state, _ in state.peeking = true }
         one("dragging", status(sessions: working)) { state, _ in state.dragging = true }
         one("long", status(sessions: [["claude", Long.project, "wait", Long.thread, Long.workspace], ["codex", Long.project, "work", Long.thread]])) { $0.saying = $1[0].key }

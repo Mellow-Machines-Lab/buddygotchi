@@ -36,7 +36,7 @@ struct AgentsAct: View {
         if model.connected {
             if let heard = model.heard {
                 let name = Agent(rawValue: heard)?.displayName ?? which
-                return ("Heard you!", "\(name) is connected. " + (touring ? "Have a look around." : "Click any agent in my menu up top to jump to it."))
+                return ("Heard you!", "\(name) is connected. " + (touring ? "Have a look around." : "Click an agent I show you, and I’ll take you to it."))
             }
             return ("Say hi from your agent", "Open a new \(which) session, and ask it to list the files here.")
         }
