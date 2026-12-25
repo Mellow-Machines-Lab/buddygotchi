@@ -64,8 +64,9 @@ struct SettingsPane: View {
             CalendarReview.shared.schedule = false
             model.pane = .alerts
         }
-        // What's wrong there shows here, or nobody would look.
-        OpensRow(title: "More", value: model.livelyTrouble ? "Needs a look" : "", trouble: model.livelyTrouble, tip: .more) { model.pane = .more }
+        // What's wrong there shows here, or nobody would look; and where
+        // Lively went once it's on.
+        OpensRow(title: "More", value: model.livelyTrouble ? "Needs a look" : model.status?.settings.tier == .lively ? "Lively is on" : "", trouble: model.livelyTrouble, tip: .more) { model.pane = .more }
     }
 
     private var agentsRow: some View {

@@ -17,11 +17,20 @@ struct LivelyPane: View {
     @ViewState private var leaving = false
 
     var body: some View {
-        let found = model.status?.writerTools ?? [], picked = picked
+        let found = model.status?.writerTools ?? [], picked = picked, on = model.status?.settings.tier == .lively
         DeskPage(model: model, look: DeskLook(height: 204, boop: 118, foot: 133, light: model.ownLight, glow: 124, glowWidth: 300, strength: 0.6,
                                               still: SmallBoop(mood: found.isEmpty ? "curious" : picked?.face ?? "happy"), lift: -8)) {
             ZStack(alignment: .top) {
-                DeskHeader(title: "Lively", back: model.goBack)
+                DeskHeader(title: "Lively", back: model.goBack) {
+                    // Not while it can't write, which the page says below.
+                    if on, !model.livelyTrouble {
+                        HStack(spacing: 6) {
+                            StateDot(tone: Theme.sageSignal)
+                            Text("On").font(.deskRowStrong)
+                        }
+                        .transition(.opacity)
+                    }
+                }
                 if let picked, !found.isEmpty {
                     Text("“\(picked.sample)”").font(.bodyStrong).foregroundStyle(.white)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
@@ -70,8 +79,8 @@ struct LivelyPane: View {
         guard let status = model.status, let picked else { return }
         switch what {
         case .turnOn:
-            model.makeLively(with: with(status, status.writerTools), soul: picked.id)
-            model.pane = .settings
+            // It stays here, to see that it's on.
+            withAnimation(.boopSettle) { model.makeLively(with: with(status, status.writerTools), soul: picked.id) }
         case .turnOff:
             model.makeStandard()
             model.pane = .settings

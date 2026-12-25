@@ -117,7 +117,7 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 
 | Setting | What it does | At first |
 | --- | --- | --- |
-| **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More** | Off |
+| **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More**, and that row says "Lively is on" | Off |
 | **Show my agents** | On the side, or in the menu bar only | On the side |
 | **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
 | **Volume** | 0 to 10, for the Mac and the board | 6 |
