@@ -210,9 +210,13 @@ public enum StatusReply {
     /// in `these`, and whose it is.
     private static func check(of these: [Agent], _ said: [String], at now: Int64) -> (Agent, Result)? {
         func same(_ word: String, _ topic: String) -> Bool { word == topic || word + "s" == topic || word == topic + "s" }
-        return these.flatMap { s in s.checks.values.map { (s, $0) } }
-            .filter { _, r in now - r.at < checkMs && r.topic.map { t in said.contains { same($0, t) } } == true }
-            .max { $0.1.at < $1.1.at }
+        // In steps: as one expression, CI's older compiler gives up on it.
+        func asked(_ r: Result) -> Bool {
+            guard now - r.at < checkMs, let topic = r.topic else { return false }
+            return said.contains { same($0, topic) }
+        }
+        let checks: [(Agent, Result)] = these.flatMap { s in s.checks.values.filter(asked).map { (s, $0) } }
+        return checks.max { $0.1.at < $1.1.at }
     }
 
     /// Those of `these` whose last result is `wanted` and still news: how
