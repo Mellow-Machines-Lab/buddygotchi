@@ -379,7 +379,7 @@ The kinds of line in `sign-lines/everyday.md`:
 | --- | --- | --- |
 | a prompt's reading: `fix`, `frustrated`, `named`, `essay`… | It reacts to your prompt | `{words}`, `{WORDS}` |
 | `idle` | A musing, in a quiet stretch. Half of those that fit rest once shown, so a dozen or more keep Boop from repeating itself. `[idle missed]` calls you, after 2 hours with no touch or word | `{turns}`, `{thread}` |
-| `notice waiting` | A thread finished a while ago | `{thread}` |
+| `notice waiting` | A thread finished a while ago. `[notice waiting asked]` when it ended by asking you something | `{thread}` |
 | `special` | The first hello of a special day. A line with no words holds up nothing, as `[special low]` does | `{day}` |
 | `world`, `world boop`, `world wave`, `world heart`, `world cheer` | Another buddy reaches out | |
 | `invite tap`, `invite stroke`, `invite lift` | The word beside the place to touch | |

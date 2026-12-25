@@ -1,0 +1,14 @@
+{
+  "name": "Who needs you, told apart by the end of its name",
+  "case": "Three threads work, two of them named refactor-payment-something. One asks for a yes, and the person asks who needs them: the sign cuts the name in the middle, so the end that tells it from the other stays. Then the other asks too, and the sign names both.",
+  "why": "StatusReply.who and Core.shortName: a name is cut once, apart from the others' names, at a word; two that ask are both named",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "refactor-payment-tests"},
+    {"event": "turn started", "at": "5s", "session": "s2", "workspace": "refactor-payment-hooks"},
+    {"event": "turn started", "at": "10s", "session": "s3", "workspace": "docs"},
+    {"event": "needs you", "at": "2m", "session": "s1", "workspace": "refactor-payment-tests"},
+    {"event": "said", "at": "2m20s", "words": "who needs me?", "expect": {"move": "status", "sign": "refactor…tests needs you"}},
+    {"event": "needs you", "at": "3m", "session": "s2", "workspace": "refactor-payment-hooks"},
+    {"event": "said", "at": "3m20s", "words": "who needs me?", "expect": {"move": "status", "sign": "tests and "}}
+  ]
+}

@@ -189,6 +189,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case .poke?:
             let n = Int(f["in_a_row"]?.int ?? 1)
             return Read(slot: n >= 4 ? .pokesMany : n >= 2 ? .pokes : .poke, cues: rough(n), inARow: n, asked: f["asked"]?.bool == true)
+        case .gesture? where e.specificType == Core.dismissGesture:
+            return Words.read(Words.heldOff)
         case .gesture? where e.phase == nil:
             switch Touch(e) {
             // The wrong way, it soothes nothing.
@@ -718,7 +720,14 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         }
 
         public static func read(_ said: String, facts f: [String: JSONValue] = [:]) -> Read {
-            let reading = reading(said, facts: f), tags = reading.tags.union([reading.reply])
+            read(reading(said, facts: f))
+        }
+
+        /// A finger held on a request says what "not now" does.
+        static let heldOff = SaidWords.Reading(reply: "yes", tags: ["silent", "put_off"])
+
+        static func read(_ reading: SaidWords.Reading) -> Read {
+            let tags = reading.tags.union([reading.reply])
             let row = slots.first { $0.tags.isSubset(of: tags) }
             var read = Read(slot: row?.slot ?? .words, cues: row?.cues ?? [])
             // A shrug and an "mm-hm" are how a huh plays (`MomentOutput.played`).

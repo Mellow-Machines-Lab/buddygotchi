@@ -109,6 +109,9 @@ extension MomentOutput {
         if talk {
             let word = Self.played(Self.reply(answers), as: about.map(heard) ?? SaidWords.Reading(reply: "huh"))
             replied = Reply(word: word, played: word == Self.listenReply ? Self.listenClip : word, did: ", replying \(word)")
+        } else if Self.heldOff(about), ruled == nil {
+            let nod = RulesDecision.Words.heldOff.reply
+            replied = Reply(word: nod, played: nod, did: ", nodding")
         } else {
             replied = ruled?.wave
         }
@@ -138,7 +141,7 @@ extension MomentOutput {
         let strong = moodLevel(log) >= 2 || ["angry", "grumpy", "wounded", "silent_scream", "excited"].contains(choice)
         guard speaks(), !d.silent, MomentRule.cutOff(m.facts) == nil, let about = d.about else { return }
         // "I'm on a call" is answered with no sound.
-        if talk, replyTags(about, log).contains(Self.silentTag) { return }
+        if reply != nil, ruled == nil, replyTags(about, log).contains(Self.silentTag) { return }
         var room = ruled == nil ? self.room(about, m, log: log) : nil
         if room == nil, let reply, talk || ruled?.saysWave == true {
             let target = talk ? MomentRule.replySize(reply, base: d.base, quiet: self.talk() == .quiet, strong: strong, rng: &takes) : d.base
@@ -164,7 +167,7 @@ extension MomentOutput {
     /// The sign: a reply's, the rule's own, or the one held up.
     func holdUp(_ d: inout Draft) {
         let (about, ruled, reply, log, answers) = (d.about, d.ruled, d.reply, d.log, d.answers)
-        if d.talk, let reply, let about {
+        if ruled == nil, let reply, let about {
             (d.sign, d.show) = replySign(reply, about, answers, log)
             // The board opens no drawer over the needs-you screen: the
             // sign answers alone then.
@@ -199,6 +202,8 @@ extension MomentOutput {
             d.reflex.clip = Self.rememberClip
         }
         if ruled?.noticing?.speaks == true { d.thought.low = true }
+        // An answer that names a thread may be longer than a sign (`StatusReply.maxLength`).
+        if d.talk, let sign = d.sign, BoardState.width(sign) > Signs.maxLength { d.thought.low = true }
         // A skit's own clip, as its face starts, when the Moment has none:
         // any invite comes after it.
         if d.reaction.clip == nil { d.reflex.clip = ruled?.whim?.clip ?? ruled?.noticing?.clip ?? m.skit?.skit.clip }

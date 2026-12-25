@@ -30,6 +30,8 @@ public enum Notices {
         public var agent: String
         public var name: String
         public var since: Int64
+        /// It ended by asking you something, still unanswered.
+        public var asked = false
     }
     /// A thread comes back from this many days away.
     public static let backOnDays = 7
@@ -68,6 +70,8 @@ public enum Notices {
         public var short: String
         /// For `{thread}` in its lines.
         public var thread: String?
+        /// Its thread asked you something: its lines are `[notice waiting asked]`.
+        public var asked = false
     }
 
     /// The `waiting` notice due at `m`: nil if no thread has sat long
@@ -94,8 +98,8 @@ public enum Notices {
             .map { t in
                 let span = Narration.span(ms: m.at - t.since).short, name = Core.shortName(t.name, among: m.names, columns: maxNameColumns)
                 return Notice(kind: kind, key: prefix + t.key,
-                              fact: "\(t.agent)'s turn on \"\(BoardState.clip(t.name))\" ended \(span) ago, and nobody has been back to it since",
-                              short: Narration.fit(["\(name), \(span) ago"], name: "") ?? "\(span) ago", thread: name)
+                              fact: "\(t.agent)'s turn on \"\(BoardState.clip(t.name))\" ended\(t.asked ? " with a question for them" : "") \(span) ago, and nobody has been back to it since",
+                              short: Narration.fit(["\(name), \(span) ago"], name: "") ?? "\(span) ago", thread: name, asked: t.asked)
             }
     }
 

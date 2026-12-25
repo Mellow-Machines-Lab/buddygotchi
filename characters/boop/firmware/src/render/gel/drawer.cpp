@@ -38,13 +38,14 @@ constexpr int kPeekFoot = 92, kPeekScale = 2400;
 constexpr int kMiniInset = 10, kMiniGap = 8, kWordsEnd = 12;
 
 // What a cell says under the name, and in what ink: what it asks, in
-// amber; done, green; failed, clay; a request put off; what it does now;
-// else resting, dim.
+// amber; done, green; failed, clay; stopped short; a request put off; what it
+// does now; else resting, dim.
 const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
   if (const char* asks = askWords(row.kind)) return ink = rgb565(kAmberRgb), asks;
   if (row.kind == 'd') return ink = rgb565(kSageRgb), "done";
   if (row.kind == 'f') return ink = rgb565(kClayRgb), "failed";
   if (row.kind == 'a') return ink = rgb565(kNarrationRgb), "replied";
+  if (row.kind == 's') return ink = rgb565(kNarrationRgb), kStoppedShort;
   if (row.kind == 'l') return ink = kPutOffInk, kStillWaiting;
   if (row.status() == Drawer::Status::kWorking)
     return ink = rgb565(kNarrationRgb), row.doing[0] ? row.doing : "working";

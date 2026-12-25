@@ -89,7 +89,8 @@ head, one soft tap and a short call.
 
 Press the button on the board, tap the request, or click it on the Mac, and that agent's thread
 opens. You answer *there*, in Claude or Codex. If you are quick, Boop says thanks. If you want
-the request off the screen, hold a finger still on it for a second. That means "later", not "no":
+the request off the screen, hold a finger still on it for a second. Boop nods, with a small
+"ok. later", as it does when you say "not now". That means "later", not "no":
 the agent still waits, in a dim amber, and is in front again once nothing works. The request comes
 back by itself one time, with one ring: when you return to the Mac after ten minutes or more, or
 after half an hour. Hold it off again and it only waits.
@@ -438,8 +439,9 @@ writer then answers in its own words.
 | You say something like | Boop |
 | --- | --- |
 | "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "claude: 3/7 done", "tests failed", "checkout: done!". One word of a thread's name is enough |
+| "what did I miss?", "which ones finished?", "did anything fail?" | The newest result, from while you were away too, for ten minutes after you return |
 | "is it finished?", "how much longer?" while it works | How far it is: its to-do list, else its minutes. Never an old check's result |
-| "who needs me?", "what should I look at?" | Names what waits, else what finished last. While something waits, "what does he want?" and "what do I do?" ask the same |
+| "who needs me?", "what should I look at?" | Names what waits, both when two do, else what finished last. While something waits, "what does he want?" and "what do I do?" ask the same |
 | "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job" |
 | "not now", "in a minute" while an agent waits | "ok. later", with no sound |
 | "bye" while an agent waits | "psst, one waits" |

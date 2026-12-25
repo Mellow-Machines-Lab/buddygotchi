@@ -5,7 +5,7 @@
   "steps": [
     {"event": "turn started", "at": "0s", "session": "s1", "workspace": "checkout-form"},
     {"event": "turn started", "at": "2m", "session": "s2", "workspace": "docs-site"},
-    {"event": "said", "at": "5m10s", "words": "how's the checkout going?", "expect": {"move": "status", "sign": "checkout: 5 min in"}},
+    {"event": "said", "at": "5m10s", "words": "how's the checkout going?", "expect": {"move": "status", "sign": "checkout-form: 5 min in"}},
     {"event": "said", "at": "6m10s", "words": "is docs done?", "expect": {"move": "status", "sign": "4 min in"}},
     {"event": "said", "at": "7m10s", "words": "how is the work going?", "expect": {"move": "status", "sign": "2 working"}}
   ]

@@ -1,0 +1,18 @@
+{
+  "name": "What came while you were away is news when you ask",
+  "case": "Three threads work and the person locks the Mac. One finishes and one fails while they are gone. Half an hour later they unlock and ask what they missed, which ones finished and whether anything failed: each gets the thread that did, never \"none done yet\". Asked again an hour later, the one that failed is still the answer.",
+  "why": "StatusReply.isNews: what came while you were gone is news for ten minutes from your return, as the row's is (Core.newsWaitsFrom); StatusReply.came: with only older results, the last one",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "badge"},
+    {"event": "turn started", "at": "5s", "session": "s2", "workspace": "totals"},
+    {"event": "turn started", "at": "10s", "session": "s3", "workspace": "docs"},
+    {"event": "lock", "at": "2m"},
+    {"event": "turn finished", "at": "6m", "session": "s1", "workspace": "badge"},
+    {"event": "turn failed", "at": "8m", "session": "s2", "workspace": "totals"},
+    {"event": "unlock", "at": "32m"},
+    {"event": "said", "at": "32m30s", "words": "what did I miss?", "expect": {"move": "status", "sign": "totals: failed"}},
+    {"event": "said", "at": "33m30s", "words": "which ones finished?", "expect": {"move": "status", "sign": "badge: done!"}},
+    {"event": "said", "at": "34m30s", "words": "did anything fail?", "expect": {"move": "status", "sign": "totals: failed"}},
+    {"event": "said", "at": "1h34m", "words": "did anything fail?", "expect": {"move": "status", "sign": "totals: failed"}}
+  ]
+}

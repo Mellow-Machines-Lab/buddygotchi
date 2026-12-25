@@ -192,8 +192,8 @@ extension Core {
     }
 
     /// News from an agent you weren't watching: when its turn ended, and
-    /// its pip's kind, `d` done, `f` failed, `s` stopped or only part done (no success: the
-    /// board draws a kind it doesn't know as idle) or `a` a chat's reply.
+    /// its pip's kind, `d` done, `f` failed, `s` stopped or only part done
+    /// ("stopped short") or `a` a chat's reply.
     struct Unseen: Equatable {
         var at: Int64
         var kind: Character
@@ -208,59 +208,90 @@ extension Core {
     /// follows, in bytes; the board cuts it shorter, with "…", where the
     /// line needs the room.
     static let maxWatchNameBytes = 28
-    /// The columns a waiting one's name is told apart in: the row shows the
-    /// same name, and has room for this many with up to three agents, and
-    /// with more, so the board cuts it no second time.
-    static let waitingColumns = 10, tightWaitingColumns = 8
-
-    /// What the board calls the agent `key` in the row: its project, else
-    /// its agent. When another live agent works in the same project (every
-    /// thread in one folder), its thread's name, so the two can be told
-    /// apart. Cut, it ends in the mark ("…"), a project's as a thread's,
-    /// so the board draws "…" even where the cut fits its columns.
-    /// Among `others`, one that a cut would make read the same is cut in its
-    /// middle (`apart`).
-    func label(of key: String, among others: [String] = []) -> String {
-        guard let (name, _) = name(of: key) else { return "" }
-        return Self.apart(name, among: others, columns: 9, max: Self.maxLabelBytes)
-            ?? BoardState.clip(name, marked: true, max: Self.maxLabelBytes)
+    /// The columns a cut name is given: on the top line beside the longest
+    /// words, on the amber capsule or off it, and in the row, or with four or
+    /// more in it. The board measures its letters and makes the last cut,
+    /// before the "…" of a name cut in its middle (the gel's `shownName`).
+    static let askingColumns = 14, longWordsColumns = 18, rowColumns = 10, tightRowColumns = 9
+    /// For a pip of `kind`: "needs your OK", or "still waiting" and "stopped short".
+    static func lineColumns(_ kind: Character) -> Int {
+        "nqp".contains(kind) ? askingColumns : "ls".contains(kind) ? longWordsColumns : maxWatchNameBytes
     }
 
-    /// `name` cut in its middle to `columns` and `max` bytes, "bud…i-api"
-    /// beside "bud…i-web", when one of `others` starts the same as far as
-    /// a plain cut, at a word, would show; else nil, for a plain cut. Plain
-    /// ASCII only: the board's columns are characters then.
-    static func apart(_ name: String, among others: [String], columns: Int, max: Int) -> String? {
-        let start = name.prefix(BoardState.cutAt(Array(name), columns - 1))
-        guard name.count > columns, !start.isEmpty, name.utf8.allSatisfy({ (0x20..<0x7F).contains($0) }),
-              others.contains(where: { $0 != name && $0.hasPrefix(start) }) else { return nil }
-        let head = 3, ellipsis = "\u{2026}"
-        let tail = min(columns - head - 1, max - head - ellipsis.utf8.count)
-        guard tail > 0 else { return nil }
-        return name.prefix(head) + ellipsis + name.suffix(tail)
+    /// What the board calls the agent `key` in the row: its name
+    /// (`threadName`), whole where it may fit, else cut once so that it
+    /// reads apart from `others` (`shortName`).
+    func label(of key: String, among others: [String] = [], columns: Int = Core.rowColumns) -> String {
+        let text = BoardState.drawable(threadName(of: key))
+        return text.utf8.count <= Self.maxLabelBytes ? text : Self.shortName(text, among: others, columns: columns, max: Self.maxLabelBytes)
     }
 
-    /// `name` for a place with room for `columns`, cut once, in a "…": in its
-    /// middle where one of `others` starts the same (`apart`), else at a word.
-    static func shortName(_ name: String, among others: [String], columns: Int) -> String {
+    /// `name` cut once to `columns` and `max` bytes where a plain cut would
+    /// read as the start of one of `others` too, so that what tells them
+    /// apart stays: from the first word they don't share, "Update…charts"
+    /// beside "Update…filters", as much of that end as fits; that word on
+    /// alone where they end the same too; nil where a plain cut will do. One up
+    /// to `spare` columns too wide is left to the board, which measures it.
+    static func apart(_ name: String, among others: [String], columns: Int, max: Int = .max, spare: Int = 0) -> String? {
+        let name = BoardState.drawable(name), chars = Array(name), mark = "\u{2026}"
+        func fits(_ s: String) -> Bool { BoardState.width(s) <= columns && s.utf8.count <= max }
+        guard !fits(name), BoardState.width(name) > columns + spare || name.utf8.count > max else { return nil }
+        let start = plainCut(chars, columns: columns, max: max)
+        let rivals = others.map(BoardState.drawable).filter { $0 != name && $0.hasPrefix(start) }
+        guard !rivals.isEmpty else { return nil }
+        // Where each word starts, and the first that none of them has there.
+        let starts = chars.indices.filter { chars[$0].isWord && ($0 == 0 || !chars[$0 - 1].isWord) }
+        let words = name.split { !$0.isWord }
+        let shared = rivals.map { zip(words, $0.split { !$0.isWord }).prefix { $0 == $1 }.count }.max() ?? 0
+        let ends = starts.dropFirst(min(shared, starts.count - 1)).map { String(chars[$0...]) }
+        if let end = ends.first(where: { end in fits(mark + end) && !rivals.contains { $0.hasSuffix(end) } }) {
+            // Before it, the whole words that fit, else two letters or more.
+            var n = 0
+            while fits(String(chars[...n]) + mark + end) { n += 1 }
+            let word = (0..<n).last { chars[$0].isWord && !chars[$0 + 1].isWord }.map { $0 + 1 }
+            return String(chars[..<(word ?? (n > 1 ? n : 0))]) + mark + end
+        }
+        if let end = ends.first, end != name { return fits(end) ? end : plainCut(Array(end), columns: columns, max: max) + mark }
+        // One long word: its start and as much of its end as fits.
+        let head = String(chars.prefix(3)) + mark
+        var tail = chars.count
+        while tail > 3, fits(head + String(chars[(tail - 1)...])) { tail -= 1 }
+        return tail < chars.count ? head + String(chars[tail...]) : nil
+    }
+
+    /// The start of `chars` that shows before a "…" in `columns` and `max`
+    /// bytes, at a word's end where that keeps half of it.
+    private static func plainCut(_ chars: [Character], columns: Int, max: Int) -> String {
+        var fit = 0, wide = 1, bytes = "\u{2026}".utf8.count
+        while fit < chars.count {
+            wide += BoardState.width(String(chars[fit]))
+            bytes += chars[fit].utf8.count
+            guard wide <= columns, bytes <= max else { break }
+            fit += 1
+        }
+        return String(chars[..<BoardState.cutAt(chars, fit)])
+    }
+
+    /// `name` for a place with room for `columns`, cut once, in a "…": so that
+    /// it reads apart from `others` (`apart`), else at a word.
+    static func shortName(_ name: String, among others: [String], columns: Int, max: Int = .max) -> String {
         let text = BoardState.drawable(name)
-        guard BoardState.width(text) > columns else { return text }
-        if let cut = apart(text, among: others, columns: columns, max: .max) { return cut }
-        let chars = Array(text)
-        var fit = 0
-        while fit < chars.count, BoardState.width(String(chars[...fit])) < columns { fit += 1 }
-        return String(chars[..<BoardState.cutAt(chars, fit)]) + "\u{2026}"
+        guard BoardState.width(text) > columns || text.utf8.count > max else { return text }
+        return apart(text, among: others, columns: columns, max: max)
+            ?? plainCut(Array(text), columns: columns, max: max) + "\u{2026}"
     }
 
     /// The same name, as the board's top line shows the agent the screen
     /// follows: up to `maxWatchNameBytes`, and a longer one cut at a
     /// word where that keeps half of it, ending in "…", never a bare cut.
-    func watchLabel(of key: String) -> String {
-        guard let (name, _) = name(of: key) else { return "" }
-        let text = BoardState.drawable(name)
-        guard text.utf8.count > Self.maxWatchNameBytes else { return text }
+    /// Beside long words, cut to `columns` where the board's own cut would
+    /// read as another's.
+    func watchLabel(of key: String, columns: Int = Core.maxWatchNameBytes) -> String {
+        let text = BoardState.drawable(threadName(of: key)), most = Self.maxWatchNameBytes
+        if let cut = Self.apart(text, among: threadNames, columns: columns, max: most, spare: 1) { return cut }
+        guard text.utf8.count > most else { return text }
         let ellipsis = "\u{2026}"
-        let cut = WorkStream.clip(text, Self.maxWatchNameBytes - ellipsis.utf8.count)
+        let cut = WorkStream.clip(text, most - ellipsis.utf8.count)
         return cut.trimmingCharacters(in: CharacterSet(charactersIn: " -_.·")) + ellipsis
     }
 
@@ -271,22 +302,11 @@ extension Core {
         return label.isEmpty ? agent : label
     }
 
-    /// `key`'s name, uncut, as the row would show it: its project, or its
-    /// thread's where two share a project.
-    func threadName(of key: String) -> String { name(of: key)?.0 ?? "" }
+    /// What Boop calls the thread `key`, uncut (`SessionTracker.Session.called`):
+    /// the one name of the top line, the row, the list, the signs and the finish.
+    func threadName(of key: String) -> String { visibleSessions[key]?.called ?? "" }
     /// Every live thread's.
-    var threadNames: [String] { visibleSessions.keys.map(threadName(of:)) }
-
-    /// `key`'s name, uncut, and whether it's its thread's.
-    private func name(of key: String) -> (String, Bool)? {
-        let sessions = visibleSessions
-        guard let s = sessions[key] else { return nil }
-        if let name = s.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
-           sessions.contains(where: { $0.key != key && $0.value.project == s.project }) {
-            return (name, true)
-        }
-        return (s.project.isEmpty ? s.agent.rawValue : s.project, false)
-    }
+    var threadNames: [String] { visibleSessions.values.map(\.called) }
 
     /// The colour `key` is drawn in: its lane's while it has one, else its
     /// own, given the first time Boop sees it and kept while it lives, so
@@ -360,18 +380,28 @@ extension Core {
         snapshot.pips = order.map { BoardState.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
                                                          slot: slot(of: $0)) }
         let names = order.map(threadName(of:))
-        snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0, among: names) }
+        let columns = order.count > 3 ? Self.tightRowColumns : Self.rowColumns
+        snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0, among: names, columns: columns) }
         snapshot.pipIds = order.map { rows[$0] ?? 0 }
         let every = cardOrder(at: now).count
         snapshot.everyAgent = every > order.count ? every : nil
         if let w = watching, let at = order.firstIndex(of: w), visibleSessions[w] != nil {
             snapshot.watch = at
-            // One that waits on you has long words after its name, which
-            // the board would cut: told apart from the others here.
-            let waits = visibleSessions[w]?.needsSince != nil
-            let columns = order.count > 3 ? Self.tightWaitingColumns : Self.waitingColumns
-            snapshot.watchName = (waits ? Self.apart(threadName(of: w), among: names, columns: columns, max: Self.maxWatchNameBytes) : nil)
-                ?? watchLabel(of: w)
+            snapshot.watchName = watchLabel(of: w, columns: Self.lineColumns(snapshot.pips[at].kind))
         }
     }
+}
+
+extension SessionTracker.Session {
+    /// What Boop calls the thread: its own title, else where it works
+    /// (`Narration.place`), else its agent. Nothing another thread does
+    /// changes it.
+    var called: String {
+        if let title = BoardState.boardName(name)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty { return title }
+        return Narration.place(workspace: workspace, project: project) ?? agent.rawValue
+    }
+}
+
+private extension Character {
+    var isWord: Bool { isLetter || isNumber }
 }

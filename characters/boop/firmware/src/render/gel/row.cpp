@@ -18,6 +18,10 @@ int leftLimit(int w, int h, int corner, int y0, int y1, int radius = 0) {
   return Surface::insetOf(w, h, corner, y0, y1, radius) + kEdgeGap;
 }
 
+// The mark of a cut, "…".
+constexpr const char* kDots = "\xE2\x80\xA6";
+constexpr size_t kDotsBytes = 3;
+
 // `text`'s length without the mark of a cut at its end, and whether it had one.
 size_t uncut(const char* text, bool& cut) {
   size_t n = std::strlen(text);
@@ -29,9 +33,28 @@ size_t uncut(const char* text, bool& cut) {
   return n;
 }
 
+// The bytes of `name` before the "…" in its middle, where the Mac cut it so
+// that two names read apart; all of it for one with no such cut.
+size_t beforeCut(const char* name) {
+  const char* mid = std::strstr(name, kDots);
+  return mid && mid[kDotsBytes] ? size_t(mid - name) : std::strlen(name);
+}
+
+// `name` cut in its middle to `room` px, `from` the end it keeps: letters go
+// before the "…", and from the end's own start only when it is too wide alone.
+Fit keepEnd(const Font& f, const char* name, const char* from, size_t head, int room) {
+  room -= stringWidth(f, kDots);
+  int tail = glyphCount(from);
+  while (tail > 0 && stringWidth(f, tailOf(from, tail)) > room) --tail;
+  char start[64];
+  std::snprintf(start, sizeof start, "%.*s", int(head), name);
+  return {cutAt(start, columnsIn(f, start, room - stringWidth(f, tailOf(from, tail)))), true, tail};
+}
+
 // What of pip `pip`'s name shows in `room` px: its start, or, where
 // another shown one's (`order`) would read the same, its start and its end. A
-// name that came cut has no end to show, and keeps its start.
+// name that came cut at its end has none to show, and keeps its start; one
+// cut in its middle keeps the end, which tells it from another.
 Fit shownName(const Strip& s, const int* order, int n, int pip, int room) {
   const Font& f = nameFont();
   const char* name = rowName(s, pip);
@@ -39,13 +62,23 @@ Fit shownName(const Strip& s, const int* order, int n, int pip, int room) {
   bool came;
   uncut(name, came);
   if (!fit.cut || came) return fit;
+  if (const size_t head = beforeCut(name); name[head]) return keepEnd(f, name, name + head + kDotsBytes, head, room);
   for (int k = 0; k < n; ++k) {
     if (order[k] == pip) continue;
     const char* its = rowName(s, order[k]);
     const Fit theirs = fitName(f, its, room);
-    if (theirs.cut && theirs.keep == fit.keep && std::strcmp(name, its) &&
-        !std::strncmp(name, its, size_t(bytesOf(name, fit.keep))))
-      return fitMiddle(f, name, room);
+    const size_t head = beforeCut(its);
+    const bool alike = its[head] ? !std::strncmp(name, its, head)
+                                 : theirs.cut && theirs.keep == fit.keep && std::strcmp(name, its) &&
+                                       !std::strncmp(name, its, size_t(bytesOf(name, fit.keep)));
+    if (!alike) continue;
+    // The longest end of whole words that fits, as the Mac cuts them.
+    const int most = room - stringWidth(f, kDots);
+    for (const char* p = name + 1; *p; ++p) {
+      if (p[-1] != ' ' && p[-1] != '-') continue;
+      if (stringWidth(f, p) <= most) return keepEnd(f, name, p, size_t(p - name), room);
+    }
+    return fitMiddle(f, name, room);
   }
   return fit;
 }
@@ -108,7 +141,7 @@ MiniPose miniPose(char kind) {
   if (pipWorks(kind)) return MiniPose::kWorking;
   if (pipAsks(kind)) return MiniPose::kAsking;
   if (kind == 'd' || kind == 'a') return MiniPose::kDone;
-  return kind == 'f' ? MiniPose::kFailed : kind == 'l' ? MiniPose::kWaiting : MiniPose::kIdle;
+  return kind == 'f' ? MiniPose::kFailed : kind == 'l' || kind == 's' ? MiniPose::kWaiting : MiniPose::kIdle;
 }
 
 RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
@@ -234,7 +267,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
     phrase = words ? words : "needs you";
     l.phraseInk = rgb565(kAmberRgb);
     l.dot = l.phraseInk;
-  } else if (facts.finish || kind == 'd' || kind == 'f' || kind == 'a') {
+  } else if (facts.finish || kind == 'd' || kind == 'f' || kind == 'a' || kind == 's') {
     const Outcome o = facts.finish  ? facts.outcome
                       : kind == 'd' ? Outcome::kSuccess
                       : kind == 'f' ? Outcome::kFailure
@@ -244,7 +277,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
     else if (o == Outcome::kFailure)
       phrase = "failed", l.phraseInk = rgb565(kClayRgb);
     else
-      phrase = "replied";
+      phrase = kind == 's' ? kStoppedShort : "replied";
   } else if (kind == 'l') {
     phrase = kStillWaiting;
     l.phraseInk = l.dot = kPutOffInk;

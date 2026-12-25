@@ -149,7 +149,7 @@ struct BrainParts {
             moment.dozing = dozing
             moment.shown = notice.shown()
             return Notices.dueWaiting(moment).map {
-                IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, thread: $0.thread), notice: $0)
+                IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, thread: $0.thread, asked: $0.asked), notice: $0)
             }
         }
         let missed = (m.company()?.untouchedMs(at: now) ?? 0) >= IdleBeat.missedMs && !IdleBeat.reached(log, at: now)
@@ -220,7 +220,7 @@ struct BrainParts {
             return StatusReply.answer(core.status(at: now, results: view.results(log), checks: view.checks(log), asked: view.asked(log),
                                                   forLocalReply: true),
                                       words: words, at: now,
-                                      stretchSince: core.stretchSince(at: now), focusedDesk: core.deskForReply(to: said.seq), limits: core.limits)
+                                      stretchSince: core.stretchSince(at: now), focusedDesk: core.deskForReply(to: said.seq), away: core.awaySpan, limits: core.limits)
         }, moment: { core.moment(at: $0.at) }, quiet: { at in
             // Asked to hush: quiet for a while.
             core.quiet(at: at)

@@ -18,7 +18,8 @@ constexpr int kStripTop = 204;  // the status strip, the bottom 36 px
 // `pips` and `list`): 'w' working, 'c' working and holding a card, 'i'
 // idle, 'n' 'q' 'p' needing your OK, an answer or a plan read, 'l' one of
 // those you put off, so it waits still and asks no more, 'd' finished
-// and 'f' failed and not seen yet, 'a' a chat reply waits.
+// and 'f' failed and not seen yet, 's' stopped short: cut off, or only partly
+// done, 'a' a chat reply waits.
 inline bool pipKindKnown(char k) {
   switch (k) {
     case 'w':
@@ -30,6 +31,7 @@ inline bool pipKindKnown(char k) {
     case 'l':
     case 'd':
     case 'f':
+    case 's':
     case 'a': return true;
     default: return false;
   }
@@ -76,8 +78,8 @@ struct Strip {
   // The agents (`state.pips`), one or more with any agent, also while one
   // needs you, the front (watched) one among them: a pip each, by its kind
   // ('w' working, 'c' holding a card, 'i' idle, 'n' 'q' 'p' needing you as
-  // attnKind says, 'd' finished and 'f' failed and not seen yet, 'a' a
-  // chat reply waits), its lane's slot (-1 for none), its short name (""
+  // attnKind says, 'd' finished, 'f' failed and 's' stopped short and not seen
+  // yet, 'a' a chat reply waits), its lane's slot (-1 for none), its short name (""
   // for the front one) and the Mac's number for it (what a tap on it
   // sends back); which one is the front one, and its name.
   static constexpr int kPips = 6;

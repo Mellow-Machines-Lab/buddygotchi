@@ -65,10 +65,23 @@ final class NoticesTests: XCTestCase {
         m.resting = [idle("Checkout overflow fix", for: 17 * minute)]
         XCTAssertEqual(due(m)?.thread, "Checkout\u{2026}")
         m.names = ["Checkout overflow fix", "Checkout copy pass"]
-        XCTAssertEqual(due(m)?.thread, "Che\u{2026}ow fix")
+        XCTAssertEqual(due(m)?.thread, "Checko\u{2026}fix", "at a word")
         let signs = Signs.notice(RuntimeTests.steering.signs, Notices.Kind.waiting.rawValue, thread: due(m)?.thread)
-        XCTAssertTrue(signs.contains("Che\u{2026}ow fix is done"), "\(signs)")
+        XCTAssertTrue(signs.contains("Checko\u{2026}fix is done"), "\(signs)")
         XCTAssertFalse(signs.contains { $0.contains("..") })
+    }
+
+    /// A thread that ended by asking you something says so, never that it's done.
+    func testANoticeSaysItAsked() {
+        var m = moment(), asked = idle("Checkout overflow fix", for: 17 * minute)
+        asked.asked = true
+        m.resting = [asked]
+        let notice = due(m)
+        XCTAssertEqual(notice?.asked, true)
+        XCTAssertTrue(notice?.fact.contains("ended with a question for them 17 min ago") == true, notice?.fact ?? "")
+        let signs = Signs.notice(RuntimeTests.steering.signs, Notices.Kind.waiting.rawValue, thread: notice?.thread, asked: true)
+        XCTAssertEqual(Set(signs), ["Checkout\u{2026} asked u", "Checkout\u{2026}: ur turn"])
+        XCTAssertTrue(signs.allSatisfy { $0.count <= Signs.maxLength })
     }
 
     func night(_ day: String, last: String = "01:30") -> DayDigest {

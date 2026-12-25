@@ -71,10 +71,11 @@ public enum Signs {
     }
 
     /// What it may hold up for the notice `kind`: `sign-lines/everyday.md`'s `[notice
-    /// waiting]` lines, `{thread}` filled in, each at most `maxLength`, without
+    /// waiting]` lines, or `[notice waiting asked]` for a thread that asked
+    /// you something, `{thread}` filled in, each at most `maxLength`, without
     /// the last one held up while another fits.
-    public static func notice(_ lines: [TaggedLine], _ kind: String, thread: String? = nil, avoiding: String? = nil) -> [String] {
-        let pool = lines.filter { $0.tags == ["notice", kind] }.compactMap { line -> String? in
+    public static func notice(_ lines: [TaggedLine], _ kind: String, thread: String? = nil, asked: Bool = false, avoiding: String? = nil) -> [String] {
+        let pool = lines.filter { $0.tags == ["notice", kind] + (asked ? ["asked"] : []) }.compactMap { line -> String? in
             if line.text.contains("{thread}"), thread.flatMap(drawn) == nil { return nil }
             // The name as it came: its "…" is one mark, not three dots.
             return drawn(line.text)?.replacingOccurrences(of: "{thread}", with: thread ?? "")
