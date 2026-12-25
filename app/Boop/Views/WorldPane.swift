@@ -80,7 +80,7 @@ extension AppModel {
     }
 }
 
-/// The World tab's sheet (documentation/behaviour.md#growth): the day's league
+/// The World tab's sheet (documentation/product.md#growth): the day's league
 /// and the week's, how you stand, and what other Boops did for yours. A row
 /// turns the globe to that Boop, and opens its page. The league is fetched
 /// only while this tab is in sight (`AppModel.tab`).

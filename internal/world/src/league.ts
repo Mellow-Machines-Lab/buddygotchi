@@ -1,4 +1,4 @@
-// The weekly league (documentation/behaviour.md#growth): one league for everyone, a week
+// The weekly league (documentation/product.md#growth): one league for everyone, a week
 // from Monday 00:00 UTC, ranked by the week's XP, a tie to the buddy that
 // joined first. A week that has ended is closed once: each buddy's place is
 // kept, and the top three get medals that stay.

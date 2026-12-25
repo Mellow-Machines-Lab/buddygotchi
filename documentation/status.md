@@ -20,7 +20,7 @@ As of 2026-12-24, on the local branch `feature/tonight-2026-12-23`, which is not
 | The voice | beta | The 4,218 active takes include 3,690 shared recordings, 94 of them the noticings' lines. The [source bank](../characters/boop/design/assets/boop-voice-v1/README.md) keeps 4,722 takes. Full listening review and physical speaker checks remain open. |
 | Titles | beta | Three souls call you something now and then (`calls`). Eight active titles have 528 takes in all: a welcome, an acknowledgement and a successful finish per speaking face. Eight more titles stay in the archive. |
 | Cards, held pictures, the show | built | Tried with Claude Code only. Codex is untested. |
-| Chinese, Japanese and Korean text | check on the board | The app and [shared renderer](design/guidelines.md#ui-words) support mixed scripts. Check the smallest labels, cuts and wrapping on the AMOLED. |
+| Chinese, Japanese and Korean text | check on the board | The app and [shared renderer](product.md#ui-words) support mixed scripts. Check the smallest labels, cuts and wrapping on the AMOLED. |
 | XP, ring, league | built | A hidden closeness between you and Boop scales work XP by 1 to 2 (`Closeness`). The Boop tab says it in words, with what it does to XP; no page shows the number itself. |
 | Memory and the dream | built | The dream writes `MEMORY.md` again in one question to your own agent tool (`DreamWrite`), in either tier. |
 | Standard and Lively | built, check in the app | Lively is a tool to think with, with a soul. With no speech key the writer picks a recorded take for its line, or a sound goes with it (the ladder). Not yet heard on a board. |

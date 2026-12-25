@@ -203,7 +203,7 @@ lasting mood rests in. Calm rests in `calm`. Cross rests in `annoyed`,
 
 Code runs all of it: `MoodRules` says which event starts a mood, raises its
 level or eases it, and the pack's `fade` says how long it lasts. No model
-picks a mood. [Mood](../documentation/behaviour.md#mood) has the rules
+picks a mood. [Mood](../documentation/product.md#mood) has the rules
 for making up.
 
 Each face in `moods`:

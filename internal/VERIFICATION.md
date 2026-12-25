@@ -41,7 +41,7 @@ where it says:
 - `make -C internal test`, on macOS 26.
 - The Python tests that need only the standard library, on the Mac's own
   Python 3.9: `python3 characters/charactergen.py --check`, and the
-  `unittest` suites in `internal/characters/`, `characters/boop/tests/voice/` and `internal/tools/tests/` (the docs: their links, the code names in them, a fresh wiki page), and the Studio's on Node (the part of
+  `unittest` suites in `internal/characters/`, `characters/boop/tests/voice/` and `internal/tools/tests/` (the docs: their links, the code names in them, fresh guide pages), and the Studio's on Node (the part of
   `make -C internal tools-test` without boopctl's venv or the webcam
   recorder).
 - `make -C internal fw-test`, then `make -C internal mirror`, with
@@ -183,10 +183,10 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 - `internal/tools/boopfilm animatic|stills|shoot NAME`: films a demo three ways ([characters/DEMOS.md](../characters/DEMOS.md), Film it); `shoot` uses the board.
 - `python3 characters/charactergen.py`: `--check` and `--stage` Boop's pack
   ([CHARACTER.md](../characters/CHARACTER.md) §2).
-- `make -C internal wiki`: makes `documentation/wiki.html` again from the pages
-  beside it. `internal/tools/.venv/bin/python internal/tools/wikipage.py OUT.html`
-  makes the guide to send to someone, as one file: the parts that explain
-  Boop, with no links into the repository.
+- `make -C internal guides`: makes `documentation/product.html` and
+  `architecture.html` again from their Markdown.
+  `internal/tools/.venv/bin/python internal/tools/guides.py OUT_DIR` makes the
+  two to send to someone, each as one file, with no links into the repository.
 - `internal/tools/world_e2e.py URL`: two headless Boops, each with its own
   state folder and `HOME`, join the world at URL, see each other, boop
   each other, and leave by the server's own delete, as the app has no way

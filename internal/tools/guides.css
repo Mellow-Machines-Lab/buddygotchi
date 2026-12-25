@@ -1,4 +1,4 @@
-/* The wiki: Boop on black glass at the top, words on warm paper below. */
+/* The guides: Boop on black glass at the top, words on warm paper below. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#fffdf8, #131518); --card: light-dark(#f5f0e6, #1f2227); --ink: light-dark(#211d19, #ece8e0);
@@ -21,6 +21,7 @@ header h1 { font: 700 clamp(36px, 5.4vw, 60px)/1.04 var(--round); margin: 0 0 18
 header p { font-size: 20px; line-height: 1.5; margin: 0 0 16px; max-width: 30em; }
 header .how { font-size: 16px; color: #aaa69e; }
 header img { width: 100%; max-width: 580px; height: auto; justify-self: end; display: block; }
+header a { color: #8cc4ff; }
 header button { font: 600 15px/1 var(--round); color: #f4f1ea; background: #23262c; border: 0; border-radius: 99px;
   padding: 10px 16px; margin: 12px 0 0; display: block; cursor: pointer; }
 header button:hover { background: #343841; }
@@ -129,4 +130,5 @@ ol.steps { list-style: none; padding: 0; counter-reset: s; }
   details > :not(summary), details > .table { margin-left: 14px; margin-right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } summary::before { transition: none; } }
-@media print { nav, header button { display: none; } .page { display: block; } }
+@media print { nav, header a { color: #8cc4ff; }
+header button { display: none; } .page { display: block; } }

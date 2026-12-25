@@ -1,10 +1,134 @@
-# <a id="behaviour"></a>How Boop behaves
+# What to expect from Boop
 
-## <a id="model"></a>Three layers: Doing, Mood, Moment
+Boop is a small creature for your desk. It watches your coding agents, tells you when one needs you,
+and has feelings about how it goes. How it is made is the other guide: **[How Boop is
+built](architecture.md)**.
+
+## <a id="what"></a>What Boop is
+
+You have three Claude Code sessions and a Codex thread running. One of them stopped ten minutes
+ago to ask whether it may run a command, and you did not notice, because you were reading
+something else. Everyone who works with coding agents knows this moment.
+
+Boop is a small gel creature that sits on your desk and notices for you. When an agent works,
+Boop works at its own tiny desk. When an agent needs you, Boop turns amber, knocks on the inside
+of the glass, and says which one. When a long job finishes, it celebrates.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="Boop at its desk, with three small Boops under it, one for each agent"> | **It shows the work.** The big Boop follows one agent, and every agent has a small Boop below. |
+| <img src="../characters/boop/tests/golden-gel/knock/1-knock.png" width="170" alt="Boop knocks on the glass under an amber line that says Ship the… needs your OK"> | **It tells you who needs you.** An amber line, a knock, and the thread's name. |
+| <img src="../characters/boop/tests/golden-gel/behind-a-finish/low-sign.png" width="170" alt="A smug Boop holds a green sign: Ship it, +5 XP, that was fast"> | **It celebrates a finish.** With an opinion about how it went. |
+| <img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" width="170" alt="Boop holds up both arms, asking to be picked up"> | **It is a pet.** It has moods, asks for a little attention, and remembers you. |
+
+It is also a character. It gets proud, cross and lonely. It sulks if you poke it too much and
+comes round if you say sorry. That half is as important as the first one: a status light would do
+the first job, but nobody grows fond of a status light, and you stop looking at things you are
+not fond of.
+
+> **Boop only watches.** It never approves, denies or blocks anything an agent does. If Boop is
+> closed or broken, your agents run exactly as before.
+
+### <a id="parts"></a>What it is made of
+
+![Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. The world and your own agent tool are optional.](media/diagrams/parts.svg)
+
+Boop is two things: a **Mac app** that thinks, and a **body** that performs.
+
+The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
+keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
+or USB. It draws Boop, plays its voice and answers your finger. With no board, you still get the
+app: a menu-bar face, small Boops at the side of your screen, and a window. Boop watches the
+agents that run on this Mac. It can't see a session that runs in the cloud.
+
+**Who** Boop is sits apart from both, in a folder called the **character pack**: its looks, its
+voice, its lines and its personality. The app and the board could run a different creature. Today
+there is one, the blue gel slime.
+
+### <a id="day"></a>A day with Boop
+
+The quickest way to understand Boop is to follow it through a day. These pictures are what the
+board really draws.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="../characters/boop/tests/golden-gel/moods/happy.png" width="170" alt="A happy Boop"> | **9:02. You unlock the Mac.** Boop wakes, stretches and says hello. If it dreamed last night, it may tell you the dream. |
+| <img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" width="170" alt="Boop leans toward the Mac, thinking"> | **9:05. You ask Claude a question.** Boop leans toward the Mac and thinks along. No desk yet: this is only a chat. |
+| <img src="../characters/boop/tests/golden-gel/chat-to-work/at-work.png" width="170" alt="Boop types at its desk; the top line says editing Nav.tsx +12"> | **9:06. Claude starts to edit.** Now it is work. The desk comes out and Boop types. |
+| <img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" width="170" alt="Boop winces beside a red monitor; the top line says tests failed"> | **9:14. The tests fail.** Boop flinches and its monitor turns red. It is annoyed with the test, never with you. |
+| <img src="../characters/boop/tests/golden-gel/fix/flat-on-the-glass.png" width="170" alt="Boop flops flat against the glass with a sign: tests fixed, +5 XP"> | **9:19. They pass.** It flops against the glass in relief. "Phew... Fixed." |
+| <img src="../characters/boop/tests/golden-gel/knock/4-forehead-on-the-glass.png" width="170" alt="Boop presses its forehead and both palms to the glass"> | **9:31. An agent needs a yes or no.** You missed the knock, so Boop is now pressed to the glass. Press its button and that thread opens on the Mac. |
+| <img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" width="170" alt="Boop holds up a palm with the word tap"> | **9:48. A long turn finishes.** A big hop, "Nailed it", and a palm held up. Tap it for a high five. |
+| <img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" width="170" alt="Boop sways with its eyes shut and a music note"> | **11:30. You put music on.** Boop jams along. It knows that sound plays, never what. |
+| <img src="../characters/boop/tests/golden-gel/moods/angry.png" width="170" alt="A cross Boop"> | **14:10. You poke it once too often.** Now it is cross. A stroke helps. "Sorry" helps more. |
+| <img src="../characters/boop/tests/golden-gel/v1/ring-closed.png" width="170" alt="A gold rim and a sign: 100 XP today, day 12"> | **16:40. Today's ring is full.** 100 XP makes a good day, and this is the twelfth good day in a row. |
+| <img src="../characters/boop/tests/golden-gel/layers/asleep-night.png" width="170" alt="Boop asleep"> | **23:00. You lock the Mac.** A wave, "good night", and it sleeps. While it sleeps, it dreams, and that is how it remembers you. |
+
+### <a id="vision"></a>What we hold on to
+
+Boop should be **a coworker and a pet, about equally**. The pet must never hide the work, and the
+work must never turn the pet into a dashboard. Most design arguments end there. A few more
+principles settle the rest:
+
+- **Whole from the first minute.** You need no key and no new account. Plain rules on your Mac
+  give Boop its moods, its timing and its recorded voice. Words it makes up itself are an extra,
+  written by the Claude Code or Codex you already have. Setup picks that if you have one. It uses
+  a little of your plan, for the words and once a night to tidy Boop's memory. Pick Standard
+  in setup and Boop uses none.
+- **Calm.** If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
+  Boop never nags and never scolds.
+- **Nothing to study.** Setup is five steps with everything on, so you can press Next all the way.
+  After that the screen says what to do.
+- **Private by design.** Boop never sends your code, your files or the commands that run. [What
+  does leave your Mac](#privacy) is a short list.
+- **Everything on the buddy.** No phone app, and no notifications in the corner of your screen.
+- **For people who buy one ready-made.** After setup, nothing may need a terminal.
+
+### <a id="read"></a>How to read this guide
+
+This guide is Boop seen from the outside, and it needs no technical knowledge. **[How Boop
+behaves](#behaviour)** is its character: what it does, feels and says, and why. **[What you
+see](#ui)** goes through the screens. **[What Boop notices](#signals)** lists all that it reacts to,
+and **[What leaves your Mac](#privacy)** is the short list of what goes elsewhere.
+
+How it is made, and why it is made that way, is the other guide: **[How Boop is
+built](architecture.md)**.
+
+Each part tells the story first. Full lists are folded away under headings like the one below, so
+you can skip them and come back when you need one.
+
+<details>
+<summary>The fifteen words that matter most</summary>
+
+| Word | Means |
+| --- | --- |
+| Agent | Claude Code or Codex |
+| Session, thread | One conversation with an agent |
+| Turn | From your prompt to the end of the agent's answer |
+| Finish | How a turn ended: done, failed, stopped |
+| Front agent | The one agent Boop is following now |
+| Needs you | An agent waits for your approval, your answer, or your look at a plan |
+| Doing | What Boop is busy with |
+| Mood | How Boop has felt for the last while |
+| Moment | A few seconds of reaction to one event |
+| Invite | Boop asks for a touch, such as a high five |
+| Signal | One small fact about your day, such as "it started raining" |
+| Noticing | A signal that Boop decides to remark on |
+| Soul | One of seven personalities |
+| Standard, Lively | Boop's two settings for words: recorded ones, or its own, written by your Claude Code or Codex |
+| Board | Boop's physical body |
+
+Every other word we use is in [words.md](words.md).
+
+</details>
+
+## <a id="behaviour"></a>How Boop behaves
+
+### <a id="model"></a>Three layers: Doing, Mood, Moment
 
 Look at Boop at any time and you see three things at once. What it is **doing**, how it **feels**,
 and what **just happened**. We call them Doing, Mood and Moment, and they are the one idea to
-keep from this page.
+keep from this guide.
 
 ![An afternoon as three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross when the tests fail twice, back to calm when they pass, and then to happy. Moments are short beats on top.](media/diagrams/layers.svg)
 
@@ -20,7 +144,30 @@ Boop also says things in three ways. Its **voice** is what you hear. A **sign** 
 holds up. A **caption** in small grey letters gives the reason in plain words, such as "you
 stroked Boop", so you never have to guess why it did something.
 
-## <a id="doing"></a>While an agent works
+### <a id="speeds"></a>Three speeds: the reflex, the thought, the words
+
+Boop does not do everything at once. It reacts at three speeds, and a slow one never holds up a
+fast one.
+
+| Speed | What you see | Who does it |
+| --- | --- | --- |
+| **At once**, under a tenth of a second | It answers your touch. It blinks and breathes | The body itself |
+| **In a moment**, a fraction of a second | The amber for an agent that needs you. The hop, the face, the new mood | Plain rules on your Mac |
+| **Later**, a few seconds or more | A sentence of its own, in Lively. A memory, overnight | Your own Claude Code or Codex |
+
+This is why a poke feels the same with a slow Mac, a bad network, or no Mac at all.
+
+A reaction to an event is always one Moment, in two parts. The **reflex** is what the event itself
+earns: the hop, its size, the XP. The **thought** is what Boop adds: the face, a sign, an invite,
+the words. In Lively the words join last, when they are written.
+
+> **Example.** A long turn ends. Boop leaps at once, with the gold and a proud face, and holds up a
+> palm. A few seconds later, once the leap is over, it says its sentence.
+
+If the thought is late or fails, the reflex plays without it. So a finish is never lost, and Boop
+does not react twice to the same thing.
+
+### <a id="doing"></a>While an agent works
 
 Every turn starts as a **chat**. Boop leans toward the Mac and thinks along with the agent. If the
 answer takes a while, it wonders, then drums its fingers, then sinks into a bored puddle. When
@@ -72,7 +219,7 @@ after five minutes alone it falls asleep.
 
 </details>
 
-## <a id="needs-you"></a>When an agent needs you
+### <a id="needs-you"></a>When an agent needs you
 
 This is the one job that must never fail, so it is the simplest. An agent asks for your approval,
 asks a question or shows a plan. At once the top line turns **amber** and says what kind of
@@ -135,7 +282,7 @@ the Codex app, only after you turn on a setting, and we have not yet seen it cat
 
 </details>
 
-## <a id="moments"></a>When something happens
+### <a id="moments"></a>When something happens
 
 A **Moment** is Boop's reaction to one event: a face, a move, and sometimes a sound, a word or a
 sign. Moments play one at a time and whole. Only your own hand or voice, or an agent that needs
@@ -143,7 +290,7 @@ you, may cut in. A line about what just happened doesn't cut in, but it doesn't 
 once a reaction has made its move and only holds its face, the line starts. A finish, a greeting
 and a level still play to their end first.
 
-### <a id="cheers"></a>How a turn ends
+#### <a id="cheers"></a>How a turn ends
 
 The bigger the job, the bigger the reaction. A twenty-second edit gets a small hop and a
 "Tidy". A half-hour turn that broke the build twice on the way gets a leap, a flood of gold and a
@@ -259,7 +406,7 @@ Where it asks for a stroke, a tap is a pat and counts.
 
 </details>
 
-## <a id="agents"></a>Several agents at once
+### <a id="agents"></a>Several agents at once
 
 Boop is one creature, so it follows one agent at a time: the **front agent**. That one is on the
 stage, and the line at the top names it. All the others stand in a **row** along the bottom as
@@ -299,7 +446,7 @@ agent keeps its light colour everywhere, on the board and on the Mac.
 
 </details>
 
-## <a id="cards"></a>When an agent has something to show
+### <a id="cards"></a>When an agent has something to show
 
 Boop can see *that* an agent works. It can't see what the work means. So agents can hand it more,
 through a small tool: "fixing the overflow, step 2 of 5", a result, a note about you, or a small
@@ -320,9 +467,27 @@ The other three scenes are **ready** (something to open), **found it** (the caus
 and **one gap** (all done but one thing). A show comes up after the finish and stays for 15
 seconds. Boop keeps its own judgement: an agent may offer it a line to say, and Boop may refuse.
 
-The exact tools and their limits are in [the catalogue](signals.md#cards-in).
+<details>
+<summary>The six scenes, and the pictures Boop makes itself</summary>
 
-## <a id="mood"></a>How Boop feels
+| Scene | For | Example |
+| --- | --- | --- |
+| Stuck | Only you can clear it | "The site signed me out" |
+| Your pick | A choice | "Two ways to fix the menu": quick, or tidy |
+| One gap | Done, but for one thing | "Phone view not checked" |
+| It moved | A number changed | "The cloud bill is halved", $42 to $18 |
+| Ready | Something to open | "Your sales page is ready" |
+| Found it | The cause | "One old photo slows it" |
+
+| Boop's own picture | When | Goes after |
+| --- | --- | --- |
+| The plan | The agent keeps a to-do list | 2 minutes with no change |
+| The changes | 10 lines or 2 files changed | 30 seconds with no change |
+| The helpers | Two or more are out | They are back |
+
+</details>
+
+### <a id="mood"></a>How Boop feels
 
 Boop has seven moods: calm, happy, focused, proud, cross, sad and lonely. Each starts for a
 reason you could name. A long job is done: happy. You called it stupid: sad. Nobody has touched it
@@ -390,7 +555,7 @@ A sixth, the squint, is drawn, but nothing uses it yet.
 
 </details>
 
-## <a id="you"></a>What you can do to it
+### <a id="you"></a>What you can do to it
 
 You touch Boop as you would touch a pet, and it answers at once, because the board handles touch
 itself and tells the Mac afterwards.
@@ -506,7 +671,7 @@ writer then answers in its own words.
 
 </details>
 
-## <a id="with-you"></a>It keeps you company
+### <a id="with-you"></a>It keeps you company
 
 Boop also goes along with *you*. When you type, it types, at your speed. When you scroll, it
 looks where you scroll. When music plays, it jams with its eyes shut. When you dictate, it leans
@@ -517,7 +682,7 @@ speed, and still look cross.
 
 Boop can tell *that* you type or that music plays. It can't tell what.
 
-## <a id="own"></a>What it does on its own
+### <a id="own"></a>What it does on its own
 
 When little is happening, Boop does small things of its own accord. Mostly these are silent
 **whims**: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
@@ -531,7 +696,7 @@ Left alone for hours, it keeps itself busy. It tries for you only once in two ho
 hopeful look, a small "psst. nothing". A day at the Mac with no agent goes the same way, only
 quieter. On a call it brings up nothing, and nothing plays to a locked Mac.
 
-### <a id="noticings"></a>It notices your day
+#### <a id="noticings"></a>It notices your day
 
 Sometimes Boop remarks on what goes on around you.
 
@@ -548,9 +713,9 @@ silent on a call, while you speak, and while an agent needs you. It only remarks
 start it in the rain, it will not announce the rain.
 
 It notes only that something social, or a game, is in front. It can't see inside your browser at
-all. Every signal and every remark is in [the catalogue](signals.md#signals).
+all. Every remark is in [the list](#day-in).
 
-### <a id="alerts"></a>It can tell you of a meeting or mail
+#### <a id="alerts"></a>It can tell you of a meeting or mail
 
 Boop also tells you when something in your calendar, reminders or Apple Mail is due. On the board
 it gives a hop and holds up a sign: "meeting in 5 min. ready?" or "psst. new mail". It says what
@@ -558,14 +723,14 @@ kind of thing it is, and never a title or a sender, because other people can see
 
 With no board, a small card under the menu-bar icon says it, with its title. Setup turns the three
 on and macOS asks you about each. We have not yet tried the board's sign with a real calendar.
-[The catalogue](signals.md#alerts-in) has every alert.
+[The list](#alerts-in) has every alert.
 
-## <a id="speaks"></a>When it speaks, and whose words
+### <a id="speaks"></a>When it speaks, and whose words
 
 Boop's face reacts to nearly everything. Its *words* are rare, and that is on purpose. Most of
 what agents do gets a look and nothing more.
 
-### <a id="speaking-head"></a>Is this worth words?
+#### <a id="speaking-head"></a>Is this worth words?
 
 Right after a sentence, Boop is **talked out**, and that wears off over the next minutes. Big things
 always get through: your own words to it, a very long turn, a fix, a third failure in a row. A
@@ -573,7 +738,7 @@ small thing has to wait for a longer silence.
 
 ![A moment is silent on a call. If it is of the always kind, it speaks. Otherwise it speaks only when its worth beats how talked out Boop is.](media/diagrams/speaking-head.svg)
 
-### <a id="whose-words"></a>Recorded words, or its own
+#### <a id="whose-words"></a>Recorded words, or its own
 
 Boop has two settings for words. Setup picks Lively if you have Claude Code or Codex, and Standard
 if you have neither. You can switch at any time.
@@ -656,7 +821,7 @@ between them gets one word now and then, at most every 10 minutes, and fewer as 
 
 </details>
 
-## <a id="souls"></a>Seven personalities
+### <a id="souls"></a>Seven personalities
 
 In Lively you also choose *who* Boop is. We call a personality a **soul**, and each is one
 readable text file: who this Boop is, how it sounds, where it stops, and a dozen worked examples.
@@ -683,7 +848,7 @@ a blob of gel. i don't even have hands. ask claude".
 Standard is always Classic. To add a soul, add one file to
 [`steering/souls/`](../characters/boop/steering/souls/).
 
-## <a id="growth"></a>Growing together
+### <a id="growth"></a>Growing together
 
 **XP** is the one number people see. Good work earns it, and so does time with Boop. We use it at
 three sizes. Today's XP fills a **ring**, which is full at 100. **Days in a row** counts full
@@ -716,7 +881,7 @@ Boops. You see roughly where each one is, what it is busy with, and how it does 
 and the weekly league. You can send one a wave, a heart, a boop or a cheer, and theirs reacts.
 Nobody sees your name, your projects or your words.
 
-## <a id="memory-feel"></a>It remembers you
+### <a id="memory-feel"></a>It remembers you
 
 During the day Boop collects small notes. While it sleeps, it **dreams**: it goes through the day
 and rewrites a short page about you, in three parts: *You*, *Your work*, and *You and Boop*. In
@@ -734,3 +899,550 @@ Boop, with these notes in it, so they can use what Boop has learned.
 
 Boop also learns your usual: how long your turns run, when you start, when you stop. That is where
 remarks like "that was fast" and "you're early" come from.
+
+## <a id="ui"></a>What you see
+
+Boop appears in two places: on its own little screen, and on your Mac. Both follow one idea. **The
+black glass belongs to Boop, and anything lit up on it is meant for you.**
+
+### <a id="ui-screen"></a>Boop's own screen
+
+The screen is about the size of a large watch face, held sideways, and you read it from your chair.
+So it shows few things, and each has a fixed place and one job.
+
+<img src="design/media/map-base.svg" width="560" alt="The layout: the top line, Boop in the middle, the monitor and keys at its desk, and the row of small Boops along the bottom">
+
+The **top line** says who is in front and what they are doing, in words that make sense to
+someone who is not watching the terminal: "running the tests", "editing Nav.tsx +12". **Boop** is
+in the middle, big. Its little **monitor** shows the kind of work and turns red for a failure.
+The **row** holds everyone else.
+
+Things that matter for a moment borrow space and give it back. A finish holds up a **sign** in
+Boop's hands, over the row. A live plan puts its step over Boop's head and its bars under the
+desk. A show takes the whole stage. Only one large thing is up at a time.
+
+<details>
+<summary>What wins the space, top first</summary>
+
+1. You talking to Boop
+2. An agent that needs you
+3. A show
+4. A finish's sign
+5. News from another agent
+6. An agent you picked
+7. A live picture: a plan, changed files, helpers
+8. Plain work
+
+Exact positions, sizes and times are in the [screen guide](design/screen-guide.md), which the firmware is
+built against.
+
+</details>
+
+### <a id="mac"></a>On your Mac
+
+The Mac app has no Dock icon and sends no notifications. It shows itself in three places, from
+quiet to detailed.
+
+**In the menu bar** there is a tiny flat face. Its eyes are open while Boop is awake and shut
+while it sleeps.
+
+**At the side of the screen** there is the **stack**: a slim black bar with one small Boop for
+each agent, each on its own light, with a short name under it that says which thread it is. Point
+at the bar and it opens, with every full name and what each agent is doing. When an agent needs
+you, its light and its name turn amber, the others dim, and a bubble says what it wants: "Wants to
+run the tests", with **Open** and **Not now**. When one finishes, it says so for a few seconds and
+keeps a small green tick until you look. If you prefer less, choose **Menu bar only**. The stack
+goes, and the menu-bar face says the same news in a few words beside it.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="media/stack-open.png" width="260" alt="The stack opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"> | **You point at it.** Every full name, and what each is doing. |
+| <img src="media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
+| <img src="media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"> | **An agent is done.** It says so, then goes quiet. |
+
+**The window** opens when you click the face. A live Boop sits at the top, in front of its own
+colour. Under it is a page with three tabs: Now, your Boop by its name, and World. The whole window
+follows the colour you pick for Boop, so a berry one has a berry window. While an agent needs you,
+the top turns amber and says who.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"> | **Now.** Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. Each one at work sits at its desk and does that job; the ones that rest share a line. This Boop's owner calls it Mochi. |
+| <img src="media/popover-boop.png" width="170" alt="Mochi's own tab: level 7, 102 XP today, a ring for each of the last seven days, its medals and Close to you"> | **Your Boop.** Its level, today's XP, the last seven days, its medals, and how close it feels. |
+| <img src="media/popover-world.png" width="170" alt="The World tab: a globe, and a league with each one's own coloured Boop"> | **World.** Other people's Boops in their own colours, today's list and the weekly league. |
+
+The one strong button in the window is **Open**, because the useful thing Boop can do is take you
+to the agent.
+
+You can also talk or type to Boop from here, hush it for half an hour, or read what it knows about
+you.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="media/popover-talk.png" width="170" alt="Talk: Boop listens, a blue sound wave, and the words so far: Is the login page"> | **Talk.** Your words appear as you say them. Or type them: the first letter turns the mic off. |
+| <img src="media/popover-knows.png" width="170" alt="What Mochi knows: short notes under You, Your work, You and Mochi, with a pin and a bin beside each"> | **What it knows.** Read every note, pin one, or delete it. |
+
+<details>
+<summary>What each small Boop, and each line in the window, can say</summary>
+
+| An agent that | In the window | On the stack |
+| --- | --- | --- |
+| Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Amber light, amber name, a bubble |
+| Works | Its current step, or "Working for 12 minutes". At its desk, on its own light: running, typing, looking or waiting, as the board shows it | Awake on its own light. Point at the bar for its current step |
+| Just finished | What it said: its own words for the result, else the first line of its reply. "Done" with neither | "… is done" and the same words, then a green tick |
+| Can't use its account | "Claude can't get in", "Its account needs a look", in amber, on one agent for all of them | As one that needs you |
+| Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
+| Rests | "Resting for 2 hours". While another works, two or more share a line with only their names; click it for each | Asleep |
+
+An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturday night", or
+"Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8
+seconds, and stay under the agents in the window until the limit starts over.
+
+The stack has six places, then "+N", which lists the rest. The short name is the agent's own when
+it gives one, else a word or two of its thread's name: "Cut Boop's delay before it speaks" is
+"Delay". Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when
+every agent rests and you have seen each finish. In a full-screen app it hides, and one that needs
+you peeks in.
+
+</details>
+
+<details>
+<summary>What the menu bar can say (with the stack off)</summary>
+
+One thing at a time, the first that applies:
+
+1. "Landing page needs you", "has a question", "has a plan", "Claude can't get in", or "3 need you"
+2. A sound wave while you talk, then "Thinking"
+3. "Landing page is done" or "hit its limit", for 5 seconds; "stopped" stays until you look
+4. "Claude has 8% left", once, for 8 seconds
+5. The name of the one agent at work, with a dot for each step of its plan
+
+A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.
+
+</details>
+
+<details>
+<summary>Every setting</summary>
+
+| Setting | What it does | At first |
+| --- | --- | --- |
+| **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More**, and that row says "Lively is on" | On, if you have Claude Code or Codex |
+| **Show my agents** | On the side, or in the menu bar only | On the side |
+| **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
+| **Volume** | 0 to 10, for the Mac and the board | 6 |
+| **Name and colour** | Rename it, once a week (as often as you like in setup). Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Mochi, and blue |
+| **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
+| **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | All, once macOS lets it |
+| **More → Board** | Connect, update or unpair the board | |
+| **More → In the world** | Join or leave | On after setup |
+| **More → Where Boop sits** | Lets it look toward your screen and follow your pointer | Not set |
+| **More → Voice key** | Your ElevenLabs key, kept in the Keychain. Lively only | None |
+| **More → Open at login** | | On after setup |
+| **More → Report a bug** | Makes a file you can read, then opens an email. You send it, or you don't | |
+| **More → Uninstall** | Takes the hooks out and quits. Boop's memory stays unless you delete it | |
+
+In debug mode there is one more: **Boop on this Mac**, its body in a small window.
+
+</details>
+
+<details>
+<summary>Keyboard shortcuts, in the window</summary>
+
+| Keys | Do |
+| --- | --- |
+| ⌘1, ⌘2, ⌘3 | Now, Boop, World |
+| ⌘, | Settings |
+| ⇧⌘M | What Boop knows |
+| ⌘B | Report a bug, from the main page |
+| ⌘[ or Esc | Back |
+
+</details>
+
+### <a id="setup"></a>Meeting Boop for the first time
+
+Setup is five short steps, and everything is already on. You can press Next all the way to the
+end. If you don't want something, you turn it off. Things that belong together share one row, with
+"Choose" for the parts.
+
+macOS asks its own questions one after the other, when you press Next on step 4. A "no" is fine:
+that row says so and offers its place in System Settings, and Next goes on. Nothing goes to the
+world before "Let's go!". Then the window shrinks into the menu bar, and the new face there blinks
+twice.
+
+| Picture | What it shows |
+| --- | --- |
+| <img src="media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm Mochi, over a name and eight colours"> | **Step 1.** Hello. |
+| <img src="media/setup-manner.png" width="260" alt="Lively and Standard side by side, with a line each one says, and seven personalities under Lively"> | **Step 2.** Lively or Standard. |
+| <img src="media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"> | **Step 4.** What it does. |
+
+<details>
+<summary>The five steps</summary>
+
+| Step | What happens | If you change it |
+| --- | --- | --- |
+| 1. Hi! I'm Mochi. | A name and a colour, both filled in | Type another, or pick another |
+| 2. How should I be? | Lively, with the Classic personality. It says it uses a tiny bit of your plan | Another personality, or Standard. With no Claude Code or Codex it is Standard, and says what Lively needs |
+| 3. This is where I live | The app and the sidebar | Just the app. "Connect" is for people with the board: only then does it ask for Bluetooth |
+| 4. This is what I do | Watch your agents, help with your day (meetings, reminders, new mail) and talk with you | Turn a row off, or "Choose" to turn off a part |
+| 5. Mochi is all set! | What is on, what is off with "Turn on", the world, and opening at login | Turn either off |
+
+</details>
+
+### <a id="ui-ideas"></a>The ideas behind the look
+
+If you add anything to a screen, these are the ideas to hold it against.
+
+- **Size follows who it is for.** Something you can ignore changes in place, quietly. Something
+  for you may take space, as much as it deserves.
+- **Light means it is for you.** A request glows, and so does a show. The monitor does not. The
+  one exception is the soft light on the ground under each Boop, which says whose it is.
+- **Each colour has one meaning.** Amber is "needs you". Green, clay red and orange are good,
+  bad and not checked. Gold is a celebration. The other lights each belong to one agent.
+- **Shape says who is talking.** Round things are Boop's. An agent's own card sits open on the
+  black, with its name in the agent's colour. Only the monitor is square.
+- **Say each thing once.** The monitor shows the kind of work, the top line shows this step, and
+  the plan shows the progress. No two places repeat each other.
+- **Energy, no costumes.** A tired Boop has heavy eyelids. It does not need a nightcap.
+- **Never a cut.** Every change is a fade, a spring or a short move, because a creature does not
+  jump from one pose to another.
+
+A small detail earns its place only if it tells you something you would not know otherwise, it
+lives in the place that owns that kind of thing, and you can see it from your chair.
+
+The Mac app adds a few habits of its own:
+
+- **Boop's colour is the window's.** The scene, the page's tint, its ink and its bars all turn
+  with the colour you pick (`Tint`). Amber, sage, clay and the medals mean the same on any Boop,
+  so they never turn. The stack and the menu bar stay black, as the board is.
+- **One typeface,** SF Pro Rounded, at every size.
+- **Few boxes.** Rows run the full width with a hairline between them, and only an offer or a
+  choice has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber
+  from edge to edge.
+- **Small Boops say something.** One is at its desk only when its agent is at work.
+- **Each page has one strong button,** and a page with nothing to say says nothing.
+
+### <a id="ui-words"></a>How it talks to you
+
+Every string is short and warm, and sounds like a friend and not a manual. There are no numbers
+that are not needed, no jargon except "XP", and few exclamation marks.
+
+> **Example.** We write "82 today. Fill the ring and you're done for the day." We do not write "A
+> full ring is 100. More doesn't count."
+
+The words about work follow one more rule. They are a verb and the thing it is done to, in plain
+language, because you should understand them with no terminal in sight.
+
+<details>
+<summary>The words for the work, and other languages</summary>
+
+| The agent | Boop says | Never |
+| --- | --- | --- |
+| Searches | "searching TODO" | "grep" |
+| Edits | "editing Core.swift +12" | only a file name |
+| Runs tests | "running the tests" | the command line |
+| Pushes | "pushing" | the branch or the remote |
+| Sends a helper | "helper at work" | "subagent" |
+| Is quiet for a while | "thinking" | an empty line |
+| Fails | "tests failed", in clay | an exit code |
+
+A phrase stays for at least a second, so the line never flickers.
+
+Names in Chinese, Japanese and Korean (登录测试, 日本語のバグ, 배송 확인) show everywhere a name can: the top
+line, the row, the list and the signs. The [fonts](../firmware/README.md#display-text) are
+shared by every build of the screen. Boop's own words and voice are in English.
+
+In code and docs, one idea has one word: [words.md](words.md).
+
+</details>
+
+## <a id="signals"></a>What Boop notices
+
+Boop notices five things. Your **agents** report what they do. Your **hand and voice** reach it
+directly. Your **rhythm** at the Mac moves its body. Your **day** gives it something to remark on.
+And your own **alerts** tell you of a meeting or mail.
+
+Of your day it takes in kinds and counts, never content. Your agents' reports carry more: your
+prompt, the agent's last message, and glimpses such as a file name. [What leaves your
+Mac](#privacy) says what becomes of them. How each one is read is in [the architecture
+guide](architecture.md#inputs).
+
+### <a id="agents-in"></a>Your coding agents
+
+Boop works with **Claude Code** and **Codex**, in the terminal and in their desktop apps. When you
+connect one, it starts to tell Boop what it does. When a session starts, the agent also gets a
+short brief: who Boop is, how it feels, and what it remembers about you. If Boop is closed, your
+agent works as usual.
+
+Boop sees only agents on this Mac. A session in the cloud is invisible to it.
+
+<details>
+<summary>Where Boop can take you</summary>
+
+| It opens | How exactly |
+| --- | --- |
+| The Claude app: a project thread, a session, a Remote Control session | That very one |
+| The Codex app | That very thread |
+| tmux | The pane |
+| iTerm2 and Terminal | The tab. macOS asks for permission once |
+| Any other terminal or editor | The app comes to the front |
+| A card's link | A page opens in the browser. A file is shown in Finder, and never run |
+
+</details>
+
+### <a id="rhythm"></a>Your rhythm at the Mac
+
+These move Boop's body as they happen. All are on from the start and need no permission.
+
+<details>
+<summary>All nine</summary>
+
+| You | How it is read | Boop |
+| --- | --- | --- |
+| Type | The time since your last key | Types along |
+| Type fast | Keys in most of the last 2 seconds | Types faster |
+| Scroll | The time and the direction | Looks that way |
+| Read | Still hands, for up to 20 seconds | Reads along |
+| Move the pointer | Its position, once you have shown Boop where it sits | Follows it with its eyes |
+| Sit where you sit | The same setting | Turns to the Mac when something needs you |
+| Play music | Any app's sound for 45 seconds. macOS 14.2 or later | Jams, and stays awake |
+| Dictate | Another app records, with no camera on. macOS 14.2 or later | Leans in, a hand at its ear |
+| Take a call | A camera is on for 5 seconds | Still and silent |
+
+A call with no camera looks like dictation to Boop. It is silent in both.
+
+</details>
+
+<details>
+<summary>Coming and going</summary>
+
+| Event | When | Boop |
+| --- | --- | --- |
+| Lock | The screen locks | A small wave. At night, good night |
+| Unlock | Within 10 minutes | A small greeting |
+| Away | 10 minutes locked or asleep, or 30 minutes untouched | Nothing, and it sleeps |
+| Back | Your first key or move after that | A hello. The longer you were gone, the bigger |
+
+</details>
+
+### <a id="day-in"></a>Your day
+
+Boop watches a few things in small ways: the weather, your calendar, how many messages wait, the
+kind of app in front, how long you have been at it. When one of them is news, it looks for a line
+that fits. If it has none, it stays quiet. So most of your day passes without a word.
+
+The weather needs a city, typed under **What Boop knows** or guessed when you join the world. A
+browser is always just a browser to Boop, so a feed or a film in one is never noticed.
+
+<details>
+<summary>Every situation Boop remarks on</summary>
+
+| Situation | For example |
+| --- | --- |
+| 15 messages today | "busy day? so much mail!" |
+| 3 in 10 minutes | "they're all writing at once" |
+| No messages by the afternoon | "quiet inbox today. nice" |
+| Back at a feed, a film or a game, the third time in an hour | "scrolling again, huh" |
+| A film or a game after 22:00 | "one more game? it's late" |
+| An hour of focus | "deep in the code today" |
+| An hour at the Mac with no break | "an hour straight. break with me?" |
+| Two hours | "still going? i'm worried" |
+| A meeting of an hour or more is over | "long meeting. you made it" |
+| The fourth meeting today | "4 meetings today. wow" |
+| A free afternoon | "free afternoon. nice" |
+| Rain starts, rain stops | "hear that? rain", "it cleared up out there" |
+| Snow starts | "snow! look outside" |
+| An agent is low on its limit, or going through it fast | "claude has 8% left. easy now", "codex runs out Saturday at this pace" |
+| An agent's limit starts over after it ran out | "claude's back! where were we?" |
+| It turns hot, or cold | "hot one today", "it's freezing out. brr" |
+| The first time today in a kind of app (small talk) | "ooh, hacker mode", "movie? i'm in" |
+
+**The limits.** Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
+day. How long you have been at it, an hour or two, is said once a day, in a line that then rests
+five days, and no other remark waits for it. None on a call, while you speak, on a hush, face
+down, away, or while an agent needs you. Most remarks wait for a quiet check-in. It comes every 15
+to 30 minutes while you are at the Mac. Rain, snow and a limit are looked at sooner. In Lively the
+writer makes up the line, the character's own shows when it has none, and Boop's sense of when to
+talk sets the pace.
+
+</details>
+
+### <a id="alerts-in"></a>Your alerts
+
+Boop can tell you of your own meetings, reminders and mail. Setup has them
+all on and macOS asks you about each. You can change them in **Settings → Mail and calendar**.
+
+On the board an alert is one small Moment: a hop, a sign ("meeting in 5 min. ready?") and a
+caption ("a meeting in 5 min"). In Standard it is only shown. In Lively the writer may say a line,
+from the same bare facts. A meeting's title, a sender or a subject never reaches the board.
+
+<details>
+<summary>The six alerts</summary>
+
+| Alert | When | Reads |
+| --- | --- | --- |
+| Meeting soon | At its own alarm, or 5 minutes before | Calendar |
+| Reminder due | When a timed reminder is due | Reminders |
+| Invitation | One waits for your answer | Calendar |
+| Cancelled | An event that Boop knew is cancelled | Calendar |
+| Morning summary | Once, between 5:00 and noon | Calendar and Reminders |
+| New mail | Unread mail in the Inbox, checked every 30 seconds | Apple Mail |
+
+Boop only reads. A request from an agent, a call, your own voice or Boop lying face down holds an
+alert back until it is over, if it is still news by then.
+
+With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time
+and no sound. A click opens what it is about, and an invitation, a cancellation and the morning
+summary show there too.
+
+In debug builds Boop can also live in a window on the Mac. There an alert is a card with the title
+and time, a ding and a short recorded line. The title is on these cards and nowhere else.
+
+A separate **Windows trial** shows the same six from Outlook
+([simulator/windows](../simulator/windows/README.md)). It is not yet checked on a live account.
+
+</details>
+
+### <a id="integrations"></a>Everything it connects to
+
+<details>
+<summary>Apps and services</summary>
+
+| Works with | What for | At first |
+| --- | --- | --- |
+| Claude Code, Codex | Watching them | On after setup |
+| Claude Code, Codex | Writing the memory at night | On, if you have one |
+| Claude Code, Codex | Writing Boop's words (Lively) | On after setup, if you have one |
+| iTerm2, Terminal, tmux | Opening the right tab | When you click |
+| Dock badges | Counting messages | On |
+| Open-Meteo | The weather | On once Boop has a city: joining the world gives it a guess |
+| The world | Other people's Boops | Starts with "Let's go!", at the end of setup |
+| ElevenLabs | A made voice, in Lively | Off until you add a key |
+| Calendar, Reminders, Apple Mail | Alerts | On after setup, once macOS has asked you |
+| Outlook | Alerts on Windows | A trial, on its own |
+
+</details>
+
+<details>
+<summary>Every permission macOS may ask about</summary>
+
+| Permission | Asked when | Without it |
+| --- | --- | --- |
+| Bluetooth | You press Connect for the board | Only USB works for the board |
+| Microphone, Speech Recognition | In setup, or when you first talk to Boop | It can't hear you, but you can type to it |
+| Automation: Terminal, iTerm2 | You first open a thread there | The app opens, but not the tab |
+| Accessibility | You turn on Codex approvals | Boop can't see those approvals |
+| Calendars, Reminders, Automation: Mail | In setup, or when you turn them on | No alerts from them |
+
+Boop never asks for notifications, your location, screen recording, input monitoring or the
+camera. It checks only *whether* a camera is on.
+
+</details>
+
+## <a id="privacy"></a>What leaves your Mac
+
+Boop has no account and no analytics. It never opens your files. It never sends the commands that
+run, their output or your keystrokes. The app names, window titles, senders and subjects it could
+see on your Mac go nowhere either. What does leave goes to a few places.
+
+![Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.](media/diagrams/privacy.svg)
+
+Setup has most of this on, and you can turn it off there or later. Three things go to tools you
+already use. When a session starts, your **coding agents** get a short brief: who Boop
+is, its mood, and its notes about you. Once a night, the **dream** goes to your own Claude Code or
+Codex. And in Lively, short pieces of your prompts and your agents' answers go to that same tool,
+for Boop's **words**. Blocks of code, and anything that looks like a key or a password, are cut
+out first. A command or a file name inside a sentence can still be in them. Pick Standard in
+setup, and the dream and the writer are both off.
+
+Two things go elsewhere. **The world** gets your Boop's name and a few counts, from the moment you
+press "Let's go!". Leave its switch off and it gets nothing. Joining also gives Boop a rough guess
+of your city, for **the weather**. That is the one edge that is not as tidy as we want: once there
+is a guess, the weather has no off switch.
+
+<details>
+<summary>Every destination, what it gets, and how to stop it</summary>
+
+| Goes to | When | What | Stop it with |
+| --- | --- | --- | --- |
+| **Your coding agent's provider** | A session starts. The mood again when an agent sends Boop a status | Who Boop is, its mood, its notes in `MEMORY.md`. In Lively, also your last three days: the hours you were there, up to three projects, what kept failing and where you sounded fed up | Settings → Agents → Disconnect |
+| **Your Claude Code or Codex**, for the dream | Once a sleep, or at once after two days without one | The memory, the day's notes, and short lines of what happened: which project, how it ended, what kind of thing each prompt asked for and how it sounded, with a word or two of it, and what you said to Boop | What Boop knows → Learns at night |
+| **Your Claude Code or Codex**, for the writer | In Lively, at moments worth words | The short text below | More → Lively |
+| **ElevenLabs** | Lively only, with your key | Each spoken line, as text, with the feeling to say it in. A line may name a project | Remove the key, or turn Lively off |
+| **The world**: your Boop | Only after you join: "Let's go!" at the end of setup, with its switch left on, or later | `World.State`: its name, colour, level and days in a row, your UTC offset, one word for what it does, and counts of turns, passed tests, ships, lines changed and XP. Also the waves you send, and which Boop's page you open | More → In the world |
+| **The world**: the league | While the World tab is open. Never if you left the world, or said no to it in setup | A plain request, with nothing about you but your IP address, as for any website. Once you have joined, it also says which Boop asks. (A Boop set up before setup asked about the world can read the list before you answer) | Say "Not now" on the World tab |
+| **Open-Meteo**, for the weather | Once Boop has a city: one you type, or the world's guess after you join | A city you typed, by name, once. Then its position every 15 minutes, or the guess's to about 10 km. The request names only Boop, with no account and no cookie | Clear the city you typed. If the world has guessed one, Boop uses that, and there is no switch for it yet |
+| **The people who make Boop** | Only if you email a bug report yourself | The file Boop made and showed you | Don't send it |
+
+Boop also asks your own Claude Code how much of its limit is left: in Lively with Claude Code, or once
+you switch on **Warn when Claude runs low** under Settings → Agents. That is a request
+Claude Code makes to its own maker, as when you open its usage page. Boop adds nothing to it, and never sees your sign-in.
+
+Boop reads Codex's limit from its logs on your Mac: the percent and the times, nothing else.
+
+</details>
+
+<details>
+<summary>What the writer and the dream are sent</summary>
+
+**The writer** works only in Lively. At a moment worth words, Boop sends a text to the agent tool you
+picked, on your plan. That provider already has your prompts. The text holds:
+
+- **What happened,** in lines like `claude started turn 1 on "landing".`
+- **What the turn was about:** up to 160 characters of your prompt and 300 of the agent's last
+  message. At a turn worth words, such as a long one, up to about 2,300 in all, with the agent's own
+  steps, result and recap.
+- **What you said to Boop,** cut to 300 characters, and the last things you said on your last day
+  with it.
+- **Plain facts of your day:** that you are on a call, the kind of app in front, how many messages
+  came, that a meeting runs, the weather.
+- **Boop itself:** its personality, its mood, the notes in `MEMORY.md`, those no dream has read yet,
+  and the last days' moods, with any words of yours they quote.
+
+Boop does not keep the text of your prompts. It keeps only its reading (a fix, frustrated, in a
+sentence) and a short phrase that shows the tone, such as "still broken".
+
+**The dream** is one question: write the memory again. It uses the tool Boop thinks with, or in
+Standard the first it finds. Claude Code runs its biggest model for it, and Codex the one you set for
+your own work. With no agent tool, nothing is asked and your notes stay as they are.
+
+</details>
+
+<details>
+<summary>The world, and a bug report</summary>
+
+**The world** tells your Boop apart by a random id and key. It sees no name of yours, no project, no
+code and none of your words. Others see your UTC offset as Boop's place and time on the globe. Switch
+it off, and the server deletes your Boop as soon as it can be reached. Otherwise it forgets it 30 days
+after it last heard from it.
+
+**A bug report** (Settings → More, or ⌘B on the window's main page) is a zip made on your Mac. Boop
+shows it in Finder and opens an email for you to attach it to. It holds:
+
+- what you wrote, and how to reach you if you said
+- Boop's logs and settings, without your city or your alert choices
+- its memory with the older copies, and the numbers it keeps: XP, closeness and your usual
+- three days of what Boop saw: project folder names, tool names, short phrases from your prompts, and
+  what you said to Boop
+- macOS's crash reports for Boop, and your Mac's model, macOS version, language and UTC offset
+
+It holds no key, no password and none of your files.
+
+</details>
+
+<details>
+<summary>What stays on your Mac, and how to forget it</summary>
+
+Boop's memory is in `~/Library/Application Support/Boop`. **Forget everything**, on the page What Boop
+knows, clears the notes about you and your work, the last days' lines, the day's notes, the older
+copies of `MEMORY.md`, and the words, hours and threads kept for each day. These stay:
+
+- the You and Boop notes, with plain counts of your care and your time here
+- your usual: how long your turns and breaks are, when you start and stop
+- Boop's moods, closeness and XP
+- the logs, and any bug report you saved
+- the diary of events, for its two weeks
+
+Forgetting one note takes it out of `MEMORY.md`, but not out of its older copies. [Every file Boop
+keeps](architecture.md#memory) is in the architecture guide.
+
+</details>

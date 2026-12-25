@@ -8,7 +8,7 @@ state when it changes, its counts within 3 minutes, and a sign of life every
 public profile. Buddies send each other boops, waves, hearts and cheers. The
 server also gives the world's snapshot: how many buddies are awake, what they
 do, the day's and the year's totals, the goal and a sample of buddies. The Mac
-app does not read the snapshot, the goal or its rewards now. The league's rules are in [how Boop behaves](../../documentation/behaviour.md#growth)
+app does not read the snapshot, the goal or its rewards now. The league's rules are in [how Boop behaves](../../documentation/product.md#growth)
 
 It is a [Hono](https://hono.dev) app in TypeScript for Vercel Functions
 (Node 24, Fluid Compute), on Postgres (Neon). It doesn't ship to devices,

@@ -3,7 +3,7 @@
 One concept, one word, in code, comments, the prompt and docs. Look here
 before you name something new, and add a row only for a new concept. Each row
 says what the word means, not how the thing works: for that, read
-[behaviour.md](behaviour.md) and [architecture.md](architecture.md), or the
+[product.md](product.md) and [architecture.md](architecture.md), or the
 type named in the row.
 
 - **Not** lists words to avoid for this concept.
@@ -90,7 +90,7 @@ belong to one of them.
 | speaking | Another app records sound with no camera on, such as dictation | listening, dictating | `speaking` |
 
 **Your day.** How a fact about your day reaches Boop.
-[Signals](signals.md#day-in) has the sources and an example.
+[Signals](architecture.md#signals-how) has the sources and an example.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
@@ -246,7 +246,7 @@ place and size.
 | talk | How much Boop says: normal, or quiet for 30 minutes after "shh" (`Talk`) | chattiness, mute, hush (as a state) | `talk` |
 
 **Who writes the words, and what says them.**
-[When Boop speaks](behaviour.md#speaks) shows how these fit together.
+[When Boop speaks](product.md#speaks) shows how these fit together.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |

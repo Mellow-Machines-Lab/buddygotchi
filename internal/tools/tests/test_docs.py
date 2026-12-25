@@ -1,5 +1,5 @@
 """The docs hold together: every link leads somewhere, every code name they
-use is still in the code, and the wiki page is made from today's pages.
+use is still in the code, and the guides' pages are made from today's Markdown.
 
 It runs on the standard library alone, on the Mac's own Python 3.9."""
 import re
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / "documentation"
 sys.path.insert(0, str(ROOT / "internal" / "tools"))
-import wikipage  # noqa: E402
+import guides  # noqa: E402
 
 CODE = {".swift", ".h", ".c", ".cpp", ".hpp", ".py", ".mjs", ".cjs", ".js", ".ts", ".tsx", ".sh", ".cs", ".html",
         ".json", ".jsonl", ".toml", ".ini", ".plist", ".sql", ".yml"}
@@ -45,7 +45,7 @@ def anchors(file: Path) -> set:
     text = read(file)
     found = set(re.findall(r'\bid="([^"]+)"', text))
     if file.suffix == ".md":
-        found |= {wikipage.slug(h) for h in re.findall(r"^#+ +(.*?)\s*$", prose(text), re.M)}
+        found |= {guides.slug(h) for h in re.findall(r"^#+ +(.*?)\s*$", prose(text), re.M)}
     return found
 
 
@@ -66,12 +66,13 @@ class DocsTests(unittest.TestCase):
                     with self.subTest(f"{file.name}: {target}"):
                         self.leads(file, file.parent, target)
 
-    def test_the_wiki_page_leads_somewhere_too(self):
-        wiki = DOCS / "wiki.html"
-        for target in re.findall(r'\b(?:src|href)="([^"]+)"', read(wiki)):
-            if not re.match(r"[a-z]+:", target):
-                with self.subTest(target):
-                    self.leads(wiki, DOCS, target)
+    def test_the_guides_pages_lead_somewhere_too(self):
+        for guide in guides.GUIDES:
+            page = DOCS / f"{guide}.html"
+            for target in re.findall(r'\b(?:src|href)="([^"]+)"', read(page)):
+                if not re.match(r"[a-z]+:", target):
+                    with self.subTest(f"{page.name}: {target}"):
+                        self.leads(page, DOCS, target)
 
     def test_a_comment_that_cites_a_page_finds_it(self):
         cite = re.compile(r"\b(documentation/[\w/.-]+\.(?:md|html)(?:#[\w-]+)?)")
@@ -89,7 +90,7 @@ class DocsTests(unittest.TestCase):
         for file in files:
             words.add(file.name)
             words.add(file.stem)
-            if file.suffix in CODE and file != Path(__file__).resolve() and file.name != "wiki.html":
+            if file.suffix in CODE and file != Path(__file__).resolve() and file.parent != DOCS:
                 words.update(re.findall(r"\w+", read(file)))
         # A test's filter is the start of its class.
         words |= {w[:-len("Tests")] for w in words if w.endswith("Tests")}
@@ -112,8 +113,9 @@ class DocsTests(unittest.TestCase):
                 with self.subTest(f"{page.name} in {index.name}"):
                     self.assertIn(page.resolve(), linked | {DOCS / "README.md"})
 
-    def test_the_wiki_page_is_fresh(self):
-        self.assertIn(f"sources: {wikipage.stamp()}", read(DOCS / "wiki.html"), "run make -C internal wiki")
+    def test_the_guides_pages_are_fresh(self):
+        for guide in guides.GUIDES:
+            self.assertIn(f"sources: {guides.stamp()}", read(DOCS / f"{guide}.html"), "run make -C internal guides")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app dev-app dev-cert simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e wiki tools-test feelings behaviour
+.PHONY: build app dev-app dev-cert simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e guides tools-test feelings behaviour
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -209,10 +209,10 @@ e2e:
 	$(MAKE) build
 	cd $(ROOT) && internal/tools/boopctl e2e
 
-# documentation/wiki.html, the one designed page, made from the Markdown pages
-# beside it. tools-test and CI fail on a stale one.
-wiki: tools
-	cd $(ROOT) && internal/tools/.venv/bin/python internal/tools/wikipage.py
+# documentation/product.html and architecture.html, the two guides as designed
+# pages, made from the Markdown beside them. tools-test and CI fail on a stale one.
+guides: tools
+	cd $(ROOT) && internal/tools/.venv/bin/python internal/tools/guides.py
 
 # The tools' own tests, with no board or camera: boopctl's commands (the
 # takes they read from the voice pack), the webcam recorder on synthetic video, charactergen's

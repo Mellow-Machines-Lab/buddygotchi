@@ -1,7 +1,7 @@
 import BoopKit
 import SwiftUI
 
-/// The Boop tab's sheet, your buddy's profile (documentation/behaviour.md#growth):
+/// The Boop tab's sheet, your buddy's profile (documentation/product.md#growth):
 /// its level, today's XP and what earned it, the last 7 days, its medals,
 /// how close it is, and the way to what it knows.
 struct BoopPane: View {

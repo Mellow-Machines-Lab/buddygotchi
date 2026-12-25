@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Makes the wiki, one designed page, from documentation/'s Markdown pages.
+"""Makes Boop's two guides, each one designed page, from their Markdown:
+documentation/product.md, what to expect from Boop, and
+documentation/architecture.md, how it is built.
 
-    make -C internal wiki
-        writes documentation/wiki.html. The Markdown is the source, so never
-        edit the page. internal/tools/tests/test_docs.py fails on a stale one.
-    internal/tools/.venv/bin/python internal/tools/wikipage.py OUT.html
-        writes the guide, to share with someone who has no repository: one
-        file, pictures and all, with the parts that explain Boop (GUIDE).
+    make -C internal guides
+        writes documentation/product.html and architecture.html. The Markdown
+        is the source, so never edit a page.
+        internal/tools/tests/test_docs.py fails on a stale one.
+    internal/tools/.venv/bin/python internal/tools/guides.py OUT_DIR [product=URL] [architecture=URL]
+        writes both to share with someone who has no repository: each one
+        file, pictures and all. The URLs are where each is, for the links
+        between them.
 
-In the guide a link to a file of the repository is plain text, as its reader
-can't open it.
+In a shared guide a link to a file of the repository is plain text, as its
+reader can't open it.
 """
 import base64
 import hashlib
@@ -21,22 +25,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "documentation"
-CSS = Path(__file__).resolve().with_name("wiki.css")
-# The wiki's parts, in order: documentation/README.md's table has the same.
-GUIDE = ["overview.md", "behaviour.md", "design/guidelines.md", "architecture.md", "signals.md"]
-PAGES = GUIDE + ["words.md", "status.md", "README.md"]
+CSS = Path(__file__).resolve().with_name("guides.css")
+GUIDES = ["product", "architecture"]
 DIAGRAMS = DOCS / "media" / "diagrams"
 HERO = "../characters/boop/tests/golden-gel/agents/three-agents.png"
-SEARCH = ("A guide to Boop, a small desk creature that watches your Claude Code and Codex agents: what it is, "
-          "how it behaves, what you see, how it works, and everything it can sense. "
-          "Prose with pictures and diagrams, and the full lists in sections that open.")
+SEARCH = {
+    "product": "What Boop, a small desk creature that watches your Claude Code and Codex agents, does and how it "
+               "behaves: its moods, reactions and speeds, the screens, everything it notices, and what leaves your Mac.",
+    "architecture": "How Boop, a small desk creature that watches coding agents, is built: an event followed from hook "
+                    "to screen, the decisions and what they cost, the rules, the writer, the memory and the link.",
+}
 
 
 def stamp() -> str:
-    """The wiki's sources and what draws it, as one number, which the page
-    carries. The standard library is enough to check it."""
+    """The guides' sources and what draws them, as one number, which each
+    page carries. The standard library is enough to check it."""
     sum = hashlib.sha256()
-    for file in [DOCS / p for p in PAGES] + [Path(__file__).resolve(), CSS] + sorted(DIAGRAMS.glob("*.svg")):
+    for file in [DOCS / f"{g}.md" for g in GUIDES] + [Path(__file__).resolve(), CSS] + sorted(DIAGRAMS.glob("*.svg")):
         sum.update(file.read_bytes())
     return sum.hexdigest()[:16]
 
@@ -55,14 +60,14 @@ def render(text: str) -> str:
 
 
 def diagram(src: str, alt: str) -> str:
-    """A diagram drawn into the page, so its colours are the page's (wiki.css)."""
+    """A diagram drawn into the page, so its colours are the page's (guides.css)."""
     svg = re.sub(r"<style>.*?</style>\n?", "", (DIAGRAMS / src).read_text(), flags=re.S)
     svg = re.sub(r'aria-label="[^"]*"', lambda _: f'aria-label="{alt}"', svg, count=1)
     return f'<div class="drawing">{svg.strip()}</div>'
 
 
 def designed(page: str) -> str:
-    """Plain rendered Markdown in the wiki's shapes: a table of pictures as
+    """Plain rendered Markdown in the guides' shapes: a table of pictures as
     a grid, an example in a box, a worked flow as numbered steps, and a
     state as a tag."""
     def grid(m: re.Match) -> str:
@@ -88,61 +93,53 @@ def designed(page: str) -> str:
     return re.sub(r"<ol>(\s*<li>\s*<p><strong>)", r'<ol class="steps">\1', page)
 
 
-def make(pages: list = PAGES, title: str = "Boop: the wiki") -> str:
-    """The page: every one of `pages` a numbered part, with its links between
-    them kept on it."""
-    texts = {(DOCS / p).resolve(): (DOCS / p).read_text() for p in pages}
-    given = {i for t in texts.values() for i in re.findall(r'<a id="([^"]+)"></a>', t)}
+def make(guide: str) -> str:
+    """The page of `guide`: its title and opening at the top, then each
+    chapter (##) a numbered part."""
+    file = DOCS / f"{guide}.md"
+    text = file.read_text()
     nav, parts = [], []
 
-    def anchor_in(file: Path, frag: str) -> str:
-        if frag in given:
-            return frag
-        return f"{file.stem.lower()}-{frag}" if frag else tops[file]
+    def heading(m: re.Match) -> str:
+        level, inner = int(m[1]), m[2]
+        own = re.search(r'<a id="([^"]+)"></a>', inner)
+        inner = re.sub(r'<a id="[^"]+"></a>', "", inner)
+        name, plain = own[1] if own else slug(html.unescape(inner)), re.sub(r"<[^>]+>", "", inner)
+        if level == 2:
+            number = sum('class="part"' in n for n in nav) + 1
+            nav.append(f'  <a class="part" href="#{name}">{number}. {plain}</a>')
+            inner = f'<span class="part-no">{number}</span> {inner}'
+        elif level == 3 and own:
+            nav.append(f'  <a class="sub" href="#{name}">{plain}</a>')
+        return f'<h{level} id="{name}">{inner}</h{level}>'
 
-    def top(file: Path) -> str:
-        first = re.search(r"^# (.*)$", texts[file], re.M)[1]
-        own = re.search(r'<a id="([^"]+)"></a>', first)
-        return own[1] if own else file.stem.lower()
+    def link(m: re.Match) -> str:
+        path, _, frag = html.unescape(m[2]).partition("#")
+        if "://" in path or not path:
+            return m[0]
+        to = (file.parent / path).resolve()
+        if to.parent == DOCS and to.stem in GUIDES and m[1] == "href":
+            to = to.with_suffix(".html")
+        out = os.path.relpath(to, DOCS) + ("#" + frag if frag else "")
+        return f'{m[1]}="{html.escape(out, quote=True)}"'
 
-    tops = {f: top(f) for f in texts}
-    for number, (file, text) in enumerate(texts.items(), 1):
-        def heading(m: re.Match) -> str:
-            level, inner = int(m[1]), m[2]
-            own = re.search(r'<a id="([^"]+)"></a>', inner)
-            inner = re.sub(r'<a id="[^"]+"></a>', "", inner)
-            name = tops[file] if level == 1 else own[1] if own else f"{file.stem.lower()}-{slug(html.unescape(inner))}"
-            plain = re.sub(r"<[^>]+>", "", inner)
-            if level == 1:
-                nav.append(f'  <a class="part" href="#{name}">{number}. {plain}</a>')
-                inner = f'<span class="part-no">{number}</span> {inner}'
-            elif level == 2 and own:
-                nav.append(f'  <a class="sub" href="#{name}">{plain}</a>')
-            return f'<h{level + 1} id="{name}">{inner}</h{level + 1}>'
-
-        def link(m: re.Match) -> str:
-            path, _, frag = html.unescape(m[2]).partition("#")
-            if "://" in path:
-                return m[0]
-            to = (file.parent / path).resolve() if path else file
-            if to in texts and m[1] == "href":
-                return f'href="#{anchor_in(to, frag)}"'
-            if to == DOCS / "wiki.html":
-                return f'href="#{tops[next(iter(texts))]}"'
-            out = os.path.relpath(to, DOCS) + ("#" + frag if frag else "")
-            return f'{m[1]}="{html.escape(out, quote=True)}"'
-
-        page = re.sub(r"<h([1-3])>(.*?)</h\1>", heading, render(text), flags=re.S)
+    first, *chapters = re.split(r"(?=<h2>)", render(text))
+    top = re.search(r"<h1>(.*?)</h1>(.*)", first, re.S)
+    title = re.sub(r"<[^>]+>", "", top[1])
+    anchor = re.search(r'<a id="([^"]+)"></a>', top[1])
+    opening = re.sub(r'\b(src|href)="([^"]+)"', link, top[2]).strip()
+    for chapter in chapters:
+        page = re.sub(r"<h([2-4])>(.*?)</h\1>", heading, chapter, flags=re.S)
         page = designed(re.sub(r'\b(src|href)="([^"]+)"', link, page))
         parts.append(f"<section>\n{page}</section>")
     return f"""<!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: {stamp()} -->
+<!-- Made from {guide}.md by `make -C internal guides`: edit that. sources: {stamp()} -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="claude:search" content="{html.escape(SEARCH, quote=True)}">
+<meta name="claude:search" content="{html.escape(SEARCH[guide], quote=True)}">
 <style>
 {CSS.read_text()}</style>
 </head>
@@ -150,8 +147,8 @@ def make(pages: list = PAGES, title: str = "Boop: the wiki") -> str:
 
 <header>
   <div>
-    <h1>{title}</h1>
-    <p>Boop is a small creature for your desk. It watches your coding agents, tells you when one needs you, and has feelings about how it goes.</p>
+    <h1 id="{anchor[1] if anchor else "top"}">{title}</h1>
+    {opening}
     <p class="how">Read it from the top like a story. The full lists are folded away: open one when you need it. <button type="button" id="all" hidden>Open them all</button></p>
   </div>
   <img src="{HERO}" alt="Boop types at its desk, with a small Boop below for each agent">
@@ -196,26 +193,34 @@ def make(pages: list = PAGES, title: str = "Boop: the wiki") -> str:
 """
 
 
-def share(out: Path) -> str:
-    """The guide on its own, as the one file `out`, its pictures in it."""
+def share(guide: str, out: Path, urls: dict) -> str:
+    """The guide on its own, as one file in `out`, its pictures in it."""
     def picture(m: re.Match) -> str:
         file = (DOCS / m[1]).resolve()
         kind = "svg+xml" if file.suffix == ".svg" else file.suffix[1:]
         return f'src="data:image/{kind};base64,{base64.b64encode(file.read_bytes()).decode()}"'
 
-    page = make(GUIDE, "How Boop works")
+    page = make(guide)
+    for other, url in urls.items():
+        page = re.sub(rf'href="{other}\.html(#[\w-]+)?"', f'href="{url}"', page)
     page = re.sub(r'<a href="(?!#|https?:)[^"]*">(.*?)</a>', r"\1", page, flags=re.S)
     page = re.sub(r"<!-- Made from.*?-->\n", "", page)
     page = re.sub(r'\bsrc="([^"]+)"', picture, page)
-    out.write_text(page)
-    return f"{out}: {len(page) // 1024} kB"
+    (out / f"{guide}.html").write_text(page)
+    return f"{out / guide}.html: {len(page) // 1024} kB"
 
 
 def main() -> None:
     if len(sys.argv) > 1:
-        return print(share(Path(sys.argv[1])))
-    (DOCS / "wiki.html").write_text(make())
-    print("documentation/wiki.html is made from its Markdown")
+        out = Path(sys.argv[1])
+        out.mkdir(parents=True, exist_ok=True)
+        urls = dict(a.split("=", 1) for a in sys.argv[2:])
+        for guide in GUIDES:
+            print(share(guide, out, urls))
+        return
+    for guide in GUIDES:
+        (DOCS / f"{guide}.html").write_text(make(guide))
+        print(f"documentation/{guide}.html is made from {guide}.md")
 
 
 if __name__ == "__main__":

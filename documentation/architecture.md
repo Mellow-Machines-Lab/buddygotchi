@@ -1,4 +1,8 @@
-# <a id="architecture"></a>How it works
+# <a id="architecture"></a>How Boop is built
+
+This is Boop from the inside: how an event becomes a reaction, what we decided on the way, and what
+those choices cost. What Boop does, seen from the outside, is the other guide: **[What to expect from
+Boop](product.md)**.
 
 ## <a id="shape"></a>The idea: a diary, and something that reads it
 
@@ -28,7 +32,7 @@ Follow the picture from the left.
 
 The body reports back what it played and what you did to it, and that is a new line in the diary.
 
-### Is there an AI in it?
+### <a id="ai"></a>Is there an AI in it?
 
 Less than you might think. What decides is **rules you can read**, helped by one very small learned
 table that [breaks ties](#feelings). Both run on your Mac, offline, at once and for free. A large
@@ -40,6 +44,7 @@ language model comes in at two places only, through the Claude Code or Codex you
 
 We split it like this because a face must be instant and right, while a language model is slow,
 may be signed out, and may be wrong. So the face goes first, and the words follow when they come.
+That gives Boop its [three speeds](product.md#speeds).
 
 ## <a id="flows"></a>Two events, followed through
 
@@ -97,21 +102,188 @@ This path is short on purpose. It skips the snapshot, the questions and the Mome
 
 Claude's next hook tells Boop that the wait is over, and the amber goes.
 
-## <a id="speeds"></a>Three speeds
+## <a id="inputs"></a>What goes in
 
-The parts of Boop think at different speeds, and a slow one never holds up a fast one.
+Everything Boop knows comes in through a source, and a source only *reports*. It never decides what
+Boop does. What a person notices of all this is in [the product guide](product.md#signals). This is
+how each one is read.
 
-| Speed | Where | What it does |
+### <a id="agents-how"></a>The agents' hooks
+
+When you connect an agent, Boop adds a tiny program to that agent's hooks. The agent runs it at set
+moments, it writes one line to Boop, and it exits.
+
+<details>
+<summary>Claude Code: all 15 hooks</summary>
+
+| Hook | What it tells Boop |
+| --- | --- |
+| `SessionStart` | An agent is here |
+| `UserPromptSubmit` | You asked for something. A turn starts |
+| `PreToolUse` | A tool call starts |
+| `PostToolUse` | It ended |
+| `PostToolUseFailure` | It failed |
+| `PermissionRequest` | It needs your approval |
+| `Notification` | It needs you, or it is idle |
+| `Elicitation` | One of its tools asks you something |
+| `ElicitationResult` | You answered that |
+| `Stop` | The turn is done |
+| `StopFailure` | The turn failed, and why: a usage limit, an overload, a full context |
+| `Interrupt` | You stopped it |
+| `SubagentStart` | It sent out a helper |
+| `SubagentStop` | The helper is back |
+| `SessionEnd` | The session closed |
+
+</details>
+
+<details>
+<summary>Codex: all 9 hooks, and two extra sources</summary>
+
+| Hook | What it tells Boop |
+| --- | --- |
+| `SessionStart` | An agent is here |
+| `UserPromptSubmit` | A turn starts, or you answered its question |
+| `PreToolUse` | A tool call starts |
+| `PostToolUse` | It ended. For its "ask the user" tool, it has a question for you |
+| `PermissionRequest` | Kept as information only. Codex has not yet decided whether it needs you |
+| `Stop` | The turn is done |
+| `Interrupt` | You stopped it |
+| `PostCompact` | It shortened its context |
+| `SessionEnd` | The session closed |
+
+Codex has no hook for a turn that failed or for helpers, so Boop can't show those.
+
+| Extra source | What it adds | At first |
 | --- | --- | --- |
-| **At once**, under a tenth of a second | The board | Answers your touch, blinks, breathes, plays what is waiting |
-| **In a moment**, a fraction of a second | The rules on the Mac | Updates the screen, decides the mood and the Moment |
-| **Later**, seconds or more | Your own Claude Code or Codex | Writes a line, or a memory |
+| Codex's own local files | Desktop chats that send no hooks, as "Chat" and four characters. Only ids, times, status and tool types are read. No alerts, finishes or XP. From its session logs, only the lines that count its limit: percent and times | On, once Codex is connected |
+| Codex's sidebar | "Needs approval" beside a chat's name. It needs Accessibility, one Codex window and a visible sidebar. Not yet seen with a real approval | Off |
 
-This is why a poke feels the same with a slow Mac, a bad network, or no Mac at all.
+</details>
+
+<details>
+<summary>How Boop knows that an agent needs you</summary>
+
+| Sign | Agent |
+| --- | --- |
+| A permission request | Claude Code |
+| A notification that it waits for a permission or an answer | Claude Code |
+| A tool of the agent's asks a question | Claude Code |
+| A call to its "ask the user" tool | Codex |
+| "Needs approval" in the sidebar | Codex app, when switched on |
+
+A turn that simply ends with a question is not "needs you". Boop tilts its head, and taps the
+glass once if you have not answered a minute later.
+
+</details>
+
+### <a id="cards-in"></a>What agents hand over
+
+Hooks say what an agent does. The `boop-cards` tools let it say what that means. They come with the
+hooks when you connect an agent. Every call only reports, and returns at once.
+
+<details>
+<summary>The four tools</summary>
+
+| Tool | Carries | Where it goes |
+| --- | --- | --- |
+| `status` | What it does now, in 24 characters. The step, and its guess of the minutes left | The live plan picture, if the agent keeps a to-do list, and the agent's line on the Mac |
+| `result` | How it went: a headline, a detail, a link | A card for 15 seconds after the finish |
+| `show` | One of the six scenes, a small drawing, or a picture | The whole stage for 15 seconds after the finish |
+| `note` | One lasting fact about you | The next dream |
+
+A `result` may also carry a short recap for the writer, two lines that Boop might say, how you
+seemed, and something to remember. Boop decides what to use.
+
+</details>
+
+### <a id="signals-how"></a>The signals of your day
+
+Seven small **sources** watch one thing each, such as the weather. What a source reports is a
+**signal**. When one is news, Boop looks in its character's file for a line that fits, and if
+there is none it stays quiet. So that file,
+[`everyday.md`](../characters/boop/steering/sign-lines/everyday.md), decides what Boop cares about.
+
+![A source reports a bare fact. It becomes a signal with labels. Rules ask if it is news. If the character has a line for it, Boop remarks on it.](media/diagrams/noticing.svg)
+
+<details>
+<summary>All 22 signals, from 7 sources</summary>
+
+| Source | Signal | Means | Reads |
+| --- | --- | --- | --- |
+| **Along** | `on_call` | A call, start and end | Whether a camera is on |
+| | `music` | Sound plays, start and end | Whether an app plays sound |
+| | `speaking` | You dictate, start and end | Whether another app records |
+| **Front app** | `app` | A kind of app is in front | The front app's category, after 30 seconds |
+| | `focus` | You keep at your work | The same. Short looks elsewhere are allowed |
+| **Stretch** | `stretch` | From your first key to a real break | Idle time, lock and sleep |
+| | `break` | A break after an hour or more | The same |
+| **Badges** | `mail` | Messages arrived, and how many | The red numbers on the Dock icons of 18 mail and message apps, every 30 seconds |
+| | `mail_alert` | Your new-mail alert was shown | |
+| **Calendar** | `meeting` | A meeting, start and end | The times of today's events, in the calendars you picked |
+| | `free` | Nothing left this afternoon | The same |
+| | `calendar_alert` | A meeting or reminder alert was shown | |
+| **Weather** | `rain` | Rain, start and end | [Open-Meteo](https://open-meteo.com), every 15 minutes, for your city |
+| | `snow` | Snow, start and end | The same |
+| | `hot` | 30 °C or more | The same |
+| | `cold` | 0 °C or less | The same |
+| **Limits** | `claude_low`, `codex_low` | 10% or less of its plan's limit is left | Codex's own logs, each minute it works. Claude Code itself, asked at most every 10 minutes while it works |
+| | `claude_fast`, `codex_fast` | At this pace a weekly limit runs out well before it starts over, with half or less left | The same |
+| | `claude_out`, `codex_out` | Nothing left, until it starts over | The same |
+
+The kinds of app are code, terminal, writing, design, numbers, video, social, game, photos, music,
+chat, meeting, mail, calendar and learning. A browser is always "other", so a feed or a film in a
+browser is never noticed.
+
+The calendar source reads the calendars you pick in **Settings → Mail and calendar**. The weather
+needs a city, typed under **What Boop knows** or guessed when you join the world.
+
+**An agent's limit.** Codex writes its count in its logs on this Mac. For Claude, Boop runs your
+own Claude Code, which answers with its count. No turn is spent, and Boop never sees your sign-in.
+Codex's is read from the start. Claude's is read once Claude Code is what Boop thinks with
+(Lively), or once you switch it on. Each has its switch under **Settings → Agents**. A limit for
+one model is not counted. The percents that count as low are the pack's, in
+[`manners.md`](../characters/boop/steering/manners.md).
+
+Something Boop did not see happen, such as rain that was already falling when it started, is
+marked `unseen` and never remarked on.
+
+</details>
+
+## <a id="decisions"></a>The decisions, and why
+
+Seven choices shape everything else. Each one costs us something.
+
+**Boop only watches.** A desk pet must never be the reason that an agent stops. So its hooks always
+succeed, and a broken Boop goes unnoticed. *The price:* you still answer in Claude or Codex. Boop can
+only take you there.
+
+**One diary, and everything reads it.** Mood, memory, XP and remarks all come from the same lines. So
+two parts of Boop can't disagree about what happened, and we can play a made-up day through it as a
+test. *The price:* everything new needs a strict shape first.
+
+**Rules decide, and a model only writes words.** The rules are free and instant, and they work
+with no key and no network. *The price:* somebody has to write them, and Boop surprises
+us less than a model would.
+
+**Choices, never open questions.** Whoever decides can only pick from answers that make sense at that
+moment. So a bad pick is only odd, never out of bounds. It also means that another kind of model can take the seat
+and answer the same questions. *The price:* Boop can't do what nobody thought to offer.
+
+**Code says what is true, and the character's files say what to do about it.** Personality is a matter
+of taste, and taste should be easy to read and change. *The price:* to know why Boop did something,
+you look in two places.
+
+**The Mac thinks, and the board performs.** The board has its own queue and its own touch, so a slow
+link can't make it late. *The price:* the Mac asks for a Moment, and can't be sure when it plays.
+
+**One body for every screen.** The board's program also draws Boop on the Mac and in our tests. What we
+check is what you get. *The price:* the Mac app needs a web view and one more build step.
+
+Ideas that we built and then dropped are in [`.archive/`](../.archive/), each with the reason.
 
 ## <a id="brain"></a>How it decides
 
-### The questions
+### <a id="questions"></a>The questions
 
 Boop never has an open question to answer. It has eight multiple-choice ones, and code offers
 only choices that make sense at that moment. The rules pick, and one more piece of code, the
@@ -191,15 +363,6 @@ more often, turn it down and it sits still. It can lean at a moment too: it is l
 agent works, late at night and when Boop is lonely. The limits hold either way: never more than
 two high fives a day.
 
-### <a id="one-moment"></a>One event, one Moment
-
-Every event gets at most one Moment, in two parts. The **reflex** is what the event itself earns:
-the hop, its size, the XP. The **thought** is what the decisions add: the face, a sign, an invite,
-the words. In Lively the words join last, when the writer has them.
-
-If the thought is late or fails, the reflex plays without it. So a finish is never lost, and Boop
-does not react twice to the same thing.
-
 ### <a id="tuning"></a>How we tune it
 
 Most of Boop's behaviour is a matter of taste, so we tune it against real days. When its owner
@@ -210,7 +373,8 @@ the Mac and on the owner's private page.
 
 To keep one fix from breaking something else, more than a hundred small stories are played on every
 change, such as "the tests fail three times". Everything Boop does in them is recorded, so any
-difference shows. ([How that works](../internal/EVALS.md#6-the-recording-has-anything-changed).)
+difference shows. The detail is in
+[EVALS.md](../internal/EVALS.md#6-the-recording-has-anything-changed).
 
 ## <a id="writer"></a>Where its own words come from
 
@@ -243,17 +407,10 @@ The writer does one more job: it reads what *you* said to Boop. Key words are a 
 the writer can tell that "you little monster" was a joke.
 
 <details>
-<summary>What it is told, and its limits</summary>
+<summary>Its limits, and what happens without it</summary>
 
-- **About the turn:** the start of your prompt, the agent's last words, and the steps, result and
-  recap it handed Boop. Blocks of code and anything like a key or password are cut out. A routine
-  turn gives up to 160 characters of your prompt and 300 of the agent's. One worth words gives up
-  to about 2,300 in all.
-- **About the day:** what happened so far, as short lines. What you said to Boop, and the last
-  things you said on your last day with it. The notes no dream has read yet. Plain facts,
-  such as "a call", "rain" or the kind of app in front. Boop's mood and memory.
-- **It goes to one place:** the agent tool you picked, on your own plan. That provider already has
-  your prompts.
+Exactly what it is told is in [What leaves your Mac](product.md#privacy).
+
 - **Cost.** There is no cap on how often it is asked. Boop's own sense of when to talk is the
   limit. We have not yet measured what a day costs a plan.
 - **Trouble.** If the tool is signed out or its plan runs out, the writer rests for ten minutes,
@@ -300,9 +457,7 @@ Almost everything is in `~/Library/Application Support/Boop`. An ElevenLabs key 
 | `settings.json`, `world.json` | Your choices, and your key to the world | Always, until you leave |
 | `boop.log`, `bug-reports/` | Logs, and reports you made | Two files, the newest 20 |
 
-**Forget everything** clears the notes about you and your work. It leaves the You and Boop
-notes, XP, closeness, your usual, `MOOD.md`, the logs and saved bug reports. The diary also stays,
-for its two weeks.
+What **Forget everything** clears is in [What leaves your Mac](product.md#privacy).
 
 </details>
 
@@ -369,49 +524,6 @@ full contract, and [app/README.md](../app/README.md) maps the Mac app's code.
 joins with a random id and key, and sends a handful of numbers when they change, or every ten
 minutes. The server
 forgets a Boop when it leaves, or 30 days after it was last heard from.
-
-## <a id="privacy"></a>What leaves your Mac
-
-Boop has no account and no analytics. It never opens your files. It never sends the commands that
-run, their output or your keystrokes. The app names, window titles, senders and subjects it could
-see on your Mac go nowhere either. What does leave goes to a few places.
-
-![Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.](media/diagrams/privacy.svg)
-
-Setup has most of this on, and you can turn it off there or later. Three things go to tools you
-already use. When a session starts, your **coding agents** get a short brief: who Boop
-is, its mood, and its notes about you. Once a night, the **dream** goes to your own Claude Code or
-Codex. And in Lively, short pieces of your prompts and your agents' answers go to that same tool,
-for Boop's **words**. Blocks of code, and anything that looks like a key or a password, are cut
-out first. A command or a file name inside a sentence can still be in them. Pick Standard in
-setup, and the dream and the writer are both off.
-
-Two things go elsewhere. **The world** gets your Boop's name and a few counts, from the moment you
-press "Let's go!". Leave its switch off and it gets nothing. Joining also gives Boop a rough guess
-of your city, for **the weather**. That is the one edge that is not as tidy as we want: once there
-is a guess, the weather has no off switch.
-
-<details>
-<summary>Every destination, what it gets, and how to stop it</summary>
-
-| Goes to | When | What | Stop it with |
-| --- | --- | --- | --- |
-| **Your coding agent's provider** | A session starts. The mood again when an agent sends Boop a status | Who Boop is, its mood, its notes in `MEMORY.md`. In Lively, also your last three days: the hours you were there, up to three projects, what kept failing and where you sounded fed up | Settings → Agents → Disconnect |
-| **Your Claude Code or Codex**, for the dream | Once a sleep, or at once after two days without one | The memory, the day's notes, and short lines of what happened: which project, how it ended, what kind of thing each prompt asked for and how it sounded, and what you said to Boop | What Boop knows → Learns at night |
-| **Your Claude Code or Codex**, for the writer | In Lively, at moments worth words | [The account above](#writer) | More → Lively |
-| **ElevenLabs** | Lively only, with your key | Each spoken line, as text, with the feeling to say it in. A line may name a project | Remove the key, or turn Lively off |
-| **The world**: your Boop | Only after you join: "Let's go!" at the end of setup, with its switch left on, or later | `World.State`: its name, colour, level and days in a row, your UTC offset, one word for what it does, and counts of turns, passed tests, ships, lines changed and XP. Also the waves you send, and which Boop's page you open | More → In the world |
-| **The world**: the league | While the World tab is open. Never if you left the world, or said no to it in setup | A plain request, with nothing about you but your IP address, as for any website. Once you have joined, it also says which Boop asks. (A Boop set up before setup asked about the world can read the list before you answer) | Say "Not now" on the World tab |
-| **Open-Meteo**, for the weather | Once Boop has a city: one you type, or the world's guess after you join | The city's name once, then its rough position every 15 minutes | Clear the city you typed. If the world has guessed one, Boop uses that, and there is no switch for it yet |
-| **The people who make Boop** | Only if you email a bug report yourself | The file Boop made and showed you | Don't send it |
-
-Boop also asks your own Claude Code how much of its limit is left, if you let it. That is a request
-Claude Code makes to its own maker, as when you open its usage page. Boop adds nothing to it.
-
-The promise in full, in words for users, is in the [README](../README.md#what-leaves-your-mac). If
-you change this table, change the README too.
-
-</details>
 
 ## <a id="rules"></a>Rules we don't break
 

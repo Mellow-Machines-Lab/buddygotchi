@@ -164,115 +164,23 @@ evals are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What leaves your Mac
 
-Boop never opens your files, and never sends the commands that run or their
-output. In Lively, a command or a file name in what you or the agent wrote can
-be sent (below). Never sent: your keystrokes, or any app's name, window title, page
-address, mail subject, sender or meeting title.
+Boop never opens your files. It never sends the commands that run, their
+output, your keystrokes, or any app's name, window title, mail subject, sender
+or meeting title. It has no account and no analytics.
 
-This is everything that does leave, and what turns it on:
+What does leave is a short list:
 
-| Goes to | When | What |
-| --- | --- | --- |
-| **Your coding agent** (its provider) | As an agent's session starts, and its mood again each time the agent tells Boop its `status` | Who Boop is, its mood, and the notes in `MEMORY.md`, so the agent can offer Boop a line. In Lively, also your last three days: the hours you were there, up to three projects, what kept failing and where you sounded fed up |
-| **Your own Claude Code or Codex**, for the dream | Once a sleep, or at once after two days with no dream, if you have either tool and **Learns at night** is on. It is on until you switch it off in Settings, or pick Standard in setup | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
-| **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
-| **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
-| **The world of buddies** | Only once you join. Setup's last step has it on, and it starts when you press "Let's go!", unless you switch it off there. "In the world", under More in Settings, switches it off. The World tab also reads the public list (below) | Your buddy's name, colour, level and days in a row; your offset from UTC, which others see as its place and time on the globe; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP. Also the waves you send, and which buddy's page you open |
-| **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
-| **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
+- **Your own coding agents** get a brief on Boop, with its notes about you.
+  In Lively, short pieces of your prompts and your agents' answers go there
+  too, so that Boop can write its own lines. Once a night, one question tidies
+  its memory.
+- **The world**, if you leave it on in setup, gets your Boop's name, level,
+  UTC offset and a few counts. **Open-Meteo** gets a rough place, for the weather.
+- **Only if you do it yourself:** ElevenLabs gets the lines to speak, with your
+  key, and we get a bug report that you email.
 
-Boop can also ask your own Claude Code how much of its limit is left. Claude
-Code gets that from its maker, as when you look at its usage yourself. Boop adds
-nothing to it, and never sees your sign-in. It does this in Lively with Claude
-Code, or once you switch on **Warn when Claude runs low** in Settings, under Agents. Codex's
-is read from its logs on your Mac: the percent and the times, nothing else.
-
-The first line of an agent's reply shows on your Mac as it finishes. It goes to
-no board and is not kept.
-
-### In Lively
-
-At a moment worth words, Boop sends a text to the agent tool you picked, on
-your plan. So it goes to the provider that already has your prompts. The
-session has no hooks and none of your MCP servers. In Claude Code it has no
-tools; in Codex it is read-only. The text holds:
-
-- **What happened,** in lines like `claude started turn 1 on "landing".`
-- **What the turn was about:** the first 160 characters of your prompt and up
-  to 300 of the agent's last message. At a turn worth words (a long one, a
-  third failure in a row), up to about 2,300 characters in all, with the
-  agent's own steps, result and recap.
-- **What you said to Boop** while you held its button, cut to 300 characters,
-  and the last things you said on your last day with it.
-- **Plain facts of your day:** that you're on a call, the kind of app in front,
-  how many messages came, that a meeting runs, the weather.
-- **Boop itself:** its personality, its mood, the notes in `MEMORY.md`, those
-  no dream has read yet, and the last days' moods, with any words of yours they quote.
-
-Anything shaped like a key or a password is taken out first, and so are blocks
-of code. A command or a file name inside a sentence stays. Boop keeps the text of your prompts in neither its transcript nor its
-memory. It keeps only its reading (a fix, frustrated, in a sentence) and a
-short phrase that shows the tone, such as "still broken".
-
-### The dream
-
-While Boop sleeps, it asks your agent tool one question: to write its memory
-again. After two days with no dream, it asks at once, even while you work. It
-uses the tool Boop thinks with, or in Standard the first it finds, on your
-plan. Claude Code runs its biggest model, and Codex the one you set for your
-own work. It runs with no tools and no hooks. With no agent tool, nothing is
-asked and your notes stay as they are. Recently still gets a line for the day,
-which Boop's own code writes.
-
-### The world, the weather and bug reports
-
-- **The world** tells your buddy apart by a random id and key, and nothing
-  about you. It sees no name of yours, project, code or words. Switch it off
-  and the server deletes your buddy, as soon as it can be reached. Otherwise it
-  forgets your buddy 30 days after the last time it was sent
-  ([internal/world/README.md](internal/world/README.md)). The World tab reads
-  the league while it is open. That request sends nothing about you, but the
-  server sees your IP address. Once you say no, in setup or on the tab, or
-  leave, the tab asks for nothing. A Boop from before setup asked about the
-  world can read it until you answer.
-- **The weather** request names only Boop, with no account and no cookie.
-  Open-Meteo sees your IP address, as any site does. The guess is the city
-  the world's server sees your IP address in, and the server doesn't keep it.
-  Type your own in Settings, under "What Boop knows"; empty, it's the guess
-  again. The guess stays when you leave the world, so the weather goes on.
-- **A bug report** (Settings → More, or ⌘B on the window's main page) is a zip
-  made on your Mac. Boop shows it in Finder and opens an email for you to
-  attach it to. It holds:
-  - what you wrote, and how to reach you if you said
-  - Boop's logs and settings, without your city or your alert choices
-  - its memory with the older copies, and the numbers it keeps: XP, closeness
-    and your usual
-  - three days of what Boop saw: project folder names, tool names, short
-    phrases from your prompts, and what you said to Boop
-  - macOS's crash reports for Boop, and your Mac's model, macOS version,
-    language and offset from UTC
-
-  It holds no key, no password and none of your files.
-
-### What stays, and how to forget it
-
-Boop's memory is in `~/Library/Application Support/Boop`: `MEMORY.md`, the
-day's notes, and two files of counts. One of them, `memory-days.json`, also
-keeps some of what you said to Boop. Neither file is sent, but for a bug report
-and, in Lively, the last three days as counts (above). `Boop --counts` prints a
-summary with no words, which you may choose to send.
-
-**Forget everything** clears You, Your work and Recently, the day's notes, the
-older copies of `MEMORY.md`, and the words, hours and threads kept for each
-day. These stay:
-
-- You and Boop, with plain counts of your care and your time here
-- your usual (how long your turns and breaks are, when you start and stop)
-- Boop's moods, closeness and XP
-- the logs, and any bug report you saved
-
-Forgetting one note takes it out of `MEMORY.md`, but not out of its older
-copies. The transcript is not memory. It stays for two weeks.
+[What leaves your Mac](documentation/product.md#privacy) has every destination,
+exactly what it gets, how to stop it, and how to make Boop forget.
 
 ## Uninstall
 
@@ -304,9 +212,13 @@ useful on its own:
 
 ## Learn more
 
-- **[documentation/](documentation/README.md)**: how Boop behaves, what you
-  see, how it works, everything it can sense and where it stands, one page each. Or
-  [all of it as one designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/wiki.html).
+- **[What to expect from Boop](documentation/product.md)**: how it behaves,
+  what you see, what it notices and what leaves your Mac
+  ([as a designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/product.html)).
+- **[How Boop is built](documentation/architecture.md)**: an event followed to
+  the screen, and the decisions behind it
+  ([as a designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/architecture.html)).
+- **[documentation/](documentation/README.md)**: every other reference.
 - **[characters/CHARACTER.md](characters/CHARACTER.md)**: what a
   character pack holds.
 - **[characters/DEMOS.md](characters/DEMOS.md)**: how to write and

@@ -14,25 +14,30 @@ cheap ESP32 board with a screen is the body.
 
 ## Where to read
 
-Each topic has a page that explains it and a reference with the exact detail,
-beside its code. Read the page to understand, and the reference before you
-change that thing. [documentation/README.md](documentation/README.md) is the
-same list for people, in the same order.
+Two guides explain Boop, and each fact is in one of them.
+**[product.md](documentation/product.md)** is what to expect from Boop, seen
+from the outside. **[architecture.md](documentation/architecture.md)** is how
+it is built, and why. Read the chapter to understand a thing, and its
+reference, beside the code, before you change it.
+[documentation/README.md](documentation/README.md) is the same list for people.
 
-| Topic | The page | The reference, for a change |
+| Topic | The chapter | The reference, for a change |
 | --- | --- | --- |
-| What Boop is, and a day with it | [overview.md](documentation/overview.md) | [README.md](README.md): how to run it, the privacy promise |
-| How Boop behaves: Doing, Mood, Moment, words, agents, XP | [behaviour.md](documentation/behaviour.md) | [CHARACTER.md](characters/CHARACTER.md): a mood, a line, a soul, a take, a face, a clip |
-| What you see: the board, the Mac app, setup | [guidelines.md](documentation/design/guidelines.md) | [screen-guide.md](documentation/design/screen-guide.md): what the board shows, and where. `characters/boop/design/slime-blob/`: how the gel moves |
-| How it is built: the parts, a turn followed to the screen, the rules | [architecture.md](documentation/architecture.md) | [app/README.md](app/README.md): which file does what in the Mac app, and its tests. The firmware, the simulator, the world: that folder's `README.md`. The link: [linkkit/SPEC.md](linkkit/SPEC.md) |
-| Everything Boop can sense: hooks, tools, signals, alerts, integrations, permissions | [signals.md](documentation/signals.md) | [app/README.md](app/README.md), [CHARACTER.md](characters/CHARACTER.md): the noticings' lines |
+| What Boop is, and a day with it | [product.md](documentation/product.md#what) | [README.md](README.md): how to run it |
+| How Boop behaves: Doing, Mood, Moment, the three speeds, words, agents, XP | [product.md](documentation/product.md#behaviour) | [CHARACTER.md](characters/CHARACTER.md): a mood, a line, a soul, a take, a face, a clip |
+| What you see: the board, the Mac app, setup | [product.md](documentation/product.md#ui) | [screen-guide.md](documentation/design/screen-guide.md): what the board shows, and where. `characters/boop/design/slime-blob/`: how the gel moves |
+| What Boop notices, its alerts, integrations and permissions | [product.md](documentation/product.md#signals) | [CHARACTER.md](characters/CHARACTER.md): the noticings' lines |
+| What leaves the Mac, and forgetting | [product.md](documentation/product.md#privacy) | |
+| How it is built: an event followed to the screen, the decisions, the rules | [architecture.md](documentation/architecture.md) | [app/README.md](app/README.md): which file does what in the Mac app, and its tests. The firmware, the simulator, the world: that folder's `README.md`. The link: [linkkit/SPEC.md](linkkit/SPEC.md) |
+| What goes in: hooks, the card tools, signals | [architecture.md](documentation/architecture.md#inputs) | [app/README.md](app/README.md) |
 | The words to use | [words.md](documentation/words.md) | |
 | Where it stands, and what is next | [status.md](documentation/status.md) | |
 | How everything is checked, every make target and tool | [VERIFICATION.md](internal/VERIFICATION.md) | [EVALS.md](internal/EVALS.md): the brain's choices. [TESTPASS.md](internal/TESTPASS.md): the test pass |
 | Your Mac's setup, the packages' repositories | [CONTRIBUTING.md](CONTRIBUTING.md) | |
 
-`documentation/wiki.html` is those pages as one page for people. It is made
-from them (`make -C internal wiki`), so never read or edit it.
+`documentation/product.html` and `architecture.html` are the guides as designed
+pages. They are made from the Markdown (`make -C internal guides`), so never
+read or edit them.
 
 ## Repo layout
 
@@ -46,7 +51,7 @@ from them (`make -C internal wiki`), so never read or edit it.
 | `simulator/` | The board with no board, for development, tests and demos |
 | `internal/` | Everything that doesn't ship: tests, evals, `boopdev`, tools (`boopctl`), skills ([README](internal/README.md)) |
 | `internal/world/` | The world's server: Hono on Vercel, Postgres, PGlite in its tests (`npm test` there; [README](internal/world/README.md)) |
-| `documentation/`, `landing/` | The pages, the screen guide, the words and media; the landing page, a repository of its own that this one ignores |
+| `documentation/`, `landing/` | The two guides, the screen guide, the words and media; the landing page, a repository of its own that this one ignores |
 
 What ships never depends on `internal/`, and `make -C internal build` fails
 if a Swift target imports one it doesn't declare. The packages depend on
@@ -155,7 +160,7 @@ on-disk keys keep their names. The table of words is
 [documentation/words.md](documentation/words.md): read it before you name
 something new or write text a person reads, and add a row only for a new
 concept. The model the words name is in
-[how Boop behaves](documentation/behaviour.md#model):
+[how Boop behaves](documentation/product.md#model):
 Boop shows three layers, **Doing**, **Mood** and **Moment**, and says
 things on three channels, **voice**, **sign** and **narration**.
 
@@ -224,26 +229,27 @@ behavior change small.
   a command in this file that no longer runs as written, or a rule here
   that is no longer true.
 - At a feature's end, grep the docs for what changed and update them
-  together: the topic's page and its reference (the table above),
+  together: the guide's chapter and its reference (the table above),
   `documentation/status.md`, `documentation/words.md`, and the README of the
-  package or folder you changed. Then run `make -C internal wiki`.
+  package or folder you changed. Then run `make -C internal guides`.
 - Every feature added, changed or removed updates its cases in
   [internal/TESTPASS.md](internal/TESTPASS.md) in that same commit: a
   feature with no case there isn't finished.
 - Say each fact once, in the code where it can. Comments explain, they
-  don't cite docs that might move. One fact is said twice on purpose: what
-  leaves the Mac, in the README and in `architecture.md`. Change both.
+  don't cite docs that might move. What a person meets goes in `product.md`,
+  what happens inside goes in `architecture.md`, and never in both. The README's
+  "What leaves your Mac" is a summary of `product.md`'s: keep it true.
 - Write docs to be read fast: short sentences, the point first, a table for
   rules, a small diagram for a flow, and one worked example with real values.
   Replace old text, don't add beside it.
 - Tests read the docs (`internal/tools/tests/test_docs.py`): every link leads
-  somewhere, every code name in backticks is still in the code, and the wiki
-  page is fresh. Others read `characters/CHARACTER.md` §9's state table and
+  somewhere, every code name in backticks is still in the code, and the
+  guides' pages are fresh. Others read `characters/CHARACTER.md` §9's state table and
   `internal/VERIFICATION.md`'s tool list. Code cites `CHARACTER.md`'s section
-  numbers, and the pages' and the screen guide's headings, so keep them.
+  numbers, and the guides' and the screen guide's headings, so keep them.
 - Removed code takes its docs with it.
 - A plan lives in `documentation/status.md` until it is built, then moves into
-  the page that describes it. There is no `plan/` folder. A page links to a
+  the guide that describes it. There is no `plan/` folder. A page links to a
   reference and never copies it.
 
 ## Checking your work

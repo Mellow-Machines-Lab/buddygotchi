@@ -2,7 +2,7 @@
 
 Where everything goes on the board's 502 by 410 screen, how large it is, and
 what wins when two things want the same place. The reasons are in
-[the UI guidelines](guidelines.md#ui-ideas), and the words are the repo's
+[the product guide](../product.md#ui-ideas), and the words are the repo's
 ([words.md](../words.md)).
 
 Positions are in pixels from the top left. The firmware is the source of
@@ -413,7 +413,7 @@ pearl and Boop's own blue. A seventh agent shares one.
 
 ## How a turn ends
 
-The table of endings is in [how Boop behaves](../behaviour.md#moments). On the screen,
+The table of endings is in [how Boop behaves](../product.md#moments). On the screen,
 the finish's hop and low sign play first, and the sign drops away. The show comes up after them, never while the turn still works,
 and stays 15 s; your next prompt to that agent takes it down. A failure has only the low sign, and a chat
 turn shows no card.
@@ -688,7 +688,7 @@ sleepy." The droop between calls is not built yet.
 | A special day | Keep as one sign at the hello | No costume |
 | Zs, the hello, the bye | Keep | Clear and rare |
 
-A new detail must pass the three tests in [the UI guidelines](guidelines.md#ui-ideas).
+A new detail must pass the three tests in [the product guide](../product.md#ui-ideas).
 
 ## Before you add something
 

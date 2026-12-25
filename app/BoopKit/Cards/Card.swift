@@ -1,7 +1,7 @@
 import AgentHooks
 import Foundation
 
-/// A card an agent hands Boop to hold (documentation/behaviour.md#cards): one main thing,
+/// A card an agent hands Boop to hold (documentation/product.md#cards): one main thing,
 /// short enough to read from a chair, and at most one small line under it.
 /// An agent sends one through the `boop-cards` tool server (`CardTool`); the
 /// to-do card is Boop's own, from the hooks. A card's words are the
@@ -295,7 +295,7 @@ public enum CardTool {
     ] }
 
     /// What `instructions` say of `show`: when to, named and firm, since "you may" got almost no cards in the first
-    /// trial (documentation/behaviour.md#cards), and "every turn" got filler.
+    /// trial (documentation/product.md#cards), and "every turn" got filler.
     public static let showInstructions = """
          Call `show` once, right before `result`, when one of its scenes fits how the turn ended: you are stuck, \
         the person has to pick, a part is missing, a number moved, something is ready to open, or you found what \

@@ -1,25 +1,28 @@
 # <a id="detail"></a>Where everything is
 
-Boop's docs come in two layers, on the same topics. **The pages** in this folder explain each
-topic whole, in plain words, with examples. **The references** hold the exact contracts, and
-each sits beside the code it describes. The code is the source of truth for both.
+Two guides explain Boop. Start with the one that has your question.
 
-To read the pages as one designed page, with a menu, open [wiki.html](wiki.html). It is made
-from these files, so edit the Markdown, then run `make -C internal wiki`. The first five pages
-are also the guide you can send to someone: `wikipage.py OUT.html` writes it as one file.
-
-A long list in a page is folded in a `<details>`, so the page reads as a story and still holds
-everything.
-
-| Topic | Read to understand it | The exact detail, beside its code |
+| Guide | Read it to know | As a designed page |
 | --- | --- | --- |
-| What Boop is, and a day with it | [overview.md](overview.md) | [README.md](../README.md): install, run, and the privacy promise |
-| How Boop behaves | [behaviour.md](behaviour.md) | [characters/CHARACTER.md](../characters/CHARACTER.md): its moods, faces, words and voice, and what the pack must hold |
-| What you see | [design/guidelines.md](design/guidelines.md) | [design/screen-guide.md](design/screen-guide.md): positions, sizes, timings. [slime-blob/](../characters/boop/design/slime-blob/README.md): how the gel moves |
-| How it works | [architecture.md](architecture.md) | [app/README.md](../app/README.md), [firmware/README.md](../firmware/README.md), [linkkit/SPEC.md](../linkkit/SPEC.md), [simulator/README.md](../simulator/README.md), [internal/world/README.md](../internal/world/README.md) |
-| Everything Boop can sense | [signals.md](signals.md) | [app/README.md](../app/README.md), and the pack's [everyday.md](../characters/boop/steering/sign-lines/everyday.md) |
-| The words we use | [words.md](words.md) | The type each row names |
-| Where it stands, and what is next | [status.md](status.md) | [internal/TESTPASS.md](../internal/TESTPASS.md): every feature, as a case to test |
+| **[What to expect from Boop](product.md)** | What it does, seen from the outside: how it behaves and how fast, what you see, what it notices, what leaves your Mac | [product.html](product.html) |
+| **[How Boop is built](architecture.md)** | What happens inside: an event followed to the screen, the decisions and why, the rules for a change | [architecture.html](architecture.html) |
+
+Each fact is in one of the two, and each guide links to the other. A long list is folded in a
+`<details>`, so a guide reads as a story and still holds everything. The pages are made from the
+Markdown: edit that, then run `make -C internal guides`. `guides.py OUT_DIR` writes each as one file
+you can send to someone.
+
+The **references** hold the exact detail, and most sit beside the code they describe. The code is the
+source of truth for all of it.
+
+| For | The reference |
+| --- | --- |
+| The words we use: one concept, one word | [words.md](words.md) |
+| Where it stands, and what is next | [status.md](status.md), and [internal/TESTPASS.md](../internal/TESTPASS.md): every feature, as a case to test |
+| Installing and running it | [README.md](../README.md) |
+| The board's screen: positions, sizes, timings | [design/screen-guide.md](design/screen-guide.md). [slime-blob/](../characters/boop/design/slime-blob/README.md): how the gel moves |
+| Its moods, faces, words and voice, and what the pack must hold | [characters/CHARACTER.md](../characters/CHARACTER.md), and the pack's [everyday.md](../characters/boop/steering/sign-lines/everyday.md) |
+| Each part's code | [app/README.md](../app/README.md), [firmware/README.md](../firmware/README.md), [linkkit/SPEC.md](../linkkit/SPEC.md), [simulator/README.md](../simulator/README.md), [internal/world/README.md](../internal/world/README.md) |
 
 ## <a id="work"></a>To work on Boop
 
