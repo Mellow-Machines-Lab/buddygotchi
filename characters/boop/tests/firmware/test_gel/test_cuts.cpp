@@ -124,6 +124,95 @@ void test_a_finish_cut_short_goes_by_steps() {
   }
 }
 
+// in, each a little a frame, and never one in the other's place.
+void test_the_names_pass_as_the_agent_changes() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.run(1500);
+    const auto line = [&](int* at) { return s.light(60, 8, 442, 44, at); };
+    int at = 0;
+    const long whole = line(&at);
+    for (int dx = 0; dx >= -90; dx -= 15) s.face().swipe(dx), s.frame();
+    s.face().swipe(0);
+    s.strip.watch = 1, s.strip.who = "bbb", s.strip.pipName[0] = "aaa", s.strip.pipName[1] = "";
+    int last = 0;
+    long before = line(&last);
+    bool gone = false;
+    for (uint32_t k = 0; k < 600; k += ms) {
+      s.frame();
+      int now = last;
+      const long lit = line(&now);
+      gone |= lit < whole / 4;
+      // Only while there's enough of it to see.
+      if (lit > whole / 4 && before > whole / 4) TEST_ASSERT_INT_WITHIN(24, last, now);
+      last = now, before = lit;
+    }
+    TEST_ASSERT_TRUE(gone);
+    TEST_ASSERT_INT_WITHIN(8, at, last);
+    TEST_ASSERT_GREATER_THAN(whole * 3 / 4, line(nullptr));
+  }
+}
+
+// fades in and out, with the words at their full strength.
+void test_the_capsule_fades() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.run(1500);
+    // The body all at once under the line, so only the capsule still moves.
+    const auto shows = [&](int dy) {
+      s.t += s.step;
+      paintFrame(s.s, const_cast<Engine&>(s.face().engine()), false, dy, nullptr, {}, s.strip, {}, rig::kRest, nullptr,
+                 0, nullptr, s.t);
+      return s.light(150, 16, 352, 20);
+    };
+    shows(0);
+    const long bare = shows(-150);
+    long last = bare, most = 0;
+    for (uint32_t k = 0; k < 400; k += ms) {
+      const long now = shows(-150);
+      most = std::max(most, last - now), last = now;
+    }
+    TEST_ASSERT_LESS_THAN(bare / 2, last);
+    TEST_ASSERT_LESS_THAN((bare - last) / 2, most);
+  }
+}
+
+// The words in the lane come and go by fades, the row after them.
+void test_the_lanes_words_fade() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms, "");
+    s.run(1500);
+    const auto lane = [&] { return s.light(60, 330, 442, 405); };
+    const long quiet = lane();
+    s.note = "Someone hid under the desk";
+    s.run(500);
+    const long whole = lane();
+    TEST_ASSERT_GREATER_THAN(quiet + 1000, whole);
+    s.note = nullptr;
+    TEST_ASSERT_LESS_THAN((whole - quiet) * 3 / 5, largest(s, 600, lane));
+    s.note = "Someone hid under the desk";
+    TEST_ASSERT_LESS_THAN((whole - quiet) * 3 / 5, largest(s, 600, lane));
+  }
+}
+
+// pill never drops out of sight between them.
+void test_a_sign_takes_over_where_the_last_one_is() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.done.agent = "claude", s.done.thread = "first thing", s.done.outcome = Outcome::kSuccess;
+    s.run(500);
+    const auto pill = [&] { return s.light(100, 330, 402, 405); };
+    for (s.done.signMs = 0; s.done.signMs < 1500; s.done.signMs += int(ms)) s.frame();
+    const long up = pill();
+    TEST_ASSERT_GREATER_THAN(1000, up);
+    s.done.thread = "other thing";
+    for (s.done.signMs = 0; s.done.signMs < 1000; s.done.signMs += int(ms)) {
+      s.frame();
+      TEST_ASSERT_GREATER_THAN(up / 2, pill());
+    }
+  }
+}
+
 // A press's dip lands over a few frames, finer than a canvas px.
 void test_a_press_dips_by_steps() {
   for (const uint32_t ms : kFrames) {

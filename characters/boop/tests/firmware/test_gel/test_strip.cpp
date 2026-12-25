@@ -518,7 +518,8 @@ void test_the_row_spreads_evenly() {
     for (int i = 0; i < l.count; ++i) {
       const RowLayout::Item& it = l.items[i];
       middles[n++] = it.miniX + l.miniW / 2;
-      TEST_ASSERT_INT_WITHIN_MESSAGE(1, middles[i], it.nameX + fitWidth(nameFont(), rowName(several.s, it.pip), it.name) / 2, msg);
+      TEST_ASSERT_INT_WITHIN_MESSAGE(1, middles[i],
+                                     it.nameX + fitWidth(nameFont(), rowName(several.s, it.pip), it.name) / 2, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(l.items[0].miniY, it.miniY, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(l.items[0].nameY, it.nameY, msg);
     }
@@ -669,8 +670,19 @@ void test_the_top_line_follows_a_swipe_and_springs_back() {
   noteSwitch(s, 3100);
   s.watch = 1;
   noteSwitch(s, 3200);
-  TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3200));
+  // The one before goes on out from where the finger had it, and the next
+  // comes in from the other side.
+  TEST_ASSERT_TRUE(switchLeaves(3200));
+  TEST_ASSERT_EQUAL_INT(-kSwitchPx, switchDx(3200));
+  TEST_ASSERT_EQUAL_INT(-kSwitchPx, switchDx(3200 + kSwitchOutMs - 1));
+  TEST_ASSERT_FALSE(switchLeaves(3200 + kSwitchOutMs));
+  TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3200 + kSwitchOutMs));
   TEST_ASSERT_EQUAL_INT(0, switchDx(3200 + kSwitchMs));
+  // One that needs you comes in at once.
+  s.pipKind[2] = 'n', s.watch = 2;
+  noteSwitch(s, 3700);
+  TEST_ASSERT_FALSE(switchLeaves(3700));
+  TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3700));
   noteSwitch(Strip{}, 4000);  // one agent: nothing to switch to
 }
 
