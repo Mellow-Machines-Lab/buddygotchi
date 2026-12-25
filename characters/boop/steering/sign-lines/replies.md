@@ -23,6 +23,8 @@
 - [listen] oh?
 - [listen] go on
 - [listen] i'm listening
+- [listen small] mm-hm
+- [listen small] ok
 - [listen low] mm.
 - [huh] huh?
 - [huh] come again?

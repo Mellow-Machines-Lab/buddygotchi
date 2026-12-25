@@ -117,10 +117,15 @@ final class SaidWordsTests: XCTestCase {
             XCTAssertTrue(RulesDecision.Words.reading(said, facts: waits).tags.contains(MomentOutput.silentTag), said)
             XCTAssertFalse(RulesDecision.Words.read(said).putOff, said)
         }
-        for said in ["what?", "what do you want", "who's asking?", "what's the hold up"] {
+        for said in ["what?", "yes?", "what do you want", "what's he want now", "ok what do i do", "what was i supposed to do again", "which one now?", "what's it about?",
+                     "who's asking?", "what's the hold up"] {
             XCTAssertEqual(RulesDecision.Words.read(said, facts: waits).reply, "status", said)
             XCTAssertNotEqual(RulesDecision.Words.read(said).reply, "status", said)
         }
+        XCTAssertEqual(RulesDecision.Words.read("ok i approved it", facts: waits).reply, "yes")
+        XCTAssertFalse(RulesDecision.Words.read("ok i approved it", facts: waits).putOff, "answered, not put off")
+        XCTAssertEqual(RulesDecision.Words.read("which one is done?", facts: waits).reply, "status")
+        XCTAssertFalse(RulesDecision.Words.reading("which one is done?", facts: waits).tags.contains("waiting"), "asked of another")
     }
 
     /// Only sad news and a low you make Boop sad; cross words about the

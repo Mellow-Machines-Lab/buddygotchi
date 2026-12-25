@@ -439,15 +439,17 @@ writer then answers in its own words.
 | --- | --- |
 | "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "claude: 3/7 done", "tests failed", "checkout: done!". One word of a thread's name is enough |
 | "is it finished?", "how much longer?" while it works | How far it is: its to-do list, else its minutes. Never an old check's result |
-| "who needs me?", "what should I look at?" | Names what waits, else what finished last |
+| "who needs me?", "what should I look at?" | Names what waits, else what finished last. While something waits, "what does he want?" and "what do I do?" ask the same |
 | "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job" |
 | "not now", "in a minute" while an agent waits | "ok. later", with no sound |
 | "bye" while an agent waits | "psst, one waits" |
-| "shh", or only "stop" | A whisper, then quiet for 30 minutes. Your next words to it end that |
+| "shh", "not a word", or only "stop" | A whisper, then quiet for 30 minutes. Your next words to it end that. "Calm down" is no order to be quiet: it only nods |
 | "I'm on a call", "not now" | The same quiet, shown on the sign with no word |
 | "are you mad at me?" | Answers truthfully |
+| "are you proud of me?", "is it my fault?" | Yes, unless it is cross. Never |
 | "sorry", "just kidding" | Forgives you. "it's ok <3" |
 | "you're stupid", "shut up" | Is hurt |
+| "you little weirdo", "lol you're so dumb" | Giggles: a fond tease is fun |
 | "my grandma died", "bad day" | Comforts you, and is sad with you. "\*hug\*" |
 | "I'm tired", "I'm nervous" | Comforts you, tells you to go slowly, and keeps its own mood |
 | "ugh, this bug" | Grumbles along, on your side. "u got this" |
