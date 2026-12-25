@@ -78,13 +78,13 @@ int nextGlyph(const char*& p) {
 }
 
 const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch) {
-  if (g >= 0 && g < f.count) return f.data + (size_t(g) * f.h + row) * ((f.w + 1) / 2);
+  if (g >= 0 && g < f.count) return f.data + f.starts[g] + row * ((cellOf(f, g) + 1) / 2);
   const int index = cell(g);
-  const int width = columns(g) * f.w;
+  const int width = columns(g) * f.col;
   std::fill_n(scratch, sizeof scratch, 0);
   if (index < 0 || width > int(sizeof scratch) * 2) return scratch;
   // Keep the small fonts at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
-  const int side = f.w <= 10 ? 16 : f.w == 13 ? 24 : 32;
+  const int side = f.col <= 10 ? 16 : f.col == 13 ? 24 : 32;
   const int y = row - (int(f.h) - side) / 2;
   if (y < 0 || y >= side) return scratch;
   const int offset = index * 32 + 2 * ((2 * y + 1) * 8 / side);
@@ -117,8 +117,9 @@ static_assert(textAt(kInkEye, 1) != kBlack && textAt(kInkOnAmber, 1) != kBlack, 
 
 void drawGlyph(Canvas& c, const Font& f, int x, int y, int g, const Inked& ink) {
   GlyphRow scratch;
+  x -= padOf(f, g);
   const int row0 = std::max(0, -y), row1 = std::min<int>(f.h, kHeight - y);
-  const int col0 = std::max(0, -x), col1 = std::min<int>(columns(g) * f.w, kWidth - x);
+  const int col0 = std::max(0, -x), col1 = std::min<int>(cellOf(f, g), kWidth - x);
   for (int row = row0; row < row1; ++row) {
     const uint8_t* bits = glyphRow(f, g, row, scratch);
     uint8_t* line = c.pixels() + (y + row) * kWidth;
@@ -135,12 +136,22 @@ int drawString(Canvas& c, const Font& f, int x, int y, const char* text, int ink
   const Inked inked(ink);
   for (int g; (g = nextGlyph(text)) >= 0;) {
     drawGlyph(c, f, x, y, g, inked);
-    x += columns(g) * f.w;
+    x += advanceOf(f, g);
   }
   return x;
 }
 
-int stringWidth(const Font& f, const char* text) { return glyphCount(text) * f.w; }
+int stringWidth(const Font& f, const char* text) {
+  int w = 0;
+  for (int g; (g = nextGlyph(text)) >= 0;) w += advanceOf(f, g);
+  return w;
+}
+
+int columnsIn(const Font& f, const char* text, int room) {
+  int n = 0;
+  for (int g; (g = nextGlyph(text)) >= 0 && (room -= advanceOf(f, g)) >= 0;) n += columns(g);
+  return n;
+}
 
 int glyphCount(const char* text) {
   int n = 0;
@@ -165,9 +176,13 @@ int cutAt(const char* text, int most) {
   return word > 0 && 2 * word >= most ? word : solid;
 }
 
-int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes) {
-  if (cols < 3 || maxLines < 1 || lineBytes < 4) return 0;
-  int n = 0, g = 0, b = 0;  // lines started, and the glyphs and bytes on the last
+namespace {
+// wrapText in either measure: `f`'s px, or columns with none.
+int wrap(const Font* f, const char* text, int room, int maxLines, char* out, int lineBytes) {
+  const auto wide = [f](int g) { return f ? advanceOf(*f, g) : columns(g); };
+  const int space = wide(0), dots = 2 * wide('.' - ' ');
+  if (room < 3 * space || maxLines < 1 || lineBytes < 4) return 0;
+  int n = 0, g = 0, b = 0;  // lines started, and the width and bytes of the last
   char* line = out;
   bool cut = false;
   auto next = [&]() {  // starts another line; false when there's no room for one
@@ -185,17 +200,17 @@ int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes)
     while (*end && *end != ' ' && *end != '-') ++end;
     while (*end == '-') ++end;
     int wg = 0;
-    for (const char* q = p; q < end;) wg += columns(nextGlyph(q));
-    if (n == 0 || g + spaced + wg > cols || (spaced && b + 1 >= lineBytes)) {
+    for (const char* q = p; q < end;) wg += wide(nextGlyph(q));
+    if (n == 0 || g + spaced * space + wg > room || (spaced && b + 1 >= lineBytes)) {
       if (!next()) cut = true;
     } else if (spaced) {
-      line[b++] = ' ', line[b] = 0, ++g;
+      line[b++] = ' ', line[b] = 0, g += space;
     }
     // The piece, a glyph at a time, onto more lines when it's longer than one.
     while (!cut && p < end) {
       const char* q = p;
-      const int width = columns(nextGlyph(q));
-      if (g + width > cols && !next()) {
+      const int width = wide(nextGlyph(q));
+      if (g + width > room && !next()) {
         cut = true;
         break;
       }
@@ -211,12 +226,22 @@ int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes)
     while (*p == ' ') ++p;
   }
   if (cut && n > 0) {  // the last line ends "..", within its columns and bytes, where cutAt cuts it
-    int most = cols - 2, keep = g <= most ? g : cutAt(line, most);
+    int most = f ? columnsIn(*f, line, room - dots) : room - dots;
+    int keep = g <= room - dots ? glyphCount(line) : cutAt(line, most);
     while (keep > 0 && bytesOf(line, keep) + 3 > lineBytes) keep = cutAt(line, --most);
     const int at = bytesOf(line, keep);
     line[at] = '.', line[at + 1] = '.', line[at + 2] = 0;
   }
   return n;
+}
+}  // namespace
+
+int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes) {
+  return wrap(nullptr, text, cols, maxLines, out, lineBytes);
+}
+
+int wrapText(const Font& f, const char* text, int room, int maxLines, char* out, int lineBytes) {
+  return wrap(&f, text, room, maxLines, out, lineBytes);
 }
 
 int foldText(const char* text, int maxGlyphs, char* out, size_t n) {

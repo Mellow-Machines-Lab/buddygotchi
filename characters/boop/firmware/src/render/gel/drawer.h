@@ -69,7 +69,7 @@ struct DrawerLayout {
   int rowAt(const Drawer& d, int canvasX, int canvasY) const;
   // The close button: its middle and radius, and whether the canvas point
   // x, y is on it, open (a finger's 72 × 64 around it).
-  static constexpr int kCloseRadius = 22;
+  static constexpr int kCloseRadius = 18;
   int closeX() const { return w - margin() - kCloseRadius; }
   bool closeAt(int canvasX, int canvasY) const;
 };

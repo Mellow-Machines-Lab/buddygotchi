@@ -18,7 +18,7 @@ namespace {
 
 // The sheet black, as the lane is; cells a touch lighter, a needs-you one
 // dark amber, the picked one lit as the list shuts.
-constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = rgb565(17, 22, 29), kCellAsks = rgb565(43, 32, 6),
+constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = kSheet, kCellAsks = rgb565(43, 32, 6),
                    kCellPicked = rgb565(44, 57, 70);
 constexpr int kCellRadius = 20, kCornerGap = 4, kMargin = 12;
 // How far the sheet's corners round as it opens, at its whole.
@@ -68,7 +68,7 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
   const int tx = x + kMiniInset + mw - 2 * kMiniSide + kMiniGap, room = x + cw - kWordsEnd - tx, mid = y + ch / 2;
   const bool idle = row.status() == Drawer::Status::kIdle && !asks;
   const char* title = row.title[0] ? row.title : "Untitled";
-  text(r, f, tx, mid - f.h + l.u(1), title, idle ? rgb565(kNarrationRgb) : rgb565(kEyeRgb), fitName(title, room / f.w));
+  text(r, f, tx, mid - f.h + l.u(1), title, idle ? rgb565(kNarrationRgb) : rgb565(kEyeRgb), fitName(f, title, room));
   uint16_t ink;
   char fitted[Stream::kDoingBytes];
   const char* doing = fitTerm(doingOf(row, ink), f, room, fitted);
@@ -163,7 +163,7 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip) {
   if (asking) {
     std::snprintf(words, sizeof words, "%d need%s you", asking, asking == 1 ? "s" : "");
     const Font& f = nameFont();
-    text(r, f, x + kLarge.w, cy - f.h / 2 + 2, words, rgb565(kAmberRgb), l.closeX() - DrawerLayout::kCloseRadius - x);
+    text(r, f, x + kLarge.col, cy - f.h / 2 + 2, words, rgb565(kAmberRgb), l.closeX() - DrawerLayout::kCloseRadius - x);
   }
   r.disk(l.closeX(), cy, DrawerLayout::kCloseRadius, rgb565(kPillRgb));
   constexpr int kArm = 7;

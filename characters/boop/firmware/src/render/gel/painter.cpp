@@ -347,7 +347,7 @@ void helped(void* job) {
 // rest, in 1/1024: moved each frame toward both finishing together.
 int share = 512;
 void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase,
-              bool light = false);
+              bool light = false, int foot = 1 << 20);
 void project(const Surface& s, const PaintControls& c);
 void chooseSizes(const Surface& s);
 }  // namespace
@@ -577,7 +577,8 @@ void chooseSizes(const Surface& s) {
 }
 // The body over the surface; with `erase`, the last frame's pixels are
 // erased band by band just ahead of it (draw).
-void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase, bool light) {
+void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const Surface::Erasing* erase, bool light,
+              int foot) {
   if (!s.pixels) return;
   // Every vertex first, then which way each triangle faces, so a triangle
   // knows how to draw its edges: soft where they're the outline.
@@ -665,9 +666,10 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
     ringTop[ring] = int16_t(std::clamp(floor16(lo - 16), -1, 32000)),
     ringLow[ring] = int16_t(std::clamp(hi / 16 + 1, -1, 32000));
   }
-  // The body stops above the host's lane, the bottom fifth. With a helper,
+  // The body stops above the host's lane, the bottom fifth, and at `foot`,
+  // the edge of a desk it stands behind. With a helper,
   // it erases and draws the lower rows while this core does the upper ones.
-  const int rows = s.height * 4 / 5;
+  const int rows = std::min(s.height * 4 / 5, foot);
   const bool lit = light && !small && readyLight();
   Rows upper{&s, erase, 0, s.height, rows, lit, 0};
   // A small body is too little work to share, and timing it would pull
@@ -836,7 +838,8 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       if (scene) paintScene(surface, *scene, lane, true);
       if (picture) paintCardFloor(surface, *picture);
     }
-    drawBody(surface, c, anchors, behind ? nullptr : &erasing, !peek && !scene && !picture);
+    const bool desk = !peek && !scene && !picture;
+    drawBody(surface, c, anchors, behind ? nullptr : &erasing, desk, desk ? deskFoot(surface, e) : surface.height);
   }
   paintPatch(surface, c, *anchors);
   // The rig's hands, where the body is now and at its size: the frame

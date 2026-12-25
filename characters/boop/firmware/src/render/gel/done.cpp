@@ -124,7 +124,13 @@ void paintGlow(Surface& s, int peak, uint16_t ink, int from, int to) {
       s.touch(0, y, w, y + 1);
       continue;
     }
-    const int band = std::min(w / 2, edge + kGlowPx + 1);
+    // Past a corner's arc the light's inner edge is an arc too.
+    int inner = edge + kGlowPx;
+    if (ey16 < r16) {
+      const int cy = r16 - ey16, ri = r16 - reach;
+      inner = cy < ri ? (r16 - int(isqrt(uint32_t(ri * ri - cy * cy)))) / 16 : radius;
+    }
+    const int band = std::min(w / 2, inner + 1);
     for (int x = 0; x < band; ++x) {
       const int a = alphaAt(x, ey16);
       blend(row + x, dithered(a, x, y)), blend(row + w - 1 - x, dithered(a, w - 1 - x, y));

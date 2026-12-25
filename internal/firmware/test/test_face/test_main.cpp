@@ -97,19 +97,30 @@ static void test_every_state_has_a_name() {
   TEST_ASSERT_TRUE(stateFromName(nullptr) == SceneState::kIdle);
 }
 
-static void test_fonts_are_monospaced_and_utf8_aware() {
-  TEST_ASSERT_EQUAL_INT(3 * kSmall.w, stringWidth(kSmall, "abc"));
-  TEST_ASSERT_EQUAL_INT(3 * kLarge.w, stringWidth(kLarge,
-                                                  "a\xC2\xB7"
-                                                  "b"));  // "·" is one glyph
+static void test_text_is_as_wide_as_its_letters_and_utf8_aware() {
+  for (const Font* f : {&kSmall, &kLarge, &kSign}) {
+    TEST_ASSERT_EQUAL_INT(stringWidth(*f, "a") + stringWidth(*f, "b"), stringWidth(*f, "ab"));
+    TEST_ASSERT_EQUAL_INT(stringWidth(*f, "\xC2\xB7") + stringWidth(*f, "ab"), stringWidth(*f,
+                                                                                           "a\xC2\xB7"
+                                                                                           "b"));
+    // The columns that fit a room, to the pixel.
+    const int w = stringWidth(*f, "Will");
+    TEST_ASSERT_EQUAL_INT(4, columnsIn(*f, "Willow", w));
+    TEST_ASSERT_EQUAL_INT(3, columnsIn(*f, "Willow", w - 1));
+    TEST_ASSERT_EQUAL_INT(0, columnsIn(*f, "Willow", 0));
+    // A wrapped line is never wider than its room, whatever its letters.
+    char lines[2][48];
+    const int n = wrapText(*f, "WWWW illi mmmm a-very-long-tail", 9 * f->col, 2, lines[0], 48);
+    for (int i = 0; i < n; ++i) TEST_ASSERT_TRUE(stringWidth(*f, lines[i]) <= 9 * f->col);
+  }
   Buf b;
   int end = drawString(b.c, kSmall, 10, 10, "Hi", kInkAmber);
-  TEST_ASSERT_EQUAL_INT(10 + 2 * kSmall.w, end);
+  TEST_ASSERT_EQUAL_INT(10 + stringWidth(kSmall, "Hi"), end);
   TEST_ASSERT_TRUE(b.count(inkAt(kInkAmber, kLevels)) > 10);
   // Accented letters show plain, anything else outside the font
   // as one "?" per character.
   Buf accented, plain, other, marks;
-  TEST_ASSERT_EQUAL_INT(4 * kSmall.w, stringWidth(kSmall, "caf\xC3\xA9"));
+  TEST_ASSERT_EQUAL_INT(stringWidth(kSmall, "cafe"), stringWidth(kSmall, "caf\xC3\xA9"));
   drawString(accented.c, kSmall, 0, 0,
              "caf\xC3\xA9 \xC3\x9C"
              "ber",
@@ -130,16 +141,16 @@ static void test_cjk_glyphs_have_distinct_ink_and_advance_by_columns() {
   TEST_ASSERT_EQUAL_INT(3, glyphCount("カｶ"));  // fullwidth and halfwidth katakana
   for (const Font* f : {&kSmall, &kLarge, &kSign}) {
     Buf han, kana, hangul, fallback;
-    TEST_ASSERT_EQUAL_INT(2 * f->w, drawString(han.c, *f, 0, 0, "中", kInkAmber));
-    TEST_ASSERT_EQUAL_INT(2 * f->w, drawString(kana.c, *f, 0, 0, "あ", kInkAmber));
-    TEST_ASSERT_EQUAL_INT(2 * f->w, drawString(hangul.c, *f, 0, 0, "한", kInkAmber));
+    TEST_ASSERT_EQUAL_INT(2 * f->col, drawString(han.c, *f, 0, 0, "中", kInkAmber));
+    TEST_ASSERT_EQUAL_INT(2 * f->col, drawString(kana.c, *f, 0, 0, "あ", kInkAmber));
+    TEST_ASSERT_EQUAL_INT(2 * f->col, drawString(hangul.c, *f, 0, 0, "한", kInkAmber));
     drawString(fallback.c, *f, 0, 0, "?", kInkAmber);
     for (const Buf* glyph : {&han, &kana, &hangul}) {
       TEST_ASSERT_TRUE(glyph->count(inkAt(kInkAmber, kLevels)) > 0);
       TEST_ASSERT_TRUE(glyph->px != fallback.px);
     }
     TEST_ASSERT_TRUE(han.px != kana.px && kana.px != hangul.px && hangul.px != han.px);
-    TEST_ASSERT_EQUAL_INT(9 * f->w, stringWidth(*f, "A中あ한ｶ!"));
+    TEST_ASSERT_EQUAL_INT(7 * f->col + stringWidth(*f, "A!"), stringWidth(*f, "A中あ한ｶ!"));
   }
 }
 
@@ -270,7 +281,7 @@ int main(int, char**) {
   RUN_TEST(test_every_anim_has_a_name);
   RUN_TEST(test_every_mood_has_a_name);
   RUN_TEST(test_every_state_has_a_name);
-  RUN_TEST(test_fonts_are_monospaced_and_utf8_aware);
+  RUN_TEST(test_text_is_as_wide_as_its_letters_and_utf8_aware);
   RUN_TEST(test_cjk_glyphs_have_distinct_ink_and_advance_by_columns);
   RUN_TEST(test_cjk_cuts_wraps_and_folds_keep_whole_characters);
   RUN_TEST(test_text_is_cut_at_a_word_where_one_fits);

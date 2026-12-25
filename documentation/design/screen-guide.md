@@ -83,7 +83,7 @@ page copy" (`render::foldName`).
 ## The top line
 
 One line, centred as a group, in the large font (22 px): an 11 px dot in the
-front agent's lane colour, a 14 px gap, the name in warm white, one cell's
+front agent's lane colour, a 14 px gap, the name in warm white, a 13 px
 gap, then a phrase in grey. With no name there is no dot, and the phrase
 starts with a capital.
 
@@ -113,8 +113,9 @@ Another agent's finish never changes its words.
 - It stays inside the panel's rounded corners.
 - A state's words ("needs your OK", "done") are never cut. The name is cut
   instead, with "…".
-- A work's term leaves the name about 14 columns. It loses a file's extension
-  first, then is cut with "…". " · 3/7" is never cut.
+- A work's term leaves the name 182 px, about 15 letters. It loses a file's
+  extension first, then its "the" and "a", then is cut with "…". " · 3/7" is
+  never cut. What the cut phrase leaves goes back to the name.
 - Over a lifted body, the group sits on a near-black
   capsule, so it stays readable.
 
@@ -130,7 +131,7 @@ over it. A finger there is the bar's, never Boop's body.
 
 | Item | Looks |
 | --- | --- |
-| A plain agent | A small Boop, 58×44, its top at y 328, and its name under it, at most 10 columns, or 8 with four in the row. Brightness 85% when it works, 55% when idle |
+| A plain agent | A small Boop, 58×44, its top at y 328, and its name under it, at most 100 px wide, or 84 with four in the row. Brightness 85% when it works, 55% when idle |
 | Its name's colour | Grey. Until you look at it: green for a finished turn, clay for a failed one, warm white for a chat's reply |
 | The front agent | Full brightness, the name in warm white |
 | One that needs you | Full brightness, the name in amber, and a 14 px amber dot at its top right. The top line says what the front one asks |
@@ -206,10 +207,11 @@ black sheet rides up from y 336 to y 108, and Boop goes up with it, small, to
 peek in over the top.
 
 - **The header**, its middle at y 133: "20 Boops" in the large font, then "3
-  need you" in amber when any do. At its right is a 44 px close button.
+  need you" in amber when any do. At its right is a 36 px close button.
 - **The cells** start at y 158: two columns 12 px apart, each cell 72 px high
-  on an 84 px pitch, in the Mac's order. A cell is a small Boop, the name
-  (cut over about 13 columns), and under it what that agent does now, in the
+  on an 84 px pitch, in the Mac's order, open on the black. Only one that
+  needs you is filled, dark amber. A cell is a small Boop, the name, cut
+  with "…" where its room ends, and under it what that agent does now, in the
   top line's words and colours.
 - **Three rows show at once.** More scroll by whole rows, with a thumb at the
   right.
@@ -494,15 +496,16 @@ Shape says whose a thing is. Light says whether it is for you.
 
 ## Type
 
-One mono face. Nothing under 14 px.
+One rounded face, Nunito, as the Mac's letters are rounded. Its letters keep
+their own widths, so a limit is a room in px, not a count. Nothing under 14 px.
 
 | Where | Size | Weight | Limit |
 | --- | --- | --- | --- |
 | A card's, a held picture's and a show's title | 26 px, smaller past what fits | Bold | 28 characters |
-| Top line: the name and the phrase; "+N"; the list's header | 22 px (the large font, 13 px a column) | SemiBold | State words whole; beside a work's term, the name about 14 columns |
+| Top line: the name and the phrase; "+N"; the list's header | 22 px (the large font) | Bold | State words whole; beside a work's term, the name 182 px |
 | Picture rows, sign | 18–26 px | Bold | Sign: 50 characters, on two lines |
 | Picture small line | 16–17 px | Regular | |
-| Names in the row and the list, a cell's second line, "3 need you", today's line | 17 px (the names font, `kFontName`, 10×24 cells) | SemiBold | A name in the row: 10 columns, 8 with four |
+| Names in the row and the list, a cell's second line, "3 need you", today's line | 17 px (the names font, `kFontName`) | Bold | A name in the row: 100 px, 84 with four |
 | Text in a show's picture | 14–15 px | Bold | 16 words |
 
 ## Colour
@@ -616,8 +619,8 @@ what it is done to.
 Rules:
 
 - At most 24 characters. Cut at a word, and cut the object before the verb.
-  A cut never ends on a little word: "running…", never "running the…"
-  (the board's `fitTerm`).
+  A cut drops "the" and "a" first, "running tests", and never ends on a
+  little word (the board's `fitTerm`).
 - A phrase stays at least 1 s. When calls come faster, show the newest and
   skip the rest. The words must never flicker.
 - When only a number changes, change the number in place.
