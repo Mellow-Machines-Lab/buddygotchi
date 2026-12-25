@@ -31,9 +31,9 @@ extern long allocCount;
 
 namespace {
 
-constexpr MiniPose kAll[] = {MiniPose::kWorking, MiniPose::kAsking, MiniPose::kDone, MiniPose::kFailed,
-                             MiniPose::kIdle};
-constexpr const char* kNames[] = {"working", "asking", "done", "failed", "idle"};
+constexpr MiniPose kAll[] = {MiniPose::kWorking, MiniPose::kAsking, MiniPose::kDone,
+                             MiniPose::kFailed,  MiniPose::kIdle,   MiniPose::kWaiting};
+constexpr const char* kNames[] = {"working", "asking", "done", "failed", "idle", "waiting"};
 
 struct Panel {
   static constexpr int kW = 502, kH = 410;

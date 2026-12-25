@@ -25,7 +25,7 @@ Feels: {mood.feelings}
 [true_now.on_call] The person is on a call.
 [true_now.hushed] The person asked for quiet.
 [true_now.raining] It is raining.
-{true_now.waiting} waits for the person.
+Waiting for the person: {true_now.waiting}.
 {true_now.limits}
 
 RECENTLY

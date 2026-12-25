@@ -274,8 +274,15 @@ public final class Core {
             // waiting says so once more.
             guard let was = oldValue, let now = lastInputAt, now - was >= Nudges.backAfterMs else { return }
             nudges.back(at: now)
+            backAt = now
         }
     }
+    /// When you were last back after a while (`lastInputAt`), and the
+    /// requests you put off that have come back since, by number (`recall`).
+    var backAt: Int64?
+    var recalled: Set<Int> = []
+    /// When you last answered each agent, for who is in front (`watched`).
+    var answered: [String: Int64] = [:]
     /// When you first showed up on the latest Boop day you did (`energy`).
     var firstShownUp: (day: String, at: Int64)?
     /// The agent you picked by hand, and when (`watched`); the agents
@@ -1117,23 +1124,22 @@ public final class Core {
     public static let drawerQuietMs: Int64 = 25_000
 
     /// The drawer's rows, each with its pip's kind, in what needs you
-    /// first: the requests that show
-    /// (oldest first), then the sessions working, then those resting (a
-    /// request you dismissed, or idle), the latest to come to rest first;
+    /// first: the requests that show, then those you put off (each oldest
+    /// first), then the sessions working, then those resting, the latest to
+    /// come to rest first;
     /// from the row the board asked for (`drawerFrom`), or near the end as
     /// near it as still fills the rows the line carries; `maxRows` of them,
     /// their names cut shorter (`rowCuts`) till they fit the board's line,
     /// and only then fewer, so every row can still be reached.
     func list(into snapshot: inout BoardState, at now: Int64) {
         let (shown, dismissed, working, idle) = groups(at: now)
-        let rested = (dismissed + idle).sorted {
-            (notes[$0.key]?.dismissed?.at ?? $0.turn.lastEndedAt ?? $0.lastEventAt, $0.order)
-                > (notes[$1.key]?.dismissed?.at ?? $1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
+        let rested = idle.sorted {
+            ($0.turn.lastEndedAt ?? $0.lastEventAt, $0.order) > ($1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
         }
         let busy = Set(working.map(\.key)), showing = Set(cards.showing(in: cardOrder(at: now), at: now))
         // The front one's as its top line says it: the list opens over it.
         let front = watched(at: now)
-        let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
+        let all = (shown + dismissed + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
         let titles = all.map { BoardState.boardName($0.0.name) ?? $0.0.project }
         let given = snapshot
         // The rows from `skip`: as many of the window as fit the line.
@@ -1141,10 +1147,16 @@ public final class Core {
             var snapshot = given
             let window = all.dropFirst(skip).prefix(BoardState.maxRows)
             snapshot.skip = skip
-            // The rows come before the pips' names, which the list covers: a
-            // line with no room for every row whole loses those names first.
+            // The rows come before the pips' names and numbers, which the
+            // list covers, and the request's name, which the top line has: a
+            // line with no room for every row whole loses those first.
             var unnamed = snapshot
             unnamed.pipNames = unnamed.pipNames.map { _ in "" }
+            unnamed.pipIds = []
+            if unnamed.watchName?.isEmpty == false {
+                unnamed.attn?.project = ""
+                unnamed.attn?.name = ""
+            }
             let tries = [(snapshot, Self.rowCuts[0])] + Self.rowCuts.map { (unnamed, $0) }
             for (i, (start, cut)) in tries.enumerated() {
                 let last = i == tries.count - 1
@@ -1343,12 +1355,24 @@ public final class Core {
             || desktopApprovals.values.contains { $0.display != nil && $0.dismissedAt == nil }
     }
 
-    /// The agent that has waited on you longest, `codex on "api"`, as a line
-    /// names it; nil for none.
+    /// Who waits on you, as the models read it, the longest first: each by
+    /// its thread's name and what it wants, and how many, `codex on "api" for
+    /// an OK, claude on "blog" with a question (2 in all)`; one you put off
+    /// says so. Nil for none.
     var waiting: String? {
-        sessions.values.filter { $0.needsSince != nil && !isDismissed($0) }.min { ($0.needsSince ?? 0, $0.key) < ($1.needsSince ?? 0, $1.key) }
-            .map { "\($0.agent.rawValue) on \"\($0.workspace ?? $0.project)\"" }
+        let all = sessions.values.filter { $0.needsSince != nil }.sorted { ($0.needsSince ?? 0, $0.key) < ($1.needsSince ?? 0, $1.key) }
+        guard !all.isEmpty else { return nil }
+        let each = all.prefix(Self.waitingNamed).map { s in
+            let wants = switch Self.kind(of: s) {
+            case .approve: "for an OK"
+            case .question: "with a question"
+            case .plan: "with a plan to read"
+            }
+            return "\(s.agent.rawValue) on \"\(threadName(of: s.key))\" \(wants)\(isDismissed(s) ? ", put off for later" : "")"
+        }
+        return each.joined(separator: ", ") + (all.count > 1 ? " (\(all.count) in all)" : "")
     }
+    private static let waitingNamed = 4
 
     /// Whether `s` waits on a request you dismissed.
     func isDismissed(_ s: Session) -> Bool { s.needsSince != nil && notes[s.key]?.dismissed?.request == s.request }
@@ -1406,6 +1430,28 @@ public final class Core {
         }
         publish(now, &fx)
         return fx
+    }
+
+    /// How long a request you put off waits before it shows again.
+    public static let putOffMs: Int64 = 30 * 60_000
+
+    /// "Later" is no answer: a request you put off shows again once, and
+    /// rings once (`nudge`), as you come back after a while or `putOffMs` on,
+    /// the oldest first. It waits for you to be here and free to hear it, and
+    /// for any other request to be over. Put off again, it only waits, still
+    /// in the row.
+    func recall(at now: Int64) {
+        let (shown, dismissed, _, _) = groups(at: now)
+        recalled.formIntersection((shown + dismissed).map(\.request))
+        guard shown.isEmpty, !dismissed.isEmpty, !awayFromMac, !screenLocked, !hearsNoReminder(at: now), !showsListening(at: now) else { return }
+        let due = dismissed.first { s in
+            guard let at = desktopApprovals[s.key]?.dismissedAt ?? notes[s.key]?.dismissed?.at, !recalled.contains(s.request) else { return false }
+            return now - at >= Self.putOffMs || (backAt ?? .min) > at
+        }
+        guard let due else { return }
+        recalled.insert(due.request)
+        desktopApprovals[due.key]?.dismissedAt = nil
+        notes[due.key]?.dismissed = nil
     }
 
     /// The board's agents' drawer opened, or shut (`ev drawer`): while it's
@@ -1615,10 +1661,14 @@ public final class Core {
                                   message: "\(config.pack.name) showed that \(s.agent.rawValue) needs you.")
             fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .start, row: row)))
         }
+        for (key, n) in notes where n.dismissed != nil && n.why == nil && sessions[key].map({ $0.needsSince == nil }) == true {
+            answered[key] = now
+        }
         let shows = Set(showing.map(\.key))
         for (key, n) in notes.filter({ $0.value.shown && !shows.contains($0.key) }).sorted(by: { $0.key < $1.key }) {
             notes[key]?.shown = false
             let why = whyCleared(key, n)
+            if why == nil { answered[key] = now }
             let row = NeedsYouOverRow(session: n.id, agent: n.agent.rawValue, by: "rule", requiresUserInput: true,
                                       outcome: why == nil ? .done : .failed, why: why?.rawValue)
             fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, row: row)))
@@ -1648,6 +1698,7 @@ public final class Core {
     /// What each turn did, and each session's failures in a row, only for
     /// the sessions still here.
     func tidyGone() {
+        if answered.keys.contains(where: { sessions[$0] == nil }) { answered = answered.filter { sessions[$0.key] != nil } }
         if turnWork.keys.contains(where: { sessions[$0] == nil }) { turnWork = turnWork.filter { sessions[$0.key] != nil } }
         if stream.failures.keys.contains(where: { sessions[$0] == nil }) {
             stream.failures = stream.failures.filter { sessions[$0.key] != nil }
@@ -1655,6 +1706,7 @@ public final class Core {
     }
 
     func publish(_ now: Int64, _ fx: inout [CoreEffect]) {
+        recall(at: now)
         recordGone(now, &fx)
         recordNeeds(now, &fx)
         recordGrowth(now, &fx)

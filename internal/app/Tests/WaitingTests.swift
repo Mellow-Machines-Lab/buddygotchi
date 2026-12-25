@@ -108,6 +108,92 @@ final class WaitingTests: XCTestCase {
         XCTAssertFalse(tick(asked, 60_000).filter(\.ring).isEmpty, "a question puts nothing off")
     }
 
+    /// A request that comes under a "shh" spends no round on it: it rings
+    /// once as the quiet ends, and no more.
+    func testARequestUnderAHushRingsOnceAsItEnds() {
+        let rig = rig()
+        rig.core.quiet(at: rig.now)
+        ask(rig)
+        XCTAssertTrue(tick(rig, Core.quietForMs - minute).isEmpty, "amber alone, as asked")
+        XCTAssertNotNil(rig.state.attn)
+        XCTAssertEqual(tick(rig, 2 * minute).filter(\.ring).count, 1)
+        XCTAssertTrue(tick(rig, 20 * minute).isEmpty, "one, not three")
+    }
+
+    // MARK: Put off
+
+    /// Holds the request that shows off the screen, as a finger does.
+    private func putOff(_ rig: CoreRig) {
+        rig.note(Fx(rig.pipeline.gesture(Core.dismissGesture, request: rig.state.attn?.id, at: rig.now)))
+    }
+
+    /// Put off, a request comes back once, a good while on, with one round;
+    /// put off again it only waits.
+    func testARequestYouPutOffComesBackOnce() {
+        let rig = rig()
+        ask(rig)
+        _ = tick(rig, 3000)
+        putOff(rig)
+        XCTAssertNil(rig.state.attn)
+        XCTAssertTrue(tick(rig, Core.putOffMs - 1000).isEmpty)
+        XCTAssertNil(rig.state.attn, "it leaves you alone till then")
+        XCTAssertLessThanOrEqual(tick(rig, 10_000).count, 2, "the board dings as it shows; its call, and no more")
+        XCTAssertNotNil(rig.state.attn)
+        XCTAssertTrue(tick(rig, 20 * minute).isEmpty, "no second round")
+        putOff(rig)
+        XCTAssertTrue(tick(rig, 3 * Core.putOffMs).isEmpty)
+        XCTAssertNil(rig.state.attn, "once")
+        XCTAssertEqual(rig.state.pips.map(\.kind), ["l"], "and waits still")
+        XCTAssertEqual(rig.state.doing, "idle", "never asleep over it")
+    }
+
+    /// Sooner when you come back to the Mac after a while, never to a
+    /// locked Mac, on a call or under a "shh", nor over another request.
+    func testARequestYouPutOffComesBackAsYouDo() {
+        let rig = rig()
+        ask(rig)
+        putOff(rig)
+        rig.core.lock(true, at: rig.now)
+        XCTAssertTrue(tick(rig, 2 * Core.putOffMs).isEmpty)
+        XCTAssertNil(rig.state.attn, "no one is here")
+        rig.core.along.onCall = true
+        rig.core.lock(false, at: rig.now)
+        _ = tick(rig, 2000)
+        XCTAssertNil(rig.state.attn, "not over a call")
+        ask(rig, session: "s2", project: "docs", id: "c")
+        rig.core.along.onCall = false
+        _ = tick(rig, 2000)
+        XCTAssertEqual(rig.state.attn?.project, "docs", "one at a time")
+        XCTAssertEqual(rig.state.attn?.more, 0)
+        send(rig, .activity, session: "s2", project: "docs", tool: "Bash", failed: false, id: "c")
+        _ = tick(rig, 1000)
+        XCTAssertEqual(rig.state.attn?.project, "landing")
+
+        let back = self.rig()
+        ask(back)
+        putOff(back)
+        _ = tick(back, 12 * minute)
+        XCTAssertNil(back.state.attn)
+        back.core.lastInputAt = back.now
+        _ = tick(back, 1000)
+        XCTAssertNotNil(back.state.attn, "you're back after 12 minutes")
+    }
+
+    /// The writer's page names each that waits, what it wants and how many,
+    /// one you put off too.
+    func testThePageKnowsWhoWaitsAndForWhat() {
+        let rig = rig()
+        XCTAssertNil(rig.core.waiting)
+        ask(rig, session: "a", project: "api")
+        XCTAssertEqual(rig.core.waiting, #"claude on "api" for an OK"#)
+        rig.wait(1000)
+        send(rig, .turnStart, session: "b", project: "blog")
+        send(rig, .needsYou, session: "b", project: "blog", tool: "AskUserQuestion")
+        XCTAssertEqual(rig.core.waiting, #"claude on "api" for an OK, claude on "blog" with a question (2 in all)"#)
+        putOff(rig)
+        XCTAssertEqual(rig.core.waiting, #"claude on "api" for an OK, put off for later, claude on "blog" with a question (2 in all)"#)
+    }
+
     // MARK: Your answer
 
     /// Your coming back to a request plays its hello once you've answered,

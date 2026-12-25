@@ -59,6 +59,18 @@ final class NoticesTests: XCTestCase {
         XCTAssertNotNil(due(m), "a new day")
     }
 
+    /// A long name is cut once, with one mark, and still told from another.
+    func testANoticesNameIsCutOnce() {
+        var m = moment()
+        m.resting = [idle("Checkout overflow fix", for: 17 * minute)]
+        XCTAssertEqual(due(m)?.thread, "Checkout\u{2026}")
+        m.names = ["Checkout overflow fix", "Checkout copy pass"]
+        XCTAssertEqual(due(m)?.thread, "Che\u{2026}ow fix")
+        let signs = Signs.notice(RuntimeTests.steering.signs, Notices.Kind.waiting.rawValue, thread: due(m)?.thread)
+        XCTAssertTrue(signs.contains("Che\u{2026}ow fix is done"), "\(signs)")
+        XCTAssertFalse(signs.contains { $0.contains("..") })
+    }
+
     func night(_ day: String, last: String = "01:30") -> DayDigest {
         var d = DayDigest(day: day, weekday: "Monday")
         d.last = last
@@ -98,7 +110,7 @@ final class NoticesTests: XCTestCase {
         let lines = RuntimeTests.steering.signs
         for kind in Notices.Kind.allCases {
             XCTAssertGreaterThanOrEqual(Signs.notice(lines, kind.rawValue, thread: "docs").count, 3, "\(kind): several lines each")
-            XCTAssertFalse(Signs.notice(lines, kind.rawValue, thread: String(repeating: "m", count: Notices.maxNameBytes)).isEmpty, "a long name has one")
+            XCTAssertFalse(Signs.notice(lines, kind.rawValue, thread: String(repeating: "m", count: Notices.maxNameColumns)).isEmpty, "a long name has one")
         }
         XCTAssertTrue(Signs.notice(lines, "waiting").isEmpty, "{thread} needs its thread")
         XCTAssertTrue(lines.filter { $0.tags.first == "notice" }.allSatisfy { !Signs.offered([$0], reading: PromptReading(length: .sentence, kind: .fix, tone: .calm), calendar: []).contains($0.text) },

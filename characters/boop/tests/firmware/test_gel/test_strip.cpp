@@ -70,7 +70,7 @@ void test_the_top_line_says_each_state() {
                         {"dw", "done", rgb565(kSageRgb)},
                         {"fw", "failed", rgb565(kClayRgb)},
                         {"aw", "replied", grey},
-                        {"lw", "still waiting", grey},
+                        {"lw", "still waiting", kPutOffInk},
                         {"iw", "resting", grey},
                         {"ww", "working", grey}};
   for (const Case& c : cases) {

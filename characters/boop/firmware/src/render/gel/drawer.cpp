@@ -40,7 +40,7 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
   if (row.kind == 'd') return ink = rgb565(kSageRgb), "done";
   if (row.kind == 'f') return ink = rgb565(kClayRgb), "failed";
   if (row.kind == 'a') return ink = rgb565(kNarrationRgb), "replied";
-  if (row.kind == 'l') return ink = rgb565(kNarrationRgb), kStillWaiting;
+  if (row.kind == 'l') return ink = kPutOffInk, kStillWaiting;
   if (row.status() == Drawer::Status::kWorking)
     return ink = rgb565(kNarrationRgb), row.doing[0] ? row.doing : "working";
   return ink = rgb565(kGreyRgb), "resting";

@@ -144,6 +144,7 @@ public final class Pipeline {
             let e = harness.emit(stripped)
             let fx = core.handle(e, actEnded: actEnd != nil)
             run(fx)
+            readEnding(e.seq, at: event.at)
             if let text { emit(PromptIntake.heard(text, names: [buddy.name], labels: labels), about: event, at: event.at) }
         }
     }
@@ -156,12 +157,20 @@ public final class Pipeline {
     }
 
     func emit(_ heard: PromptIntake.Heard, about turn: Event, at now: Int64) {
-        harness.emit(Event(at: now, source: turn.from ?? .mac, type: heard.kind, specificType: "reading", session: turn.session,
-                           data: heard.facts))
+        let e = harness.emit(Event(at: now, source: turn.from ?? .mac, type: heard.kind, specificType: "reading", session: turn.session,
+                                   data: heard.facts))
         // A last message asking you something: the core keeps when, for its tap.
-        if case .message(let reading) = heard, reading.asksYou, let key = TranscriptView.about(turn, facts: nil) {
-            core.asked(key, at: now)
+        if case .message(let reading) = heard {
+            if reading.asksYou, let key = TranscriptView.about(turn, facts: nil) { core.asked(key, at: now) }
+            readEnding(e.seq, at: now)
         }
+    }
+
+    /// How a turn came out, as the line of the event `seq` tells it, its end
+    /// or its last message: the core has it for its pip.
+    private func readEnding(_ seq: Int, at now: Int64) {
+        guard let v = step?.views.last(where: { $0.seq == seq }), v.facts["outcome"] != nil, let key = v.about else { return }
+        run(core.endingRead(key, facts: v.facts, at: now))
     }
 
     /// The device's poke: the device has already played it. A tap that opens a finished turn's
