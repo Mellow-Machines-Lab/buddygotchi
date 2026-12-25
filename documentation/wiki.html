@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 7f79371c52bf2483 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 352aebb06b7ff9b4 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -643,9 +643,13 @@ side, and never blames you. A chat gets only a nod, and if it ended with a quest
 not answered, one soft tap a minute later.</p>
 <p>How a turn came out is what the agent says of it at its end, not only that it ended. &quot;I couldn't fix
 this&quot; is a give-up, though no error came. &quot;I fixed the layout, but the login test still fails&quot; is
-neither: Boop tilts its head at it, with no cheer and no sulk. The story of a bug (&quot;the login was
+neither: Boop tilts its head at it, with no cheer and no sulk, even if the last test run was red.
+So is a turn whose push was rejected: the work never went out. The story of a bug (&quot;the login was
 still broken because...&quot;) is no give-up, and when Boop isn't sure, it takes a plain finish. Work that
-ends by asking what's next is still work done.</p>
+says what it did and then asks what's next is still work done. A message that is only a question
+isn't: nothing is finished, so it gets the tilt.</p>
+<p>An agent that is cut off has not failed. A usage limit, a busy server or a lost connection gets a
+small sorry face and a sign that says which (&quot;Claude hit its limit&quot;). Boop's mood stays as it was.</p>
 <p>After a Moment that matters, Boop may ask for something. It holds up a palm for a high five,
 leans in its cheek, or turns its back until you stroke it. We call this an <strong>invite</strong>. Most are
 light offers that last three seconds and cost nothing to ignore. Only about two a day are real
@@ -667,24 +671,28 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <td>Small</td>
 </tr>
 <tr>
-<td class="wrap">One that says part of it isn't working, or that it can't tell</td>
-<td>Small, with no cheer, and &quot;not all done yet&quot;. After 5 minutes of work, Lively says what is left</td>
-</tr>
-<tr>
-<td class="wrap">A win after a prompt of yours that sounded fed up</td>
-<td>Small</td>
+<td class="wrap">One that says part of it isn't working, or that it can't tell, or whose push failed</td>
+<td>Small, with no cheer, and &quot;not all done yet&quot; or &quot;the push didn't go&quot;. After 5 minutes of work, Lively says what is left</td>
 </tr>
 <tr>
 <td class="wrap">A win while Boop is sad or cross</td>
 <td>Small, and grudging</td>
 </tr>
 <tr>
+<td class="wrap">A win after a prompt of yours that sounded fed up</td>
+<td>Small. Medium for a hard-won one of 5 minutes or more</td>
+</tr>
+<tr>
 <td class="wrap">It ended by asking you</td>
 <td>Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after</td>
 </tr>
 <tr>
-<td class="wrap">A win of 15 minutes or more, or a hard-won one of 5 or more</td>
+<td class="wrap">A win of 45 minutes or more</td>
 <td>Big: the gold</td>
+</tr>
+<tr>
+<td class="wrap">A win of 15 minutes or more, or a hard-won one of 5 or more</td>
+<td>Big: the gold. Medium once the day has had three</td>
 </tr>
 <tr>
 <td class="wrap">A win just after a fix or a push that Boop already cheered</td>
@@ -775,11 +783,11 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 </tr>
 <tr>
 <td class="wrap">A check fails</td>
-<td>Annoyed. The second in a row gets a deadpan stare, the third a silent scream</td>
+<td>Annoyed. The second in a row gets a deadpan stare, the third a silent scream. From the fourth on, a small face, and a word only after ten quiet minutes</td>
 </tr>
 <tr>
 <td class="wrap">A check passes after it failed</td>
-<td>The flop against the glass, and &quot;Phew... Fixed&quot;</td>
+<td>The flop against the glass, and &quot;Phew... Fixed&quot;. In tests-first work only the turn's first one, and one that failed twice or more. The others get a small glad face</td>
 </tr>
 <tr>
 <td class="wrap">A push goes through</td>
@@ -787,7 +795,7 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 </tr>
 <tr>
 <td class="wrap">A push fails</td>
-<td>Annoyed</td>
+<td>Annoyed. The turn that ends after it gets no cheer, unless a later push went out</td>
 </tr>
 <tr>
 <td class="wrap">An agent runs low on its usage limit</td>
@@ -795,7 +803,11 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 </tr>
 <tr>
 <td class="wrap">An agent runs into its usage limit</td>
-<td>The Mac says &quot;Hit its limit&quot;, and later that the agent is back</td>
+<td>A small sorry face, &quot;Claude hit its limit&quot;, and no upset. The Mac says &quot;Hit its limit&quot;, and later that the agent is back</td>
+</tr>
+<tr>
+<td class="wrap">An agent is cut off by its own servers or your connection</td>
+<td>The same small face, and a sign that says what happened: &quot;Claude lost the line&quot;</td>
 </tr>
 <tr>
 <td class="wrap">An agent stops because it can't use its account: you are signed out, most often</td>
@@ -1423,7 +1435,7 @@ word now and then, at most every 10 minutes, and fewer as the day fills up.</p>
 </tr>
 <tr>
 <td class="wrap">The Mac is locked</td>
-<td>Finishes are shown and not spoken. A request still calls out</td>
+<td>Whatever the agents do is shown and not spoken. A request still calls out</td>
 </tr>
 <tr>
 <td class="wrap">An agent needs you</td>
@@ -4035,6 +4047,12 @@ belong to one of them.</p>
 <td>An agent's turn stopped because it can't use its account. You are signed out, or the account is on hold or not verified: Boop can't tell which, so it says &quot;Claude can't get in&quot; (<code>Finish.How.signedOut</code>)</td>
 <td>failed, logged out</td>
 <td><code>error</code> <code>auth</code></td>
+</tr>
+<tr>
+<td>cut off</td>
+<td>An agent's turn that stopped for something outside it: a usage limit, its servers, the connection, or its account (<code>MomentRule.cutOff</code>)</td>
+<td>failed</td>
+<td><code>error</code> <code>rate_limit</code>, <code>overloaded</code>, <code>api_error</code>, <code>timeout</code>, <code>network</code>, <code>auth</code></td>
 </tr>
 <tr>
 <td>app category</td>

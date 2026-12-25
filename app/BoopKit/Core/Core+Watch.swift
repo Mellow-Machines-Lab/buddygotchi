@@ -171,16 +171,21 @@ extension Core {
         if watched(at: now) != key || screenLocked || awayFromMac { unseen[key] = Unseen(at: now, kind: kind) }
     }
 
-    /// The last message of `key`'s turn, just ended, reads as giving up, or
-    /// as only part of it working: no win, whatever its hook said, so its
-    /// pip isn't green, nor "done" on the Mac for a give-up.
+    /// How `key`'s turn, just ended, came out by its line's `facts`, as the
+    /// Moment has it (`MomentRule.finish`): a red check, a give-up or a push
+    /// that failed is no win, whatever its hook said, so its pip isn't green.
     @discardableResult
-    func endingRead(_ key: String, as kind: MessageText.Kind, at now: Int64) -> [CoreEffect] {
-        guard kind == .stuck || kind == .partly, endings[key]?.kind == "d" || endings[key]?.kind == "a" else { return [] }
-        let pip: Character = kind == .stuck ? "f" : "s"
-        endings[key]?.kind = pip
-        unseen[key]?.kind = pip
-        if kind == .stuck { gaveUp(key) }
+    func endingRead(_ key: String, facts: [String: JSONValue], at now: Int64) -> [CoreEffect] {
+        let kind: Character
+        switch MomentRule.finish(facts) {
+        case .failure?: kind = "f"
+        case .reply? where MomentRule.partly(facts): kind = "s"
+        default: return []
+        }
+        guard let was = endings[key]?.kind, was != kind else { return [] }
+        endings[key]?.kind = kind
+        unseen[key]?.kind = kind
+        finishCame(out: kind == "f" ? .failed : .done, for: key)
         var fx: [CoreEffect] = []
         publish(now, &fx)
         return fx

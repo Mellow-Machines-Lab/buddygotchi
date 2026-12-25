@@ -667,7 +667,10 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(turn { rig.send(.turnFailed, error: "context_limit") }, ["context full drop"])
         XCTAssertEqual(turn { rig.send(.turnFailed, error: "rate_limit") }, ["rate limit drop"])
         XCTAssertEqual(turn { rig.send(.turnFailed, error: "overloaded") }, ["overloaded drop"])
-        XCTAssertEqual(turn { rig.send(.turnFailed, error: "api_error") }, ["failed drop"])
+        XCTAssertEqual(turn { rig.send(.turnFailed, error: "other") }, ["failed drop"])
+        for error in ["api_error", "network", "timeout"] {
+            XCTAssertEqual(turn { rig.send(.turnFailed, error: error) }, ["stopped drop"], "cut off, not failed")
+        }
         XCTAssertEqual(turn { rig.send(.turnStopped) }, ["stopped drop"])
         rig.now += 10_000
         rig.send(.turnStart)

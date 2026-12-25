@@ -476,7 +476,7 @@ public final class DemoPlayer: @unchecked Sendable {
                     send("SubagentStop") { $0.agentID = reviewer }
                 } else if a.fails, !codex {
                     // Codex has no hook for a failed turn.
-                    send("StopFailure") { $0.error = "api_error" }
+                    send("StopFailure") { $0.error = "other" }
                     turnOpen.remove(open)
                 } else {
                     send("Stop") { $0.message = a.text ?? "" }

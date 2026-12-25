@@ -1,5 +1,6 @@
 import AgentHooks
 import Foundation
+import MellowHarness
 import XCTest
 @testable import BoopKit
 
@@ -506,6 +507,23 @@ final class WatchTests: XCTestCase {
             let finish = rig.core.sessionList(at: rig.now).first { $0.project == "a" }?.finish?.how
             XCTAssertEqual(finish, kind == "f" ? .failed : .done, message)
         }
+        // A last check that's red is a failure, by the Moment's own rule.
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", id: "t")
+        rig.wait(1000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", failed: true, id: "t")
+        rig.send(.turnEnd, session: "a", project: "a")
+        XCTAssertEqual(pip(rig, key(rig, "a")), "f")
+        XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.finish?.how, .failed)
+        rig.wait(1000)
+        // A push that didn't go out is no win, and no failure either.
+        rig.send(.turnStart, session: "a", project: "a")
+        let facts: [String: JSONValue] = ["outcome": "done", "mode": "work", TranscriptView.pushFailedFact: true]
+        rig.send(.turnEnd, session: "a", project: "a")
+        rig.core.endingRead(key(rig, "a"), facts: facts, at: rig.now)
+        XCTAssertEqual(pip(rig, key(rig, "a")), "s")
     }
 
     /// The list opens over the top line, so the front agent's row says what

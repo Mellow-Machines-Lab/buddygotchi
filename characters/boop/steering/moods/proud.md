@@ -3,4 +3,4 @@ MOOD
 Proud. {name} is pleased with itself: something hard-won worked.
 Its lines sound sure of themselves, as if it knew all along. A turn that ends
 just after its fix is the same win, not a new one.
-A failure makes it determined and a poke annoys it, and it stays proud.
+One failure makes it determined and a poke annoys it, and it stays proud.

@@ -20,8 +20,10 @@ public enum Asides {
     /// your stroke or your words took a step off it and it holds
     /// (`MoodOutput.eased`), and when they ended it.
     public static let stillCross = "still_cross", stillSad = "still_sad", madeUp = "made_up"
-    /// An agent's turn couldn't go on: you're signed out of it. `{what}` is the agent.
-    public static let signedOut = "signed_out"
+    /// An agent's turn was cut off (`MomentRule.cutOff`): `{what}` is the
+    /// agent, and its tag the error's class.
+    public static let cutOff = "cut_off"
+    static let errorFact = "error"
     /// The facts `tags` reads for those: whether it's the first step of
     /// this upset (the row with the tip), what you did, and whether the
     /// upset was your doing.
@@ -39,7 +41,7 @@ public enum Asides {
     }
 
     /// Whether the moment is routine, something that happens all day: a
-    /// routine win, a check failing the first or second time, one passing
+    /// routine win, a check failing but for its third time in a row, one passing
     /// after a single failure, a turn that
     /// plainly failed, but for its thread's `failsWorthWords`th failure in
     /// a row (`TranscriptView.failsInARowFact`), and you back from a short
@@ -99,7 +101,8 @@ public enum Asides {
     /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a huge turn (`MomentRule.huge`), `hard` a hard-won one (`hardWon`); in a low mood (`Fit.low`: cross, sad, lonely) only `glum` |
     /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row, or the thread's failed turns | `check` a check, `stuck` gave up, `long` a very long turn, `again` the thread's `failsWorthWords`th failed turn in a row or later, `swear` when the skit swears |
     /// | `fix` | the `fix` skit: a check passing after it failed | the check | its failures before | `hard` after 2 or more |
-    /// | `oops` | a check failing the 1st or 2nd time in a row, no skit | the check | its failures in a row | `again` the 2nd |
+    /// | `oops` | a check failing with no skit: the 1st or 2nd time in a row, or past the 3rd | the check | its failures in a row | `again` the 2nd, `more` past the 3rd |
+    /// | `cut_off` | a turn cut off from outside (`MomentRule.cutOff`) | the agent | | the error's class: `auth`, `rate_limit`, `overloaded`, `api_error`, `network`, `timeout` |
     /// | `back` | the `back` skit: you back after a break; a sentence only | | | `soon` a short break, `hour` away an hour or more, `days` a day or more |
     /// | `ship` | a push that went out; a sentence only | | | |
     /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
@@ -140,13 +143,13 @@ public enum Asides {
     /// What a finished turn was, in plain words, as the agent itself put
     /// it, the first there is: its last status card's `doing` this turn
     /// ("writing the report"); its result card's headline, unless it says
-    /// an outcome ("nav fixed"); its last work act ("the tests"); the
-    /// thread's name; or its project's.
-    public static func work(doing: String?, headline: String?, act: String?, thread: String?, project: String?) -> String? {
+    /// an outcome ("nav fixed"); its last work act ("the tests"), where
+    /// that was the job; the thread's name; that act; or its project's.
+    public static func work(doing: String?, headline: String?, act: String?, isJob: Bool = false, thread: String?, project: String?) -> String? {
         if let doing = plain(doing) { return doing }
         if let headline = plain(headline), !saysOutcome(headline) { return headline }
-        if let act { return "the \(act)" }
-        return plain(thread) ?? plain(project)
+        let act = act.map { "the \($0)" }
+        return (isJob ? act : nil) ?? plain(thread) ?? act ?? plain(project)
     }
 
     /// Whether a headline already says how it came out ("nav overflow
@@ -182,7 +185,9 @@ public enum Asides {
         case "fix":
             if before >= 2 { on.insert("hard") }
         case oops:
-            if before == 1 { on.insert("again") }
+            if before > 0 { on.insert(before == 1 ? "again" : "more") }
+        case cutOff:
+            if let error = facts[errorFact]?.string { on.insert(error) }
         case stillCross, stillSad:
             if facts[firstFact]?.bool == true { on.insert("tip") }
             if let by = facts[byFact]?.string { on.insert(by) }

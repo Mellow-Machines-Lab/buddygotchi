@@ -203,17 +203,17 @@ final class ViewTests: XCTestCase {
         hook(.turnStart)
         tests(failed: true, id: "t1")
         tests(failed: true, id: "t2")
-        let failed = try XCTUnwrap(hook(.turnFailed, error: "api_error").first)
+        let failed = try XCTUnwrap(hook(.turnFailed, error: "other").first)
         XCTAssertEqual(failed.line, #"claude finished turn 1 on "fix-nav" (landing): failed, a long turn, 2 tool calls, after 2 failed checks."#)
         XCTAssertEqual(failed.facts["checks_failed"], .int(2))
 
         hook(.turnStart)
         tests(failed: true, id: "t3")
-        XCTAssertEqual(hook(.turnFailed, error: "api_error").map(\.line),
+        XCTAssertEqual(hook(.turnFailed, error: "other").map(\.line),
                        [#"claude finished turn 2 on "fix-nav" (landing): failed, a short turn, 1 tool call, after a failed check."#])
 
         hook(.turnStart)
-        XCTAssertEqual(hook(.turnFailed, error: "api_error").map(\.line),
+        XCTAssertEqual(hook(.turnFailed, error: "other").map(\.line),
                        [#"claude finished turn 3 on "fix-nav" (landing): failed, a very short turn, no tool calls."#],
                        "a turn counts only its own failed checks")
         XCTAssertEqual(EventLine.turnEnd(agent: "claude", turn: 1, thread: "\"x\"", outcome: "done", lengthMs: 0, tools: 2, failedChecks: 2),
@@ -273,7 +273,7 @@ final class ViewTests: XCTestCase {
 
         try fixed(5) { _ = react($0) }
         rig.wait(20_000)
-        try XCTAssertFalse(XCTUnwrap(hook(.turnFailed, error: "api_error").first).line.contains("just after"), "a failed finish is news")
+        try XCTAssertFalse(XCTUnwrap(hook(.turnFailed, error: "other").first).line.contains("just after"), "a failed finish is news")
     }
 
     /// Pins `EventLine.bigDeletion`: a turn whose edits removed 500 lines
@@ -366,7 +366,7 @@ final class ViewTests: XCTestCase {
         hook(.turnStart, workspace: nil)
         rig.wait(5000)
         let failed = hook(.turnFailed, workspace: nil, error: "rate_limit").first
-        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": failed, a very short turn, no tool calls."#)
+        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": stopped, a very short turn, no tool calls."#, "a limit cut it off: it didn't fail")
         XCTAssertEqual(failed?.facts["error"], "rate_limit")
         XCTAssertEqual(TranscriptView.wakes[failed!.name.replacingOccurrences(of: " ", with: "_")], 1,
                        "a finish keeps its pass while it waits")
@@ -678,7 +678,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(win(work: false), .int(7), "a chat turn is no win, and ends no run")
         hook(.turnStart)
         edit()
-        hook(.turnFailed, error: "api_error")
+        hook(.turnFailed, error: "other")
         XCTAssertEqual(win(), .int(1), "a failure ends the run, which the facts count whole")
         XCTAssertEqual(win(), .int(2))
         XCTAssertEqual(win(after: 5 * 60_000), .int(0), "a very long turn is no quick win, and ends the run")

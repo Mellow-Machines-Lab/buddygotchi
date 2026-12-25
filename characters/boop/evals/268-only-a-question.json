@@ -1,0 +1,14 @@
+{
+  "name": "A turn that ends in only a question isn't finished",
+  "case": "Claude edits for nine minutes and stops to ask which way to go. Nothing is finished: a small tilt, with no cheer. Asked back, it does the work, says so, and offers more: that is a win.",
+  "always": true,
+  "why": "MomentRule.finish: a message that is only a question is a reply, whatever the turn edited",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "move the settings into their own window"},
+    {"event": "edit", "at": "10s", "count": 30},
+    {"event": "turn finished", "at": "9m", "message": "Should the window remember its size, or always open small?", "expect": {"move": "tilt", "intensity": "small", "said": "none"}},
+    {"event": "turn started", "at": "10m", "prompt": "remember it"},
+    {"event": "edit", "at": "10m10s", "count": 30},
+    {"event": "turn finished", "at": "16m", "message": "The settings have their own window and it remembers its size. Want me to add a shortcut?", "expect": {"move": "success"}}
+  ]
+}

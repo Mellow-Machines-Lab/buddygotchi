@@ -784,8 +784,8 @@ final class CoreAgentWorkTests: XCTestCase {
         rig.wait(3000)
         let fx = rig.send(.turnFailed, error: "rate_limit")
         let failed = events(fx).first
-        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": failed, a very short turn, no tool calls."#)
-        XCTAssertEqual(failed?.facts["outcome"], "failed")
+        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": stopped, a very short turn, no tool calls."#, "a limit cut it off: it didn't fail")
+        XCTAssertEqual(failed?.facts["outcome"], "stopped")
         XCTAssertEqual(failed?.facts["error"], "rate_limit")
     }
 }

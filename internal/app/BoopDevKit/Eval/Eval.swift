@@ -1193,7 +1193,7 @@ public struct Eval {
         switch step.event {
         case "turn started": return [hook(.turn, .start, "UserPromptSubmit", step.prompt.map { ["prompt": .string($0)] } ?? [:])]
         case "turn finished": return [hook(.turn, .end, "Stop", ["outcome": "done"].merging(step.message.map { ["message": .string($0)] } ?? [:]) { a, _ in a })]
-        case "turn failed": return [hook(.turn, .end, "StopFailure", ["outcome": "failed", "error": .string(step.error ?? "api_error")])]
+        case "turn failed": return [hook(.turn, .end, "StopFailure", ["outcome": "failed", "error": .string(step.error ?? "other")])]
         case "command":
             var end: [String: JSONValue] = ["tool": "Bash", "failed": .bool(step.failed ?? false)]
             if let topic = step.topic { end["topic"] = .string(topic) }

@@ -28,8 +28,8 @@ extension Decision {
         case .doneVeryLong: [.relief: 4, .brag: 2, .cheer: 1, .tease: 1, .report: 1]
         case .doneVeryShort, .doneShort, .doneLong: [.cheer: 3, .brag: 2, .report: 2, .relief: 1, .tease: 1]
         case .checkFixed: [.relief: 3, .cheer: 2, .report: 2, .tease: 1]
-        // By then it's no surprise, and no joke.
-        case .checkFailing: [.complain: 3, .comfort: 2, .report: 1, .surprise: 0, .tease: 0]
+        // By then it's no surprise. The agent gets teased, and nobody pitied.
+        case .checkFailing: [.complain: 3, .tease: 3, .report: 1, .surprise: 0, .comfort: 0]
         case .failed, .failedVeryLong: [.complain: 3, .comfort: 2, .report: 2, .surprise: 1, .tease: 1]
         case .gaveUp: [.complain: 2, .comfort: 2, .report: 1]
         case .checkFailed: [.surprise: 2, .report: 1]

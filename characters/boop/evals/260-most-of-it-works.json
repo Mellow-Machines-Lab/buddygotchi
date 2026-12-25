@@ -1,0 +1,16 @@
+{
+  "name": "Most of it works, one thing is still red: a tilt, not a faint",
+  "case": "Claude works eighteen minutes, its last test run red, and says four of five pass and one still fails. That is neither a win nor a give-up: Boop tilts its head, small, with no cheer, no faint and no low mood. Then it really gives up, in as long a turn: that one is a failure.",
+  "always": true,
+  "why": "MomentRule.finish: a failed outcome whose last message says partly is a reply; manners.md: [finish partly] small",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "get the import tests green"},
+    {"event": "edit", "at": "10s"},
+    {"event": "command", "at": "17m", "topic": "tests", "failed": true},
+    {"event": "turn finished", "at": "18m", "message": "Four of the five import tests pass now. The timezone one still fails.", "expect": {"react": "!sad|faint|wounded|angry|happy|excited|proud|mischievous|affectionate", "move": "tilt", "intensity": "small", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "40m", "prompt": "ok, the timezone one"},
+    {"event": "edit", "at": "40m10s"},
+    {"event": "command", "at": "57m", "topic": "tests", "failed": true},
+    {"event": "turn finished", "at": "58m", "message": "I couldn't get the timezone test to pass. I'm stuck.", "expect": {"move": "failure"}}
+  ]
+}
