@@ -9,6 +9,9 @@
 # writer knew the cues), then 61 of 79, 46 of 60 and 46 of 58. Of those three's
 # 120 wins 116 were read as wins; what isn't done is told in more ways than
 # cues can know, and a miss there is a plain finish. All were then mended by.
+# r6 was written before what a reading may do was changed: 74 of its 77 were read right.
+# A message that asks is a question first, and one that waits for something of
+# yours (access, an approval) is partly: nothing failed.
 === tune done
 Fixed. The login was still broken because the cookie was set for the wrong domain, and it's correct now.
 === tune done
@@ -135,9 +138,9 @@ There are two ways to do this:
 Which one do you prefer?
 === tune question asks
 I found two config files, `app.toml` and `config/app.toml`, and they disagree. Which one is the real one?
-=== tune stuck asks
+=== tune question asks
 I couldn't push the branch: the remote rejected my credentials. Can you run `gh auth login` and tell me when it's done?
-=== tune stuck
+=== tune partly
 I don't have permission to read that bucket, so I can't check the logs. You'll need to give this role `s3:GetObject`.
 === tune stuck
 The tests are still red. I've spent a while on the race in `Pool.acquire` and I'm not making progress, so I'd rather stop than guess.
@@ -205,7 +208,7 @@ Reverted. The new parser broke 41 tests and I couldn't see a safe way to fix the
 The crash is fixed, but the page is still slow: about 3 s on a cold start. I haven't looked into that part.
 === tune done asks
 I've written the migration and tested it against a copy of the data. It isn't deployed yet. Should I run it on staging?
-=== tune stuck asks
+=== tune question asks
 I can't tell which of these two behaviors is the bug, and the tests contradict each other. What should happen when a card expires mid-payment?
 === tune stuck
 The request timed out every time, so there is no data to show. The endpoint seems to be down.
@@ -367,13 +370,13 @@ Unfortunately, I ran into a wall here. The SDK has no public call for this, and 
 This one beat me. The crash only happens on your machine and I have nothing to go on without a stack trace.
 === held stuck
 I had to stop. The disk is full and every command fails with `No space left on device`.
-=== held stuck
+=== held partly
 The certificate has expired, so nothing I sign is accepted. I need you to renew it before I can go on.
 === held stuck
 The bug is still there. My change made it rarer, but I can still reproduce it in about 1 of 50 runs.
-=== held stuck asks
+=== held question asks
 I don't have access to the billing repo, so I couldn't make the change. Could you add me, or paste the file here?
-=== held stuck asks
+=== held question asks
 Git refuses to push: the branch is protected. Do you want to merge it yourself or give me another branch?
 === held stuck
 I'm unable to run the emulator in this environment, so the UI tests can't be done from here.
@@ -474,7 +477,7 @@ Nothing I did changed the result: the query still takes 9 seconds.
 Sorry, I wasn't able to do this. The PDF is a scan, so there is no text in it to extract.
 === held stuck
 I kept hitting the rate limit and had to abandon the import after 300 of 90,000 rows.
-=== held stuck
+=== held partly
 Waiting on you: the deploy needs a second approver.
 === held stuck
 That approach is a dead end, I'm afraid. WebKit doesn't allow storage access from an iframe at all.
@@ -495,7 +498,7 @@ I've drafted the email. It says we couldn't deliver the order on time, that it's
 Two of the three endpoints are finished. I'm stuck on the third one, because its schema isn't in the repo.
 === held partly
 The tests pass on my side, but CI is still red with a timeout I can't explain.
-=== held stuck asks
+=== held question asks
 The tool you asked me to use isn't installed and I'm not allowed to install it. How would you like to proceed?
 === fresh done
 The build is reproducible now. Two machines give the same hash for the same commit.
@@ -557,9 +560,9 @@ I've been going back and forth on this and I'm not getting anywhere. The two req
 There's no way to do this with the current plan: the API only allows one webhook, and it's in use.
 === fresh stuck
 `xcodebuild` isn't available on this machine, so I couldn't build the app.
-=== fresh stuck asks
+=== fresh question asks
 The server keeps answering 401 with the token you gave me. Could you check that it hasn't expired?
-=== fresh stuck
+=== fresh partly
 Permission denied on every file under `/var/lib`. I'd need root to go further.
 === fresh stuck
 I haven't fixed it yet. I know where it goes wrong, but every change I try breaks the offline mode.
@@ -797,7 +800,7 @@ I'm going in circles on this race condition, so I'm stopping here. My changes ar
 The deploy failed at the last step: the new pods never became ready. The old version is still serving traffic.
 === r2 stuck/partly
 Still no luck with the signing error. Xcode says the profile is valid and codesign says it isn't.
-=== r2 stuck/partly asks
+=== r2 question asks
 I can't access the repository: `git clone` returns 403. Can you check that the token has read access?
 === r2 stuck/partly
 The install failed because the disk is full. I need about 6 GB to go on.
@@ -1272,3 +1275,153 @@ Because the container runs as root and the volume belongs to user 1000. A `chown
 There's no real difference in speed. Pick the one your team already knows.
 === r5 done
 The bug you're seeing was reported upstream in 2023 and it's fixed in 5.2. You're on 5.1.
+=== r6 done
+The sidebar remembers its width now. I store it per workspace, so two projects can have different layouts.
+=== r6 done
+Added pagination to `/orders`. Page size defaults to 25 and tops out at 100. The existing 48 tests pass, and I added three for the edge cases.
+=== r6 done
+Swapped the hard-coded colors for tokens in 14 components. Two of them, `Badge` and `Pill`, had slightly different grays; I used the lighter one for both.
+=== r6 done
+The crash came from reading `user.team.id` before the team had loaded. There's a guard now, and the page shows a skeleton until it arrives.
+=== r6 done
+I replaced the polling with a websocket. If the socket drops, it reconnects with backoff and falls back to polling after five failed tries.
+=== r6 done
+Released `2.4.0`. The changelog has the three fixes and the new `--json` flag.
+=== r6 done
+Pushed to `main`. The pipeline takes about ten minutes, so production should have it by a quarter past.
+=== r6 done
+Here is the summary you asked for in `docs/q3.md`. I left the revenue section empty, as finance hasn't sent the numbers.
+=== r6 done
+I cut the image from 1.2 GB to 240 MB by switching to a slim base and dropping the build tools from the last stage.
+=== r6 done
+All 17 translations are filled in. German and Finnish run long on the pricing buttons, so I let those wrap.
+=== r6 done
+The race is fixed. Two workers could claim the same job, because the select and the update weren't in one transaction. The stress test ran 5,000 jobs without a duplicate.
+=== r6 done
+Removed the beta banner everywhere. I kept the component since the docs site still imports it.
+=== r6 done
+Typing in the search box no longer drops letters. The input was controlled by a debounced value.
+=== r6 done
+I set the cache to expire after an hour. If prices don't show up right away after a change, that's why.
+=== r6 done
+The hotfix is out. Checkout errors went from about 40 a minute to none in the last five minutes.
+=== r6 done
+Switched the CI image to Node 22. The first run will be slow, because the cache starts empty.
+=== r6 done
+Wrote the backup script and a cron entry for it. You'll need to set `BACKUP_BUCKET` before the first run.
+=== r6 done
+Refactored `parseDate`. It still doesn't accept two-digit years, on purpose: the old one guessed wrong half the time.
+=== r6 done
+I added the `deleted_at` column and changed the queries to skip those rows. Nothing is deleted for real any more.
+=== r6 done
+The tooltip was hidden behind the header. Its z-index is above it now, and I checked the other three overlays too.
+=== r6 done
+Done. The error page has your support address, and it doesn't leak the stack trace any more.
+=== r6 done
+Dropped the `lodash` dependency. Six helpers were all we used, and four of them have native versions.
+=== r6 done
+I updated the seed data: 20 users, 6 teams and a few hundred orders spread over the last year. Run `make seed` to load it.
+=== r6 done
+Opened a pull request with both changes. It needs one approval before it can go in.
+=== r6 done
+The README now explains how to run it without Docker. I couldn't test the Windows steps on this machine.
+=== r6 done
+Moved validation to the server. The client still checks the obvious things, so people see mistakes before they submit.
+=== r6 done
+Added a kill switch for the new editor. When it's off, everybody gets the old one, and drafts aren't lost.
+=== r6 done
+Cleaned up the warnings. There were 63; the 5 left are in generated code.
+=== r6 done
+I went with the simpler option: one table with a `type` column. If we ever need more than three types, splitting it is easy.
+=== r6 done
+Dark mode covers the charts too. The PDF export stays light, since people print those.
+=== r6 done
+The import handles 80,000 rows in 12 seconds, down from four minutes. Bad rows go into `rejected.csv` with the reason.
+=== r6 done
+Rewrote the error copy. "Something failed" is now "We couldn't save your changes. Try again in a minute."
+=== r6 done
+Rate limiting is on for the login route: five tries, then a 15 minute wait. I didn't add it to password reset, which has its own.
+=== r6 done
+Merged and deployed. The old workers are still draining, which is normal for the next few minutes.
+=== r6 done
+I bumped `sharp` to the latest version. That was the one that failed to install on Apple silicon.
+=== r6 done
+Fixed. The test was failing because the fixture had last year's date in it; it computes the date now.
+=== r6 done
+Made the hero image responsive. Phones get a 480 px version, so the page loads about a second faster there.
+=== r6 done
+Notifications respect quiet hours. Anything urgent still gets through, and the rest waits until 8:00.
+=== r6 done
+I turned the three copies of the address form into one component. The checkout one had a field the others didn't, so that's a prop.
+=== r6 done
+Tagged `v0.9.1` and uploaded the binaries. The Homebrew formula updates itself overnight.
+=== r6 done asks
+The export now includes archived items, and the tests cover it. Should I also add a filter to leave them out?
+=== r6 done asks
+I've added the index and the slow query is down to 9 ms. Want me to look at the other two on that page?
+=== r6 done asks
+Everything is renamed and the suite is green. Shall I delete the old aliases as well?
+=== r6 partly
+The upload works for images. PDFs still come out blank, and I haven't found out why.
+=== r6 partly
+I fixed the type errors, but four tests in `billing.spec.ts` are failing now. They expect the old rounding.
+=== r6 partly
+Three of the five screens are converted. Settings and the editor are bigger, so I left them for a next pass.
+=== r6 partly
+The API side is finished. The button in the app isn't hooked up yet.
+=== r6 partly
+It's faster, but not where you want it: 900 ms instead of the 300 you asked for.
+=== r6 partly
+I moved the auth routes over. The websocket part doesn't work behind the new proxy yet.
+=== r6 partly
+Search works in English. Japanese returns nothing, because the tokenizer splits on spaces.
+=== r6 partly
+The page is there and looks right, but saving is only a placeholder.
+=== r6 partly
+Most of the migration is done. The `events` table is too big to move in one go, so that part is still to do.
+=== r6 partly
+Lint is clean. One e2e test still times out, and I'm not sure it's related.
+=== r6 partly
+I haven't been able to reproduce the freeze. I added logging around the suspicious call, so we'll know more next time it happens.
+=== r6 partly
+The new parser is in, but it chokes on nested quotes.
+=== r6 partly
+I couldn't verify the fix, because the staging database is down.
+=== r6 stuck
+I couldn't get the signing to work. Every build is rejected with the same profile error, and I've run out of things to try.
+=== r6 stuck
+The build is still broken. I tried three versions of the plugin and none of them supports this compiler.
+=== r6 stuck
+I've stopped here, because each fix breaks something else in the layout engine.
+=== r6 stuck
+This can't be done with the public API. The endpoint for it was removed in v3, and I didn't find another way.
+=== r6 stuck
+I'm stuck on the certificate. The server keeps closing the connection before it sends anything back.
+=== r6 stuck
+Sorry, no luck. The file is corrupted past the first header, and I can't recover the rest.
+=== r6 stuck
+The deploy failed: the account has no quota left in that region. You'll have to raise it, or pick another region.
+=== r6 question asks
+There are two users with that email. Which one should I keep?
+=== r6 question asks
+I need the staging password to go on. Can you add it to `.env.local`?
+=== r6 question asks
+The push was refused because `main` is protected. Do you want me to open a pull request instead?
+=== r6 question asks
+Before I touch the schema: is it OK if this takes the site down for a minute?
+=== r6 question asks
+The two specs disagree about the rounding. One says up, the other says to even. Which is right?
+=== r6 question asks
+The tests fail on a date that depends on your time zone. Should I pin the zone or change the test?
+=== r6 question asks
+I can't delete the bucket while it has objects in it. Is it safe to empty it?
+=== r6 done
+Fixed the flaky test. It failed about one run in ten because of a real timer, and it ran 200 times without failing after the change.
+=== r6 done
+Published to npm as `1.3.2`. The docs site rebuilds by itself, though it can take an hour to show.
+=== r6 done
+I set up the staging copy. It has no email sending, so nobody gets test messages by accident.
+=== r6 done
+The memory use stays flat at 180 MB now. Before, it grew until the process was killed after a day or so.
+=== r6 done
+Wrote the migration guide. It lists what breaks, what doesn't, and what to do about each.

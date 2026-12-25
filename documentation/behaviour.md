@@ -157,13 +157,24 @@ Failures work the same way: a flinch, a red monitor, a sign in a clay red. Boop 
 side, and never blames you. A chat gets only a nod, and if it ended with a question you have
 not answered, one soft tap a minute later.
 
-How a turn came out is what the agent says of it at its end, not only that it ended. "I couldn't fix
-this" is a give-up, though no error came. "I fixed the layout, but the login test still fails" is
-neither: Boop tilts its head at it, with no cheer and no sulk, even if the last test run was red.
-So is a turn whose push was rejected: the work never went out. The story of a bug ("the login was
-still broken because...") is no give-up, and when Boop isn't sure, it takes a plain finish. Work that
-says what it did and then asks what's next is still work done. A message that is only a question
-isn't: nothing is finished, so it gets the tilt.
+How a turn came out is first what it did, then what the agent says of it at its end. Boop reads
+those words with patterns, so now and then it reads them wrong. That is why words alone never make a
+big sad moment or change its mood:
+
+- **A failure is a fact.** The turn ended on an error, or its last check was red and the agent did
+  nothing more after it but look. Only then is Boop upset.
+- **"I couldn't fix this"**, with no such fact, gets a tilt of the head, and "stopped there".
+- **"I fixed the layout, but the login test still fails"** gets the tilt too, with "not all done yet":
+  no cheer and no sulk. So does a turn whose push was rejected.
+- **A question is your turn**, whatever else the message says. It gets the tilt. Work that says what
+  it did and then offers more is still work done.
+- **Proof beats a footnote.** The checks all pass, or the push went out, and the agent adds "I left
+  the docs for later". That is a win, a small one.
+- **A chat has nothing to finish**, nor has a turn that only looked. "No, that doesn't work offline"
+  is a good answer, so it gets the nod.
+
+The story of a bug ("the login was still broken because...") is no give-up, and when Boop isn't sure,
+it takes a plain finish.
 
 An agent that is cut off has not failed. A usage limit, a busy server or a lost connection gets a
 small sorry face and a sign that says which ("Claude hit its limit"). Boop's mood stays as it was.
@@ -182,11 +193,11 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | The turn | Size |
 | --- | --- |
 | A chat or a stopped turn | Small |
-| One that says part of it isn't working, or that it can't tell, or whose push failed | Small, with no cheer, and "not all done yet" or "the push didn't go". After 5 minutes of work, Lively says what is left |
+| One that says it couldn't, or that part of it isn't working, or that it can't tell, or whose push failed | Small, with no cheer, and "stopped there", "not all done yet" or "the push didn't go". After 5 minutes of work, Lively says what is left. With checks that pass or a push that went out, a small win |
+| A win with a red check that never ran again | Small |
 | A win while Boop is sad or cross | Small, and grudging |
 | A win after a prompt of yours that sounded fed up | Small. Medium for a hard-won one of 5 minutes or more |
 | It ended by asking you | Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after |
-| A win of 45 minutes or more | Big: the gold |
 | A win of 15 minutes or more, or a hard-won one of 5 or more | Big: the gold. Medium once the day has had three |
 | A win just after a fix or a push that Boop already cheered | Small |
 | It failed | Big from 1 minute on, else medium |
@@ -325,11 +336,11 @@ confetti.
 | Mood | Starts when | Ends or eases when |
 | --- | --- | --- |
 | **Calm** | Nothing much happens. The resting mood | |
-| **Happy** | A long turn is done, a check passes after it failed, you are kind, you come back | After 30 minutes, to calm |
+| **Happy** | A long turn is done, a check passes or a push goes out after it failed, you are kind, you come back | After 30 minutes, to calm |
 | **Focused** | You sound frustrated, or a check fails while it is already a bit cross: it digs in | 3 minutes after the last agent stops |
 | **Proud** | While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy | After 15 minutes, to happy |
 | **Cross**, three levels | A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level | One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks, your good news or any finished turn takes off one |
-| **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one |
+| **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up on a red check | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one |
 | **Lonely**, three levels | Boop no longer feels close to you (see [closeness](#growth)) | As closeness grows. Kind words help at once |
 
 - **A good mood is a cushion.** While Boop is happy, one failed check gets a put-out face, and the
@@ -362,7 +373,7 @@ The **meme faces** are rare, for comic timing, and never come twice in a row:
 | Side eye | An agent's steps keep failing |
 | Smug | A fix, a win after failures, or praise for the work. "It knew all along" |
 | Silent scream | The third failed check in a row, or a turn that fails after two failed checks |
-| Faint | A very long turn fails, or an agent gives up. Or it plays dead at a run of pokes |
+| Faint | A very long turn fails, or an agent gives up on a red check. Or it plays dead at a run of pokes |
 
 A sixth, the squint, is drawn, but nothing uses it yet.
 
@@ -564,7 +575,7 @@ a thread you closed or an agent you answered, is dropped.
 | Kind | Which moments | After Boop's last sentence |
 | --- | --- | --- |
 | Always, you | Your words. A prompt that sounds fed up, or that names Boop. The day's first hello. You, back after days | At once |
-| Always, the work | A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up | At once |
+| Always, the work | A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up on a red check | At once |
 | Cheer | A win that is medium or bigger | About 2 minutes |
 | Company | A line about the work while an agent works, only with an ElevenLabs key | 8 to 12 minutes after the last one, none in a turn's first 5 |
 | Musing | A quiet moment | About 12 minutes |

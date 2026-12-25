@@ -301,9 +301,11 @@ final class RulesDecisionTests: XCTestCase {
         XCTAssertEqual(read(end, finish(length: "long").merging(push) { $1 }), RulesDecision.Read(slot: .echo, cues: [.turnDone, .longDone]))
         XCTAssertEqual(read(end, finish("failed")).cues, [.turnFailed])
         XCTAssertEqual(read(end, finish("failed", length: "very long")).cues, [.veryLongFailed])
-        XCTAssertEqual(read(end, finish(kind: "stuck")).cues, [.gaveUp], "done, but it says it couldn't finish")
+        XCTAssertEqual(read(end, finish("failed", kind: "stuck")).cues, [.gaveUp], "its last check red, and it says it couldn't finish")
+        XCTAssertEqual(read(end, finish(kind: "stuck")), RulesDecision.Read(slot: .chat), "words alone, which may be read wrong, move no mood")
         XCTAssertEqual(read(end, finish(kind: "question")).slot, .chat)
-        XCTAssertEqual(read(event(.act, .end, "push", data: ["passed": true]), [:]).slot, .shipped)
+        XCTAssertEqual(read(event(.act, .end, "push", data: ["passed": true]), [:]), RulesDecision.Read(slot: .shipped))
+        XCTAssertEqual(read(event(.act, .end, "push", data: ["passed": true]), ["failed_before": 1]).cues, [.checkFixed], "out at last, as a check fixed")
         XCTAssertEqual(read(event(.act, .end, "push", data: ["passed": false]), [:]).slot, .checkFailed)
     }
 
@@ -711,7 +713,7 @@ final class RulesDecisionTests: XCTestCase {
         XCTAssertEqual(meme(end, after(finish("failed"), checks: 2)), "silent_scream", "failures piled up")
         XCTAssertEqual(meme(end, finish("failed", length: "very long")), "faint")
         XCTAssertEqual(meme(end, after(finish("failed", length: "very long"), checks: 3)), "faint", "a very long turn faints first")
-        XCTAssertEqual(meme(end, finish(kind: "stuck")), "faint", "the agent gave up")
+        XCTAssertEqual(meme(end, finish("failed", kind: "stuck")), "faint", "the agent gave up")
         XCTAssertNil(meme(tool, check("ok", before: 1), mood: "sad"), "sad is never smug")
         XCTAssertEqual(meme(tool, check("ok", before: 1), mood: "cross"), "smug", "cross may be: it knew it")
         XCTAssertEqual(Set(CharacterPack.active.boardFaces.map(\.id)).subtracting(["squint"]),

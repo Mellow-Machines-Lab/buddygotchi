@@ -43,7 +43,7 @@
 {"line": "skit.win", "words": "Lovely stuff", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Beautiful", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Splendid", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "skit.win", "words": "Big tiny win", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "skit.win", "words": "Big tiny win", "purpose": "cheer", "needs": ["finished", "finished_little"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Game on", "purpose": "cheer", "needs": ["luck"], "say_when": "The person hopes for luck, and Boop cheers them on."}
 {"line": "skit.win", "words": "Bada bing", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Nailed it", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
@@ -202,7 +202,7 @@
 {"line": "sentence.win", "words": "A little bow", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "I'll take a little bow", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "And now, a tiny bow", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
-{"line": "sentence.win", "words": "One for the books!", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
+{"line": "sentence.win", "words": "One for the books!", "purpose": "brag", "needs": ["finished", "finished_long"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "One for the fridge!", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "Cue the tiny trumpet!", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "And the crowd goes wild", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
@@ -214,13 +214,13 @@
 {"line": "sentence.win", "words": "Done. Look at that!", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "Voila!", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "Big finish, little arms", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
-{"line": "sentence.win", "words": "Tiny victory!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "sentence.win", "words": "Tiny victory!", "purpose": "cheer", "needs": ["finished", "finished_little"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Hey, we pulled it off", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "You and me. High five!", "purpose": "cheer", "needs": ["high_five"], "say_when": "The person gave Boop a high five."}
 {"line": "sentence.win", "words": "That deserves a wiggle", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Look at us go!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Little fist bump!", "purpose": "cheer", "needs": ["high_five"], "say_when": "The person gave Boop a high five."}
-{"line": "sentence.win", "words": "Brought you a little win", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "sentence.win", "words": "Brought you a little win", "purpose": "cheer", "needs": ["finished", "finished_little"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Done. Jelly jiggle!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Tiny confetti time!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "We make a good team", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
@@ -230,7 +230,7 @@
 {"line": "sentence.win", "words": "Hooray, it's ready!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Bingo. All set!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Woot! All yours", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "sentence.win", "words": "A little win for us", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "sentence.win", "words": "A little win for us", "purpose": "cheer", "needs": ["finished", "finished_little"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Another one for us", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "What a team!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Tiny drumroll. Done!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
@@ -275,7 +275,7 @@
 {"line": "sentence.win", "words": "And that's a finish", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "Beep beep. All set", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "I'm done. You're up", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
-{"line": "sentence.win", "words": "A neat little finish", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "sentence.win", "words": "A neat little finish", "purpose": "report", "needs": ["finished", "finished_little"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "All set. Over to you", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "That one's wrapped up", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win.all-yours", "words": "Done! All yours", "purpose": "report", "needs": ["finished"], "say_when": "A task is done and is the person's now."}

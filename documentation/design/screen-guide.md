@@ -550,7 +550,7 @@ lids and the gaze doing the acting. A Moment shows one only at its rare
 moment (`RulesDecision.meme`): deadpan at a second failed check, side-eye at
 calls failing in a row, smug at a fix, a hard-won win or praise for the work, the
 silent scream as failures pile up, a faint when a very long turn fails or the agent
-gives up. Squint has none yet. The back wears side-eye too.
+gives up on a red check. Squint has none yet. The back wears side-eye too.
 
 | Face | Looks | Its move |
 | --- | --- | --- |

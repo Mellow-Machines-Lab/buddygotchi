@@ -34,8 +34,8 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(move(finish("failed")), "failure")
         XCTAssertNil(move(finish("stopped")), "a stopped turn is just the face")
         XCTAssertEqual(move(finish(kind: "done")), "success")
-        XCTAssertEqual(move(finish(kind: "stuck")), "failure", "done, but it says it couldn't finish")
-        XCTAssertEqual(move(finish(kind: "answer")), "success", "work that ends answering is still work")
+        XCTAssertEqual(move(finish(kind: "stuck")), "tilt", "done, but it says it couldn't finish: a guess, so no failure")
+        XCTAssertEqual(move(finish(kind: "answer")), "relieved nod", "a turn that made nothing only answers")
         XCTAssertEqual(move(finish(kind: "other")), "success")
         // A question back plays no finish, only a tilt of the head at you,
         // in either mode, and names no thread: no pill after work.
@@ -45,7 +45,19 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertFalse(MomentRule.namesTurn(finish(kind: "question")), "no pill after work")
         XCTAssertEqual(move(finish(minutes: 9, kind: "partly")), "tilt", "part of it isn't working: no win yet, look at it")
         XCTAssertEqual(move(finish("failed", kind: "partly")), "tilt", "nor a failure, though its last check is red")
+        XCTAssertEqual(move(finish("failed", kind: "done")), "failure", "it says done, its last check says no")
+        XCTAssertEqual(move(finish("failed", asks: true)), "tilt", "a turn that asks is a question first")
         XCTAssertEqual(move(finish("failed", kind: "stuck")), "failure")
+        // What the turn did beats what it says: with its checks passing or
+        // its push out, a footnote takes no win away, only its size.
+        let passed: Facts = ["topics": ["tests": "passing"]], pushed: Facts = [TranscriptView.pushOutFact: true]
+        for proof in [passed, pushed] {
+            let facts = finish(minutes: 20, kind: "partly").merging(proof) { $1 }
+            XCTAssertEqual(move(facts), "success", "\(proof)")
+            XCTAssertEqual(MomentRule.size(end, facts: facts, mood: "calm"), MomentRule.small, "no gold with a part missing")
+        }
+        XCTAssertEqual(move(finish(kind: "partly").merging(["topics": ["tests": "failing", "build": "passing"]]) { $1 }), "tilt", "the tests are still red")
+        XCTAssertEqual(MomentRule.size(end, facts: finish(minutes: 20).merging(["topics": ["tests": "failing"]]) { $1 }, mood: "calm"), MomentRule.small, "red, changed and never run again: no gold")
         XCTAssertEqual(move(finish().merging([TranscriptView.pushFailedFact: true]) { $1 }), "tilt", "its push never went out")
         XCTAssertEqual(move(finish(minutes: 9, kind: "question", lines: 40)), "tilt", "only a question, whatever it edited: it isn't finished")
         // Work that tells what it made and then asks is still its win; the
@@ -55,13 +67,12 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertTrue(MomentRule.namesTurn(finish(minutes: 9, asks: true, lines: 40)))
         XCTAssertTrue(MomentRule.namesTurn(finish("stopped")), "a stopped work turn's face still does")
         // A chat turn done: a nod, however it ends its message, sized by
-        // how long it ran; failed or giving up, a wince; neither names its
+        // how long it ran; failed, a wince; neither names its
         // thread.
         for kind in [nil, "answer", "done", "other"] {
             XCTAssertEqual(move(finish(minutes: 0.1, kind: kind, mode: .chat)), "nod", kind ?? "no reading")
         }
         XCTAssertEqual(move(finish("failed", mode: .chat)), "wince")
-        XCTAssertEqual(move(finish(kind: "stuck", mode: .chat)), "wince")
         for chat in [finish(mode: .chat), finish("failed", mode: .chat), finish("stopped", mode: .chat)] {
             XCTAssertFalse(MomentRule.namesTurn(chat), "\(chat)")
         }
@@ -157,7 +168,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(size(finish(minutes: 20).merging(often) { $1 }), "medium", "gold is rare: a day has three")
         XCTAssertEqual(size(finish(minutes: 9, checksFailed: 3).merging(often) { $1 }), "medium")
         XCTAssertEqual(size(finish(minutes: 20).merging([TranscriptView.goldsTodayFact: 2]) { $1 }), "big")
-        XCTAssertEqual(size(finish(minutes: 45).merging(often) { $1 }), "big", "but for an epic one")
+        XCTAssertEqual(size(finish(minutes: 45).merging(often) { $1 }), "medium", "an hour's work too")
         XCTAssertEqual(size(finish(minutes: 20).merging([TranscriptView.pushFailedFact: true]) { $1 }), "small", "its push never went out")
         XCTAssertEqual(size(finish(minutes: 9, mode: .chat)), "small", "a chat turn")
         XCTAssertEqual(size(finish("failed", minutes: 9, mode: .chat)), "small", "a chat turn's failure: a small wince")
@@ -301,7 +312,7 @@ final class MomentRuleTests: XCTestCase {
     /// Every row of Boop's manners can happen and says a way there is, each
     /// moment ends in a plain row, and another file does otherwise.
     func testTheMannersAreThePacks() {
-        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "huge", "hard", "fixed", "pushed", "partly", "fedup", "epic", "often"]
+        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "huge", "hard", "fixed", "pushed", "partly", "fedup", "often"]
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "said", "waved", "evening", "long"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright", "again", "instant"], .idle: ["waiting", "remembered", "musing"],

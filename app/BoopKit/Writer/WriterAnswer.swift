@@ -232,11 +232,11 @@ extension WriterAnswer {
     /// | you show up for the first time today | that, and that a hello is always due |
     /// | you come back from a break, or after days away | that; from a break, that most get silence |
     /// | a turn of `longTurnMs` or more done | that, with its minutes |
-    /// | a long turn done (`longTier`), its last message saying part of it isn't working | that, and to say which part |
+    /// | a long turn done (`longTier`), its last message saying part of it isn't working, or that it couldn't | that, and to say which part |
     /// | a turn of a minute or more done after checks failed twice or more on the way (not the echo of a fix Boop just cheered) | that |
     /// | a thread's `Asides.failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
     /// | a failed turn of `longTurnMs` or more | that, with its minutes |
-    /// | an agent giving up | that |
+    /// | a failed turn whose agent says it gave up | that |
     /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again after two failures or more | that |
     /// | a push going out | that |
     /// | a stroke, a hold, a pick-up, a shake, pokes on end | your hand |
@@ -266,7 +266,7 @@ extension WriterAnswer {
         let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = MomentRule.hardWon(facts)
         let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
         if MomentRule.partly(facts), Moment.tier(lengthMs: ms) >= longTier {
-            return ("a turn of \(minutes) minutes just finished, but part of it isn't working. " + partly, false)
+            return ("a turn of \(minutes) minutes just finished, but \(MomentRule.says(facts) == .stuck ? "it seems it couldn't get there" : "part of it isn't working"). " + partly, false)
         }
         let nth = { (n: Int) in n == 2 ? "2nd" : n == 3 ? "3rd" : "\(n)th" }
         switch slot {

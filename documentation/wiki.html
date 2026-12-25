@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 4be6c8294dcde39b -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: f54e5c64f31db6ab -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -641,13 +641,24 @@ smug &quot;Done, the hard way&quot;.</p>
 <p>Failures work the same way: a flinch, a red monitor, a sign in a clay red. Boop is upset on your
 side, and never blames you. A chat gets only a nod, and if it ended with a question you have
 not answered, one soft tap a minute later.</p>
-<p>How a turn came out is what the agent says of it at its end, not only that it ended. &quot;I couldn't fix
-this&quot; is a give-up, though no error came. &quot;I fixed the layout, but the login test still fails&quot; is
-neither: Boop tilts its head at it, with no cheer and no sulk, even if the last test run was red.
-So is a turn whose push was rejected: the work never went out. The story of a bug (&quot;the login was
-still broken because...&quot;) is no give-up, and when Boop isn't sure, it takes a plain finish. Work that
-says what it did and then asks what's next is still work done. A message that is only a question
-isn't: nothing is finished, so it gets the tilt.</p>
+<p>How a turn came out is first what it did, then what the agent says of it at its end. Boop reads
+those words with patterns, so now and then it reads them wrong. That is why words alone never make a
+big sad moment or change its mood:</p>
+<ul>
+<li><strong>A failure is a fact.</strong> The turn ended on an error, or its last check was red and the agent did
+nothing more after it but look. Only then is Boop upset.</li>
+<li><strong>&quot;I couldn't fix this&quot;</strong>, with no such fact, gets a tilt of the head, and &quot;stopped there&quot;.</li>
+<li><strong>&quot;I fixed the layout, but the login test still fails&quot;</strong> gets the tilt too, with &quot;not all done yet&quot;:
+no cheer and no sulk. So does a turn whose push was rejected.</li>
+<li><strong>A question is your turn</strong>, whatever else the message says. It gets the tilt. Work that says what
+it did and then offers more is still work done.</li>
+<li><strong>Proof beats a footnote.</strong> The checks all pass, or the push went out, and the agent adds &quot;I left
+the docs for later&quot;. That is a win, a small one.</li>
+<li><strong>A chat has nothing to finish</strong>, nor has a turn that only looked. &quot;No, that doesn't work offline&quot;
+is a good answer, so it gets the nod.</li>
+</ul>
+<p>The story of a bug (&quot;the login was still broken because...&quot;) is no give-up, and when Boop isn't sure,
+it takes a plain finish.</p>
 <p>An agent that is cut off has not failed. A usage limit, a busy server or a lost connection gets a
 small sorry face and a sign that says which (&quot;Claude hit its limit&quot;). Boop's mood stays as it was.</p>
 <p>After a Moment that matters, Boop may ask for something. It holds up a palm for a high five,
@@ -671,8 +682,12 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <td>Small</td>
 </tr>
 <tr>
-<td class="wrap">One that says part of it isn't working, or that it can't tell, or whose push failed</td>
-<td>Small, with no cheer, and &quot;not all done yet&quot; or &quot;the push didn't go&quot;. After 5 minutes of work, Lively says what is left</td>
+<td class="wrap">One that says it couldn't, or that part of it isn't working, or that it can't tell, or whose push failed</td>
+<td>Small, with no cheer, and &quot;stopped there&quot;, &quot;not all done yet&quot; or &quot;the push didn't go&quot;. After 5 minutes of work, Lively says what is left. With checks that pass or a push that went out, a small win</td>
+</tr>
+<tr>
+<td class="wrap">A win with a red check that never ran again</td>
+<td>Small</td>
 </tr>
 <tr>
 <td class="wrap">A win while Boop is sad or cross</td>
@@ -685,10 +700,6 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <tr>
 <td class="wrap">It ended by asking you</td>
 <td>Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after</td>
-</tr>
-<tr>
-<td class="wrap">A win of 45 minutes or more</td>
-<td>Big: the gold</td>
 </tr>
 <tr>
 <td class="wrap">A win of 15 minutes or more, or a hard-won one of 5 or more</td>
@@ -929,7 +940,7 @@ confetti.</p>
 </tr>
 <tr>
 <td><strong>Happy</strong></td>
-<td>A long turn is done, a check passes after it failed, you are kind, you come back</td>
+<td>A long turn is done, a check passes or a push goes out after it failed, you are kind, you come back</td>
 <td>After 30 minutes, to calm</td>
 </tr>
 <tr>
@@ -949,7 +960,7 @@ confetti.</p>
 </tr>
 <tr>
 <td><strong>Sad</strong>, three levels</td>
-<td>Rude words, sad news, a very long turn that fails, an agent that gives up</td>
+<td>Rude words, sad news, a very long turn that fails, an agent that gives up on a red check</td>
 <td>One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one</td>
 </tr>
 <tr>
@@ -1017,7 +1028,7 @@ and says &quot;I forgive you&quot;. After a failure it thanks you: &quot;I neede
 </tr>
 <tr>
 <td>Faint</td>
-<td>A very long turn fails, or an agent gives up. Or it plays dead at a run of pokes</td>
+<td>A very long turn fails, or an agent gives up on a red check. Or it plays dead at a run of pokes</td>
 </tr>
 </tbody>
 </table></div>
@@ -1380,7 +1391,7 @@ a thread you closed or an agent you answered, is dropped.</p>
 </tr>
 <tr>
 <td>Always, the work</td>
-<td>A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up</td>
+<td>A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up on a red check</td>
 <td>At once</td>
 </tr>
 <tr>

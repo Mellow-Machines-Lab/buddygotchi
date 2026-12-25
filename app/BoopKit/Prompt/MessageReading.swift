@@ -56,7 +56,9 @@ public enum MessageText: ReadingText {
         case stuck
         /// Some of it isn't working.
         case partly
-        /// It wants something of you before it can go on, or a try failed.
+        /// It wants something of you before it can go on.
+        case waits
+        /// A try failed.
         case blocked
         /// It can't vouch for the work.
         case unsure
@@ -85,12 +87,12 @@ public enum MessageText: ReadingText {
         (.stuck, [
             #"(?:\b(?:i|we) ?(?:still |also |just |really )?|^)"# + cant + #" (?:\w+ )?(?:get|fix|finish|complete|continue|do|solve|resolve|make|push|proceed|go on|go (?:any )?further|change|download|access|read|reach|build|deploy|implement|apply|merge|locate|install|work out|figure out|(?:find|see) (?:a|any|the)(?: \w+)? (?:way|cause|reason|fix))\b"#,
             #"\bi \w+ (?:\w+ ){0,4}and (?:can't|couldn't) (?:continue|finish|go on)\b"#, #"\b(?:can't|cannot|couldn't) (?:\w+ ){1,4}from here\b"#,
-            #"\bi(?:'m| am) (?:still |now |completely )?(?:stuck|blocked|out of ideas|not making|not getting anywhere|not allowed|stopping here|giving up|stumped|going (?:round )?in circles)\b"#,
-            #"\bi (?:stopped(?: here| there)?(?=\W*$)|gave up|give up|(?:hit|ran into) a wall)\b"#,
+            #"\bi(?:'m| am) (?:still |now |completely )?(?:stuck|blocked|out of ideas|not making|not getting anywhere|not allowed|(?:going to stop|stopping) here|giving up|stumped|going (?:round )?in circles)\b"#,
+            #"\bi(?:'ve| have)? (?:stopped(?: here| there)?(?=\W*$)|gave up|give up|(?:hit|ran into) a wall)\b"#,
             #"\bi(?:'ve| have)? (?:ran|run) out of (?:ideas|things|options|context|time|room)\b"#, #"^(?:this|it) isn't working\b"#,
-            #"\bi haven't (?:fixed|finished|solved)\b"#, #"\b(?:had|have) to (?:stop|abandon|give up)\b"#, #"^(?:still )?no luck\b"#, #"\bdead end\b"#, #"\bbeats? me\b"#,
+            #"\bi haven't (?:fixed|finished|solved)\b"#, #"\b(?:had|have) to (?:stop|abandon|give up)\b"#, #"^(?:still |sorry, )?no luck\b"#, #"\bdead end\b"#, #"\bbeats? me\b"#,
             #"(?<!was )(?<!were )(?<!been )\bstill (?:fail(?:s|ing)?|broken|red|slow|crash(?:es|ing)?|happens|there|not|won't|doesn't|don't|can't)\b"#,
-            #"\b(?:tests?|build|suite|it|this|that|ci) (?:do|does|wo)(?:n't| not) (?:work|pass|build|compile|start)\b"#,
+            #"\b(?:tests?|build|suite|it|this|that|ci) (?:do|does|wo)(?:n't| not) (?:work|pass|build|compile|start)\b(?! (?:on|in|for|with|at|when)\b|.*\byet\b)"#,
             #"(?:\bis|\bare|:|^) ?not working\b"#,
         ]),
         (.partly, [
@@ -98,10 +100,11 @@ public enum MessageText: ReadingText {
             #"^(?=.*\b(?:pass(?:es|ed|ing)?|works?|done|fail(?:s|ed|ing)?|green|red|ran|(?!unused)\w+ed)\b)(?!.*\b(?:was|were)\b).*\b(?<n>\d+|one|two|three|four|five|six) of (?:the |our |your )?(?!\k<n>\b)(?:\d+|two|three|four|five|six|seven|eight|nine|ten)\b"#,
             #"\bof them (?:\w+ )?fail\b"#, #"^(?:most|half) of\b.*\b(?:works?|pass(?:es)?|(?:is|are) (?:\w+ed|done|in|there|on))\b"#,
             #"\b(?:is|only|just) partial\b"#, #"\bpartially\b"#, #"(?<!failed )\bhalfway\b(?! (?:down|up|through))"#, #"\b(?:mostly|almost|nearly|half) (?:done|there|finished|work(?:s|ing))\b"#,
-            #"\b(?:everything|all|every \w+)\b.* (?:except|but|apart from)\b"#,
+            #"(?<!allows )(?<!blocks )\b(?:everything|all|every \w+)\b.* (?:except|but|apart from)\b"#,
             #"\bi (?:still )?(?:don't have|can't find|couldn't find|haven't found|haven't been able to find)(?=\W*$)"#, #"\bi haven't (?:\w+ed(?=\W*$)|(?:worked|figured|found) out\b)"#, #"\bi still (?:have|need) to\b"#, #"\bi(?:'ve| have) (?:only )?started (?:on|with)\b"#, #"\b(?:is|are) next(?=\W*$)"#,
             #"\b"# + number + #" (?:tests? )?(?:is|are) skipped\b"#, #"\bstopped (?:short|before)\b"#,
-            #"\b(?:hasn't|haven't|didn't|doesn't) (?:improved?|help(?:ed)?)\b"#, #"\b(?:is|are|got) worse\b"#, #"\b(?:is|are) (?:still )?(?:only |just )?a (?:stub|placeholder)\b"#,
+            #"\b(?:hasn't|haven't|didn't|doesn't) (?:improved?|help(?:ed)?)\b"#, #"\b(?:is|are|got) worse\b"#, #"\b(?:is|are) (?:still )?(?:only |just )?a (?:[\w-]+ )?(?:stub|placeholder)\b"#,
+            #"\b(?:can't|cannot|couldn't|could not) reproduce (?:it|this|that|the \w+)(?=\W*$| (?:yet|here|locally)\b)"#,
             #"\b(?:one|version|half) (?:crashes|fails|hangs|is waiting)\b"#, #"\bfrom \d+ (?:\w+ )?(?:failing|failures|errors)(?: \w+)? to (?!0\b|zero|none)"#,
             // What's left: "the other two time out", "14 are left".
             #"^(?:the )?(?:others?(?: \w+)?|rest|last (?:one|two|three)|remaining \w+)\b.*(?:\bfails?\b|\btimes? out\b|n't\b(?! (?:need|change|touch))|\bnot\b|\bneeds?\b|\bmissing\b)"#,
@@ -116,33 +119,35 @@ public enum MessageText: ReadingText {
             #"\b(?:doesn't|don't|won't|isn't|aren't|not|haven't|hasn't|wouldn't) (?!"# + later + #")(?:\w+ ){1,4}yet\b"#, #"\bno \w+ yet\b"#,
             #"\b(?:is|are|does|do) not(?=\W*$|:)"#, #"\b(?:doesn't|don't|isn't|aren't)(?=\W*$)"#,
             #"\b(?:doesn't|don't|won't|isn't|aren't) (?:load|work|start|open|boot|build|compile|render|connect|pass|finish|play|sav|respond|updat|show up|appear)(?:e|ing|ed)?\b(?!.*\b(?:any ?more|any longer|twice|again)\b)"#,
-            #"(?<!was )(?<!were )(?<!been )\bstill (?:\w+ )?"# + trouble + #"\b"#, #"\bstill needs? (?:work|\w+ing|to be)\b"#,
+            #"(?<!was )(?<!were )(?<!been )\bstill (?:\w+ )?"# + trouble + #"\b"#, #"\bstill needs? (?:work|\w+ing|to be)\b"#, #"\b(?:is|are) still open(?=\W*$)"#,
             #"\bstill ha(?:s|ve) (?:\w+ ){0,2}(?:wrong|bugs?|issues?|problems?|errors?|gaps?)\b"#,
             #"\b(?:is|are|stays?|looks?|comes? (?:out|up|back)) (?:just |completely |now |still )?(?:blank|empty|broken|cut off|garbled|garbage|flaky|unreliable|unstable|off by(?! default))\b"#,
             #"\bthrows an? (?:\d+|error|exception)\b"#, #"\bnever (?:completes|finishes|returns|loads|arrives|shows up|starts)\b"#, #"\bdoes nothing\b"#,
             #"^(?:so )?(?:nothing (?:was |has )?changed|changed nothing)\W*$"#, #"\bhaven't changed anything\b"#,
         ]),
-        (.blocked, [
+        (.waits, [
             #"\bi(?:'ll| will)? need (?:you|your|the|an?|access)\b"#, #"\b(?:you'll|you will) need to give\b"#,
             #"\bneeds your (?:ok|okay|approval|decision|login|access)\b"#, #"\bwaiting (?:on|for) (?:you|your)\b"#,
             #"\bi (?:have no|don't have(?: any| the)?) (?:\w+ )?(?:access|permissions?|credentials|key|fix)\b"#, #"\b(?:permission|access) denied\b"#,
-            #"\b(?:rejected|rejects|refused|refuses) my\b"#, #"\brefuses? to\b(?!.*\bwithout\b)"#,
+            #"\b(?:rejected|rejects|refused|refuses) my\b"#, #"\brefuses? to\b(?!.*\bwithout\b)"#, #"\bpush rejected\b|\bremote rejected\b"#,
             #"\b(?:push|deploy(?:ment)?|merge|upload|release|request|commit) (?:was|got|is|were) (?:rejected|refused|denied|blocked)\b"#,
+        ]),
+        (.blocked, [
             #"\b(?:none|neither) of (?:them|these|those|it|the \w+)\b(?=.*(?:work|help|got|fix))"#, #"\bnothing (?:worked|helped|i (?:tried|did))\b"#,
             #"\b(?:this|that|it) (?:didn't|did not) (?:work|help)\b"#,
             #"\b(?:the|this) (?:deploy(?:ment)?|build|upgrade|migration|install(?:ation)?|import|update|push|merge|fix|request) (?:failed|timed out)\b"#,
             #"^unfortunately\b.*(?:n't|\bnot|\bunable|\bfailed|\bno)\b"#,
         ]),
         (.unsure, [
-            #"(?:\b(?:i|we) ?(?:still |also )?|^)(?:"# + cant + #"|haven't|have not|didn't|did not) (?:\w+ )?(?:test(?:ed)?|check(?:ed)?|verif(?:y|ied)|confirm(?:ed)?|compiled?|reproduced?|run|ran|tried|try|validated?)\b(?!.*"# + elsewhere + ")",
+            #"(?:\b(?:i|we) ?(?:still |also )?|^)(?:"# + cant + #"|haven't|have not|didn't|did not) (?:\w+ )?(?:test(?:ed)?|check(?:ed)?|verif(?:y|ied)|confirm(?:ed)?|compiled?|reproduced?|(?:run|ran)(?! (?:it|the script|the migration)\b)|tried|try|validated?)\b(?!.*"# + elsewhere + ")",
             #"\b(?:haven't|hasn't|have not|has not) been (?:run|tested|verified|checked|tried)\b(?!.*"# + elsewhere + ")",
             #"\bi (?:don't know|can't explain)\b"#, #"\bi (?:don't|can't) (?:see|understand|say|promise|be sure|guarantee)(?=\W*$| (?:it|that|this|for)\b)"#,
             #"\bi'm not (?:\w+ )?(?:sure|certain)\b"#, #"\bi can't tell\b"#, #"\b(?:untested|unverified)\b(?!.*"# + elsewhere + ")",
         ]),
         (.done, [
-            #"^(?:done|fixed|resolved|solved|shipped|deployed|merged|implemented|finished|completed?|all (?:set|done|good|green)|works)\b"#,
-            #"\b(?:is|are|'s|'re|(?:has|have|'ve) been) (?:now |all |both )?(?:fixed|gone|resolved|solved|done|correct|handled|live|up|green|clean|in place|in(?=\W*$| and\b)|working|complete|finished|ready|deployed|implemented|running)\b"#,
-            #"\b(?:i|we)(?:'ve| have)? (?:just |now |also )?(?:fixed|finished|solved|resolved|implemented|shipped|deployed|completed)\b"#,
+            #"^(?:done|fixed|resolved|solved|shipped|deployed|published|released|pushed|merged|implemented|finished|completed?|all (?:set|done|good|green)|works)\b"#,
+            #"\b(?:is|are|'s|'re|(?:has|have|'ve) been) (?:now |all |both )?(?:fixed|gone|resolved|solved|done|correct|handled|live|up|green|clean|in place|in(?=\W*$| and\b)|working|complete|finished|ready|deployed|implemented|running|published|released|pushed|merged)\b"#,
+            #"\b(?:i|we)(?:'ve| have)? (?:just |now |also )?(?:fixed|finished|solved|resolved|implemented|shipped|deployed|completed|published|released|pushed|merged)\b"#,
             #"\bfixed (?:it|that|them|this|both|all)\b"#, #"\bworks\b"#, #"\bno longer\b"#, #"\beverything (?:builds|compiles|loads|runs)\b"#,
             #"\b(?:tests?|suite|build|checks?|ci|everything|it|all|now|both)(?: \w+)? pass(?:es|ed)?\b"#, #"\b[1-9][\d,]* passed\b"#,
         ]),
@@ -154,13 +159,17 @@ public enum MessageText: ReadingText {
 
     /// What it says of its turn, by its clauses' claims, and whether it
     /// ends by asking you something. When its claims don't agree, it's
-    /// neither a give-up nor a win:
+    /// neither a give-up nor a win. This is a guess, made with patterns,
+    /// and now and then a wrong one: what Boop shows for it stays small
+    /// (`MomentRule.finish`), and a turn that asks is a question first.
     ///
     /// | It claims | It says |
     /// | --- | --- |
+    /// | anything that isn't done, and it asks | a question: it's your turn, and nothing failed |
     /// | it couldn't | stuck; partly when it also got something working, did something first, or only can't vouch for it |
     /// | some of it isn't working | partly |
-    /// | it's blocked or a try failed | done when it then works; partly when it did something; else stuck |
+    /// | it waits for something of yours | done when it works all the same, else partly |
+    /// | a try failed | done when it then works; partly when it did something; else stuck |
     /// | it can't vouch for it | done when it works all the same, else partly |
     /// | it works, or it did something and asks what's next | done |
     /// | nothing | a question if it asks, else nothing: a plain finish, one that then offers more too |
@@ -168,11 +177,13 @@ public enum MessageText: ReadingText {
         let said = sentences(text), asks = asks(said)
         let claimed = said.flatMap(clauses).compactMap(claim(of:))
         let has = { claimed.contains($0) }
+        if asks, has(.stuck) || has(.partly) || !has(.done) && (has(.waits) || has(.blocked) || has(.unsure)) { return (.question, asks) }
         if let stuck = claimed.firstIndex(of: .stuck) {
             return (has(.done) || has(.unsure) || claimed[..<stuck].contains { $0 == .worked || $0 == .partly } ? .partly : .stuck, asks)
         }
         if has(.partly) { return (.partly, asks) }
         if has(.done) { return (.done, asks) }
+        if has(.waits) { return (.partly, asks) }
         if has(.blocked) { return (has(.worked) ? .partly : .stuck, asks) }
         if has(.unsure) { return (.partly, asks) }
         if has(.worked) { return (asks ? .done : nil, asks) }

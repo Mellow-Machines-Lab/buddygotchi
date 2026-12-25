@@ -274,14 +274,15 @@ public struct Narration: Equatable, Sendable {
         case nil: break
         }
         // Its sign names nothing, as it's no win yet, so the lane says why it looks at you.
-        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).", fact: "not all done yet") }
+        if facts[TranscriptView.pushFailedFact]?.bool == true, outcome == "done" { return Narration(cause: "\(agent)'s push\(on) didn't go out.", fact: "the push didn't go") }
+        // Read from its words, which may be read wrong: this is true either way.
+        if message == .stuck, outcome == "done" { return Narration(cause: "\(agent) stopped there\(on).", fact: "stopped there") }
+        if message == .partly, MomentRule.partly(facts) { return Narration(cause: "\(agent) got only part of it working\(on).", fact: "not all done yet") }
         switch outcome {
-        case "failed": return Narration(cause: "\(agent)'s turn\(on) failed.")
+        case "failed" where MomentRule.finish(facts) == .failure: return Narration(cause: "\(agent)'s turn\(on) failed.")
         case "stopped": return Narration(cause: "\(agent)'s turn\(on) was stopped.")
         default: break
         }
-        if message == .stuck { return Narration(cause: "\(agent) gave up\(on).") }
-        if MomentRule.partly(facts) { return Narration(cause: "\(agent)'s push\(on) didn't go out.", fact: "the push didn't go") }
         if message == .question { return Narration(cause: "\(agent) has a question for you\(on).") }
         if let topic = facts["comeback"]?.string { return Narration(cause: "\(agent) got the \(topic) passing\(on).") }
         if wins > 1 { return Narration(cause: "\(agent) finished \(wins) quick turns in a row\(on).") }

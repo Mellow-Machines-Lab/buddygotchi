@@ -8,7 +8,7 @@ working: the face of a check-in while an agent works. later: the second half of 
 world: another Boop reaches out, by its kind (boop, wave, heart, cheer): a face, and small, medium or big.
 thanks: you answered an agent. bright: its face is a bright one. again: Boop said thank you in the last ten minutes. instant: the answer came faster than a hand, so a rule on the Mac gave it. The ways: lively (a bounce or a glow, and a word), gentle (a nod or a bow, and a word), nod (that with no word) or nothing.
 idle: a quiet moment with a sign due, by its kind (waiting, remembered, musing): show or nothing.
-finish: an agent's turn ended: small (a little win), medium (confetti) or big (the gold rush). win, loss, stopped, chat (a chat turn), question (it ended by asking you); minute (it ran 1 minute or more), long (5 or more), huge (15 or more), epic (45 or more); often (the day had 3 gold rushes already); hard (checks failed twice or more on the way), fixed and pushed (Boop just cheered its fix, or its push); partly (it says part of it isn't working, or it can't tell, or its push failed), fedup (your prompt for it sounded fed up).
+finish: an agent's turn ended: small (a little win), medium (confetti) or big (the gold rush). win, loss, stopped, chat (a chat turn), question (it ended by asking you); minute (it ran 1 minute or more), long (5 or more), huge (15 or more); often (the day had 3 gold rushes already); hard (checks failed twice or more on the way), fixed and pushed (Boop just cheered its fix, or its push); partly (it says part of it isn't working, or it can't tell, or its push failed: with checks that passed or a push that went out it is still a little win), fedup (your prompt for it sounded fed up).
 card: where another agent's routine finish says whose it was, with a finish's tags and other: row (its little Boop in the row shows its XP, and nothing is held up), sign (Boop holds its name up) or nothing (the row alone shows it, and Boop doesn't move).
 line: which of the lines an agent offered may be said at its finish, with a finish's tags: plain (none that cheers), doubtful (one that doesn't cheer first) or any (the one in Boop's face first).
 ask: whether Boop may ask for a touch, such as a high five: no or yes. result: the agent has a result to show, which comes up next. win, fix, upset, back (you came back) and quiet: what it would ask at; with back, first: the day's first hello, and hours: you were gone for 2 hours or more. look: a whim that looks for you. reached: left alone, it already tried for you in the last 2 hours (a look, a sign that calls you, an ask for a pet), so it keeps itself busy.
@@ -73,7 +73,6 @@ limit: how much of an agent's limit is left, in percent, when Boop first says so
 - [finish win fedup] small
 - [finish win question long] medium
 - [finish question] small
-- [finish win epic] big
 - [finish win huge often] medium
 - [finish win long hard often] medium
 - [finish win huge] big

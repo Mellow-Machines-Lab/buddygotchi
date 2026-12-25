@@ -90,8 +90,10 @@ public final class TranscriptView {
         var checksFailed = 0
         /// This turn's checks that passed after failing.
         var fixes = 0
-        /// Whether this turn's last push failed (`pushFailedFact`).
-        var pushFailed = false
+        /// How this turn's last push came out (`pushFailedFact`, `pushOutFact`).
+        var push: Bool?
+        /// Whether the thread's last push failed, in whichever turn.
+        var pushDown = false
         /// Quick wins in a row on the thread, across turns: finishes done
         /// in under `quickWinMs`.
         var wins = InARow()
@@ -778,15 +780,19 @@ public final class TranscriptView {
             guard let key = e["session"]?.string, let s = fold.sessions.sessions[key] else { return nil }
             let t = Thread(s), agent = t.agent.rawValue, thread = threadLine(t)
             let pack = CharacterPack.active
+            var again: Int64 = 0
             if e.phase == .end, e.specificType == "push" {
                 let out = MomentOutput.pushed(e)
                 fold.counts[key]?.cheered = out ? (e.seq, e.at, nil, true) : nil
-                fold.counts[key]?.pushFailed = !out
+                fold.counts[key]?.push = out
+                if out { fold.counts[key]?.check = nil }
+                if out, fold.counts[key]?.pushDown == true { again = 1 }
+                fold.counts[key]?.pushDown = MomentOutput.pushFailed(e)
             }
             let text = e.phase == .start
                 ? EventLine.actStarted(agent: agent, kind: WorkStream.actNamed(e), thread: thread, name: name, pack: pack)
                 : EventLine.actEnded(agent: agent, kind: WorkStream.actNamed(e), thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
-            return Line(text, facts: ["act": .string(e.specificType), "thread": threadFacts(t)])
+            return Line(text, facts: ["act": .string(e.specificType), "thread": threadFacts(t), "failed_before": .int(again)])
         // A signal's line reads the log (`signal(_:_:)`).
         case .signal?, .listen?, .dream?, .memory?, .link?, .card?, .noted?, nil: return nil
         }
@@ -881,6 +887,10 @@ public final class TranscriptView {
                 break
             }
             if let topic { c.topic = topic }
+            // A red check speaks for the turn only until the agent does more
+            // than look: from there it is old news.
+            if case .callEnded = change, c.check?.failed == true, a.failed != true, topic != Topic.inspect,
+               [.edit, .shell].contains(ToolKind.of(a.tool)) { c.check = nil }
             if let topic, let failed = a.failed, TranscriptView.checks.contains(topic) {
                 c.check = (topic, failed)
                 let result = StatusReply.Result(topic: topic, outcome: failed ? "failed" : "passed", at: now)
@@ -921,13 +931,13 @@ public final class TranscriptView {
             c.ended = mode
             if mode == .work {
                 if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), step == .turnFailed || outcome == "failed")) }
-                if outcome == "done", !c.pushFailed, worked < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
+                if outcome == "done", c.push != false, worked < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
             }
             var line = turnEnded(t, c, outcome: outcome, mode: mode, error: step == .turnFailed ? a.error : nil,
                                  lengthMs: worked, at: now)
             if elsewhere { line.facts[Core.elsewhere] = true }
             if c.fedUp { line.facts[Self.fedUpFact] = true }
-            if c.pushFailed { line.facts[Self.pushFailedFact] = true }
+            if let out = c.push { line.facts[out ? Self.pushOutFact : Self.pushFailedFact] = true }
             if fold.golds.day == time.boopDay(now), fold.golds.count > 0 { line.facts[Self.goldsTodayFact] = .int(Int64(fold.golds.count)) }
             if let hits = newHits(&c, name: name) { line.notes.append(hits) }
             return line
@@ -950,7 +960,7 @@ public final class TranscriptView {
         c.check = nil
         c.checksFailed = 0
         c.fixes = 0
-        c.pushFailed = false
+        c.push = nil
         c.fedUp = false
         c.checkIns = 0
         c.hits = []
@@ -1085,6 +1095,9 @@ public final class TranscriptView {
     /// A finish's fact: its turn's last push failed, which Boop reacted to
     /// already, and the turn is no win (`MomentRule.partly`).
     public static let pushFailedFact = "push_failed"
+    /// A finish's fact: its turn's last push went out, which is proof of the
+    /// work whatever its message adds (`MomentRule.proven`).
+    public static let pushOutFact = "push_out"
     /// A finish's fact: how many gold rushes Boop's day had before it, none for no fact.
     public static let goldsTodayFact = "golds_today"
 
@@ -1116,19 +1129,24 @@ public final class TranscriptView {
     /// added to its notes. None for a finish the fold didn't line.
     func messageRead(_ e: Event) -> Line? {
         guard let key = Self.about(e, facts: nil), var finish = fold.unread.removeValue(forKey: key),
-              let reading = MessageReading(facts: e.data) else { return nil }
+              var reading = MessageReading(facts: e.data) else { return nil }
+        finish.facts["message"] = .object(reading.facts)
+        if MomentRule.answers(finish.facts) {
+            reading.kind = .answer
+            finish.facts["message"] = .object(reading.facts)
+        }
         // Work that didn't come out, or only partly, is never a win, though
         // the turn ended "done": it counts in no run of quick wins, and the
-        // run starts again. "Did it work?" gets a give-up as a failure.
-        if reading.kind == .stuck { fold.results[key]?.outcome = "failed" }
-        if reading.kind == .stuck || reading.kind == .partly, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
+        // run starts again. "Did it work?" gets a give-up as a turn that stopped.
+        if reading.kind == .stuck, fold.results[key]?.outcome == "done" { fold.results[key]?.outcome = "stopped" }
+        if MomentRule.partly(finish.facts), let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
             fold.counts[key]?.wins.reset()
             finish.facts["wins_in_a_row"] = .int(0)
             finish.text = finish.text.replacingOccurrences(of: EventLine.inARow(Int(wins), "quick win"), with: "")
         }
         let line = Line(EventLine.finished(finish.text, saying: reading),
                         notes: finish.notes + (EventLine.itsWords(reading.phrases).map { [$0] } ?? []),
-                        facts: finish.facts.merging(["message": .object(reading.facts)]) { _, b in b })
+                        facts: finish.facts)
         noteMissed(line, key: key, e)
         return line
     }

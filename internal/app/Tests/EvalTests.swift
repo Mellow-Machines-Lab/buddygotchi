@@ -126,7 +126,7 @@ final class EvalTests: XCTestCase {
             .run(try Scenario(file: Self.fixtures.appendingPathComponent("27-agent-gives-up.json")))
         XCTAssertTrue(states.all.first?.contains("\nYou asked claude on \"landing\" for a fix, in a few words.") == true, states.all.first ?? "no pass")
         XCTAssertFalse(states.all.joined().contains("fix the login redirect"), "the prompt's words never reach the brain")
-        XCTAssertTrue(states.all.last?.contains(#"\#nclaude finished turn 1 on "landing": done, a long turn, no tool calls, giving up, saying it couldn't finish.\#n  Its words: "I'm stuck"."#) == true,
+        XCTAssertTrue(states.all.last?.contains(#"\#nclaude finished turn 1 on "landing": done, a long turn, 1 tool call, giving up, saying it couldn't finish.\#n  Its words: "I'm stuck"."#) == true,
                       states.all.last ?? "no pass")
         XCTAssertFalse(states.all.joined().contains("login working"), "nor the message's")
         for (json, why) in [(#"{"name":"n","case":"c","why":"w","steps":[{"event":"pokes","at":"0s","prompt":"hi","expect":{"react":"none"}}]}"#, "step 1: prompt is only"),

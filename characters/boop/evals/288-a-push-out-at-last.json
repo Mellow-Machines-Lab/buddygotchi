@@ -1,0 +1,16 @@
+{
+  "name": "A push that goes out after one that failed cheers Boop up",
+  "case": "The push is rejected. That is a tilt, and its mood stays. The next push goes out, and that lifts its mood, as a check that passes again does.",
+  "always": true,
+  "why": "RulesDecision.reading: a push out after one that failed is MoodRules' checkFixed",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "push it"},
+    {"event": "edit", "at": "5s"},
+    {"event": "command", "at": "1m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "1m10s", "program": "git push", "half": "end", "failed": true},
+    {"event": "turn finished", "at": "8m", "message": "The push was rejected: main has two commits you don't have.", "expect": {"move": "tilt", "intensity": "small", "mood": "calm"}},
+    {"event": "turn started", "at": "20m", "prompt": "rebase and push again"},
+    {"event": "command", "at": "21m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "21m10s", "program": "git push", "half": "end", "failed": false, "expect": {"react": "pleased|proud|excited|happy", "mood": "happy|proud"}}
+  ]
+}
