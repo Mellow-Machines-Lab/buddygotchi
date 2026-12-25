@@ -71,6 +71,7 @@ extension MomentOutput {
         case "hello": (.greet, [.greeted])
         case "bye": (.greet, night || tags.contains("sleep") || (tags.contains("night") && !working) ? [.youLeave, .night] : [.youLeave])
         case "thanks" where tags.contains("luck"): (.cheer, [.luck])
+        case "thanks" where tags.contains("holiday"): (.cheer, [.goodNews])
         case "thanks" where tags.contains("news"): (.cheer, tags.contains("shipped") ? [.goodNews, .shipped] : [.goodNews])
         case "thanks" where tags.contains("sorry"): (.thanks, [.sorry])
         case "thanks" where tags.contains("thanked"): (.thanks, [.thanked])

@@ -41,7 +41,7 @@ final class StudioMomentTests: XCTestCase {
             "win": (InviteTests.finish, ["outcome": "done", "length_ms": 420_000, "length": "very long", "tools": 3], (.turns, Growth.turnXP)),
             "upset": (failed, ["outcome": "failed", "length_ms": 180_000, "length": "long", "tools": 3], nil),
             "fix": (check, ["topic": "tests", "result": "ok", "failed_before": 2], (.fixes, Growth.fixXP)),
-            "back": (RemarksTests.cameBack(), ["away_ms": 3_600_000], nil),
+            "back": (RemarksTests.cameBack(), ["away_ms": 7_200_000], nil),
         ]
         for expected in moments {
             let skit = try XCTUnwrap(expected["skit"] as? String), mood = try XCTUnwrap(expected["mood"] as? String)

@@ -557,7 +557,7 @@ final class MemoryReaderTests: XCTestCase {
         memory.attach(to: rig.pipeline)
         let h = rig.pipeline.harness
         func started() -> Event {
-            h.emit(Event.did("Boop had a moment.", for: nil, action: MomentOutput.outputName, by: "brain", open: true, facts: ["felt": "u stay up late"], at: rig.now))
+            h.emit(Event.did("Boop had a moment.", for: nil, action: MomentOutput.outputName, by: "brain", open: true, facts: ["felt": "You stay up late."], at: rig.now))
         }
         let cut = started()
         XCTAssertEqual(memory.feltShown(), [:], "not yet played")
@@ -565,7 +565,35 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(memory.feltShown(), [:], "a needs-you cut it")
         let played = started()
         h.emit(Event.ended(played.seq, action: MomentOutput.outputName, by: "brain", failed: nil, at: rig.now))
-        XCTAssertEqual(memory.feltShown().keys.sorted(), ["u stay up late"])
+        XCTAssertEqual(memory.feltShown().keys.sorted(), ["You stay up late."])
+    }
+
+    /// A note brought up rests 14 days, though the nightly write gives it a
+    /// new line, and other words.
+    func testANoteBroughtUpRestsWhateverItsLine() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let files = try MemoryStore(directory: dir, today: "2026-10-31")
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc, files: files)
+        func night(_ note: String, _ line: String) throws {
+            try files.keep(WrittenMemory.from(notes: ["you · 2026-10-31 · " + note], recently: [])!, day: "2026-10-31")
+            var days = files.days()
+            days.signs = [note: line]
+            memory.keep(days)
+        }
+        let t0 = at(2026, 10, 31, 9), day = 24 * hour
+        try night("You give your agents short asks.", "few words, big asks")
+        let felt = try XCTUnwrap(memory.felt(at: t0).first)
+        XCTAssertEqual(felt.line, "few words, big asks")
+        memory.keepBrought(["felt": .string(felt.note)], at: t0)
+        try night("You give your agents short asks.", "three words and go")
+        XCTAssertEqual(memory.felt(at: t0 + day), [], "a new line for the same note")
+        try night("You give your agents short asks, as usual.", "short asks again")
+        XCTAssertEqual(memory.felt(at: t0 + 2 * day), [], "the note reworded")
+        try night("You take a walk after lunch.", "walk today?")
+        XCTAssertEqual(memory.felt(at: t0 + 2 * day).map(\.line), ["walk today?"])
+        try night("You give your agents short asks.", "few words, big asks")
+        XCTAssertEqual(memory.felt(at: t0 + 14 * day).count, 1, "after its rest")
     }
 
     /// TranscriptView.told: the dream is told on your first coming back

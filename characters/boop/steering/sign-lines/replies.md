@@ -75,6 +75,8 @@
 - [thanks news] go you!
 - [thanks news low] ok, nice
 - [thanks news low] good for you
+- [thanks holiday] to u too!
+- [thanks holiday] u too!!
 - [thanks low] ok...
 - [thanks low] that helps
 - [ouch] :(

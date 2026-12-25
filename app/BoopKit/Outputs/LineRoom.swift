@@ -167,7 +167,6 @@ extension MomentOutput {
         case .back?, .backDays?, .backMissingYou?:
             out = [.youBack]
             let away = m.facts["away_ms"]?.int ?? 0
-            // One night and a day off are no "days".
             if away >= Band.daysAwayMs {
                 out.insert(.awayDays)
             } else if away >= MomentRule.longAwayMs {

@@ -7,7 +7,7 @@ import MellowHarness
 /// | Part | What | Where |
 /// | --- | --- | --- |
 /// | The reflex | What it noticed, a clip of the rig, and a caption that says why ("mail: 3 in 10 min") | Here |
-/// | The thought | The face, the line ("3 messages, just now!"), and whether it says it | `Decisions/Notice.swift` |
+/// | The thought | The face, the line ("hot one today"), and whether it says it | `Decisions/Notice.swift` |
 ///
 /// The rules here go by a report's labels and its derived facts
 /// (`Derived`), never by its name: a new source needs no new rule. The one

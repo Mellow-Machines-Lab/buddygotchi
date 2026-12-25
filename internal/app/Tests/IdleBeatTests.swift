@@ -67,10 +67,10 @@ final class IdleBeatTests: XCTestCase {
         XCTAssertEqual(sent?.sign, "pet me?")
         XCTAssertEqual(result?.facts[IdleBeat.fact], "remembered")
 
-        beat = IdleBeat.Candidate(.musing, signs: ["pet me?", "a", "b", "c", "d"])
-        XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none", "a", "b", "c"],
+        beat = IdleBeat.Candidate(.musing, signs: ["pet me?", "a", "b", "c", "d", "e", "f"])
+        XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none", "a", "b", "c", "d", "e"],
                        "a few musings, without the sign held up last")
-        XCTAssertEqual(IdleBeat.musingsOffered, 3)
+        XCTAssertEqual(IdleBeat.musingsOffered, 5)
     }
 
     /// Pins the gate at a working check-in (`IdleBeat.atWork`): a working

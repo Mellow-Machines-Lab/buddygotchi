@@ -130,8 +130,7 @@ final class NormalsTests: XCTestCase {
     /// Pins the run of wins: the wins your usual counts (a success with
     /// tools) in a row, whatever the view's quick wins in a row say; a
     /// failed turn ends it, and a chat turn, a turn with no calls or a stop
-    /// neither counts nor ends it. The run now is the latest win's; the
-    /// best is the most ever, and at the win that set it, the best before it.
+    /// neither counts nor ends it. The run now is the latest win's.
     func testYourRunOfWins() {
         var chat = Self.won(3, minutes: 1, inARow: 9)
         chat.1.facts["message"] = .object(["kind": "question"])
@@ -140,13 +139,10 @@ final class NormalsTests: XCTestCase {
         XCTAssertEqual(n.run, Normals.Kept(seq: 6, value: 3), "three wins; the turns between count nothing")
         XCTAssertEqual(n.usual(before: 6, minutes: { _ in 0 }).run, 3, "at the win that made it")
         XCTAssertEqual(n.usual(before: 7, minutes: { _ in 0 }).run, 0, "at an event that's no win")
-        XCTAssertEqual(n.usual(before: 6, minutes: { _ in 0 }).bestRun, 2, "the best before the win that set it")
         n = fold([Self.won(7, minutes: 3, inARow: 7, outcome: "failed")], into: n)
         XCTAssertNil(n.run, "a failed turn ends it")
         n = fold([Self.won(8, minutes: 3), Self.won(9, minutes: 3)], into: n)
         XCTAssertEqual(n.run?.value, 2)
-        XCTAssertEqual(n.bestRun, Normals.Kept(seq: 6, value: 3), "the most ever")
-        XCTAssertEqual(n.usual(before: 9, minutes: { _ in 0 }).bestRun, 3)
     }
 
     /// Pins the skits since the last remark: none counted before the first
@@ -221,6 +217,17 @@ final class NormalsTests: XCTestCase {
         n = fold([open(5, ["skit": "win", Normals.remarkFact: "run"]), ended(5)], into: n)
         XCTAssertEqual(n.skitsSinceRemark, 0)
         XCTAssertTrue(n.playing.open.isEmpty)
+    }
+
+    /// Pins the remarks shown lately: each kept on its day, today's and the
+    /// `Remarks.restDays` before.
+    func testTheRemarksShownLately() {
+        var n = Normals()
+        for (i, remark) in ["fast", "slow", "first", "five"].enumerated() {
+            n.days.append(Normals.Day(day: "2026-11-0\(i + 2)"))
+            n = fold([Self.record(i + 1, ["skit": "win", Normals.remarkFact: .string(remark)])], into: n)
+        }
+        XCTAssertEqual(n.usual(before: 9, minutes: { _ in 0 }).remarkedLately, ["slow", "first", "five"])
     }
 
     /// Pins the median: the middle one, or the mean of the middle two.

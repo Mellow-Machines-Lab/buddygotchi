@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: e3f255d1d3693473 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: a6f16b6eb9702243 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -458,7 +458,7 @@ get a party.</p>
 <figure><img src="../characters/boop/tests/golden-gel/acts/build-fail.png" width="170" alt="Boop winces at a red monitor; the top line says build failed"><figcaption><strong>A failure.</strong> A red monitor and a wince.</figcaption></figure>
 </div>
 <p>With no agent at work, Boop rests: it breathes, blinks, looks around, and now and then stretches
-or sneezes. After an hour of nothing (ten minutes at night) it dozes off. If you come back, touch
+or sneezes. After an hour of nothing, from an agent or your hands (ten minutes at night), it dozes off. If you come back, touch
 it or speak to it, it wakes.</p>
 <p>If the Mac app goes away, Boop shows a small plug and &quot;no Mac&quot;. It still answers your hand, and
 after five minutes alone it falls asleep.</p>
@@ -763,11 +763,11 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 <tbody>
 <tr>
 <td class="wrap">You unlock the Mac or come back</td>
-<td>A small greeting after minutes, a real hello after an hour, a big one after a day. The day's first hello is never lost, even if an agent needs you at that moment</td>
+<td>A small greeting after minutes, a real hello after an hour, a big one after a day. On the day's first, or after two hours or more, it may ask to be close. The day's first hello is never lost, even if an agent needs you at that moment</td>
 </tr>
 <tr>
 <td class="wrap">You lock the Mac</td>
-<td>A small wave. At night, &quot;good night&quot;, and it sleeps</td>
+<td>A small silent wave. A real goodbye if the last lock was three hours ago or more, or you stop for the day about now. At night, one &quot;good night&quot;, and it sleeps; if you are back and gone again soon, a small wave</td>
 </tr>
 <tr>
 <td class="wrap">A check fails</td>
@@ -1209,7 +1209,9 @@ speed, and still look cross.</p>
 <p>When little is happening, Boop does small things of its own accord. Mostly these are silent
 <strong>whims</strong>: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
 fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
-something it remembers about you, or reminds you of an agent that has waited for a while.</p>
+something it remembers about you, or reminds you of an agent that has waited for a while. What it
+brings up rests for two weeks. A day at the Mac with no agent goes the same way, only quieter.
+Nothing plays to a locked Mac.</p>
 <h4 id="noticings">It notices your day</h4>
 <p>Sometimes Boop remarks on what goes on around you.</p>
 <blockquote class="eg">
@@ -1534,7 +1536,8 @@ away. If you ask Boop to forget everything, the notes about you and your work go
 <p>Your coding agents read it too. When a session starts, Claude or Codex gets a short brief about
 Boop, with these notes in it, so they can use what Boop has learned.</p>
 <p>Boop also learns your usual: how long your turns run, when you start, when you stop. That is where
-remarks like &quot;that was fast&quot; and &quot;you're early&quot; come from.</p>
+remarks like &quot;that was fast&quot; and &quot;you're early&quot; come from. It counts wins in a row only at 3,
+5, 10 and 25, and says none of the others again for two days.</p>
 </section>
 <section>
 <h2 id="ui"><span class="part-no">3</span> What you see</h2>
@@ -3414,7 +3417,7 @@ marked <code>unseen</code> and never remarked on.</p>
 </tr>
 <tr>
 <td class="wrap">Rain starts, rain stops</td>
-<td>&quot;hear that? rain&quot;, &quot;sun's back!&quot;</td>
+<td>&quot;hear that? rain&quot;, &quot;it cleared up out there&quot;</td>
 </tr>
 <tr>
 <td class="wrap">Snow starts</td>

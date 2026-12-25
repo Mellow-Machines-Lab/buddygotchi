@@ -1,5 +1,5 @@
 <!-- Boop's manners: what it does at the small moments that have no question for the brain, and how it takes a finish. One row is `- [moment tags] way`. The first row of the moment whose tags are all true wins, so the order is the priority: put the special row above the plain one. Any row may have a mood by its id (calm, happy, focused, proud, cross, sad, lonely) or low (cross, sad or lonely). Code says what is true and plays the way; what goes with what is here. Read-only at runtime; the app bundles a copy.
-lock: you lock the Mac. hushed: you told it to hush. night, and resting: no agent works. stopping: about when you stop for the day. while: the first lock, or an hour or more after the last. unlock: you unlock it. The ways: snub (its face alone, no wave), slight (a small silent wave), wave (a real one, with a word and a sign), night (good night), nap (good night, and it sleeps).
+lock: you lock the Mac. hushed: you told it to hush. night, and resting: no agent works. stopping: about when you stop for the day. said: it said good night at a lock in the last 3 hours. while: the first lock, or 3 hours or more after the last. unlock: you unlock it. The ways: snub (its face alone, no wave), slight (a small silent wave), wave (a real one, with a word and a sign), night (good night), nap (good night, and it sleeps).
 hush: the mood a lock or unlock is done in while told to hush: own, or a mood's id.
 greet: how it moves at your hello. big: you were gone for a day. The ways: slight, hello, big, lonely.
 hello: how big that hello is. The ways: small, or plain (by how long you were gone).
@@ -10,10 +10,11 @@ idle: a quiet moment with a sign due, by its kind (waiting, remembered, musing):
 finish: an agent's turn ended: small (a little win), medium (confetti) or big (the gold rush). win, loss, stopped, chat (a chat turn), question (it ended by asking you); minute (it ran 1 minute or more), long (5 or more), huge (15 or more); hard (checks failed twice or more on the way), fixed and pushed (Boop just cheered its fix, or its push); partly (it says part of it isn't working, or it can't tell), fedup (your prompt for it sounded fed up).
 card: where another agent's routine finish says whose it was, with a finish's tags and other: row (its little Boop in the row shows its XP, and nothing is held up), sign (Boop holds its name up) or nothing (the row alone shows it, and Boop doesn't move).
 line: which of the lines an agent offered may be said at its finish, with a finish's tags: plain (none that cheers), doubtful (one that doesn't cheer first) or any (the one in Boop's face first).
-ask: whether Boop may ask for a touch, such as a high five: no or yes. result: the agent has a result to show, which comes up next.
+ask: whether Boop may ask for a touch, such as a high five: no or yes. result: the agent has a result to show, which comes up next. win, fix, upset, back (you came back) and quiet: what it would ask at; with back, first: the day's first hello, and hours: you were gone for 2 hours or more.
 limit: how much of an agent's limit is left, in percent, when Boop first says so. fast: at this pace it runs out well before it starts over. -->
 - [lock cross] snub
 - [lock hushed] slight
+- [lock said] slight
 - [lock night resting] nap
 - [lock stopping] night
 - [lock while] wave
@@ -73,6 +74,10 @@ limit: how much of an agent's limit is left, in percent, when Boop first says so
 - [line hard] doubtful
 - [line] any
 - [ask result] no
+- [ask back first] yes
+- [ask back hours] yes
+- [ask back lonely] yes
+- [ask back] no
 - [ask] yes
 - [limit fast] 50
 - [limit] 10

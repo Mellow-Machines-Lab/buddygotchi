@@ -1618,7 +1618,7 @@
 {"line": "sentence.noticing.mail-many-2", "words": "So many messages today. Popular!", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail many."}
 {"line": "sentence.noticing.mail-many-3", "words": "Your inbox is on fire", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail many."}
 {"line": "sentence.noticing.mail-burst-1", "words": "Someone really wants you", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail burst."}
-{"line": "sentence.noticing.mail-burst-2", "words": "So many messages, just now!", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail burst."}
+{"line": "sentence.noticing.mail-burst-2", "words": "So many messages, just now!", "purpose": "notice", "subject": "mail", "needs": ["noticed", "retired"], "say_when": "Boop notices this: mail burst."}
 {"line": "sentence.noticing.mail-burst-3", "words": "They're all writing at once", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail burst."}
 {"line": "sentence.noticing.mail-quiet-1", "words": "Quiet inbox today. Nice", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail quiet."}
 {"line": "sentence.noticing.mail-quiet-2", "words": "No mail. Peaceful", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail quiet."}

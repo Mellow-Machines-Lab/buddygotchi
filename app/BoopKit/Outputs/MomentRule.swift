@@ -308,13 +308,14 @@ public enum MomentRule {
     /// last lock (nil for the first), at `night` or not, with an agent
     /// `working` or not, in the lasting `mood`, you `stopping` for the day
     /// or not (`stopping(minutes:usual:)`), Boop `hushed` or not
-    /// (`Core.quietUntil`). Which wave goes with what is the pack's
-    /// (`Manners`). Stepping away has none: nobody's there to see it.
+    /// (`Core.quietUntil`), good night `said` already or not.
+    /// Which wave goes with what is the pack's (`Manners`). Stepping away
+    /// has none: nobody's there to see it.
     public static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false,
-                           hushed: Bool = false, manners: Manners) -> Wave {
+                           hushed: Bool = false, said: Bool = false, manners: Manners) -> Wave {
         let long = sinceLastMs.map { $0 >= lockWhileMs } ?? true
         return manners.way(.lock, [night ? "night" : nil, working ? "working" : "resting", stopping ? "stopping" : nil,
-                                   hushed ? "hushed" : nil, long ? "while" : nil], mood: mood).flatMap(Wave.init) ?? .slight
+                                   hushed ? "hushed" : nil, said ? "said" : nil, long ? "while" : nil], mood: mood).flatMap(Wave.init) ?? .slight
     }
 
     /// A lock from this many minutes before the hour you usually stop is
@@ -355,6 +356,15 @@ public enum MomentRule {
     /// (`Greeting`), so the words stay fresh.
     public static func backSpeaks(_ facts: [String: JSONValue]) -> Bool {
         facts[TranscriptView.firstTodayFact] != nil || (facts["away_ms"]?.int ?? 0) >= longAwayMs
+    }
+
+    /// Gone this long is hours, for whether a hello asks (`Manners`).
+    public static let hoursAwayMs: Int64 = 2 * 60 * 60_000
+
+    /// A hello's tags for the pack's manners: the `first` of Boop's day,
+    /// and after `hours` away.
+    static func backTags(_ facts: [String: JSONValue]) -> [String] {
+        (facts[TranscriptView.firstTodayFact] != nil ? ["first"] : []) + ((facts["away_ms"]?.int ?? 0) >= hoursAwayMs ? ["hours"] : [])
     }
 
     // MARK: Greetings

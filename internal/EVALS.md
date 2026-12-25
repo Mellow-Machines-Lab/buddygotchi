@@ -81,7 +81,7 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `needs you` | Claude asks to run a command: a `Bash` call's start, then its `PermissionRequest`. While it waits nothing wakes the brain but what you say |
 | `answered` | The call you allowed finishes (`PostToolUse`): "needs you" clears, `You answered claude on "landing".` |
 | `world` | Another buddy's gesture from the world, the step's `kind` (`boop` unless it says; `wave`, `heart`, `cheer`), `count` of them together, from Europe or Africa: a `world` event, `Someone in Europe or Africa booped Boop.`, which the rules answer with no pass (`MomentRule.world`) |
-| `wait` | Nothing; only time passes: a check-in may come, the working one while a turn works, an idle check-in every 15 to 30 minutes for two hours after the last activity, twice that gap with no session open. A mood's fade runs meanwhile |
+| `wait` | Nothing; only time passes: a check-in may come, the working one while a turn works, an idle check-in every 15 to 30 minutes for two hours after the last activity (all day with `here`), none while the Mac is locked. A mood's fade runs meanwhile |
 
 Every event is Claude's, in project `landing`, in session `s1` or the
 step's `session`, with the step's `workspace` if it has one.
@@ -259,6 +259,7 @@ file-name order:
 | `checks` | Whole-run checks (§1), any of `max_quiet_working` and `no_mood_bounce_within` (times, like `6m`), `max_same_in_a_row` and `min_variety` (counts), `mood_changes` and `reactions` (ranges, like `1-3`), `words_said` (a range of shares, like `0.5-`), `moods_seen` (moods, like `lonely`) and `signs_seen` (signs, any one of them) |
 | `talk` | `normal` (the default) or `quiet`: how much it says, chosen in Settings |
 | `closeness` | Closeness for the whole scenario, 0 to 100 (`Closeness`): under 40 is low, where lonely may begin. Without it Boop keeps none, and is never lonely |
+| `here` | `true`: your hands are on the Mac all through it, but while you're away or it's locked, so idle check-ins go on and Boop doesn't doze (`Core.lastInputAt`). Without it nothing says when you last touched the Mac |
 | `steps[].event` | One of the steps in §1 |
 | `steps[].at` | Virtual time since the start, in `h`, `m` and `s`: `0s`, `2m30s`, `1h5m` |
 | `steps[].topic`, `failed` | A command's topic and whether it failed |

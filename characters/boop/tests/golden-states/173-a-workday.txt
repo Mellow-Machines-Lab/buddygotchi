@@ -402,11 +402,3 @@ HISTORY (oldest first; indented lines add to the line above)
 NOW (17:13)
 Nothing has happened for 20 min; claude sits idle on "landing".
 Boop did nothing on its own.
-=== pass 42
-HISTORY (oldest first; indented lines add to the line above)
-9 min ago: You locked the Mac, first time in 6 h.
-  Boop had a calm moment (medium), waving, holding up a sign: "see ya!", and said "Buh bye! Tschuess!".
-
-NOW (17:39)
-Nothing has happened for 46 min; claude sits idle on "landing".
-Boop did nothing on its own.
