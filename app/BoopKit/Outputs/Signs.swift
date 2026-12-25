@@ -81,19 +81,17 @@ public enum Signs {
         return pool.count > 1 ? pool.filter { $0 != avoiding } : pool
     }
 
+    /// A day is `busy` from this many turns, and `quiet` before.
+    static let busyFrom = 10
+
     /// The idle musings: `sign-lines/everyday.md`'s `[idle]` lines whose other tags the
-    /// calendar and the kept answers (`tags`) all have, their blanks filled
-    /// from the day so far, `{turns}` with its turns (a line that needs
-    /// them is left out under 2) and `{thread}` with its busiest thread;
-    /// at most `maxOffered`, each at most `maxLength`.
-    public static func musings(_ lines: [TaggedLine], tags: [String], turns: Int, thread: String) -> [String] {
-        let on = Set(tags + ["idle"])
-        return lines.filter { $0.tags.contains("idle") && $0.fits(on) }.compactMap { line -> String? in
-            if line.text.contains("{turns}"), turns < 2 { return nil }
-            if line.text.contains("{thread}"), thread.isEmpty { return nil }
-            let text = line.text.replacingOccurrences(of: "{turns}", with: String(turns)).replacingOccurrences(of: "{thread}", with: thread)
-            return drawn(text).flatMap { fits($0) ? $0 : nil }
-        }.prefix(maxOffered).map { $0 }
+    /// calendar and the kept answers (`tags`) and the day so far (`busy`
+    /// or `quiet`, by its turns) all have; at most `maxOffered`, each at
+    /// most `maxLength`.
+    public static func musings(_ lines: [TaggedLine], tags: [String], turns: Int) -> [String] {
+        let on = Set(tags + ["idle", turns >= busyFrom ? "busy" : "quiet"])
+        return lines.filter { $0.tags.contains("idle") && $0.fits(on) }.compactMap { line in drawn(line.text).flatMap { fits($0) ? $0 : nil } }
+            .prefix(maxOffered).map { $0 }
     }
 
     public static func offered(_ lines: [TaggedLine], reading: PromptReading, name: String = CharacterPack.active.name,

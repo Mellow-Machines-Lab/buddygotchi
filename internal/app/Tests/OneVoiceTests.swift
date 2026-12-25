@@ -122,7 +122,7 @@ final class OneVoiceTests: XCTestCase {
     /// a third failed check always wakes. None says a word of the rules'.
     /// (Its palm is only offered: a high five asked is never routine.)
     @MainActor func testACheerWakesTheWriterAndTheRoutineNowAndThen() throws {
-        let cheer = AsidesTests().win(minutes: 3), small = AsidesTests().win(minutes: 0)
+        let cheer = AsidesTests().win(minutes: 6), small = AsidesTests().win(minutes: 0)
         for spoken in [3, 100_000] {
             let on = Rig(oneVoice: true, spoken: spoken, asks: false)
             on.react.lastRoutineSaidAt = AsidesTests.finish.at - 10 * 60_000
@@ -190,7 +190,7 @@ final class OneVoiceTests: XCTestCase {
         on.run(Self.poke(5000), [:], face: "curious")
         XCTAssertEqual(on.left.count, 1, "a run of pokes is one moment")
         let wake = WriterAnswer.voiced(Self.poke(1000), facts: [:], name: "Pip", routine: false)
-        XCTAssertEqual(wake, "the person poked Pip, once. " + WriterAnswer.reflex)
+        XCTAssertEqual(wake, "the person poked Pip, once, to say hi. " + WriterAnswer.reflex)
     }
 
     /// A status sign isn't Boop's words: a fix's "fixed" with its XP stays.
@@ -198,7 +198,7 @@ final class OneVoiceTests: XCTestCase {
         let on = Rig(oneVoice: true)
         on.react.earned = { _ in (.fixes, 5) }
         on.run(AsidesTests.check, AsidesTests().check("ok", before: 2))
-        XCTAssertEqual(on.sent.first?.sign, MomentOutput.fixedSign)
+        XCTAssertEqual(on.sent.first?.sign, MomentOutput.fixedSign("tests"))
         XCTAssertEqual(on.sent.first?.xp, 5)
         XCTAssertEqual(Self.takes(on.sent), [])
         XCTAssertEqual(on.left.count, 1, "a fix spoke, so the writer is woken")
@@ -531,25 +531,27 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertTrue(company(run, clock, stub, minutes: 25), "and comes again")
     }
 
-    /// The writer's work lines come 2 to 3 minutes apart, never at one fixed
-    /// gap; a check-in that shows something else instead may leave one out.
-    func testWorkLinesComeEveryTwoToThreeMinutes() throws {
+    /// The writer's work lines rest 8 to 12 minutes, never at one fixed gap,
+    /// and none comes in a turn's first 5: most work is quiet company.
+    func testWorkLinesRestAndLeaveATurnsStartAlone() throws {
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<40).map { .success("{\"say\": \"\($0) taps and counting\"}") })
         let run = try runtime(stub, speech: true, clock: clock)
         defer { run.stop() }
         try start(run, speech: true)
+        let began = clock.now
         begins(run, clock)
-        for _ in 0..<12 {
-            XCTAssertTrue(company(run, clock, stub, minutes: 15))
+        for _ in 0..<10 {
+            XCTAssertTrue(company(run, clock, stub, minutes: 25))
             answered(run)
         }
         let at = workLines(run).map(\.at)
+        XCTAssertGreaterThanOrEqual((at.first ?? 0) - began, Feelings.Speaking.companyAfterMs)
         let gaps = zip(at.dropFirst(), at).map { Int($0 - $1) / 1000 }
         print("work line gaps, s: \(gaps)")
         XCTAssertGreaterThanOrEqual(gaps.count, 8)
-        XCTAssertGreaterThanOrEqual(gaps.min() ?? 0, 110)
-        XCTAssertLessThanOrEqual(gaps.sorted()[gaps.count / 2], 200, "the usual gap")
+        XCTAssertGreaterThanOrEqual(gaps.min() ?? 0, 470)
+        XCTAssertLessThanOrEqual(gaps.sorted()[gaps.count / 2], 1080, "the usual gap")
         XCTAssertGreaterThan(Set(gaps).count, 2, "not like a clock")
     }
 
@@ -636,8 +638,8 @@ final class OneVoiceTests: XCTestCase {
     }
 
     /// One voice on: an ordinary turn's win, which the rules would have
-    /// voiced, wakes the writer as a cheer and asks for words; the next a
-    /// minute later doesn't, one 3 minutes later does; none plays a take.
+    /// voiced, wakes the writer as a cheer and asks for words; a quick one a
+    /// minute later doesn't, one 6 minutes later does; none plays a take.
     func testInOneVoiceACheerAsksTheWriterForWords() throws {
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub([.success(#"{"say": ""}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
@@ -645,16 +647,51 @@ final class OneVoiceTests: XCTestCase {
         defer { run.stop() }
         try start(run, speech: true)
         let woken = stub.texts.count
-        turn(run, clock, minutes: 3)
+        turn(run, clock, minutes: 6)
         XCTAssertEqual(stub.texts.count, woken + 1)
         XCTAssertTrue(stub.texts.last?.contains("NOW: an agent's turn just finished. \(WriterAnswer.cheer).") == true,
                       stub.texts.last ?? "")
         turn(run, clock, minutes: 1)
         XCTAssertEqual(stub.texts.count, woken + 1, "too soon after the last")
-        turn(run, clock, minutes: 3)
+        turn(run, clock, minutes: 6)
         XCTAssertEqual(stub.texts.count, woken + 2, "no 30 minute rest")
         let rules = run.home.sync { run.harness.log.events.filter { $0.kind == Event.did && $0.action == MomentOutput.outputName && $0["by"]?.string != "mind" } }
         XCTAssertFalse(rules.contains { $0["takes"]?.array?.isEmpty == false }, "no take of the rules'")
+    }
+
+    /// One voice on: a push wakes the writer, and neither the long win that
+    /// ends right after it nor the next push within half an hour does.
+    func testInOneVoiceAPushIsSaidOnce() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = LineWriterTests.Stub(Array(repeating: .success(#"{"say": ""}"#), count: 4))
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        func work(_ minutes: Int64) {
+            run.home.sync {
+                func hook(_ name: String, tool: String? = nil, program: String? = nil) {
+                    run.hook(HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/proj", tool: tool, program: program, ts: clock.now), received: clock.now)
+                }
+                hook("UserPromptSubmit")
+                clock.now += minutes * 60_000
+                hook("PreToolUse", tool: "Bash", program: "git push")
+                clock.now += 5000
+                hook("PostToolUse", tool: "Bash", program: "git push")
+            }
+            settle(run)
+        }
+        let woken = stub.texts.count
+        work(20)
+        XCTAssertEqual(stub.texts.count, woken + 1)
+        XCTAssertTrue(stub.texts.last?.contains("a push just went out") == true, stub.texts.last ?? "")
+        run.home.sync {
+            let end = Event(at: clock.now + 10_000, source: .claude, type: .turn, phase: .end, specificType: "Stop", session: "claude/s1")
+            run.writerConsider(end, facts: ["outcome": "done", "length": "very long", "length_ms": 1_200_000, "tools": 3, "reacted_to_push": true], left: nil)
+        }
+        settle(run)
+        XCTAssertEqual(stub.texts.count, woken + 1, "the push spoke for the finish")
+        work(12)
+        XCTAssertEqual(stub.texts.count, woken + 1, "a push spoke a while ago")
     }
 
     /// A writer that answers too late gives the moment no voice: no line, and

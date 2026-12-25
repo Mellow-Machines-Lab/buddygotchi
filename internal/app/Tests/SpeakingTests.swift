@@ -76,7 +76,9 @@ final class SpeakingTests: XCTestCase {
         XCTAssertEqual(answer(.cheer, after: 4 * Self.minute, feels: Feelings.State([.tired: 0.6])), .speak)
         let end = AsidesTests.finish
         func kind(_ facts: AsidesTests.Facts) -> Speaking.Kind { Speaking.kind(end, facts: facts, name: "Boop") }
-        XCTAssertEqual(kind(AsidesTests().win(minutes: 3)), .cheer)
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 6)), .cheer)
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 3, checksFailed: 2)), .always, "hard-won")
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 3)), .routine)
         XCTAssertEqual(kind(AsidesTests().win(minutes: 0)), .routine, "under a minute, a small one")
         XCTAssertEqual(kind(AsidesTests().win(minutes: 20)), .always)
         XCTAssertEqual(kind(AsidesTests().failed(minutes: 3)), .routine, "a failure is no cheer")

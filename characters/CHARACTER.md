@@ -307,8 +307,7 @@ A soul changes the words, and its temperament leans the rules. The faces, the
 moods, the memory and the recorded voice stay the same.
 
 `souls/classic.md` alone also sets the check-ins, in its front matter:
-`working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`;
-120 to 180 while the writer says the work lines, `Feelings.Speaking.companyPaceMs`)
+`working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`)
 and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
 with no agent open).
 
@@ -323,8 +322,8 @@ tag of any row: to have a sad Boop turn away at your lock too, add
 A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 (whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
-win small; take it out and a long win is a gold rush again. `[card chat other]
-nothing` leaves another agent's chat reply to the row. `partly` is a
+win small; take it out and a win of 15 minutes is a gold rush again. `[card chat
+other] nothing` leaves another agent's chat reply to the row. `partly` is a
 turn whose last message says part of it isn't working, and `fedup` one whose
 prompt of yours sounded fed up.
 
@@ -398,7 +397,7 @@ Limits:
 | Line | At most |
 | --- | --- |
 | A sign | 18 Latin columns and 36 UTF-8 bytes. A full-width character takes two columns |
-| An aside or a noticing | 40 characters, in two rows of 26 |
+| An aside, a noticing or the writer's sign | 50 characters, in two rows of 26 |
 | A phrase of yours in a reply | 12 characters |
 
 Keep the pack's own lines in printable ASCII. Your phrases may also hold
@@ -494,6 +493,11 @@ recorded for the face that shows. Then the wish: each take left gets points for
 the purpose and the length asked for, for how closely it fits, and for not having
 been said lately, and the best one is said. With none left, Boop says nothing.
 A swear plays only when failures pile up, and only for a soul that swears.
+
+**Under a line of the writer's** (`NearestRecording`) the writer is shown a few takes
+that are true and copies one, or a take that means the line is found, or else a sound
+plays. Which sounds is the labels' to say: `written_bright`, `written_soft` and
+`written_cross` in `needs` are the three kinds of face a line may have.
 
 A new voice file is a new version. A board whose card has the old one stays
 silent until you copy the new one.

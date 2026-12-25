@@ -3064,9 +3064,10 @@ static void test_the_pointer_and_the_newest_tags_are_read() {
 
 namespace {
 
-std::unique_ptr<render::Face> invitingFace(bool draws) {
+std::unique_ptr<render::Face> invitingFace(bool draws, bool lines) {
   auto f = std::make_unique<testface::WrappedFace>();
   f->invites = draws;
+  f->lines = lines;
   return f;
 }
 
@@ -3079,7 +3080,8 @@ struct InviteRig {
   app::Device dev;
   linkkit::Kit kit{hal, dev, true};
   uint32_t t = 0;
-  explicit InviteRig(bool draws = true, const char* mac = kIdle) : dev(hal, px.data(), invitingFace(draws)), state(mac) {
+  explicit InviteRig(bool draws = true, const char* mac = kIdle, bool lines = false)
+      : dev(hal, px.data(), invitingFace(draws, lines)), state(mac) {
     kit.setOut(linkkit::Link::kUsb, &usb);
     line("{\"t\":\"dbg.clock\",\"freeze\":0}");
     line(state);
@@ -3193,6 +3195,23 @@ static void test_an_invite_answered_pays_off_then_ends() {
   r.run(render::InviteShow::kPayoffMs);
   TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, endedLine(1, "done")), r.usb.text.c_str());
   TEST_ASSERT_EQUAL_STRING("null", r.stage().c_str());
+}
+
+// A line goes up over the pose, not behind it, where it would be old by its
+// turn: the pose holds, and its touch still pays off. Any other reaction waits.
+static void test_a_line_goes_up_over_an_invite() {
+  InviteRig r(true, InviteRig::kIdle, true);
+  r.runTo(1000);
+  r.doLine(1, "next", kPalm);
+  r.run(kSaid + 500);
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.usb.text.clear();
+  r.doLine(2, "next", "{\"mood\":\"proud\",\"sign\":\"up top! that one took all day\",\"low\":true,\"loops\":1}");
+  r.run(100);
+  TEST_ASSERT_EQUAL(2, r.kit.queue().id);
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.tap();
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "tap")), r.usb.text.c_str());
 }
 
 // An invite with a `say`: the payoff says that take as the touch lands,
@@ -4515,6 +4534,7 @@ int main() {
   RUN_TEST(test_a_shows_picture_comes_as_a_blob);
   RUN_TEST(test_hello_says_the_face_draws_invites);
   RUN_TEST(test_an_invite_answered_pays_off_then_ends);
+  RUN_TEST(test_a_line_goes_up_over_an_invite);
   RUN_TEST(test_an_invites_payoff_says_its_take);
   RUN_TEST(test_an_invite_missed_may_come_late);
   RUN_TEST(test_an_invite_held_is_taken_back);

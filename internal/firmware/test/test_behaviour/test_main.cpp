@@ -2775,13 +2775,14 @@ static void test_a_greeting_plays_whole_then_the_work_stream() {
   }
 }
 
-// A low sign (ReactionIn::low): held in the lane for Behaviour::kLowSignMinMs,
-// once its words end, the whole line kept, and not a reply's: it doesn't show
-// over needs you.
-static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
-  TEST_ASSERT_EQUAL_size_t(41, app::kSignTextBytes);
-  const char* line = "you stay up very late on fridays, boss!!";
-  TEST_ASSERT_EQUAL_size_t(40, std::strlen(line));
+// A line (Behaviour::isLine): a low sign with a take under it. What is read is
+// the sign, from the start and past the take's end, the whole line kept, and
+// the take's words never show beside it. Not a reply's, it doesn't show over
+// needs you; a reply's does.
+static void test_a_line_shows_from_the_start_and_is_kept_whole() {
+  TEST_ASSERT_EQUAL_size_t(51, app::kSignTextBytes);
+  const char* line = "you stay up very late on fridays, boss. bed? now!!";
+  TEST_ASSERT_EQUAL_size_t(50, std::strlen(line));
   Rig r;
   r.at(1000);
   r.state(base("idle"));
@@ -2791,15 +2792,17 @@ static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
   std::snprintf(in.sign, sizeof(in.sign), "%s", line);
   std::snprintf(in.clip, sizeof(in.clip), "remember");
   in.said = true, in.take = voice::takeIndex(kGo);
+  TEST_ASSERT_TRUE(Behaviour::isLine(in));
   onReaction(r.b, in, r.t);
-  TEST_ASSERT_FALSE(r.b.signUp(r.t));
-  r.at(1000 + kGoMs + Behaviour::kBubbleReadMs);
   TEST_ASSERT_TRUE(r.b.sign(r.t).low);
   TEST_ASSERT_EQUAL_STRING(line, r.b.sign(r.t).text);
-  TEST_ASSERT_EQUAL_INT32(Behaviour::kLowSignMinMs, r.b.sign(r.t).leftMs);
-  r.at(1000 + kGoMs + Behaviour::kBubbleReadMs + Behaviour::kLowSignMinMs - 1);
+  TEST_ASSERT_NOT_NULL(r.b.bubble(r.t));
+  TEST_ASSERT_NULL(r.b.words(r.t));
+  const int32_t left = r.b.sign(r.t).leftMs;
+  TEST_ASSERT_TRUE(left >= int32_t(Behaviour::kLowSignMinMs));
+  r.at(1000 + uint32_t(left) - 1);
   TEST_ASSERT_TRUE(r.b.signUp(r.t));
-  r.at(1000 + kGoMs + Behaviour::kBubbleReadMs + Behaviour::kLowSignMinMs);
+  r.at(1000 + uint32_t(left));
   TEST_ASSERT_FALSE(r.b.signUp(r.t));
   TEST_ASSERT_NULL(r.b.sign(r.t).text);
   // Over needs you it doesn't show, unlike a reply's.
@@ -2813,6 +2816,10 @@ static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
   std::snprintf(alone.sign, sizeof(alone.sign), "%s", line);
   std::snprintf(alone.clip, sizeof(alone.clip), "remember");
   TEST_ASSERT_NOT_NULL(n.b.admit(alone, n.t));
+  std::strcpy(alone.reply, "answer");
+  TEST_ASSERT_NULL(n.b.admit(alone, n.t));
+  onReaction(n.b, alone, n.t);
+  TEST_ASSERT_EQUAL_STRING(line, n.b.sign(n.t).text);
 }
 
 // A finish with a sign of its own held low (the pack's aside, "The tests:
@@ -3133,7 +3140,7 @@ int main() {
   RUN_TEST(test_a_face_for_another_agents_finish_carries_its_outcome);
   RUN_TEST(test_a_greeting_plays_whole_then_the_work_stream);
   RUN_TEST(test_a_greeting_whose_sign_is_lost_is_not_told);
-  RUN_TEST(test_a_low_sign_waits_for_its_words_and_holds_a_long_line);
+  RUN_TEST(test_a_line_shows_from_the_start_and_is_kept_whole);
   RUN_TEST(test_needs_you_alerts_once);
   RUN_TEST(test_a_different_needs_you_with_the_same_names_alerts);
   RUN_TEST(test_tap_during_needs_you_is_only_the_dip_and_stays_amber);

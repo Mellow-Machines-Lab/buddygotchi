@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: ea0b28ecccf81f5c -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: e3f255d1d3693473 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -659,7 +659,7 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 </thead>
 <tbody>
 <tr>
-<td class="wrap">A chat, a question, a stopped turn, or a finish just after a fix Boop already cheered</td>
+<td class="wrap">A chat or a stopped turn</td>
 <td>Small</td>
 </tr>
 <tr>
@@ -675,28 +675,32 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <td>Small, and grudging</td>
 </tr>
 <tr>
-<td class="wrap">5 minutes or more</td>
-<td>Big. A big win gets the gold</td>
+<td class="wrap">It ended by asking you</td>
+<td>Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after</td>
 </tr>
 <tr>
-<td class="wrap">1 to 5 minutes, and it failed, was hard-won, or is the third quick win in a row</td>
-<td>Big</td>
+<td class="wrap">A win of 15 minutes or more, or a hard-won one of 5 or more</td>
+<td>Big: the gold</td>
 </tr>
 <tr>
-<td class="wrap">1 to 5 minutes</td>
-<td>Medium</td>
+<td class="wrap">A win just after a fix or a push that Boop already cheered</td>
+<td>Small</td>
 </tr>
 <tr>
-<td class="wrap">Under a minute, and it failed, was hard-won, or is the third quick win in a row</td>
-<td>Medium</td>
+<td class="wrap">It failed</td>
+<td>Big from 1 minute on, else medium</td>
+</tr>
+<tr>
+<td class="wrap">A win of 5 minutes or more, or a hard-won one of 1 or more</td>
+<td>Medium: confetti</td>
 </tr>
 <tr>
 <td class="wrap">Anything else</td>
-<td>Small</td>
+<td>Small, however many came in a row</td>
 </tr>
 </tbody>
 </table></div>
-<p>&quot;Hard-won&quot; means that a check failed on the way.</p>
+<p>&quot;Hard-won&quot; means that checks failed twice or more on the way.</p>
 </details>
 <details>
 <summary>The six invites</summary>
@@ -775,7 +779,11 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 </tr>
 <tr>
 <td class="wrap">A push goes through</td>
-<td>A cheer, and 10 XP</td>
+<td>A cheer with a &quot;shipped&quot; sign, and 10 XP. &quot;Shipped! Woo!&quot; at most once in half an hour. The turn that ends right after says nothing more</td>
+</tr>
+<tr>
+<td class="wrap">A push fails</td>
+<td>Annoyed</td>
 </tr>
 <tr>
 <td class="wrap">An agent runs low on its usage limit</td>
@@ -905,7 +913,7 @@ confetti.</p>
 </tr>
 <tr>
 <td><strong>Happy</strong></td>
-<td>A long turn is done, you are kind, you come back</td>
+<td>A long turn is done, a check passes after it failed, you are kind, you come back</td>
 <td>After 30 minutes, to calm</td>
 </tr>
 <tr>
@@ -915,13 +923,13 @@ confetti.</p>
 </tr>
 <tr>
 <td><strong>Proud</strong></td>
-<td>While Boop is not cross: a check passes after it failed. Or another long win while happy</td>
+<td>While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy</td>
 <td>After 15 minutes, to happy</td>
 </tr>
 <tr>
 <td><strong>Cross</strong>, three levels</td>
-<td>A failed check or turn, pokes that keep coming, shaking</td>
-<td>One level every 6 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or any finished turn takes off one</td>
+<td>A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level</td>
+<td>One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks or any finished turn takes off one</td>
 </tr>
 <tr>
 <td><strong>Sad</strong>, three levels</td>
@@ -1300,8 +1308,10 @@ a recording fills in.</p>
 <path class="l" d="M460 100 L500 100 L500 140 L540 140"/>
 <path class="h" d="M540 140l-9 -5v10z"/>
 </svg></div>
-<p>In Lively the sign shows the writer's own words, and Boop plays the recording closest in meaning.
-If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
+<p>In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
+that means the same, which the writer picks from a few that are true right then. When none does,
+you hear a little sound that suits the face, never words that say something else. A recording just
+said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.</p>
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
@@ -1321,18 +1331,18 @@ Codex plan. We have not yet measured how much.</p>
 </tr>
 <tr>
 <td>Always, the work</td>
-<td>A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix. A push. An agent that gives up</td>
+<td>A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up</td>
 <td>At once</td>
 </tr>
 <tr>
 <td>Cheer</td>
-<td>A win of a minute or more</td>
+<td>A win that is medium or bigger</td>
 <td>About 2 minutes</td>
 </tr>
 <tr>
 <td>Company</td>
-<td>A line about the work while an agent works</td>
-<td>About 2 minutes</td>
+<td>A line about the work while an agent works, only with an ElevenLabs key</td>
+<td>8 to 12 minutes after the last one, none in a turn's first 5</td>
 </tr>
 <tr>
 <td>Musing</td>
@@ -1341,7 +1351,7 @@ Codex plan. We have not yet measured how much.</p>
 </tr>
 <tr>
 <td>Routine</td>
-<td>A small finish, a first or second failure, a short break</td>
+<td>A small finish, a first or second failure, a fix after one failure, a short break</td>
 <td>About 30 minutes</td>
 </tr>
 <tr>
@@ -1357,7 +1367,8 @@ Codex plan. We have not yet measured how much.</p>
 </tbody>
 </table></div>
 <p>In Standard, simpler rules do the same job: a win, a failure, a fix and your return may get a
-recorded word, and a routine one gets a full sentence at most every 30 minutes.</p>
+recorded word, and a routine one gets a full sentence at most every 30 minutes. A small win between them gets one
+word now and then, at most every 10 minutes, and fewer as the day fills up.</p>
 </details>
 <details>
 <summary>Everything that keeps Boop quiet</summary>
@@ -1391,7 +1402,7 @@ recorded word, and a routine one gets a full sentence at most every 30 minutes.<
 </tr>
 <tr>
 <td class="wrap">An agent needs you</td>
-<td>Other words wait</td>
+<td>Other words wait. Talk to Boop and it still answers, on the sign under the request</td>
 </tr>
 <tr>
 <td class="wrap">Another agent's routine finish</td>
@@ -4718,7 +4729,7 @@ place and size.</p>
 </tr>
 <tr>
 <td>the ladder</td>
-<td>How a recorded take is found for the writer's line: a close match, a plain line, a sound (<code>NearestRecording</code>)</td>
+<td>How a recorded take is found for the writer's line: one that means it, else a sound (<code>NearestRecording</code>); <code>plain</code> is the rules' own, when the writer has no line</td>
 <td>fallback voice</td>
 <td><code>ladder</code>, <code>ladder_score</code></td>
 </tr>
@@ -5129,7 +5140,7 @@ place and size.</p>
 <tr>
 <td class="wrap">Standard and Lively</td>
 <td><span class="tag">built, check in the app</span></td>
-<td>Lively is a tool to think with, with a soul. With no speech key a recorded take says the writer's line (the ladder). Not yet heard on a board, and the match limit (<code>NearestRecording.near</code>) is a first guess, to tune from the records' <code>ladder</code> steps.</td>
+<td>Lively is a tool to think with, with a soul. With no speech key the writer picks a recorded take for its line, or a sound goes with it (the ladder). Not yet heard on a board.</td>
 </tr>
 <tr>
 <td class="wrap">Full voice</td>

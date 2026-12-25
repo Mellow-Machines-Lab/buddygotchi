@@ -1,22 +1,21 @@
 import Foundation
 
 /// How a line the writer wrote is said with the recorded takes: Lively's
-/// voice with no speech key, or when its speech can't be made. The writer is
-/// asked the same either way, so the pick is made here, after its answer,
-/// in three steps, each safer than the one before:
+/// voice with no speech key, or when its speech can't be made. The line's
+/// own words are on the sign, so what's heard must never say something else:
 ///
-/// 1. `match`: of the recordings that are true at the moment and fit the
-///    face, the one nearest in meaning to the line, if it means the line
-///    (`means`): near and sharing a word of meaning, or nearer still.
-/// 2. `plain`: the recording the rules chose for the moment, or the one
-///    the search finds for the same wish.
-/// 3. `sound`: that, where it's only a sound.
+/// 1. `match`: a take that means the line. The writer is shown a few that
+///    are true at the moment (`offer`) and picks one word for word; else the
+///    one nearest in meaning, if it means the line (`means`).
+/// 2. `sound`: a little sound for the face, which the pack lists for it
+///    (`Fact.written`). It says nothing, so it fits any line.
 ///
-/// The line's own words go on the sign in every step.
+/// None is one Boop just said (`RecordingSearch.Lately`). The rules' own first
+/// guess (`plain`) is said only when the writer has no line at all.
 public enum NearestRecording {
     /// The facts a line's record keeps of it: which step said it, and at
     /// `match` how near the take was. A day's are how this is tuned
-    /// (`near`): every `plain` and `sound` is a line no take was near.
+    /// (`near`): every `sound` is a line no take was near.
     public static let stepFact = "ladder", scoreFact = "ladder_score"
 
     /// Which step said it.
@@ -52,7 +51,7 @@ public enum NearestRecording {
     static let filler: Set<String> = ["the", "and", "but", "you", "youre", "your", "yours", "that", "thats", "this", "its", "one",
                                       "just", "still", "little", "bit", "with", "for", "are", "was", "not", "now", "all", "too",
                                       "very", "really", "what", "how", "who", "got", "get", "let", "would", "mmm", "hmm", "ooh",
-                                      "aww", "ahh", "eek", "okay", "yes", "hey"]
+                                      "aww", "ahh", "eek", "okay", "yes", "hey", "wait"]
 
     /// The words of meaning in `text`, each without its ending ("tests"
     /// and "test", "failed" and "fail" are one).
@@ -85,33 +84,106 @@ public enum NearestRecording {
         }.joined(separator: " ")
     }
 
+    /// Whether one of two lines says no to something and the other doesn't:
+    /// the vectors hardly see it ("not done yet" is near "Done").
+    static func disagree(_ a: String, _ b: String) -> Bool { negates(a) != negates(b) }
+
+    /// Whether one answers yes and the other no, by the first yes or no word in each.
+    static func contradict(_ a: String, _ b: String) -> Bool {
+        func yes(_ text: String) -> Bool? {
+            text.lowercased().split { !$0.isLetter }.lazy.compactMap { word -> Bool? in
+                ["yes", "yep", "yeah", "yup", "sure"].contains(word) ? true : ["no", "nope", "nah", "nay"].contains(word) ? false : nil
+            }.first
+        }
+        guard let a = yes(a), let b = yes(b) else { return false }
+        return a != b
+    }
+
+    private static func negates(_ text: String) -> Bool {
+        text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'").split { !$0.isLetter && $0 != "'" }
+            .contains { ["not", "no", "never", "nope", "nothing", "without", "cannot", "nah"].contains($0) || $0.hasSuffix("n't") }
+    }
+
+    /// `text` with only its letters, to tell one line from another.
+    private static func letters(_ text: String) -> String { text.lowercased().filter(\.isLetter) }
+
+    /// What your words may have meant. The rules' own reading of them is a
+    /// guess, so the writer, who read them whole, picks from all of these.
+    private static let meanings: Set<Fact> = [.youSpoke, .praised, .playful, .joked, .personSad, .asked, .greeted, .goodNews]
+
+    /// Every recording that may go with a written line where `wish` is the
+    /// rules' (nil for none): what's true at the moment, and no "Take a
+    /// look!" or "Pardon?", which only fit with the rules' own answer.
+    private static func pool(_ wish: Wish, words: Bool, title: AddressTitle?, anyFace: Bool, in pack: CharacterPack) -> [LabelledRecording] {
+        var plain = wish
+        plain.facts = wish.facts.subtracting([.askedStatus, .misheard]).union(words ? meanings : [])
+        plain.title = nil
+        var named = plain
+        named.title = title
+        return RecordingSearch.fitting(plain, anyFace: anyFace, in: pack) + (title == nil ? [] : RecordingSearch.fitting(named, anyFace: anyFace, in: pack))
+    }
+
+    /// How many recordings the writer is shown.
+    static let offered = 12
+
+    /// The recordings the writer may pick from for its line, as it reads
+    /// them: a few of each purpose, none said lately.
+    public static func offer(_ wish: Wish, words: Bool, lately: RecordingSearch.Lately = .init(),
+                             in pack: CharacterPack = .active, rng: inout SplitMix64) -> [String] {
+        let fresh = pool(wish, words: words, title: nil, anyFace: true, in: pack)
+            .filter { $0.take.kind != .sound && !Voice.borrowed($0.take.id) && !lately.words.contains($0.take.text) }
+        var out: [String] = []
+        var left = Purpose.allCases.map { purpose in
+            var texts = Array(Set(fresh.filter { $0.label.purpose == purpose }.map(\.take.text))).sorted()
+            for i in texts.indices.dropLast() { texts.swapAt(i, rng.int(in: i...(texts.count - 1))) }
+            return texts
+        }.filter { !$0.isEmpty }
+        while out.count < offered, !left.isEmpty {
+            for i in left.indices where out.count < offered {
+                let text = left[i].removeLast()
+                if !out.contains(text) { out.append(text) }
+            }
+            left.removeAll(where: \.isEmpty)
+        }
+        return out
+    }
+
     /// What Boop says for the writer's `line` (and its short form, `sign`),
-    /// where `wish` is the kind of line the rules wanted there and `rules`
-    /// the takes they chose. With no wish, only those can be said. `title`
+    /// where `wish` is the kind of line the rules wanted there, its face the
+    /// line's. `words`: it answers your words. `gentle`: the moment is a sad one, so no sound laughs. `title`
     /// is what the soul calls you: a line may match one that says it.
-    public static func pick(line: String, sign: String? = nil, wish: Wish?, rules: [Recording] = [], title: AddressTitle? = nil,
-                            lately: RecordingSearch.Lately = .init(), match: RecordingMatch?, in pack: CharacterPack = .active,
+    public static func pick(line: String, sign: String? = nil, wish: Wish, words: Bool = false, gentle: Bool = false,
+                            title: AddressTitle? = nil, lately: RecordingSearch.Lately = .init(), match: RecordingMatch?, in pack: CharacterPack = .active,
                             rng: inout SplitMix64) -> Pick {
-        if let wish, let match {
-            var plain = wish, named = wish
-            plain.title = nil
-            named.title = title
+        let fresh = { (takes: [Recording]) in takes.filter { !lately.words.contains($0.text) } }
+        // Word for word, in the face's own voice, or one of its kind.
+        let same = fresh(pool(wish, words: words, title: title, anyFace: true, in: pack).map(\.take)).filter { letters($0.text) == letters(line) && !contradict(sign ?? "", $0.text) }
+        if !letters(line).isEmpty, let take = same.first(where: { Fit.voices($0, face: wish.face, mood: wish.mood) })
+            ?? same.first(where: { Fit.tone($0.moods.first ?? "") == Fit.tone(wish.face) }) {
+            return Pick(takes: [take], step: .match, score: 1)
+        }
+        if let match {
             // No sound, and none borrowed from another language: the
             // matching reads English.
-            let pool = (RecordingSearch.fitting(plain, in: pack) + (title == nil ? [] : RecordingSearch.fitting(named, in: pack))).map(\.take)
+            let pool = fresh(pool(wish, words: words, title: title, anyFace: false, in: pack).map(\.take))
                 .filter { $0.kind != .sound && !Voice.borrowed($0.id) }
             let lines = Set([sign, line].compactMap { $0 }.map(cleaned)).filter { !$0.isEmpty }
             // The nearest take, if it means the line; else the nearest of
             // those that share a word with it, if near enough.
             let found = lines.flatMap { line in
-                let scored = match.scored(line, among: pool), words = meaningWords(line)
+                let scored = match.scored(line, among: pool.filter { !disagree(line, $0.text) }), words = meaningWords(line)
                 return [RecordingMatch.nearest(scored), RecordingMatch.nearest(scored.filter { !words.isDisjoint(with: meaningWords($0.take.text)) })]
                     .compactMap { $0 }.filter { means(line, $0.take, score: $0.score) }
             }.max { $0.score < $1.score }
             if let found { return Pick(takes: [found.take], step: .match, score: found.score) }
         }
-        if !rules.isEmpty { return Pick(takes: rules, step: .plain) }
-        guard let wish, let take = RecordingSearch.find(wish, lately: lately, meaning: match, in: pack, rng: &rng)?.take else { return Pick() }
-        return Pick(takes: [take], step: take.kind == .sound ? .sound : .plain)
+        let tone: Fact = switch gentle ? .soft : Fit.tone(wish.face) {
+        case .bright: .writtenBright
+        case .soft: .writtenSoft
+        case .cross: .writtenCross
+        }
+        let sound = Wish(purpose: wish.purpose.strict ? .thanks : wish.purpose, length: .sound, atMost: .sound, facts: [tone], face: wish.face, mood: wish.mood)
+        guard let take = RecordingSearch.find(sound, lately: lately, in: pack, rng: &rng)?.take else { return Pick() }
+        return Pick(takes: [take], step: .sound)
     }
 }

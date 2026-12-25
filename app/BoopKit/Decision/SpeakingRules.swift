@@ -122,8 +122,8 @@ extension Feelings {
         /// (`WriterAnswer.cheer`), and may still say nothing.
         /// A work line passes just under 2 minutes after the last thing
         /// Boop said, a work line too, and takes nothing from what else it
-        /// may say: the varied check-in that brings it (`companyPaceMs`)
-        /// sets the pace, and this only keeps it off a line just said.
+        /// may say: its own rest (`companyRestMs`) sets the pace, and this
+        /// only keeps it off a line just said.
         static let worth: [Kind: Double] = [.always: 2, .cheer: 1.16, .muse: 0.66, .work: 0.8, .routine: 0.375, .touch: 0, .never: 0]
         /// A moment's worth must beat how talked out Boop is by this.
         static let bar = 0.3
@@ -166,10 +166,20 @@ extension Feelings {
             faded(since: said.last { !$0.reflex && $0.at <= now }?.at, now: now, halfLife: workHalfLife)
         }
 
-        /// The working check-in's wait while the work lines are the writer's
-        /// (`Runtime.workLinesWriters`), drawn anew each time so the lines
-        /// never come like a clock.
-        public static let companyPaceMs = 120_000...180_000
+        /// How long after a work line of the writer's
+        /// (`Runtime.workLinesWriters`) the next may come, drawn anew each
+        /// time so they never come like a clock; and how long a turn runs
+        /// before its first. Most of an agent's work is quiet company.
+        public static let companyRestMs = 480_000...720_000, companyAfterMs: Int64 = 300_000
+
+        /// Whether a work line may come at `now`, after what was `said`, in
+        /// a turn that began at `began`.
+        public static func mayKeepCompany(_ said: [Said], began: Int64?, now: Int64) -> Bool {
+            guard let began, now - began >= companyAfterMs else { return false }
+            guard let last = said.last(where: \.work) else { return true }
+            var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: last.at))
+            return now - last.at >= Int64(rng.int(in: companyRestMs))
+        }
 
         /// Whether Boop just made a sound, as a strength, at `now`.
         public static func justSpoke(_ said: [Said], now: Int64) -> Double {
@@ -209,7 +219,7 @@ extension Feelings {
         // MARK: Reading the moment
 
         /// The finishes and failures that happen all day.
-        static let everyday: Set<RulesDecision.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .checkFailed, .checkFailing]
+        static let everyday: Set<RulesDecision.Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .failed, .checkFailed, .checkFailing, .checkFixed]
 
         /// The kind of moment the event `e` is, by its line's `facts`: what
         /// the writer was woken for before this (`WriterAnswer.moment`), sorted.
@@ -219,9 +229,9 @@ extension Feelings {
         /// | your hand on Boop, a single poke too | touch |
         /// | a quiet check-in | muse |
         /// | you back from a break that isn't the first of the day | routine |
-        /// | all else that woke the writer: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix, an agent giving up, a push | always |
+        /// | all else that woke the writer: your words, the first hello, a long or a hard-won turn done, a third failure in a row, a fix after two or more, an agent giving up, a push | always |
         /// | any other win cheered at medium or bigger | cheer |
-        /// | any other finish or failure | routine |
+        /// | any other finish, failure or fix | routine |
         /// | all else: a tool call, progress, a plain prompt, a working check-in | never |
         ///
         /// A working check-in is `work` where the rules leave a work line to

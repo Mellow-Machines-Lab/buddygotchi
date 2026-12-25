@@ -153,8 +153,7 @@ struct BrainParts {
             case .remembered:
                 return m.felt(now).first.map { IdleBeat.Candidate(.remembered, signs: [$0.line], remembered: $0) }
             case .musing:
-                let t = m.company()
-                return IdleBeat.Candidate(.musing, signs: Signs.musings(m.steering.signs, tags: tags, turns: t?.turns ?? 0, thread: t?.thread ?? ""))
+                return IdleBeat.Candidate(.musing, signs: Signs.musings(m.steering.signs, tags: tags, turns: m.company()?.turns ?? 0))
             }
         }
         if forced { return IdleBeat.every(offer: offer) }

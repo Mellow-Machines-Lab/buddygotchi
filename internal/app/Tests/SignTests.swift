@@ -134,7 +134,7 @@ final class SignTests: XCTestCase {
         let pack = "boop"
         var tags: [String] = PromptReading.Kind.allCases.map(\.rawValue)
         tags += PromptReading.Tone.allCases.map(\.rawValue)
-        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "world", "notice", "special"] + MomentOutput.momentTags
+        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "quiet", "busy", "world", "notice", "special"] + MomentOutput.momentTags
         tags += Notices.Kind.allCases.map(\.rawValue) + World.GestureKind.allCases.map(\.rawValue)
         tags += ["invite"] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
         tags += Remarks.all + Days.calendarTags
@@ -146,7 +146,6 @@ final class SignTests: XCTestCase {
         // low, up to 40: `AsidesTests` and `NoticingsTests` check them.
         for line in signs where line.tags.first != "aside" && line.tags.first != NoticingRules.fact {
             let filled = line.text.replacingOccurrences(of: "{words}", with: "ok").replacingOccurrences(of: "{WORDS}", with: "OK")
-                .replacingOccurrences(of: "{turns}", with: "12").replacingOccurrences(of: "{thread}", with: "api")
                 .replacingOccurrences(of: "{day}", with: "happy valentine's").replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")
             XCTAssertLessThanOrEqual(filled.count, Signs.maxLength, "\(pack): \(line.text)")
             XCTAssertTrue(filled.unicodeScalars.allSatisfy { (32...126).contains($0.value) }, "\(pack): \(line.text)")

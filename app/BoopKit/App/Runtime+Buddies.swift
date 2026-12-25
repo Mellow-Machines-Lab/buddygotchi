@@ -208,8 +208,9 @@ extension Runtime {
                 return step(eased.to, e, log, eased.cue)
             }
             // What provokes cross takes it a level up.
-            guard id == MomentRule.cross, let by = MoodOutput.provocation(e, facts: facts) else { return }
-            step(MoodOutput.provoked(MoodOutput.level(mood, log), by: by, of: count), e, log, nil)
+            let level = MoodOutput.level(mood, log)
+            guard id == MomentRule.cross, let by = MoodOutput.provocation(e, facts: facts, level: level ?? 0) else { return }
+            step(MoodOutput.provoked(level, by: by, of: count), e, log, nil)
         }
         h.tick { [weak h] now, log in
             hold(now, nil)

@@ -256,6 +256,9 @@ class Kit {
   // `only`: the host an input reached, when the input went to one link.
   void dropWaiting(const char* why, Link only = Link::kNone);
   QueueView queue() const;
+  // The `do` that waits first, its args owned by `doc`; false for none. For an
+  // app that lets some of them play over the one playing (it rests that one).
+  bool first(Do& c, JsonDocument& doc) const;
 
   // Device → host. An `ev` of the app's `kind` (never "ended"), with what
   // the device already did about it and its details as a JSON object's

@@ -427,7 +427,10 @@ final class MoodRulesTests: XCTestCase {
         XCTAssertNil(MoodOutput.provocation(poke, facts: ["in_a_row": 1]))
         XCTAssertEqual([2, 3, 4, 9].map { MoodOutput.provocation(poke, facts: ["in_a_row": .int($0)]) }, [1, 2, 3, 8])
         XCTAssertEqual([1, 2, 3, 4].map { MoodOutput.provocation(shake, facts: ["in_a_row": .int($0)]) }, [1, 1, 2, 3], "one shake counts, then as pokes")
-        XCTAssertEqual(MoodOutput.provocation(check, facts: ["result": "failed", "topic": "tests", "failed_before": 2]), 3)
+        let red: [String: JSONValue] = ["result": "failed", "topic": "tests", "failed_before": 2]
+        XCTAssertEqual(MoodOutput.provocation(check, facts: red), 2, "failed checks alone make it grumpy")
+        XCTAssertEqual(MoodOutput.provocation(check, facts: red, level: 1), 2)
+        XCTAssertNil(MoodOutput.provocation(check, facts: red, level: 2), "never angry, so the fix ends it")
         XCTAssertNil(MoodOutput.provocation(check, facts: ["result": "ok", "topic": "tests", "failed_before": 2]), "a pass")
         XCTAssertNil(MoodOutput.provocation(check, facts: ["result": "failed", "topic": "docs"]), "not a check")
         XCTAssertEqual(MoodOutput.provocation(failed, facts: ["outcome": "failed"]), 1)

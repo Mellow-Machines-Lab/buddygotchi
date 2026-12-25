@@ -15,6 +15,12 @@ public enum Fit {
     /// The faces that cheer, tease or beam.
     public static let bright: Set<String> = ["happy", "excited", "amused", "mischievous", "smug", "affectionate", "pleased", "proud"]
 
+    /// How a face sounds: bright, cross, or soft for the rest, the sad ones too.
+    enum Tone { case bright, soft, cross }
+    static func tone(_ face: String) -> Tone {
+        bright.contains(face) ? .bright : ["annoyed", "grumpy", "angry", "silent_scream"].contains(face) ? .cross : .soft
+    }
+
     /// The voice bank's families (a take id's second part) whose words
     /// celebrate, boast, cheer a success, delight, laugh or love, whatever
     /// delivery they were said in: lent flat to a low face, the words still
@@ -45,11 +51,17 @@ public enum Fit {
         return !bright.contains(take.moods.first ?? "") && !brightFamilies.contains(family(take))
     }
 
-    /// Whether `take` has the voice for `face`: it was recorded for it, or,
+    /// The meme faces with few takes of their own, and the face whose takes
+    /// they speak in too, but for your title, which each has takes for.
+    static let lends = ["smug": "proud", "faint": "sad", "silent_scream": "angry"]
+
+    /// Whether `take` has the voice for `face`: it was recorded for it or for
+    /// the face that lends it takes (`lends`), or,
     /// in a low mood, it's a calm take. A win then shows a proud or pleased
     /// face (`RulesDecision.tints`), and its quiet lines have no take there.
     static func voices(_ take: Recording, face: String, mood: String?) -> Bool {
-        take.moods.contains(face) || (low(mood) && bright.contains(face) && take.moods.contains("calm"))
+        take.moods.contains(face) || (take.title == nil && lends[face].map(take.moods.contains) == true)
+            || (low(mood) && bright.contains(face) && take.moods.contains("calm"))
     }
 
     /// Whether `take` plays in `face` and fits `mood`: what every take

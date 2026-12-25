@@ -77,9 +77,10 @@ public final class TranscriptView {
         var topicStates: [(topic: String, state: String)] = []
         /// A topic that passed after failing this turn.
         var comeback: String?
-        /// The latest such pass: its event, when, and the Moment that
-        /// answered it, while that Moment hasn't failed to play.
-        var fix: (seq: Int, at: Int64, did: Int?)?
+        /// This turn's latest such pass, or push that went out: its event,
+        /// when, and the Moment that answered it, while that Moment hasn't
+        /// failed to play.
+        var cheered: (seq: Int, at: Int64, did: Int?, push: Bool)?
         /// This turn's latest topic, and its last check and whether it failed.
         var topic: String?
         var check: (topic: String, failed: Bool)?
@@ -230,9 +231,6 @@ public final class TranscriptView {
     /// The idle check-in's schedule: the activity it follows, and when it's
     /// next due, drawn after that activity and after each check-in.
     var idleBeat: (after: Int64, due: Int64)?
-    /// The working check-in's wait in place of the personality's, or nil
-    /// for the personality's: the runtime's, while the writer says the work lines.
-    var workPace: () -> ClosedRange<Int>? = { nil }
     var reactSeen = 0
     var rng: SplitMix64
 
@@ -469,7 +467,7 @@ public final class TranscriptView {
             return nil
         }
         played(e)
-        reactedToFix(e)
+        reactedToWin(e)
         finishPlayed(e)
         return hello(foldLine(e), e)
     }
@@ -629,21 +627,21 @@ public final class TranscriptView {
         }
     }
 
-    /// How soon after a fix a finish is still the same win: the Moment that
-    /// answered the fix is on the face, or only just gone.
-    static let fixJustNowMs: Int64 = 60_000
+    /// How soon after a fix or a push a finish is still the same win: the
+    /// Moment that answered it is on the face, or only just gone.
+    static let cheeredJustNowMs: Int64 = 60_000
 
-    /// Follows the Moment that answers a check passing after failing, as
-    /// `played` follows the telling's: made, it stands for that win, unless
-    /// it failed to play (cut by a needs-you, refused, never sent).
-    func reactedToFix(_ e: Event) {
+    /// Follows the Moment that answers a check passing after failing, or a
+    /// push, as `played` follows the telling's: made, it stands for that
+    /// win, unless it failed to play (cut by a needs-you, refused, never sent).
+    func reactedToWin(_ e: Event) {
         guard e.fromHarness, e.action == MomentOutput.outputName, let about = e.about else { return }
         for (key, c) in fold.counts {
-            guard let fix = c.fix else { continue }
-            if e.kind == Event.did, about == fix.seq {
-                fold.counts[key]?.fix?.did = e["ok"]?.bool == true ? e.seq : nil
-            } else if e.kind == Event.ended, about == fix.did, e["outcome"]?.string != "done" {
-                fold.counts[key]?.fix?.did = nil
+            guard let win = c.cheered else { continue }
+            if e.kind == Event.did, about == win.seq {
+                fold.counts[key]?.cheered?.did = e["ok"]?.bool == true ? e.seq : nil
+            } else if e.kind == Event.ended, about == win.did, e["outcome"]?.string != "done" {
+                fold.counts[key]?.cheered?.did = nil
             }
         }
     }
@@ -748,6 +746,7 @@ public final class TranscriptView {
             guard let key = e["session"]?.string, let s = fold.sessions.sessions[key] else { return nil }
             let t = Thread(s), agent = t.agent.rawValue, thread = threadLine(t)
             let pack = CharacterPack.active
+            if MomentOutput.pushed(e) { fold.counts[key]?.cheered = (e.seq, e.at, nil, true) }
             let text = e.phase == .start
                 ? EventLine.actStarted(agent: agent, kind: WorkStream.actNamed(e), thread: thread, name: name, pack: pack)
                 : EventLine.actEnded(agent: agent, kind: WorkStream.actNamed(e), thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
@@ -909,7 +908,7 @@ public final class TranscriptView {
         c.linesRemoved = 0
         c.topicStates = []
         c.comeback = nil
-        c.fix = nil
+        c.cheered = nil
         c.check = nil
         c.checksFailed = 0
         c.fedUp = false
@@ -947,7 +946,7 @@ public final class TranscriptView {
                     if failedBefore > 0 {
                         notable = true
                         c.comeback = topic
-                        c.fix = (fold.at, a.at, nil)
+                        c.cheered = (fold.at, a.at, nil, false)
                     }
                 }
                 setTopic(&c, topic, failed ? "failing" : "passing")
@@ -999,17 +998,18 @@ public final class TranscriptView {
     func turnEnded(_ t: Thread, _ c: Counts, outcome: String, mode: TurnMode, error: String?, lengthMs: Int64, at now: Int64) -> Line {
         var topicFacts: [String: JSONValue] = [:]
         for (topic, state) in c.topicStates { topicFacts[topic] = .string(state) }
-        let reactedToFix = outcome == "done" && c.fix?.did != nil && now - (c.fix?.at ?? now) < Self.fixJustNowMs
+        let cheered = c.cheered.flatMap { outcome == "done" && $0.did != nil && now - $0.at < Self.cheeredJustNowMs ? $0 : nil }
         let text = EventLine.turnEnd(agent: t.agent.rawValue, turn: t.turn, thread: threadLine(t), outcome: outcome,
                                      lengthMs: lengthMs, tools: c.tools, failedChecks: c.checksFailed,
                                      quickWins: c.wins.count,
-                                     linesGone: c.linesRemoved - c.linesAdded, reactedToFix: reactedToFix ? name : nil)
+                                     linesGone: c.linesRemoved - c.linesAdded, justAfter: cheered.map { ($0.push ? "push" : "fix", name) })
         return Line(text, facts: ["thread": threadFacts(t), "outcome": .string(outcome), "mode": .string(mode.rawValue), "error": .of(error),
                             "length": .string(Band.length(ms: lengthMs)), "length_ms": .int(lengthMs),
                             "tools": .int(Int64(c.tools)), "tools_failed": .int(Int64(c.toolsFailed)),
                             "lines_added": .int(Int64(c.linesAdded)), "lines_removed": .int(Int64(c.linesRemoved)),
                             "checks_failed": .int(Int64(c.checksFailed)), "wins_in_a_row": .int(Int64(c.wins.count)),
-                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix),
+                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(cheered?.push == false),
+                            "reacted_to_push": .bool(cheered?.push == true),
                             Self.failsInARowFact: .int(Int64(c.failsInARow))])
     }
 
@@ -1339,13 +1339,12 @@ public final class TranscriptView {
         }
         let working = !working(at: now).isEmpty
         if working, let own = rules.workCheckInMs {
-            let gap = workPace() ?? own
             guard let due = nextWorkBeatAt else {
-                nextWorkBeatAt = now + Int64(rng.int(in: gap))
+                nextWorkBeatAt = now + Int64(rng.int(in: own))
                 return nil
             }
             guard now >= due else { return nil }
-            nextWorkBeatAt = now + Int64(rng.int(in: gap))
+            nextWorkBeatAt = now + Int64(rng.int(in: own))
             return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .working))
         }
         nextWorkBeatAt = nil

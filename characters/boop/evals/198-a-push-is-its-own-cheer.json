@@ -1,0 +1,15 @@
+{
+  "name": "A push gets its cheer, and the turn that ends right after doesn't repeat it",
+  "case": "The agent pushes, and its short turn ends seconds later. Twenty minutes on it pushes again. Boop cheers each push with a sign, says so the first time, and lets both finishes go by quietly.",
+  "why": "RulesDecision's `shipped` slot, the finish just after it echoes its face, and a push speaks once in half an hour",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "ship it"},
+    {"event": "command", "at": "1m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "1m10s", "program": "git push", "half": "end", "failed": false, "expect": {"react": "pleased|proud|excited|happy", "intensity": "medium", "said": "some"}, "brain": {"voice.purpose": "cheer", "voice.length": "long"}},
+    {"event": "turn finished", "at": "1m20s", "expect": {"intensity": "small", "said": "none"}},
+    {"event": "turn started", "at": "20m", "prompt": "ship the next one"},
+    {"event": "command", "at": "21m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "21m10s", "program": "git push", "half": "end", "failed": false, "expect": {"react": "pleased|proud|excited|happy", "intensity": "medium", "said": "none"}},
+    {"event": "turn finished", "at": "21m20s", "expect": {"intensity": "small", "said": "none"}}
+  ]
+}

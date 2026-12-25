@@ -57,7 +57,8 @@ public enum WriterAnswer {
     }
 
     /// `line` cut to `most`, the sign's room: whole when it fits; else its
-    /// first sentences whole, when they fill a third of it or more; else whole words
+    /// first sentences whole, when they fill a third of it or more, with what
+    /// the next says up to a comma ("fourth fail. go look"); else whole words
     /// and three dots, with no comma or little word ("a", "the", "on")
     /// left hanging before them. Only one long word is ever cut inside.
     public static func short(_ line: String, most: Int = NoteRules.signMax) -> String {
@@ -65,6 +66,8 @@ public enum WriterAnswer {
         let head = line.prefix(most)
         if let end = head.lastIndex(where: { ".!?".contains($0) }), head.distance(from: head.startIndex, to: end) >= most / 3,
            line[line.index(after: end)...].first?.isWhitespace != false {
+            let next = head[head.index(after: end)...]
+            if let comma = next.lastIndex(of: ","), next[..<comma].split(separator: " ").count > 1 { return String(head[..<comma]) }
             return String(head[...end])
         }
         let room = line.prefix(most - 3)
@@ -73,6 +76,14 @@ public enum WriterAnswer {
         while words.count > 1, let last = words.last?.trimmingCharacters(in: .punctuationCharacters).lowercased(),
               last.count < 2 || hanging.contains(last) { words.removeLast() }
         return words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-")) + "..."
+    }
+
+    /// `line` as the sign can show it, whole or cut (`short`): it must fit
+    /// the sign's two rows too, which a long word can break. Nil for one a
+    /// sign can't draw.
+    static func fitted(_ line: String) -> String? {
+        [NoteRules.signMax, LiveLines.asked, 38, 30].map { short(line, most: $0) }
+            .first { mayBeSaid($0, most: NoteRules.signMax) && Asides.fits($0) }
     }
 
     /// Little words a cut line never ends on.
@@ -89,10 +100,12 @@ public enum WriterAnswer {
             .replacingOccurrences(of: "{heard}", with: Heard.allCases.map(\.rawValue).joined(separator: ", "))
     }
 
-    /// What the soul calls the person (`Soul.calls`).
-    static func called(_ title: String, name: String) -> String {
-        "\(name) calls the person \"\(title)\" now and then, in about one line in three, never twice running. "
-            + "Never in a line about sad news."
+    /// What the soul calls the person (`Soul.calls`), and whether this line
+    /// may: `rests` while one of the last few did, since a model told
+    /// "now and then" says it every time.
+    static func called(_ title: String, name: String, rests: Bool = false) -> String {
+        rests ? "\(name) just called the person \"\(title)\": this line calls them nothing."
+            : "\(name) calls the person \"\(title)\" now and then: this line may, unless it's about sad news."
     }
 
     /// The line asked for, as the page says it (`PageFields.Wish`).
@@ -103,23 +116,24 @@ public enum WriterAnswer {
     /// - `aloud`: whether a line is said out loud now, so it may run long.
     /// - `recorded`: said out loud by a recorded take (`NearestRecording`), not
     ///   in live speech: the one line of steering the recorded voice has,
-    ///   for a short, plain reaction a take can say, with the detail on
-    ///   the sign. The question and its answer are the same.
+    ///   with the whole line on the sign. The question and its answer are
+    ///   the same.
+    /// - `takes`: the recordings it may pick from (`NearestRecording.offer`).
     public static func wish(_ why: String, kind: (purpose: Purpose, length: Length)? = nil, words: Bool, maySpeak: Bool, aloud: Bool = false,
-                            recorded: Bool = false) -> PageFields.Wish {
+                            recorded: Bool = false, takes: [String] = []) -> PageFields.Wish {
         PageFields.Wish(
             why: why, kind: maySpeak ? kind.map { "\($0.purpose.rawValue), \($0.length.what.lowercased())" } : nil,
             goesOut: !maySpeak ? "May speak: no, so say is empty."
-                : aloud && recorded ? Self.recorded
+                : aloud && recorded ? Self.recorded + takes.map { " \"\($0)\"" }.joined()
                 : aloud ? "May speak: yes, out loud. Two short sentences at most, \(spoken) characters in all."
                 : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.",
             answer: words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
     }
 
     /// What a wish says where a recorded take says the line.
-    static let recorded = "May speak: yes, out loud, in a recorded voice. say is one short, plain reaction, a few words, the way a pet "
-        + "blurts it (\"yes! finally\", \"oh no, not again\", \"hey, stop that\"): no names, no numbers. "
-        + "sign is your own line with the detail, at most \(LiveLines.asked) characters."
+    static let recorded = "May speak: yes, in a recorded voice. sign is your line, whole, for the person to read: \(LiveLines.asked) characters "
+        + "at most, so about 7 words. say is what they hear with it: one of these recordings word for word, if it would fit right after your sign. "
+        + "Often none does, and a wrong one spoils the line: then say is \"\", and a little sound goes with the sign."
 
     /// The writer's answer to a wake, checked: anything it may not say is dropped.
     public struct Reply: Equatable, Sendable {
@@ -169,7 +183,7 @@ public enum WriterAnswer {
             if mayBeSaid(line, most: spokenMost, aloud: true) {
                 reply.say = line
                 let sign = (o["sign"] as? String).map(clean) ?? ""
-                reply.sign = [sign, short(line)].first { mayBeSaid($0, most: NoteRules.signMax) }
+                reply.sign = fitted(sign) ?? fitted(line)
             }
         }
         reply.note = (o["note"] as? String).flatMap(Card.note)
@@ -217,17 +231,17 @@ extension WriterAnswer {
     /// | you show up for the first time today | that, and that a hello is always due |
     /// | you come back from a break, or after days away | that; from a break, that most get silence |
     /// | a turn of `longTurnMs` or more done | that, with its minutes |
-    /// | a turn of a minute or more done after failed checks on the way (not the echo of a fix Boop just cheered) | that |
+    /// | a turn of a minute or more done after checks failed twice or more on the way (not the echo of a fix Boop just cheered) | that |
     /// | a thread's `Asides.failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
     /// | a failed turn of `longTurnMs` or more | that, with its minutes |
     /// | an agent giving up | that |
-    /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again | that |
+    /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again after two failures or more | that |
     /// | a push going out | that |
     /// | a stroke, a hold, a pick-up, a shake, pokes on end | your hand |
     /// | an idle check-in, a few times an hour | that it's quiet, and a musing is welcome |
     ///
-    /// A plain prompt, a turn done in under `longTurnMs` with no failed
-    /// check, a first or second failure in a row of any length under
+    /// A plain prompt, a turn done in under `longTurnMs` with no two failed
+    /// checks, a fix after one failure, a first or second failure in a row of any length under
     /// `longTurnMs`, a tool call and a single poke wake nothing here: their
     /// rows go with the next wake. In one voice, where the rules would have
     /// voiced one of them, it wakes the writer as `voiced` says, the routine
@@ -247,12 +261,12 @@ extension WriterAnswer {
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
             return ("the person shows up for the first time today. Always say hello", false)
         }
-        let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = (facts["checks_failed"]?.int ?? 0) > 0
+        let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = MomentRule.hardWon(facts)
         let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
         let nth = { (n: Int) in n == 2 ? "2nd" : n == 3 ? "3rd" : "\(n)th" }
         switch slot {
-        case .promptFrustrated: return ("the person sounds fed up in what they typed to an agent", true)
-        case .promptNamed: return ("the person said \(name)'s name in what they typed to an agent", true)
+        case .promptFrustrated: return ("the person sounds fed up in what they typed to an agent. " + overheard, true)
+        case .promptNamed: return ("the person said \(name)'s name in what they typed to an agent. " + overheard, true)
         case .back, .backMissingYou: return ("the person is back from a break. Most breaks get silence: speak only if something new happened while they were away", false)
         case .backDays: return ("the person is back after days away", false)
         case .failed, .failedVeryLong:
@@ -265,7 +279,7 @@ extension WriterAnswer {
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
             return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row", false) : nil
-        case .checkFixed: return ("an agent's check passes again after failing", false)
+        case .checkFixed where facts["failed_before"]?.int ?? 0 >= MomentRule.hardFrom: return ("an agent's check passes again after failing", false)
         case .stroke, .hold: return ("the person is stroking \(name). " + reflex, false)
         case .pickup: return ("the person just picked \(name) up. " + reflex, false)
         case .shake: return ("the person is shaking \(name). " + reflex, false)
@@ -380,11 +394,23 @@ extension WriterAnswer {
     /// What a wake for your question of what is going on adds: the fact the
     /// status card would hold up (`StatusReply`).
     static func status(_ fact: String) -> String {
-        "They ask what is going on. The fact: \"\(fact)\". Say it your own way, one thing only"
+        "They ask what is going on. The fact: \"\(fact)\". Your line says it, with its number if it has one, in your own way; one thing only"
     }
 
-    /// What a wake for your answer to an agent says of the line.
-    public static let thanks = "A short thanks: a word or a few"
+    /// What a wake for your answer to an agent says of the line. Told only
+    /// that you answered, the writer asked you to go and answer.
+    public static let thanks = "That agent works again and waits for nothing. A short thanks to the person, a word or a few; never ask them for anything"
+
+    /// What a wake for your words to an agent adds: Boop overheard them.
+    static let overheard = "What they asked is between the two of them: never ask about it, answer it or say it back"
+
+    /// What a wake adds when your hand or your words helped a low mood
+    /// (`MoodOutput.eased`): that it isn't over yet, or that it is.
+    static func eased(_ step: MoodOutput.Eased, name: String) -> String {
+        step.left == 0 ? "That made it up: \(name) isn't \(step.mood) any more"
+            : "That helped a little, and \(name) is still \(step.mood). It may let on that it isn't over"
+                + (step.first ? ", or that " + (step.cue == .sorry ? "a pat" : "a sorry") + " would help" : "")
+    }
 
     /// Why the writer is woken at a moment the rules would have voiced, in
     /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
@@ -396,7 +422,7 @@ extension WriterAnswer {
         var answer = false
         if let touch = Touch(e) {
             let done: String = switch touch {
-            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once"
+            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once, to say hi"
             case .stroke, .hold: "the person is stroking \(name)"
             case .shake: "the person is shaking \(name)"
             case .thump: "something thumped the desk by \(name)"
@@ -410,7 +436,9 @@ extension WriterAnswer {
         case .lock?: what = e.phase == .start ? "the person is locking the screen to leave" : "the person is back at the screen"
         case .world?: what = "another buddy in the world reached out to \(name)"
         case .checkIn?: what = "agents are at work and it is quiet. \(name) may muse or bring something up, or say nothing"
-        case .prompt?: what = "the person just asked an agent for something"
+        case .prompt?:
+            what = "the person just asked an agent for something" + (RulesDecision.read(e, facts: facts).slot == .promptPolite ? ", and asked nicely" : "")
+                + ". " + overheard
         case .needsYou? where RulesDecision.read(e, facts: facts).slot == .quick || facts["quick"] != nil:
             what = "the person just answered an agent that was waiting on them"
             answer = true
@@ -419,7 +447,7 @@ extension WriterAnswer {
             case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: what = "an agent's turn just finished"
             case .failed, .failedVeryLong: what = "an agent's turn failed"
             case .gaveUp: what = "an agent just gave up and said it is stuck"
-            case .checkFailed, .checkFailing: what = "an agent's check failed"
+            case .checkFailed, .checkFailing: what = MomentOutput.pushFailed(e) ? "an agent's push failed" : "an agent's check failed"
             case .checkFixed: what = "an agent's check passes again after failing"
             case .quick:
                 what = "the person just answered an agent that was waiting on them"
