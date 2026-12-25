@@ -102,7 +102,7 @@ final class SpeechListener: @unchecked Sendable {
             done()  // the last recording is still finishing: hand its words over now
         }
         guard let recognizer, recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
-            return "On-device speech recognition isn't available on this Mac."
+            return "On-device speech recognition isn’t available on this Mac."
         }
         let engine = AVAudioEngine()
         let input = engine.inputNode
@@ -136,7 +136,7 @@ final class SpeechListener: @unchecked Sendable {
             input.removeTap(onBus: 0)
             self.request = nil
             self.engine = nil
-            return "The Mac's microphone couldn't start."
+            return "The Mac’s microphone couldn’t start."
         }
         session += 1
         let this = session

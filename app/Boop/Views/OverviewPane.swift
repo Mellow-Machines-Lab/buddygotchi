@@ -104,7 +104,7 @@ struct DeskControls: View {
             SettingsButton(model: model)
             if model.status != nil {
                 Button(action: model.startTalking) { Self.label("mic", Text("Talk")) }.buttonStyle(.desk(.glass))
-                    .help("Talk to \(model.name) with the Mac's mic. Try “how many agents are running?”")
+                    .help("Talk to \(model.name) with the Mac’s mic. Try “how many agents are running?”")
                     .accessibilityLabel("Talk to \(model.name)")
             }
         }

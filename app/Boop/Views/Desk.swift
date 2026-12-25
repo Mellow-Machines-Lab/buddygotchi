@@ -300,7 +300,8 @@ struct DeskButtonStyle: ButtonStyle {
         case .glass: (Theme.nightButton, .white)
         case .white: (.white, Color(hex: Palette.inkLight))
         case .amber: (Theme.amber, Theme.onAmber)
-        case .ink: (Theme.fill, Theme.fillLabel)
+        // Off, the soft capsule with a soft label, as setup's main button.
+        case .ink: enabled ? (Theme.fill, Theme.fillLabel) : (Theme.well, Theme.inkSoft)
         case .onAmber: (Theme.onAmber, Theme.onAmberLabel)
         case .soft: (Theme.well, Theme.ink)
         case .danger: (Theme.well, Theme.clayInk)
@@ -314,7 +315,7 @@ struct DeskButtonStyle: ButtonStyle {
             .frame(height: height)
             .background(fill, in: Capsule())
             .brightness(!enabled ? 0 : hovering ? ([.amber, .white, .soft, .danger].contains(kind) ? -0.04 : 0.07) : 0)
-            .opacity(enabled ? 1 : Theme.disabled)
+            .opacity(enabled || kind == .ink ? 1 : Theme.disabled)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .contentShape(Capsule())
             .onHover { hovering = $0 }

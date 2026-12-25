@@ -163,17 +163,17 @@ struct AgentsAct: View {
     static let whatHooksDo: [(title: String, words: String)] = [
         ("What I add",
          "Hooks: small notes your agent sends me as it works. One when a session starts or ends, when you send a prompt, when it "
-            + "uses a tool, when it asks for your OK, and when it finishes. When I'm not running, your agent carries on as usual."),
+            + "uses a tool, when it asks for your OK, and when it finishes. When I’m not running, your agent carries on as usual."),
         ("Where the notes go",
-         "To me, here on this Mac. Other people's Boops never see them."),
+         "To me, here on this Mac. Other people’s Boops never see them."),
         ("When I use your plan",
          "Once a night, while I sleep, I ask your own Claude Code or Codex one question: what is worth remembering of your day. "
-            + "It gets what your agents got done, by project, and what you said to me. Of your prompts to them, only what kind of thing you asked for, and a word like \"still broken\" that says how it's going. No code. Settings has a switch for it. "
+            + "It gets what your agents got done, by project, and what you said to me. Of your prompts to them, only what kind of thing you asked for, and a word like “still broken” that says how it’s going. No code. Settings has a switch for it. "
             + "Nothing else, unless you pick a personality for me: I ask you that later."),
         ("How to take it out",
          "Settings, then Agents, then Disconnect. Uninstall does it too. I keep a copy of each file before I change it, and your own hooks stay as they are."),
         ("What a note says",
-         "Your prompt, your agent's last reply, and a glimpse of each step: a command's name, a file's name, a word it searched for. "
+         "Your prompt, your agent’s last reply, and a glimpse of each step: a command’s name, a file’s name, a word it searched for. "
             + "Anything shaped like a key is left out. The note itself goes nowhere else, unless you pick a personality for me later: then short bits of it go to your own Claude Code or Codex. The newest glimpse shows on my screen, where anyone at your desk can read it."),
         ("What I tell your agent",
          "Who I am and what I remember, as a session starts, so it can hand me a line or leave me a note."),

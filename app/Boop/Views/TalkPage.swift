@@ -229,6 +229,8 @@ struct TalkPage: View {
                 button("mic", "Talk", quiet: trouble != nil, act: model.startTalking)
             }
         }
+        // On the glass by day too: selected text stays readable.
+        .environment(\.colorScheme, .dark)
         .padding(.leading, Theme.gap).padding(.trailing, 6)
         .frame(height: 44)
         .background(Theme.nightButton, in: Capsule())

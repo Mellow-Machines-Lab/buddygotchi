@@ -38,7 +38,7 @@ enum MenuBarIcon {
         let text = words && !pill.words.isEmpty ? NSAttributedString(string: pill.words, attributes: [.font: font, .foregroundColor: ink]) : nil
         var extra: CGFloat = 0
         let dots = words ? pill.dots : []
-        if !dots.isEmpty { extra = CGFloat(dots.count) * 8 + 3 }
+        if !dots.isEmpty { extra = CGFloat(dots.count) * 8 - 3 }
         if words, case .listening = pill { extra = 22 }
         let textSize = text.map { CGSize(width: ceil($0.size().width), height: $0.size().height) } ?? .zero
         let width = 7 + pillFace.width + (text == nil ? 0 : 6 + textSize.width) + (extra > 0 ? 5 + extra : 0) + (text == nil && extra == 0 ? 7 : 9)

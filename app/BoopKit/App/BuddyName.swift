@@ -28,7 +28,7 @@ public enum BuddyName {
     /// empty field is no name, not a problem to say.
     public static func issue(_ text: String) -> String? {
         let name = trimmed(text)
-        if name.contains("·") || name.contains(":") { return "Names can't use “·” or “:”." }
+        if name.contains("·") || name.contains(":") { return "Names can’t use “·” or “:”." }
         if name.count > maxLength { return "Names are at most \(maxLength) characters." }
         if name.contains(where: \.isNewline) { return "Names are one line." }
         return nil

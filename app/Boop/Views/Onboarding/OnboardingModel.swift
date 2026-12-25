@@ -195,7 +195,7 @@ final class OnboardingModel: ObservableObject {
             show(.body)
         } catch {
             log("onboarding: can't save the name: \(error)")
-            nameError = "I couldn't save my name. What happened is in boop.log, in my folder."
+            nameError = "I couldn’t save my name. What happened is in boop.log, in my folder."
         }
     }
 

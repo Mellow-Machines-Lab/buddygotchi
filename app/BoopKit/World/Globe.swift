@@ -149,7 +149,7 @@ public enum Globe {
         let s = SIMD3<Float>(see(vector(sun), from: eye)), shine = SIMD3<Float>(-0.42, 0.55, 0.72)
         let lon = Float(eye.lon * .pi / 180), lat = Float(eye.lat * .pi / 180)
         let (ca, sa, ct, st) = (cos(lon), sin(lon), cos(lat), sin(lat))
-        let dim = Float(bright), radius = Float(frame.radius)
+        let dim = Float(bright), radius = Float(frame.radius), coast = 14.7 / R
         @Sendable func smooth(_ v: Float) -> Float { let t = max(0, min(1, v)); return t * t * (3 - 2 * t) }
 
         var bytes = Data(count: w * h * 4)
@@ -159,22 +159,28 @@ public enum Globe {
                 nonisolated(unsafe) let land = cells.baseAddress!
                 DispatchQueue.concurrentPerform(iterations: h) { j in
                     let y = (Y - Float(j) - 0.5) / R
-                    func put(_ i: Int, _ r: Float, _ g: Float, _ b: Float, _ a: Float) {
-                        let k = (j * w + i) * 4
-                        px[k] = UInt8(max(0, min(255, r)) * a)
-                        px[k + 1] = UInt8(max(0, min(255, g)) * a)
-                        px[k + 2] = UInt8(max(0, min(255, b)) * a)
-                        px[k + 3] = UInt8(255 * a)
+                    /// A pixel the globe covers `part` of, over the air's `a`.
+                    func put(_ i: Int, _ r: Float, _ g: Float, _ b: Float, _ part: Float, over a: Float) {
+                        let k = (j * w + i) * 4, air = a * (1 - part)
+                        px[k] = UInt8(max(0, min(255, r)) * part + 70 * air)
+                        px[k + 1] = UInt8(max(0, min(255, g)) * part + 160 * air)
+                        px[k + 2] = UInt8(max(0, min(255, b)) * part + 245 * air)
+                        px[k + 3] = UInt8(255 * (part + air))
                     }
                     for i in 0..<w {
                         let x = (Float(i) + 0.5 - X) / R, d2 = x * x + y * y
-                        if d2 >= 1 {
+                        let d = d2.squareRoot(), part = min(1, (1 - d) * R + 0.5)
+                        var air: Float = 0
+                        if part < 1 {
                             // The air, brighter on the side the sun is.
-                            let a = exp(-(d2.squareRoot() - 1) * radius / 11) * 0.6 * dim
-                            if a > 0.01 { put(i, 70, 160, 245, min(1, a * max(0.35, 0.62 + 0.4 * (x * s.x + y * s.y)))) }
-                            continue
+                            let a = exp(-max(0, d - 1) * radius / 11) * 0.6 * dim
+                            air = min(1, a * max(0.35, 0.62 + 0.4 * (x * s.x + y * s.y)))
+                            if part <= 0 {
+                                if a > 0.01 { put(i, 0, 0, 0, 0, over: air) }
+                                continue
+                            }
                         }
-                        let z = (1 - d2).squareRoot()
+                        let z = max(0, 1 - d2).squareRoot()
                         let wy = y * ct + z * st, z1 = -y * st + z * ct
                         let wx = x * ca + z1 * sa, wz = -x * sa + z1 * ca
                         // The land there, between the four cells round it.
@@ -185,7 +191,9 @@ public enum Globe {
                         let xa = (x0 + columns) % columns, xb = (x0 + 1) % columns
                         let m = (land[y0 * columns + xa] * (1 - u) + land[y0 * columns + xb] * u) * (1 - v)
                             + (land[y1 * columns + xa] * (1 - u) + land[y1 * columns + xb] * u) * v
-                        let e = 0.055 / max(0.35, z)
+                        // A coast is a pixel wide, and more of the land is in
+                        // each pixel towards the edge.
+                        let e = min(0.5, coast / max(0.1, z))
                         let q = smooth((m - 0.5 + e) / (2 * e))
                         let day = smooth((x * s.x + y * s.y + z * s.z + 0.18) / 0.5)
                         let ice = max(0, min(1, (abs(wy) - 0.93) / 0.05)) * q
@@ -197,7 +205,7 @@ public enum Globe {
                         put(i, ((sea.0 + (ground.0 - sea.0) * q) * body + edge * 60 + spot) * dim,
                             ((sea.1 + (ground.1 - sea.1) * q) * body + edge * 120 + spot) * dim,
                             ((sea.2 + (ground.2 - sea.2) * q) * body + edge * 190 + spot) * dim,
-                            min(1, (1 - d2.squareRoot()) * R))
+                            part, over: air)
                     }
                 }
             }

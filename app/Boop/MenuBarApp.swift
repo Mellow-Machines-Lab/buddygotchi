@@ -387,16 +387,16 @@ final class AppModel: ObservableObject {
     /// the chip its bootloader reports.
     func updateFirmware() {
         if case .usb = link {
-            firmwareWrite = .failed("this Boop is using the board's USB port itself. Update it from Boop.app, over Bluetooth.")
+            firmwareWrite = .failed("this Boop is using the board’s USB port itself. Update it from Boop.app, over Bluetooth.")
             return
         }
         let ports = BoardFirmware.usbPorts()
         guard let port = ports.first else {
-            firmwareWrite = .failed("plug \(name)'s body into this Mac with a USB cable that carries data, then try again.")
+            firmwareWrite = .failed("plug \(name)’s body into this Mac with a USB cable that carries data, then try again.")
             return
         }
         guard ports.count == 1 else {
-            firmwareWrite = .failed("more than one board is plugged in. Leave only \(name)'s, then try again.")
+            firmwareWrite = .failed("more than one board is plugged in. Leave only \(name)’s, then try again.")
             return
         }
         // A board whose firmware fits takes its board's firmware; one whose doesn't, whichever fits its chip.
@@ -673,7 +673,7 @@ final class AppModel: ObservableObject {
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {
-        AboutThisMac.isApp() ? "Part of Boop is missing, the part your agents talk to. Install Boop again." : "agent-hook isn't built. Run make dev again."
+        AboutThisMac.isApp() ? "Part of Boop is missing, the part your agents talk to. Install Boop again." : "agent-hook isn’t built. Run make dev again."
     }
 
     /// Boop's body from now on, the choice kept for the next launch.
@@ -721,14 +721,14 @@ final class AppModel: ObservableObject {
         let over = usingSimulator ? "On your screen" : "Over \(how)"
         guard let status else {
             return startError == nil ? DeviceState(connected: false, detail: "\(name) is starting.")
-                : DeviceState(connected: false, detail: "\(name) isn't running, so it isn't looking for its body.")
+                : DeviceState(connected: false, detail: "\(name) isn’t running, so it isn’t looking for its body.")
         }
         if link == .none {
             return DeviceState(connected: false, detail: "This copy of Boop runs without a device.")
         }
         guard status.connected else {
             if let why = status.linkTrouble {
-                return DeviceState(connected: false, trouble: "\(name) can't look for its body", detail: why.cause == .notAllowed ? "Bluetooth is off for Boop in Privacy & Security." : why.words,
+                return DeviceState(connected: false, trouble: "\(name) can’t look for its body", detail: why.cause == .notAllowed ? "Bluetooth is off for Boop in Privacy & Security." : why.words,
                                    fix: Self.bluetoothFix(why.cause))
             }
             if usingSimulator, !BoardWindow.shared.isShown {
@@ -765,7 +765,7 @@ final class AppModel: ObservableObject {
             let card = voice == "none" ? "The board’s card has no voice file" : "The board’s card has another voice file"
             return DeviceState(connected: true, trouble: "\(name) has lost its voice",
                                detail: "\(card). Copy this app’s onto it, then press the board’s reset button.",
-                               more: "The voice file is the character pack's voice/voice.bin, copied onto the card as boop/voice.bin. "
+                               more: "The voice file is the character pack’s voice/voice.bin, copied onto the card as boop/voice.bin. "
                                    + "The card must be FAT32: cards over 32 GB come as exFAT, so format one first.")
         }
         return DeviceState(connected: true, detail: over)
@@ -845,7 +845,7 @@ final class AppModel: ObservableObject {
     /// Gives Boop a new name, then starts the runtime again under it, so
     /// every place the name lives reads it. `done` gets why not, or nil.
     func rename(_ name: String, done: @escaping @MainActor (String?) -> Void) {
-        guard let runtime else { return done("\(self.name) isn't running.") }
+        guard let runtime else { return done("\(self.name) isn’t running.") }
         runtime.rename(to: name) { result in
             Task { @MainActor [weak self] in
                 switch result {
@@ -853,7 +853,7 @@ final class AppModel: ObservableObject {
                     done(nil)
                     if renamed { self?.restart() }
                 case .failure(let refusal):
-                    done("Couldn't rename: \(refusal.description).")
+                    done("Couldn’t rename: \(refusal.description).")
                 }
             }
         }
@@ -871,7 +871,7 @@ final class AppModel: ObservableObject {
     static func startProblem(_ error: Error) -> String {
         switch error {
         case Runtime.OpenError.locked: "Another copy of Boop is already running. Quit it, then try again."
-        case is HookServer.StartError: "Boop can't listen for your agents. Quit any other copy of Boop, then try again."
+        case is HookServer.StartError: "Boop can’t listen for your agents. Quit any other copy of Boop, then try again."
         default: "Try again, or quit Boop and open it again."
         }
     }
@@ -1467,7 +1467,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                   + (result.problems.isEmpty ? "" : "; couldn't remove " + result.problems.joined(separator: "; ")))
         if !result.problems.isEmpty {
             let told = NSAlert()
-            told.messageText = "\(name) couldn't take everything out"
+            told.messageText = "\(name) couldn’t take everything out"
             told.informativeText = result.problems.joined(separator: "\n")
             told.runModal()
         }

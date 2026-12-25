@@ -47,7 +47,7 @@ struct KeyField: View {
 
     var body: some View {
         // A trouble shows only while nothing new is typed in.
-        let wrong = keyFailed ? "Couldn't save the key in your Keychain. Try again, or check Keychain Access." : canSaveKey ? nil : trouble
+        let wrong = keyFailed ? "Couldn’t save the key in your Keychain. Try again, or check Keychain Access." : canSaveKey ? nil : trouble
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
             HStack(spacing: Theme.gapSnug) {
                 RowField(title: "Paste it here", text: $apiKey, secret: true, focus: $keyFocused) { if canSaveKey { saveKey() } }

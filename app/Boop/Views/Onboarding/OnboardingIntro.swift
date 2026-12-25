@@ -125,7 +125,7 @@ extension View {
     func tile(_ fill: Color = Theme.raised, on: Bool, edge: Color = Theme.ring) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return background(fill, in: shape)
-            .overlay { if on { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(edge, lineWidth: 2).padding(-2) } }
+            .overlay { if on { shape.strokeBorder(edge, lineWidth: 2) } }
             .contentShape(shape)
     }
 }

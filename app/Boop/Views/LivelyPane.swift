@@ -152,8 +152,8 @@ private struct LivelyChoices: View {
 
 // MARK: - The parts, which onboarding shares
 
-/// The pack's souls, so many to a line and the last line centred: each
-/// one's face and name.
+/// The pack's souls, so many to a line and the last line centred, its tiles
+/// wider to fill it: each one's face and name.
 struct SoulPicker: View {
     let souls: [Soul.Choice]
     let picked: String
@@ -186,9 +186,9 @@ struct SoulPicker: View {
                     .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                     .fixedSize()
             }
-            .frame(width: tile.width, height: tile.height)
+            .frame(minWidth: tile.width, maxWidth: tile.width * 1.4, minHeight: tile.height, maxHeight: tile.height)
             .background(Theme.raised, in: shape)
-            .overlay { if on { RoundedRectangle(cornerRadius: Theme.cardRadius + 2, style: .continuous).strokeBorder(Theme.ring, lineWidth: 2).padding(-2) } }
+            .overlay { if on { shape.strokeBorder(Theme.ring, lineWidth: 2) } }
             .contentShape(shape)
         }
         .buttonStyle(.plain)

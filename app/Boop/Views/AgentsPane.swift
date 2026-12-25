@@ -39,7 +39,7 @@ struct AgentsPane: View {
                     .toggleStyle(.boop).labelsHidden()
             }
         }
-        .help("\(model.name) looks for “Needs approval” beside a chat's name in the Codex app. It never reads the chat, and never answers for you.")
+        .help("\(model.name) looks for “Needs approval” beside a chat’s name in the Codex app. It never reads the chat, and never answers for you.")
         .onAppear { mayLook = Runtime.canReadCodexApprovals }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             mayLook = Runtime.canReadCodexApprovals
@@ -82,7 +82,7 @@ struct AgentsPane: View {
             switch health {
             case .installed?:
                 Button("Disconnect") { model.remove(agent) }.buttonStyle(.plain).font(.deskSub).foregroundStyle(Theme.inkSoft)
-                    .help("Take \(model.name)'s hooks out of \(agent.displayName). Everything else stays as it is")
+                    .help("Take \(model.name)’s hooks out of \(agent.displayName). Everything else stays as it is")
             case .hooksOff(let file)?:
                 // Boop never turns an agent's hooks back on: the person turned them off.
                 Button("Show file") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }

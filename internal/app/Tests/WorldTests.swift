@@ -669,4 +669,18 @@ final class WorldTests: XCTestCase {
         settle()
         XCTAssertEqual(calls(), [])
     }
+
+    /// The globe's edge is drawn over the air round it: along a line out
+    /// from the middle, no pixel is darker than the air just past it.
+    func testTheGlobesEdgeHasNoDarkLine() throws {
+        let size = 200, frame = Globe.Frame(middle: CGPoint(x: 100, y: 100), radius: 60)
+        let image = try XCTUnwrap(Globe.image(CGSize(width: size, height: size), scale: 1, frame: frame, eye: .init(0, 20), sun: .init(40, 10)))
+        let bytes = [UInt8](try XCTUnwrap(image.dataProvider?.data) as Data)
+        for degrees in 0..<360 {
+            let a = Double(degrees) * .pi / 180
+            func blue(_ r: Double) -> Int { Int(bytes[(Int(100 + r * sin(a)) * size + Int(100 + r * cos(a))) * 4 + 2]) }
+            let air = blue(63)
+            for r in [58.5, 59, 59.5, 60, 60.5, 61] { XCTAssertTrue(blue(r) >= air - 2, "\(degrees)° at \(r): \(blue(r)) under \(air)") }
+        }
+    }
 }
