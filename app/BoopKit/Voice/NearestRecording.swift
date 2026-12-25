@@ -108,15 +108,32 @@ public enum NearestRecording {
     private static func letters(_ text: String) -> String { text.lowercased().filter(\.isLetter) }
 
     /// What your words may have meant. The rules' own reading of them is a
-    /// guess, so the writer, who read them whole, picks from all of these.
+    /// guess, so the writer, who reads them whole, is shown takes for all of these.
     private static let meanings: Set<Fact> = [.youSpoke, .praised, .playful, .joked, .personSad, .asked, .greeted, .goodNews]
+
+    /// What they did mean, once the writer has read them (`heard`) and made
+    /// its `face`: only then does a take thank you, laugh or pity.
+    static func meant(_ heard: WriterAnswer.Heard?, face: String) -> Set<Fact> {
+        var facts: Set<Fact> = [.youSpoke, .asked, .greeted]
+        if Fit.tone(face) == .bright { facts.insert(.goodNews) }
+        if ["amused", "mischievous"].contains(face) { facts.formUnion([.joked, .playful]) }
+        switch heard {
+        case .kind, .thanks: facts.insert(.praised)
+        case .joking: facts.formUnion([.joked, .playful])
+        case .sadNews, .frustrated: facts.insert(.personSad)
+        case .sorry, .rude, .plain, nil: break
+        }
+        return facts
+    }
 
     /// Every recording that may go with a written line where `wish` is the
     /// rules' (nil for none): what's true at the moment, and no "Take a
     /// look!" or "Pardon?", which only fit with the rules' own answer.
-    private static func pool(_ wish: Wish, words: Bool, title: AddressTitle?, anyFace: Bool, in pack: CharacterPack) -> [LabelledRecording] {
+    /// `words` is what yours may have meant, where the line answers them.
+    private static func pool(_ wish: Wish, words: Set<Fact>?, title: AddressTitle?, anyFace: Bool, in pack: CharacterPack) -> [LabelledRecording] {
         var plain = wish
-        plain.facts = wish.facts.subtracting([.askedStatus, .misheard]).union(words ? meanings : [])
+        plain.facts = wish.facts.subtracting([.askedStatus, .misheard])
+        if let words { plain.facts = plain.facts.subtracting(meanings).union(words) }
         plain.title = nil
         var named = plain
         named.title = title
@@ -130,7 +147,7 @@ public enum NearestRecording {
     /// them: a few of each purpose, none said lately.
     public static func offer(_ wish: Wish, words: Bool, lately: RecordingSearch.Lately = .init(),
                              in pack: CharacterPack = .active, rng: inout SplitMix64) -> [String] {
-        let fresh = pool(wish, words: words, title: nil, anyFace: true, in: pack)
+        let fresh = pool(wish, words: words ? meanings : nil, title: nil, anyFace: true, in: pack)
             .filter { $0.take.kind != .sound && !Voice.borrowed($0.take.id) && !lately.words.contains($0.take.text) }
         var out: [String] = []
         var left = Purpose.allCases.map { purpose in
@@ -150,14 +167,18 @@ public enum NearestRecording {
 
     /// What Boop says for the writer's `line` (and its short form, `sign`),
     /// where `wish` is the kind of line the rules wanted there, its face the
-    /// line's. `words`: it answers your words. `gentle`: the moment is a sad one, so no sound laughs. `title`
+    /// line's. `words`: it answers your words, which the writer read as `heard`. `gentle`: the moment is a sad one, so no sound laughs. `title`
     /// is what the soul calls you: a line may match one that says it.
-    public static func pick(line: String, sign: String? = nil, wish: Wish, words: Bool = false, gentle: Bool = false,
+    public static func pick(line: String, sign: String? = nil, wish: Wish, words: Bool = false, heard: WriterAnswer.Heard? = nil, gentle: Bool = false,
                             title: AddressTitle? = nil, lately: RecordingSearch.Lately = .init(), match: RecordingMatch?, in pack: CharacterPack = .active,
                             rng: inout SplitMix64) -> Pick {
         let fresh = { (takes: [Recording]) in takes.filter { !lately.words.contains($0.text) } }
-        // Word for word, in the face's own voice, or one of its kind.
-        let same = fresh(pool(wish, words: words, title: title, anyFace: true, in: pack).map(\.take)).filter { letters($0.text) == letters(line) && !contradict(sign ?? "", $0.text) }
+        let meant = words ? meant(heard, face: wish.face) : nil
+        // Word for word, in the face's own voice, or one of its kind; never
+        // a yes ("right you are") to a sign that says no.
+        let same = fresh(pool(wish, words: meant, title: title, anyFace: true, in: pack)
+            .filter { $0.label.purpose != .yes || !negates(sign ?? "") }.map(\.take))
+            .filter { letters($0.text) == letters(line) && !contradict(sign ?? "", $0.text) }
         if !letters(line).isEmpty, let take = same.first(where: { Fit.voices($0, face: wish.face, mood: wish.mood) })
             ?? same.first(where: { Fit.tone($0.moods.first ?? "") == Fit.tone(wish.face) }) {
             return Pick(takes: [take], step: .match, score: 1)
@@ -165,7 +186,7 @@ public enum NearestRecording {
         if let match {
             // No sound, and none borrowed from another language: the
             // matching reads English.
-            let pool = fresh(pool(wish, words: words, title: title, anyFace: false, in: pack).map(\.take))
+            let pool = fresh(pool(wish, words: meant, title: title, anyFace: false, in: pack).map(\.take))
                 .filter { $0.kind != .sound && !Voice.borrowed($0.id) }
             let lines = Set([sign, line].compactMap { $0 }.map(cleaned)).filter { !$0.isEmpty }
             // The nearest take, if it means the line; else the nearest of

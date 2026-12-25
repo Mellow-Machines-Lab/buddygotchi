@@ -172,7 +172,7 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | The turn | Size |
 | --- | --- |
 | A chat or a stopped turn | Small |
-| One that says part of it isn't working, or that it can't tell | Small, with no cheer |
+| One that says part of it isn't working, or that it can't tell | Small, with no cheer, and "not all done yet". After 5 minutes of work, Lively says what is left |
 | A win after a prompt of yours that sounded fed up | Small |
 | A win while Boop is sad or cross | Small, and grudging |
 | It ended by asking you | Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after |
@@ -517,9 +517,15 @@ a recording fills in.
 
 In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
 that means the same, which the writer picks from a few that are true right then. When none does,
-you hear a little sound that suits the face, never words that say something else. A recording just
+you hear a little sound that suits the face, never words that say something else. A recording thanks
+you, laughs or pities you only when your words did, or its face laughs. A recording just
 said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.
+
+What it finds to say in a quiet moment is what an agent finished and you haven't gone back to, told
+once, or a silly little thought of its own. That it is quiet is no news. When you answer an agent, it
+thanks or teases *you*, or says nothing. A line about something that is over by the time it is written,
+a thread you closed or an agent you answered, is dropped.
 
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
@@ -527,7 +533,7 @@ Codex plan. We have not yet measured how much.
 | Kind | Which moments | After Boop's last sentence |
 | --- | --- | --- |
 | Always, you | Your words. A prompt that sounds fed up, or that names Boop. The day's first hello. You, back after days | At once |
-| Always, the work | A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up | At once |
+| Always, the work | A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up | At once |
 | Cheer | A win that is medium or bigger | About 2 minutes |
 | Company | A line about the work while an agent works, only with an ElevenLabs key | 8 to 12 minutes after the last one, none in a turn's first 5 |
 | Musing | A quiet moment | About 12 minutes |
