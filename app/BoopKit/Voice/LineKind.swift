@@ -81,6 +81,8 @@ public enum Subject: String, Codable, CaseIterable, Sendable {
 public enum Fact: String, Codable, CaseIterable, Sendable {
     // A turn.
     case finished, finishedLong = "finished_long", finishedHard = "finished_hard"
+    /// A win short of the gold rush, which a little win's words fit.
+    case finishedLittle = "finished_little"
     case failed, failedLong = "failed_long", failedAgain = "failed_again", gaveUp = "gave_up"
     case checkFailed = "check_failed", fixed, fixedHard = "fixed_hard", shipped
     // You at the Mac.

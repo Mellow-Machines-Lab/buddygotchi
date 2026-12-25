@@ -10,7 +10,7 @@ HISTORY (oldest first; indented lines add to the line above)
 4 min ago: claude started turn 1 on "api" (landing).
 3 min ago: claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a success, and said "We make a good team".
+  Boop had a happy moment (small), playing a success, and said "A little win for us".
 
 NOW (15:05)
 You stroked Boop.
@@ -19,9 +19,9 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (small), playing a success, and said "We make a good team".
+  Boop had a happy moment (small), playing a success, and said "A little win for us".
 7 min ago: You stroked Boop.
-  Boop had a focused moment (small), and said "Hello hello".
+  Boop had a focused moment (small), and said "Hey hey".
 2 min ago: claude started turn 2 on "api" (landing).
 
 NOW (15:12)
@@ -120,7 +120,7 @@ HISTORY (oldest first; indented lines add to the line above)
 1 min ago: You came back to the Mac after 15 hours away.
   Boop dreamed about Tuesday afternoon: you stroked it 2 times; 2 turns on "api", 1 failed.
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (medium), playing a wake up, and said "Oh, hello".
+  Boop had an annoyed moment (medium), playing a wake up, and said "Hello hello".
 
 NOW (09:01)
 You poked Boop.

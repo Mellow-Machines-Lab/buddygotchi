@@ -179,7 +179,7 @@ extension Core {
         let kind: Character
         switch MomentRule.finish(facts) {
         case .failure?: kind = "f"
-        case .reply? where MomentRule.partly(facts): kind = "s"
+        case .reply? where MomentRule.partly(facts) || facts["outcome"]?.string == "failed": kind = "s"
         default: return []
         }
         guard let was = endings[key]?.kind, was != kind else { return [] }

@@ -496,19 +496,19 @@ final class WatchTests: XCTestCase {
     /// A turn whose last message gives up, or says only part of it works,
     /// is no win in the row, though its hook said done.
     func testARowGoesByWhatTheAgentSaid() {
-        for (message, kind) in [("I could not finish: the cluster refuses my token.", "f"), ("The export works, but the import is still broken.", "s"),
+        for (message, kind) in [("I could not finish: the cluster refuses my token.", "s"), ("The export works, but the import is still broken.", "s"),
                                 ("Fixed the import.", "d")] as [(String, Character)] {
             let rig = CoreRig(workStream: true)
             for id in ["a", "b"] {
                 rig.send(.turnStart, session: id, project: id)
-                rig.send(.activity, session: id, project: id, tool: "Edit", id: id)
-                rig.send(.activity, session: id, project: id, tool: "Edit", failed: false, id: id)
+                rig.send(.activity, session: id, project: id, tool: "Edit", topic: "docs", id: id)
+                rig.send(.activity, session: id, project: id, tool: "Edit", topic: "docs", failed: false, id: id)
                 rig.wait(1000)
             }
             rig.send(.turnEnd, session: "a", project: "a", message: message)
             XCTAssertEqual(pip(rig, key(rig, "a")), kind, message)
             let finish = rig.core.sessionList(at: rig.now).first { $0.project == "a" }?.finish?.how
-            XCTAssertEqual(finish, kind == "f" ? .failed : .done, message)
+            XCTAssertEqual(finish, .done, "words alone fail nothing: \(message)")
         }
         // A last check that's red is a failure, by the Moment's own rule.
         let rig = CoreRig(workStream: true)

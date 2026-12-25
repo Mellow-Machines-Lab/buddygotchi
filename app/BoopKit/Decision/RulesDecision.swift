@@ -113,7 +113,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         let band = f["length"]?.string ?? "short"
         switch MomentRule.finish(f) {
         case .failure?:
-            if f["message"]?.object?["kind"]?.string == MessageText.Kind.stuck.rawValue { return Read(slot: .gaveUp, cues: [.gaveUp]) }
+            if MomentRule.says(f) == .stuck { return Read(slot: .gaveUp, cues: [.gaveUp]) }
             return band == "very long" ? Read(slot: .failedVeryLong, cues: [.veryLongFailed]) : Read(slot: .failed, cues: [.turnFailed])
         case .success?:
             var read = switch band {
@@ -156,7 +156,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             (e.type == .needsYou && e.phase == .end && f[TranscriptView.missedFact] == true) {
             return finish(f)
         }
-        if MomentOutput.pushed(e) { return Read(slot: .shipped) }
+        if MomentOutput.pushed(e) { return Read(slot: .shipped, cues: (f["failed_before"]?.int ?? 0) > 0 ? [.checkFixed] : []) }
         if MomentOutput.pushFailed(e) { return Read(slot: .checkFailed) }
         switch e.type {
         case .turn? where e.phase == .end:

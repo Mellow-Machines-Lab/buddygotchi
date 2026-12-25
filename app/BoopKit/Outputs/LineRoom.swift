@@ -162,8 +162,10 @@ extension MomentOutput {
         switch m.slot {
         case .doneVeryShort?, .doneShort?, .doneLong?, .doneVeryLong?:
             out = [.finished]
-            if MomentRule.huge(m.facts) { out.insert(.finishedLong) }
+            // With a part missing, it's no win for the books, however long it ran.
+            if MomentRule.huge(m.facts), !MomentRule.finishTags(m.facts).contains("partly") { out.insert(.finishedLong) }
             if MomentRule.hardWon(m.facts) { out.insert(.finishedHard) }
+            if !MomentRule.bigWin(m.facts, manners: manners) { out.insert(.finishedLittle) }
             if calendar(about).contains("night") { out.insert(.night) }
         case .checkFixed?: out = before >= 2 ? [.fixed, .fixedHard] : [.fixed]
         case .checkFailed?, .checkFailing?:

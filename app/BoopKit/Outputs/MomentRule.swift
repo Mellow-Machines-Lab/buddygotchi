@@ -29,8 +29,6 @@ public enum MomentRule {
     /// Whether a turn was huge: it reached the last of the tiers (`Tags.tiers`).
     static func huge(_ facts: [String: JSONValue]) -> Bool { Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0) >= 3 }
 
-    /// A turn this long is epic: its win is a day's highlight, however many came before.
-    static let epicMs: Int64 = 45 * 60_000
     /// From this many gold rushes in Boop's day, gold comes `often`.
     static let goldsOften: Int64 = 3
 
@@ -42,9 +40,9 @@ public enum MomentRule {
     ///
     /// | The event | The move |
     /// | --- | --- |
-    /// | A work turn finished, failed or its last message giving up | failure |
-    /// | A chat turn finished, failed or its last message giving up | wince |
-    /// | A turn finished, its last message only asking, or saying part of it isn't working, or its push rejected | tilt: it turns to you, its head tilted |
+    /// | A work turn finished, failed | failure |
+    /// | A chat turn finished, failed | wince |
+    /// | A turn finished, its last message only asking, giving up, or saying part of it isn't working, or its push rejected | tilt: it turns to you, its head tilted |
     /// | A chat turn finished, done | a nod, by its length (`nod`) |
     /// | A work turn finished, done | success |
     /// | A turn stopped | none |
@@ -73,24 +71,26 @@ public enum MomentRule {
 
     /// The finish a line's `facts` tell, or nil when they tell none: the
     /// turn's outcome, then what its last message's reading says, then its
-    /// mode (`TurnMode`).
+    /// mode (`TurnMode`). The reading is a guess, so it makes no failure of
+    /// a turn that ended well, and takes no win from one that has proof
+    /// (`proven`). Only the turn failing, or its last check, is a failure.
     ///
     /// | The turn | Chat | Work |
     /// | --- | --- | --- |
     /// | done | reply | success |
     /// | done, its last message only asking | reply | reply |
     /// | done, telling what it did and then asking | reply | success if it made something (`made`), else reply |
-    /// | done, but part of it isn't working (`partly`) | reply | reply: no win yet |
-    /// | its last check red, its last message saying part of it isn't working | reply | reply: no failure either |
-    /// | failed, or its last message giving up | failure: a wince, small, naming nothing | failure |
+    /// | done, but part of it isn't working, or its last message giving up (`partly`) | reply | reply: no win yet |
+    /// | done, its last message only answering (`answers`) | reply | reply |
+    /// | its last check red, its last message asking, or saying part of it isn't working | reply | reply: no failure either |
+    /// | failed | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
         guard let outcome = facts["outcome"]?.string else { return nil }
-        let says = (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:))
-        if outcome == "failed" { return says == .partly ? .reply : .failure }
+        let says = says(facts)
+        if outcome == "failed" { return says == .partly || asks(facts) ? .reply : .failure }
         guard outcome == "done" else { return .stopped }
         switch says {
-        case .stuck?: return .failure
-        case .question?: return .reply
+        case .question?, .answer?: return .reply
         case _ where partly(facts): return .reply
         case nil where asks(facts) && !made(facts): return .reply
         default: return TurnMode.of(facts) == .work ? .success : .reply
@@ -127,10 +127,38 @@ public enum MomentRule {
         return message?["asks"]?.bool == true || message?["kind"]?.string == MessageText.Kind.question.rawValue
     }
 
-    /// Whether part of a finished turn's work isn't there: its last
-    /// message says so, or that it can't tell, or its last push failed.
+    /// What a finished turn's last message says of it, as it was read.
+    static func says(_ facts: [String: JSONValue]) -> MessageText.Kind? {
+        (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:))
+    }
+
+    /// Whether part of a finished turn's work isn't there: its last push
+    /// failed, or its last message gives up, or says so, or that it can't
+    /// tell, and there is no proof of the work.
     static func partly(_ facts: [String: JSONValue]) -> Bool {
-        facts["message"]?.object?["kind"]?.string == MessageText.Kind.partly.rawValue || facts[TranscriptView.pushFailedFact]?.bool == true
+        facts[TranscriptView.pushFailedFact]?.bool == true || (says(facts) == .stuck && facts["outcome"]?.string == "done")
+            || (says(facts) == .partly && !proven(facts))
+    }
+
+    /// Whether a check that failed in the turn never passed after it.
+    static func red(_ facts: [String: JSONValue]) -> Bool { checks(facts).contains("failing") }
+    private static func checks(_ facts: [String: JSONValue]) -> [String] {
+        (facts["topics"]?.object ?? [:]).filter { TranscriptView.checks.contains($0.key) }.values.compactMap(\.string)
+    }
+
+    /// Whether a turn has proof that its work came out: its checks all
+    /// passed last, or its last push went out. What its message then adds
+    /// is a footnote to a win.
+    static func proven(_ facts: [String: JSONValue]) -> Bool {
+        facts["outcome"]?.string == "done" && !red(facts)
+            && (!checks(facts).isEmpty || facts[TranscriptView.pushOutFact]?.bool == true)
+    }
+
+    /// Whether a last message that says it's not all done only answers: a
+    /// chat turn, or one that made nothing, had nothing to finish, so what
+    /// is broken in it is the answer to your question.
+    static func answers(_ facts: [String: JSONValue]) -> Bool {
+        (says(facts) == .partly || says(facts) == .stuck) && (TurnMode.of(facts) == .chat || !made(facts))
     }
 
     /// A chat turn that ends well nods, by how long it ran: one small nod
@@ -183,9 +211,9 @@ public enum MomentRule {
         let on: [(String, Bool)] = [
             ("win", won), ("loss", finish == .failure), ("stopped", finish == .stopped), ("chat", TurnMode.of(facts) == .chat),
             ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2), ("huge", huge(facts)),
-            ("epic", (facts["length_ms"]?.int ?? 0) >= epicMs), ("often", (facts[TranscriptView.goldsTodayFact]?.int ?? 0) >= goldsOften), ("hard", won && hardWon(facts)),
+            ("often", (facts[TranscriptView.goldsTodayFact]?.int ?? 0) >= goldsOften), ("hard", won && hardWon(facts)),
             ("fixed", facts["reacted_to_fix"]?.bool == true), ("pushed", facts["reacted_to_push"]?.bool == true)]
-        let said: [(String, Bool)] = [("partly", partly(facts)), ("fedup", facts[TranscriptView.fedUpFact]?.bool == true)]
+        let said: [(String, Bool)] = [("partly", partly(facts) || says(facts) == .partly || (won && red(facts))), ("fedup", facts[TranscriptView.fedUpFact]?.bool == true)]
         return (on + said).filter(\.1).map(\.0)
     }
 

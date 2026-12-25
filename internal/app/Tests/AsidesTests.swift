@@ -383,6 +383,7 @@ final class AsidesTests: XCTestCase {
         third[TranscriptView.failsInARowFact] = 3
         var gaveUp = win(minutes: 2)
         gaveUp["message"] = ["kind": "stuck"]
+        gaveUp["outcome"] = "failed"
         var held = win(minutes: 2)
         held[TranscriptView.missedFact] = true
         for (what, facts, outcome) in [("long", win(), "success"), ("hard-won", win(minutes: 3, checksFailed: 2), "success"),

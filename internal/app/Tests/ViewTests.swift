@@ -693,8 +693,8 @@ final class ViewTests: XCTestCase {
     func testAGiveUpIsNoQuickWin() {
         func turn(_ message: String? = nil) -> [ViewEvent] {
             hook(.turnStart)
-            hook(.activity, tool: "Edit", id: "e")
-            hook(.activity, tool: "Edit", done: true, id: "e")
+            hook(.activity, tool: "Edit", topic: "docs", id: "e")
+            hook(.activity, tool: "Edit", topic: "docs", done: true, id: "e")
             rig.wait(30_000)
             let end = hook(.turnEnd, message: message)
             rig.wait(60_000)

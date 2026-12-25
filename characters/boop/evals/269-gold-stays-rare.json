@@ -1,8 +1,8 @@
 {
   "name": "The fourth gold of a day is a cheer",
-  "case": "One busy day: four long wins, an hour apart. The first three get the gold rush. The fourth is a cheer, medium. A last one, of almost an hour, is gold again.",
+  "case": "One busy day: four long wins, an hour apart. The first three get the gold rush. The fourth is a cheer, medium. So is a last one, of almost an hour.",
   "always": true,
-  "why": "manners.md: [finish win huge often] medium, under [finish win epic] big",
+  "why": "manners.md: [finish win huge often] medium",
   "steps": [
     {"event": "turn started", "at": "0m"},
     {"event": "edit", "at": "0m10s"},
@@ -18,6 +18,6 @@
     {"event": "turn finished", "at": "198m", "message": "The new page is in and the tests pass.", "expect": {"move": "success", "intensity": "medium"}},
     {"event": "turn started", "at": "250m"},
     {"event": "edit", "at": "250m10s"},
-    {"event": "turn finished", "at": "305m", "message": "The whole importer is rewritten and the tests pass.", "expect": {"intensity": "big"}}
+    {"event": "turn finished", "at": "305m", "message": "The whole importer is rewritten and the tests pass.", "expect": {"move": "success", "intensity": "medium"}}
   ]
 }

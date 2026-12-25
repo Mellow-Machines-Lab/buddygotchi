@@ -105,7 +105,7 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(of(.turn, .end, facts: ["thread": wt, "outcome": "done", "length_ms": 600_000]),
                        "claude finished a long turn on buddygotchi.")
         XCTAssertEqual(of(.lastMessage, facts: ["thread": wt, "outcome": "done", "message": ["kind": "stuck"]]),
-                       "claude gave up on buddygotchi.")
+                       "claude stopped there on buddygotchi.")
         XCTAssertEqual(of(.lastMessage, facts: ["thread": branch, "outcome": "done", "message": ["kind": "question"]]),
                        "codex has a question for you on fix-nav.")
         XCTAssertEqual(of(.prompt, data: ["kind": "fix", "tone": "frustrated", "length": "sentence"], facts: ["thread": wt]),

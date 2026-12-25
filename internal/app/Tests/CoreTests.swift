@@ -739,22 +739,28 @@ final class CoreAgentWorkTests: XCTestCase {
         XCTAssertEqual(rig.ruled(fx), [], "the rules did nothing")
     }
 
-    /// A turn whose last test, build or deploy command
-    /// failed is a failed turn: no finish, and the brain hears it
-    /// as failed.
+    /// A turn whose last test, build or deploy command failed is a failed
+    /// turn: no finish, and the brain hears it as failed. Looking around
+    /// after it changes nothing. Work after it does: the red is old news.
     func testATurnThatLeavesItsTestsFailingFails() {
         let rig = CoreRig()
         rig.send(.turnStart)
         rig.send(.activity, tool: "Bash", topic: "tests", failed: false)
         rig.send(.activity, tool: "Bash", topic: "tests", failed: true)
-        rig.send(.activity, tool: "Edit", topic: "docs", failed: false)  // not a check
         rig.send(.activity, tool: "Read", failed: false)
         rig.send(.activity, tool: "Bash", topic: "tests")  // no result: PreToolUse, or Codex
         rig.wait(60_000)
-        let fx = rig.send(.turnEnd)
-        XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": failed, a long turn, 4 tool calls, after a failed check."#])
-        XCTAssertEqual(events(fx).first?.facts["topics"], .object(["tests": "failing", "docs": "edited"]))
+        var fx = rig.send(.turnEnd)
+        XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": failed, a long turn, 3 tool calls, after a failed check."#])
+        XCTAssertEqual(events(fx).first?.facts["topics"], .object(["tests": "failing"]))
         XCTAssertEqual(events(fx).first?.facts["tools_failed"], .int(1))
+        rig.send(.turnStart)
+        rig.send(.activity, tool: "Bash", topic: "tests", failed: true)
+        rig.send(.activity, tool: "Edit", topic: "docs", failed: false)
+        rig.wait(60_000)
+        fx = rig.send(.turnEnd)
+        XCTAssertEqual(woke(fx), [#"claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check."#])
+        XCTAssertEqual(events(fx).first?.facts["topics"], .object(["tests": "failing", "docs": "edited"]), "still told, so the win is small")
     }
 
     func testATurnWhoseLastCheckPassedCheers() {
