@@ -154,12 +154,14 @@ public final class TranscriptView {
         /// hello tells it (`told`).
         var untold: Event?
         /// When the day's first hello came: one cut short may tell its
-        /// dream again for `retellMs`.
+        /// dream once more for `retellMs`.
         var firstHelloAt: Int64?
+        /// When a line last began to tell it, played through or not.
+        var toldAt: Int64?
         /// The line that's telling it, until the moment it brought has
-        /// played: its event, when it came, and the moment's `did`, once one
-        /// started.
-        var telling: (seq: Int, at: Int64, did: Int?)?
+        /// played: its event, the moment's `did`, once one started, and
+        /// whether it's the second try.
+        var telling: (seq: Int, did: Int?, again: Bool)?
         /// The Boop day you last showed up on.
         var shownUp: String?
         /// The Boop day whose hello a request that needs you held off.
@@ -477,6 +479,7 @@ public final class TranscriptView {
         if e.type == .dream {
             fold.at = max(fold.at, e.seq)
             fold.untold = e
+            fold.toldAt = nil
             fold.telling = nil
             return nil
         }
@@ -588,6 +591,10 @@ public final class TranscriptView {
     /// from the core's calendar.
     var daySign: (Int64) -> String? = { _ in nil }
 
+    /// Whether Boop is in an upset mood now: the runtime sets it, from the
+    /// transcript's mood.
+    var upset: () -> Bool = { false }
+
     /// Whether a request that needs you holds the screen: the pipeline
     /// sets it, from the core.
     var holdsScreen: () -> Bool = { false }
@@ -629,21 +636,21 @@ public final class TranscriptView {
     /// dream that one didn't get to.
     static let retellMs: Int64 = 60 * 60_000
 
-    /// How long a line that tells the dream waits for its moment to start
-    /// before another may tell it: past a pass's deadline. A moment that
-    /// started ends by itself, within `MomentOutput.openForMs`.
-    static let tellingWaitMs: Int64 = 60_000
+    /// How long after a hello began to tell the dream another may try
+    /// again: past the run of pokes that cut it short, and past a pass's
+    /// deadline.
+    static let retellAfterMs: Int64 = 10 * 60_000
 
-    /// Follows the moment that tells the dream: played through, or until
-    /// your touch cut it (which `Reactions` reads as done, as you saw it
-    /// begin), the dream has been told; failed (cut by a needs-you, refused,
-    /// never sent), it's still to tell.
+    /// Follows the moment that tells the dream: played through, or cut
+    /// short a second time, the dream is behind it. Cut short the first
+    /// time (by your next poke's answer, a needs-you), refused or never
+    /// sent, it's still to tell.
     func played(_ e: Event) {
         guard e.fromHarness, e.action == MomentOutput.outputName, let telling = fold.telling, let about = e.about else { return }
         if e.kind == Event.did, about == telling.seq {
             if e["ok"]?.bool == true { fold.telling?.did = e.seq } else { fold.telling = nil }
         } else if e.kind == Event.ended, about == telling.did {
-            if e["outcome"]?.string == "done" { fold.untold = nil }
+            if e["outcome"]?.string == "done" || telling.again { fold.untold = nil }
             fold.telling = nil
         }
     }
@@ -676,10 +683,11 @@ public final class TranscriptView {
     /// Never a prompt (it has its own sign), a word to the buddy (its
     /// reply's sign), an agent's event or a check-in, so it never plays to
     /// an empty room. It stays untold until the moment has played
-    /// (`played`): cut short, by a brain that failed or a needs-you, your
-    /// next showing up within `retellMs` tells it, and after that nothing
-    /// does. Its facts say which dream, for the memory to mark it told, the
-    /// reason and the dream's signs.
+    /// (`played`): cut short, by your next poke or a needs-you, it gets one
+    /// more try, at a later showing up: `retellAfterMs` on at the earliest,
+    /// within `retellMs` of the first, and never while Boop is upset. A
+    /// dream is no answer to a run of pokes. Its facts say which dream, for
+    /// the memory to mark it told, the reason and the dream's signs.
     func told(_ line: Line, _ e: Event) -> Line {
         var line = line
         // One dreamed since the day's first hello waits for the next day's.
@@ -689,8 +697,10 @@ public final class TranscriptView {
             return line
         }
         guard let about = (dream["about"] ?? dream["weekday"])?.string, let sentence = dream["sentence"]?.string else { return line }
-        if let telling = fold.telling, telling.did != nil || e.at - telling.at < Self.tellingWaitMs { return line }
-        fold.telling = (e.seq, e.at, nil)
+        if fold.telling?.did != nil { return line }
+        if let last = fold.toldAt, e.at - last < Self.retellAfterMs || upset() { return line }
+        fold.telling = (e.seq, nil, fold.toldAt != nil)
+        fold.toldAt = e.at
         let told = EventLine.dreamed(about: about, sentence: sentence, name: name)
         line.notes.append(told)
         line.facts["dream_day"] = dream["day"] ?? .null

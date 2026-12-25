@@ -1,0 +1,20 @@
+{
+  "name": "A dream your own pokes cut short comes back once, later, and never while Boop is cross",
+  "case": "The day's first touch is a quick run of three pokes. The first starts to tell the dream and the second cuts it off: the third is a cross answer, with no dream in it. Boop is still cross at a poke ten minutes later, and keeps the dream to itself. Once it has calmed down, a poke hears it. That is cut off too, and Boop lets it go.",
+  "why": "2026-12-25: a Moment cut by your next poke left the dream untold, so the third poke told it again under a cross face, and a poke minutes later once more (TranscriptView.told).",
+  "scripted": true,
+  "start": "2026-10-20T21:30",
+  "steps": [
+    {"event": "session started", "at": "0s", "workspace": "api"},
+    {"event": "turn started", "at": "10s", "workspace": "api"},
+    {"event": "command", "at": "10s", "workspace": "api"},
+    {"event": "turn finished", "at": "2m", "workspace": "api"},
+    {"event": "gesture", "at": "5m", "kind": "stroke"},
+    {"event": "poke", "at": "28800s", "reaction": "failed: cut short: something newer played", "expect": {"dream": "told"}, "brain": {"mood": "calm"}},
+    {"event": "poke", "at": "28801s", "reaction": "failed: cut short: something newer played", "expect": {"dream": "none"}, "brain": {"mood": "calm"}},
+    {"event": "poke", "at": "28802s", "expect": {"dream": "none", "mood": "cross"}, "brain": {"react.face": "annoyed", "mood": "cross"}},
+    {"event": "poke", "at": "29430s", "expect": {"dream": "none", "mood": "cross"}, "brain": {"react.face": "grumpy"}},
+    {"event": "poke", "at": "31500s", "reaction": "failed: cut short: something newer played", "expect": {"dream": "told"}, "brain": {"mood": "calm"}},
+    {"event": "poke", "at": "32300s", "expect": {"dream": "none"}, "brain": {"mood": "calm"}}
+  ]
+}

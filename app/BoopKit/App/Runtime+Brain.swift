@@ -17,6 +17,10 @@ extension Runtime {
         }
         let parts = BrainParts(pipeline, m)
         let mood = parts.moodOutput()
+        pipeline.view.upset = { [weak h, pack = parts.pack] in
+            guard let h else { return false }
+            return MoodOutput.isUpset(MoodOutput.value(mood, h.log.view(now: h.clock.now()), pack: pack), pack: pack)
+        }
         moodRules(mood, on: h, view: parts.view, pack: parts.pack, closeness: { parts.core.closeness() })
         parts.watchThePokes(on: h)
         let react = parts.momentOutput(mood)

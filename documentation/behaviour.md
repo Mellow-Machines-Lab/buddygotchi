@@ -677,7 +677,8 @@ Nobody sees your name, your projects or your words.
 During the day Boop collects small notes. While it sleeps, it **dreams**: it goes through the day
 and rewrites a short page about you, in three parts: *You*, *Your work*, and *You and Boop*. In
 the morning it knows you a little better. It tells you a line of the dream at the day's first
-hello, and if that was cut short, at another within the hour.
+hello. If that was cut short, by your next poke too, it tries once more within the hour, ten
+minutes later or more, and only while it isn't cross or sad.
 
 > **Example.** An agent leaves the note "You are shipping the landing page on Friday". That night
 > the dream files it under your work. On Thursday, in a quiet moment, Boop may bring it up.

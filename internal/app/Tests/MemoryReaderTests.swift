@@ -641,6 +641,37 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertFalse(memory.dream?.told == true, "nor a prompt")
         XCTAssertEqual(told(rig.note(Fx(rig.pipeline.gesture("stroke", at: rig.now)))), [dream.day], "the first touch")
     }
+
+    /// A telling your next poke cut short comes once more: never in the
+    /// same run of pokes, nor while Boop is upset.
+    func testADreamCutShortIsToldOnceMoreAtACalmTime() throws {
+        let rig = CoreRig()
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: rig.time)
+        memory.attach(to: rig.pipeline)
+        var upset = false
+        rig.pipeline.view.upset = { upset }
+        rig.note(Fx(rig.pipeline.gesture("stroke", at: rig.now)))
+        rig.turn(60_000)
+        rig.wait(22 * hour, every: 60_000)
+        let dream = try XCTUnwrap(memory.dream)
+        let told = { (fx: Fx) in events(fx).compactMap { $0.facts["dream_day"]?.string } }
+        let cut = "cut short: something newer played"
+        let first = rig.poke()
+        XCTAssertEqual(told(first), [dream.day])
+        moment(rig, for: try XCTUnwrap(events(first).first).seq, failed: cut)
+        rig.wait(1_000)
+        XCTAssertEqual(told(rig.poke()), [], "the same run")
+        upset = true
+        rig.wait(TranscriptView.retellAfterMs, every: 60_000)
+        XCTAssertEqual(told(rig.poke()), [], "it's cross")
+        upset = false
+        rig.wait(60_000)
+        let again = rig.poke()
+        XCTAssertEqual(told(again), [dream.day], "calm again")
+        moment(rig, for: try XCTUnwrap(events(again).first).seq, failed: cut)
+        rig.wait(TranscriptView.retellAfterMs, every: 60_000)
+        XCTAssertEqual(told(rig.poke()), [], "once more only")
+    }
 }
 
 /// A reader that counts what it reads, and remembers its closes. Not
