@@ -73,7 +73,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 2 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
-  Boop had an annoyed moment (big), playing a failure, and said "A wobble".
+  Boop had an annoyed moment (big), playing a failure, and said "Oof, a snag".
 just now: claude started turn 3 on "landing".
 
 NOW (09:55)
@@ -88,7 +88,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 5 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
-  Boop had an annoyed moment (big), playing a failure, and said "A wobble".
+  Boop had an annoyed moment (big), playing a failure, and said "Oof, a snag".
 3 min ago: claude started turn 3 on "landing".
 3 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).
@@ -106,7 +106,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 5 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
-  Boop had an annoyed moment (big), playing a failure, and said "A wobble".
+  Boop had an annoyed moment (big), playing a failure, and said "Oof, a snag".
 3 min ago: claude started turn 3 on "landing".
 3 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).
@@ -124,7 +124,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop's mood changed: calm → cross.
   Boop had an annoyed moment (small), and said "Uh oh. The tests failed".
 8 min ago: claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.
-  Boop had an annoyed moment (big), playing a failure, and said "A wobble".
+  Boop had an annoyed moment (big), playing a failure, and said "Oof, a snag".
 6 min ago: claude started turn 3 on "landing".
 6 min ago: You asked claude on "landing" for a fix, in a few words.
   Boop had a focused moment (small).

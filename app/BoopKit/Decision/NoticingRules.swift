@@ -38,10 +38,7 @@ import MellowHarness
 /// for what's news only while it's new; the rest go back the whole
 /// `lookBackMs`. A start or end Boop didn't see (`unseen`: the runtime
 /// made the end, or it came while Boop wasn't looking) is no news at all;
-/// nor is a start whose condition isn't open any more, or an end about
-/// you that was a rest (`Override.rest`) when other people or a
-/// distraction had you during it, or when it was shorter than a real
-/// break (`restMs`). `{n}` with no count of its own is the
+/// nor is a start whose condition isn't open any more. `{n}` with no count of its own is the
 /// report's own number (the temperature). Earlier rows win; each thing
 /// seen gets its first pattern that has a line.
 ///
@@ -99,24 +96,17 @@ public enum NoticingRules {
         public var reminds: Bool { self == .long || self == .longer }
     }
 
-    /// What one report name does its own way: its `many` threshold,
-    /// whether Boop keeps quiet while it's open, whether its end is a
-    /// rest, noticed only when nothing else had you during it, and how
-    /// long its end is news, where that isn't `promptMs`.
+    /// What one report name does its own way: its `many` threshold, and
+    /// whether Boop keeps quiet while it's open.
     public struct Override: Sendable {
         public var many: Int64?
         public var silences = false
-        public var rest = false
-        public var endMs: Int64?
     }
 
     /// The only table by report name.
     public static let overrides: [String: Override] = [
         "mail": Override(many: 15),
         "meeting": Override(many: 4),
-        // A break with a call or a feed in it was no rest. Its welcome goes
-        // with your hello: minutes later you're at work again.
-        "break": Override(rest: true, endMs: 5 * 60_000),
         // Boop never chimes in on a call, or while you speak.
         "on_call": Override(silences: true),
         "speaking": Override(silences: true),
@@ -138,8 +128,6 @@ public enum NoticingRules {
     /// How long what's news only right away stays news when it didn't
     /// play as it came: a start, while it's on; an end or a one-off.
     public static let promptStartMs: Int64 = 15 * 60_000, promptMs: Int64 = 10 * 60_000
-    /// A rest shorter than this, a real break, is none (`Override.rest`).
-    public static let restMs: Int64 = StretchSource.Watch.breakMs
     /// How long after you came back a noticing the rules play at once
     /// waits: your coming back's own Moment comes first.
     public static let afterBackMs: Int64 = 60_000
@@ -253,7 +241,7 @@ public enum NoticingRules {
         let signals = log.signals()
         // Focus as it reads now: your work as a whole once it spans more kinds.
         let open = FrontAppSource.reading(open, signals: signals)
-        let derive = { (e: Event) in derived?(e, signals) ?? Derived.facts(e, log, signals: signals, time: time, rest: rests(e.specificType)) }
+        let derive = { (e: Event) in derived?(e, signals) ?? Derived.facts(e, log, signals: signals, time: time) }
         let now = about.at
         // A start is news only while what started is still on.
         let seen = { (e: Event) -> Seen? in
@@ -273,7 +261,7 @@ public enum NoticingRules {
             let age = now - e.at
             guard age >= 0, age < lookBackMs else { return false }
             guard Signal.Report(e)?.prompt == true else { return true }
-            return age < (e.phase == .start ? promptStartMs : overrides[e.specificType]?.endMs ?? promptMs)
+            return age < (e.phase == .start ? promptStartMs : promptMs)
         }.reversed().compactMap(seen)
         let conditions = open.sorted { ($0.value.since, $0.key) < ($1.value.since, $1.key) }.compactMap { name, was -> Seen? in
             guard let labels = was.labels(of: name) else { return nil }
@@ -320,12 +308,6 @@ public enum NoticingRules {
             // The first of the same today: the first time in a category.
             if fresh, s.phase == .start, d.today == 1 { out.append(.first) }
             if fresh { out.append(s.phase == .start ? .started : s.phase == .end ? .ended : .arrived) }
-            // A rest with other people or a distraction in it was none,
-            // nor one shorter than a real break.
-            if s.phase == .end, overrides[s.name]?.rest == true,
-               d.othersDuring + d.distractionsDuring > 0 || (d.lastedMs ?? 0) < restMs {
-                out.removeAll { $0 == .ended || $0 == .endedLong }
-            }
             return out
         case .open(let since):
             let ms = s.at - since
@@ -381,9 +363,6 @@ public enum NoticingRules {
         told.telling = how
         return told
     }
-
-    /// Whether a report's end is a rest (`Override.rest`).
-    public static func rests(_ name: String) -> Bool { overrides[name]?.rest == true }
 
     static func late(_ minute: Int) -> Bool { minute >= lateFrom || minute < lateUntil }
 

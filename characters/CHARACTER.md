@@ -379,12 +379,12 @@ The kinds of line in `sign-lines/everyday.md`:
 | --- | --- | --- |
 | a prompt's reading: `fix`, `frustrated`, `named`, `essay`… | It reacts to your prompt | `{words}`, `{WORDS}` |
 | `idle` | A musing, in a quiet stretch. Half of those that fit rest once shown, so a dozen or more keep Boop from repeating itself. `[idle missed]` calls you, after 2 hours with no touch or word | `{turns}`, `{thread}` |
-| `notice waiting` | A thread finished a while ago | `{thread}` |
+| `notice waiting` | A thread's turn ended a while ago and you haven't been back. It may have failed, so say it has news, never that it is done | `{thread}` |
 | `special` | The first hello of a special day. A line with no words holds up nothing, as `[special low]` does | `{day}` |
 | `world`, `world boop`, `world wave`, `world heart`, `world cheer` | Another buddy reaches out | |
 | `invite tap`, `invite stroke`, `invite lift` | The word beside the place to touch | |
 | `remark <which>` | How now differs from your usual: `fast`, `slow`, `run`, `five`, `ten`, `best`, `lateOne`, `first`, `early`, `late`, `soon`, `longBreak` | `{n}` |
-| `aside <moment>` | One sentence about what just happened (below) | `{what}`, `{n}` |
+| `aside <moment>` | One sentence about what just happened (below). `{what}` may be "writing the report", "the tests" or "Fix Safari export": read your row with all three | `{what}`, `{n}` |
 | `noticing <report> <pattern>` | It notices something of your day (below) | `{n}` |
 
 A remark's or a noticing's row may name its recorded sentence with `take=<id>`

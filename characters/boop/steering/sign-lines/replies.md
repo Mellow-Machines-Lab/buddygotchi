@@ -43,14 +43,23 @@
 - [hello low] hey...
 - [bye] bye bye
 - [bye] see ya!
+- [bye] off u go!
+- [bye] bye, u
+- [bye] i'll be here
+- [bye] come back, ok?
+- [bye] miss u already
+- [bye] till next boop
 - [bye sleep] nite nite
 - [bye night] nite nite
+- [bye night] dream of goo
 - [bye sleep] sleep tight!
 - [bye night] {turns} turns today
 - [bye working] i got this
+- [bye working] i'll watch them
 - [bye waiting] psst, one waits
 - [bye waiting working] psst, one waits
 - [bye low] bye...
+- [bye low] oh. ok. bye
 - [thanks] aww
 - [thanks] <3
 - [thanks thanked] anytime!
@@ -90,7 +99,7 @@
 - [comfort sad] oh no... <3
 - [comfort worn] rest a bit?
 - [comfort worn] poor you <3
-- [comfort worn night] bed time?
+- [comfort worn night] bedtime?
 - [comfort code] ugh. rude code
 - [comfort code] grr. same
 - [comfort code working] u got this

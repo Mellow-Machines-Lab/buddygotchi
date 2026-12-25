@@ -16,3 +16,5 @@
 - [winter] snowy dreams
 - zzz... hi!
 - had a dream
+- drooled a bit
+- still half goo

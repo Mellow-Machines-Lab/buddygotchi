@@ -99,14 +99,13 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
 
     /// What's news only right away is noticed as it comes, never at a
     /// check-in after: rain and snow starting and
-    /// stopping, you back from a break. Its weight is only how much it
-    /// matters.
+    /// stopping. Its weight is only how much it matters.
     func testNewsRightAway() {
         let prompt = Signal.catalog.flatMap { name, known in
             [Event.Phase.start, .end, nil].compactMap { phase in known.entry.part(phase)?.prompt == true ? "\(name) \(phase?.rawValue ?? "")" : nil }
         }
         let limits = ["claude", "codex"].flatMap { ["\($0)_fast start", "\($0)_low start", "\($0)_out end"] }
-        XCTAssertEqual(Set(prompt), Set(["rain start", "rain end", "snow start", "snow end", "break end"] + limits))
+        XCTAssertEqual(Set(prompt), Set(["rain start", "rain end", "snow start", "snow end"] + limits))
         for (name, phase) in [("rain", .start), ("break", .end), ("meeting", .end), ("free", .start),
                               ("hot", .start)] as [(String, Event.Phase?)] {
             XCTAssertEqual(Signal.catalog[name]?.entry.labels(phase)?.weight, .medium, name)
@@ -294,25 +293,6 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     func testAnUnseenStartIsNoNews() {
         XCTAssertEqual(patterns(signal("rain", .start, facts: ["unseen": "first look"])), [])
         XCTAssertEqual(patterns(signal("stretch", .end, facts: ["unseen": "first look"], lasted: 90 * minute)), [], "nor an unseen end")
-    }
-
-    /// A break is a rest only if nothing else had you in it (a call, or a
-    /// feed, during it, and coming back is no "refreshed?"), and only if
-    /// it was a real break's length. Rain stopping is news whatever went on.
-    func testARestWithACallInItIsNone() {
-        func end(_ name: String, others: Int64 = 0, distractions: Int64 = 0, lasted: Int64 = 30 * minute) -> [String] {
-            var s = signal(name, .end, lasted: lasted)
-            s.derived.othersDuring = others
-            s.derived.distractionsDuring = distractions
-            return patterns(s)
-        }
-        XCTAssertEqual(end("break"), ["ended"])
-        XCTAssertEqual(end("break", others: 1), [], "a call in it")
-        XCTAssertEqual(end("break", distractions: 2), [], "a feed in it")
-        XCTAssertEqual(end("rain", others: 1), ["ended"])
-        XCTAssertEqual(end("break", lasted: 10_000), [], "a 10-second lock is no break")
-        XCTAssertEqual(end("break", lasted: NoticingRules.restMs), ["ended"], "a real break's length")
-        XCTAssertEqual(end("rain", lasted: 10_000), ["ended"], "only a rest has a length to reach")
     }
 
     /// At a check-in, what came since the check-in before is fresh,
@@ -737,8 +717,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
 
     /// At a check-in, what's news only right away is looked at again
     /// while it still is: a start while it's on, under 15 minutes old;
-    /// an end under 10, but a break's under 5: later you're at work again.
-    /// Fresh then, whatever check-in came between.
+    /// an end under 10. Fresh then, whatever check-in came between.
     func testAPromptSignalStaysNewsAWhile() throws {
         let log = Transcript.log(time: utc)
         func add(_ r: Signal.Report?, at: Int64) throws -> Event { try self.add(r, at: at, to: log) }
@@ -755,9 +734,6 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(kinds(at: afternoon + 2 * minute, open: on), [.open(since: rain.at)], "past their time")
         let seen = NoticingRules.seen(at: checkIn, log: log.view(now: afternoon), open: on, running: [:], time: utc)
         XCTAssertEqual(patterns(seen[1], after: snow.seq), ["first", "started"], "fresh after a check-in between")
-        let rest = try add(Signal.Report("break", phase: .end), at: afternoon + 20 * minute)
-        XCTAssertEqual(kinds(at: afternoon + 24 * minute, open: [:]), [.signal(seq: rest.seq)])
-        XCTAssertEqual(kinds(at: afternoon + 25 * minute, open: [:]), [])
     }
 
     /// The view works a signal's derived facts out once, by its seq: its
@@ -1043,11 +1019,10 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(checkIn.at, did.at, "played at it")
     }
 
-    /// Back after half an hour away from an hour of work: your coming
-    /// back's own Moment plays, and the break's noticing, held back while
-    /// its pass runs and for a minute after, waits for a later check-in.
-    /// Forced over that pass, it would make the back's Moment sit out.
-    func testComingBackPlaysFirstAndTheBreakNeverLate() throws {
+    /// Back after half an hour away from an hour of work, as it starts to
+    /// rain: your coming back's own Moment plays, and the rain's waits for
+    /// it. The break's end is never told too: one welcome is enough.
+    func testComingBackPlaysFirstAndIsWelcomedOnce() throws {
         let clock = VirtualClock(afternoon)
         let lines = Lines()
         // The rules answer, as at every real launch: coming back is a pass.
@@ -1071,26 +1046,23 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         // A key.
         dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#)
         dev(runtime, #"{"dev":"advance","ms":1000}"#)
+        dev(runtime, #"{"dev":"signal","name":"rain","phase":"start"}"#)
         eventually("the pass") { runtime.home.sync { runtime.harness.idle } }
         let back = try XCTUnwrap(logged(runtime, clock) { $0.kind == "presence_end" }.last, "back")
         let end = try XCTUnwrap(logged(runtime, clock) { $0.kind == "signal_end" && $0.specificType == "break" }.last, "the break's end")
         XCTAssertGreaterThan(end.seq, back.seq, "presence logs the back first")
         let moments = logged(runtime, clock) { $0.kind == Event.did && $0.action == MomentOutput.outputName }
         XCTAssertTrue(moments.contains { $0.about == back.seq }, "the back's Moment plays")
-        XCTAssertEqual(noticings(runtime, clock).filter { $0.hasPrefix("break") }, [], "not over it")
-        XCTAssertTrue(lines.all.contains { $0.hasPrefix("noticing: break ended held back, you came back") }, "\(lines.all)")
-        // You set an agent to work: soon it's a welcome no more, after the hello you had.
+        XCTAssertEqual(noticings(runtime, clock), [], "not over it")
+        XCTAssertTrue(lines.all.contains { $0.hasPrefix("noticing: rain started held back") }, "\(lines.all)")
+        // Nor later: your hello was the welcome.
         hook("UserPromptSubmit")
-        for _ in 0..<12 where !noticings(runtime, clock).contains("break ended") {
+        for _ in 0..<12 {
             hook("PreToolUse")
             hook("PostToolUse")
             minute(idle: 0)
         }
-        let late = logged(runtime, clock) { $0.kind == Event.did && $0["noticing"]?.string == "break ended" }
-        if let played = late.last {
-            XCTAssertGreaterThanOrEqual(played.at - back.at, NoticingRules.afterBackMs)
-            XCTAssertLessThan(played.at - end.at, 5 * 60_000)
-        }
+        XCTAssertEqual(noticings(runtime, clock).filter { $0.hasPrefix("break") }, [], "no second welcome")
     }
 
     // MARK: Your alerts

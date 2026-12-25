@@ -10,8 +10,6 @@ extension Runtime {
     /// so Boop adds no sections to the harness's state. Returns the mood. The brain is the caller's to set (`harness.use`).
     public static func brain(_ pipeline: Pipeline, _ m: BuddySetup) -> Choice {
         let h = pipeline.harness
-        // Which signals' ends are rests, for their derived facts: the noticings' say.
-        pipeline.view.rest = NoticingRules.rests
         pipeline.view.lastInputAt = { [core = pipeline.core] in core.lastInputAt }
         // A holiday of a few days is greeted once.
         pipeline.view.daySign = { [core = pipeline.core] at in

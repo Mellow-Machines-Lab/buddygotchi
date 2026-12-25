@@ -129,9 +129,9 @@ public final class MomentOutput: Output {
     static func isCheckIn(_ e: Event) -> Bool { e.type == .checkIn && e.specificType == "check_in" }
     static func isWorkingCheckIn(_ e: Event) -> Bool { e.type == .checkIn && e.specificType == "working" }
 
-    /// The idle beat at `about` as it's offered: the one dealt, with the
-    /// signs the question shows: one, or for a musing a few, never the
-    /// last sign held up while another fits. A pass `forced` from outside
+    /// The idle beat at `about` as it's offered: the one dealt, with a few
+    /// of its signs for the question, never the last sign held up while
+    /// another fits. A pass `forced` from outside
     /// is offered every beat there is, with all its signs, to name one. At
     /// a working check-in, the one the rules hold up (`ruled`).
     func beats(_ about: Event?, _ log: LogView, forced: Bool = false) -> [IdleBeat.Candidate] {
@@ -141,7 +141,7 @@ public final class MomentOutput: Output {
         recall(log)
         return all.prefix(1).compactMap { beat in
             var beat = beat
-            beat.signs = Array(Self.unrepeated(beat.signs, last: lastSign).prefix(beat.kind == .musing ? IdleBeat.musingsOffered : 1))
+            beat.signs = Array(Self.unrepeated(beat.signs, last: lastSign).prefix(IdleBeat.mostOffered))
             return beat.signs.isEmpty ? nil : beat
         }
     }
@@ -991,7 +991,8 @@ public final class MomentOutput: Output {
                                          naps: wave == .nap), saysWave: true, night: night)
             }
         case .checkIn? where e.specificType == "working":
-            if let beat = beats(e, log).first, let sign = beat.signs.first {
+            if let beat = beats(e, log).first {
+                let sign = beat.signs[Int(UInt64(bitPattern: Int64(e.seq)) % UInt64(beat.signs.count))]
                 return Ruled(face: face, size: MomentRule.small, sign: sign, beat: beat)
             }
             // A whim, when it has one: the check-in's face gives way to it.

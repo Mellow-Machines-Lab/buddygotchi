@@ -89,7 +89,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(gerund.contains("Yay, writing the report, done!"), "\(gerund)")
         XCTAssertTrue(pool("upset", .failed, failed(), work: "writing the report").contains("Aw. Writing the report hit a wall."))
         XCTAssertTrue(pool("win", .doneLong, win(), work: "Fix Safari export").contains("Yay, Fix Safari export, done!"))
-        XCTAssertTrue(pool("upset", .failed, failed(), work: "the tests").contains("Ouch. The tests fell over."))
+        XCTAssertTrue(pool("upset", .failed, failed(), work: "the tests").contains("Ouch. The tests fell apart."))
         // No work: the thread's name.
         XCTAssertTrue(pool("win", .doneLong, win()).contains("Yay, buddygotchi, done!"))
         // A check names the check, whatever the turn's work.
@@ -117,7 +117,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(pool("upset", .gaveUp, failed(), work: w).contains("Aw. Writing the report: stuck."))
         // A fix, and the 1st and 2nd failed check.
         XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 1)).contains("Phew. The tests, fixed."))
-        XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 3)).contains("3 fails, the tests: fixed!"))
+        XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 3)).contains("3 fails, then the tests: fixed!"))
         let first = pool("oops", .checkFailed, check("failed", before: 0, topic: "build"))
         XCTAssertTrue(first.contains("Uh oh. The build failed."), "\(first)")
         XCTAssertFalse(first.contains("The build failed again."))
@@ -231,6 +231,13 @@ final class AsidesTests: XCTestCase {
             }
             if let long = Asides.filled(aside.text, what: String(repeating: "w", count: Asides.whatLength), n: 10) {
                 XCTAssertTrue(Asides.fits(long), long)
+            }
+        }
+        // No two rows of a moment read the same once filled, or one shows twice as often.
+        for topic in TranscriptView.checks {
+            for (moment, slot, before) in [("oops", RulesDecision.Slot.checkFailed, Int64(0)), ("oops", .checkFailing, 1), ("upset", .checkFailing, 2), ("fix", .checkFixed, 1)] {
+                let shown = pool(moment, slot, check("failed", before: before, topic: topic))
+                XCTAssertEqual(Set(shown).count, shown.count, "\(shown)")
             }
         }
         XCTAssertFalse(Asides.fits(String(repeating: "a", count: 27)))

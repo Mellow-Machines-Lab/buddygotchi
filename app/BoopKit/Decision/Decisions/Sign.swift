@@ -33,7 +33,7 @@ extension Decision {
             forced || react.manners.way(.idle, [$0.kind.rawValue], mood: react.moodID(at.log)) != "nothing"
         }
         if !beats.isEmpty {
-            return ask("Does \(name) hold this up now, or nothing? It's the one thing due, already timed for it (an hour apart at most), "
+            return ask("Does \(name) hold this up now, or nothing? It's the one thing due, already timed for it (well apart from the last), "
                            + "whatever face it makes or none: hold it up, unless the moment is wrong for it.",
                        about: "JUST HAPPENED, TRUE NOW and RECENTLY", judgeBy: "PERSONALITY and MOOD",
                        [Option("none", "Nothing, now and then: MOOD is cross or low and this is playful, or this isn't a quiet moment.")]

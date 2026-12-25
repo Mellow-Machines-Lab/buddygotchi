@@ -421,7 +421,7 @@
 {"line": "skit.upset", "words": "Failed", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Broken", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Trouble", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
-{"line": "skit.upset", "words": "Little hiccup", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
+{"line": "skit.upset", "words": "Little hiccup", "purpose": "surprise", "needs": ["check_failed"], "say_when": "A check failed for the first time."}
 {"line": "skit.upset", "words": "Oof, a snag", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "One sticky bit", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Tricky", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
@@ -429,7 +429,7 @@
 {"line": "skit.upset", "words": "A wobble", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Missed", "purpose": "report", "needs": ["retired"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Bumpy", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
-{"line": "skit.upset", "words": "Little bump", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
+{"line": "skit.upset", "words": "Little bump", "purpose": "surprise", "needs": ["check_failed"], "say_when": "A check failed for the first time."}
 {"line": "skit.upset", "words": "Hmm, stuck", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Hiccup", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Rough landing", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
@@ -479,14 +479,14 @@
 {"line": "sentence.upset", "words": "A bit of a tangle", "purpose": "tease", "needs": ["failed"], "say_when": "Something failed, and Boop makes light of it."}
 {"line": "sentence.upset", "words": "Well, that went sideways", "purpose": "tease", "needs": ["failed"], "say_when": "Something failed, and Boop makes light of it."}
 {"line": "sentence.upset", "words": "That didn't go to plan", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
-{"line": "sentence.upset", "words": "A little snag", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
+{"line": "sentence.upset", "words": "A little snag", "purpose": "surprise", "needs": ["check_failed"], "say_when": "A check failed for the first time."}
 {"line": "sentence.upset", "words": "That didn't work", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "We hit a snag", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "That got tangled", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "Huh. No luck", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "That didn't quite stick", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "That wasn't the plan", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
-{"line": "sentence.upset", "words": "Hmm. Little problem", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
+{"line": "sentence.upset", "words": "Hmm. Little problem", "purpose": "surprise", "needs": ["check_failed"], "say_when": "A check failed for the first time."}
 {"line": "sentence.upset", "words": "That fell through", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "That didn't pan out", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "sentence.upset", "words": "That needs a rethink", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
@@ -538,13 +538,13 @@
 {"line": "sentence.back", "words": "Back before my tea cooled", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}
 {"line": "sentence.back", "words": "There you are. I missed us", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "The desk got quiet", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "I almost took a nap", "purpose": "greet", "needs": ["you_back", "away_hour", "same_day"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "I almost took a nap", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}
 {"line": "sentence.back", "words": "I've been practicing my wave", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I saved you a big hello", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "That was a long blink", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I had time to miss you", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "The wait is over!", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "Another minute and I'd nap", "purpose": "greet", "needs": ["you_back", "away_hour", "same_day"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "Another minute and I'd nap", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}
 {"line": "sentence.back", "words": "Oh good. I missed this", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "That felt like forever", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I counted a lot of pixels", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
@@ -555,7 +555,7 @@
 {"line": "sentence.back", "words": "I saved you the comfy spot", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I missed your typing", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "My wave was getting rusty", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "I had a whole cup of tea", "purpose": "greet", "needs": ["you_back", "away_hour", "same_day"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "I had a whole cup of tea", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "It's been ages!", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
 {"line": "sentence.back", "words": "There's a familiar face", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
 {"line": "sentence.back", "words": "I saved up so many hellos", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
@@ -568,7 +568,7 @@
 {"line": "sentence.back", "words": "Coucou!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Look who it is!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "My favorite human!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "We meet again!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "We meet again!", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Eccoti!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Huan ying hui lai!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Eoseo wa!", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
@@ -580,7 +580,7 @@
 {"line": "sentence.back", "words": "There you are, hi!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Scoot over. I saved a spot", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hey! I kept your seat", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Hi again, you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Hi again, you", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hi! I was just stretching", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Oh good, it's you!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Tiny wave from me!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -601,18 +601,18 @@
 {"line": "sentence.back", "words": "I'd wave if I had arms", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hey, welcome home!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Is that you... it is!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "And we're together again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Hi. I kept things cozy", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "And we're together again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Hi. I kept things cozy", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Ooh, company!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "My human's here!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "You made it back", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "You made it back", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "There goes my quiet time", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "I've been saving a wiggle", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hey, glad you're here", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "I kept your spot warm", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "I kept your spot warm", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "You came back for me!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Boop reporting for cuddles!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Well, hello again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Well, hello again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Oh! My day just got better", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hey there, old friend", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Peek-a-boo, it's me!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -629,15 +629,15 @@
 {"line": "sentence.back", "words": "Squish! That's a hello", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hi, it's still me", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "The desk just got nicer", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Good to have you back", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Good to have you back", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Room for two!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Ah, we're a team again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Ah, we're a team again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hey! There's my pal", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Oh, good. I like company", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "My best hello for you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "I was keeping watch", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "I was keeping watch", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "I have a wave for you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Oh, hey! It's us again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Oh, hey! It's us again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Hey! Sit by me", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "It's my desk buddy!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "You brightened my corner", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -658,11 +658,11 @@
 {"line": "skit.back", "words": "Salut", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Back", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Present", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Back again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Back again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "At last", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Reunited", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more away."}
-{"line": "skit.back", "words": "Hi again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Hello again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Hi again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Hello again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Oh hey", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Psst, here", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Over here", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
@@ -670,7 +670,7 @@
 {"line": "skit.back", "words": "Hi there, you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Welcome in", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Wave wave", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Howdy again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Howdy again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Fancy seeing you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Good timing", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Nice to see you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -687,7 +687,7 @@
 {"line": "skit.back", "words": "Hello, hello there", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hello you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Happy reunion", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more away."}
-{"line": "skit.back", "words": "Hullo again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Hullo again", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "In you come", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Big hello", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Greetings, friend", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -1711,9 +1711,9 @@
 {"line": "sentence.noticing.stretch-long-1", "words": "An hour straight. Break with me?", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: stretch long."}
 {"line": "sentence.noticing.stretch-long-2", "words": "That's an hour. Stretch?", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: stretch long."}
 {"line": "sentence.noticing.stretch-long-3", "words": "You haven't moved in an hour", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: stretch long."}
-{"line": "sentence.noticing.break-ended-1", "words": "Better? Welcome back", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: break ended."}
-{"line": "sentence.noticing.break-ended-2", "words": "Good break. I saved your spot", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: break ended."}
-{"line": "sentence.noticing.break-ended-3", "words": "There you are. Refreshed?", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: break ended."}
+{"line": "sentence.noticing.break-ended-1", "words": "Better? Welcome back", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
+{"line": "sentence.noticing.break-ended-2", "words": "Good break. I saved your spot", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
+{"line": "sentence.noticing.break-ended-3", "words": "There you are. Refreshed?", "purpose": "greet", "needs": ["you_back", "same_day"], "say_when": "The person came back to the desk."}
 {"line": "sentence.noticing.stretch-longer-1", "words": "Two hours now. Please?", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: stretch longer."}
 {"line": "sentence.noticing.stretch-longer-2", "words": "Still going? I'm worried", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: stretch longer."}
 {"line": "sentence.noticing.stretch-longer-3", "words": "Two hours. Your turn to rest", "purpose": "notice", "needs": ["noticed"], "say_when": "Boop notices this: stretch longer."}

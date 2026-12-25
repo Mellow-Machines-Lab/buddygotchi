@@ -159,7 +159,7 @@ model, which would answer the same questions with the rules behind it. We have t
 | A turn ends | A normal tool call |
 | Your prompt to an agent | An agent asking for you: the core rules handle that |
 | A failing test, build or deploy, or one that passes again | You leaving |
-| A push that worked or failed | A signal of your day: it waits for a quiet moment, unless it is rain, snow or the end of a break |
+| A push that worked or failed | A signal of your day: it waits for a quiet moment, unless it is rain or snow |
 | A touch | |
 | You coming back, or answering an agent | |
 | A quiet check-in, every 15 to 30 minutes. None when you are away, or after two quiet hours | |
