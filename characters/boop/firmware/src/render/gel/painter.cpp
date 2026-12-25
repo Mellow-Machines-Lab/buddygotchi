@@ -763,7 +763,7 @@ void paintPatch(Surface& s, const PaintControls& c, rig::Anchors& at) {
 }
 void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t keepLane, rig::Anchors* anchors,
            const rig::Channels& rig, const rig::Layers* layers, uint32_t t, const PastimeShow* pastimes,
-           const DrawerPose* peek, const Stream* stream, uint32_t now, const CardShow* held) {
+           const DrawerPose* peek, const Stream* stream, uint32_t now, const CardShow* held, const CardShow* going) {
   auto pose = e.pose();
   auto life = e.life();
   PaintControls c;
@@ -809,13 +809,22 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
     if (cut.on) move = mixPose(move, finishPose(surface, cut.finish, cut.ageMs, cut.revealMs), e.finishCut.left);
   }
   if (finish.on || peek || cut.on || e.scene.on) applyMove(c, surface, move);
-  if (e.scene.on && !finish.on && !peek) {
-    c.gaze += e.scene.gazeX * kRigGaze / 1000, c.gazeUp -= e.scene.gazeY * kRigGaze / 1000;
+  if (e.scene.on && !finish.on) {
+    const int looks = peek ? peek->looks : 1000;
+    c.gaze += e.scene.gazeX * looks / 1000 * kRigGaze / 1000;
+    c.gazeUp -= e.scene.gazeY * looks / 1000 * kRigGaze / 1000;
   }
   const CardShow* scene = held && held->scene ? held : nullptr;
   // Beside a picture Boop stands on its floor, with no desk.
   const CardShow* picture = held && !scene && cardPictured(*held) ? held : nullptr;
-  const uint16_t lane = scene ? laneInkOr(scene->slot, rgb565(0x78, 0xa4, 0xc8)) : 0;
+  const auto laneOf = [](const CardShow& of) { return laneInkOr(of.slot, rgb565(0x78, 0xa4, 0xc8)); };
+  const uint16_t lane = scene ? laneOf(*scene) : 0;
+  const CardShow* wasScene = going && going->scene ? going : nullptr;
+  const CardShow* wasPicture = going && !wasScene && cardPictured(*going) ? going : nullptr;
+  // How much of the desk shows as one of those comes or goes, and of all of
+  // what's at it as the agents' list comes up over it.
+  const int away = scene || picture ? 0 : 255, shows = peek ? peek->shows : 255,
+            deskNow = (e.deskShows >= 0 ? e.deskShows : away) * shows / 255;
   // Then the glass, whoever brought it there.
   if (!peek) applyGlass(c, surface);
   const int open = rig[rig::Channel::kMouthOpen];
@@ -833,7 +842,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       Measure clear(profile.clear);
       erasing = surface.beginClear(keepLane);
     }
-    const bool behind = scene || picture || (finish.on && drawsBehind(finish.finish)) ||
+    const bool behind = scene || picture || wasScene || wasPicture || (finish.on && drawsBehind(finish.finish)) ||
                         (cut.on && drawsBehind(cut.finish));
     if (behind) {
       Measure measure(profile.behind);
@@ -850,11 +859,14 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       if (cut.on)
         paintFinishBehind(surface, cut.finish, cut.ageMs, cut.revealMs, hasTag(e.scenes.when, "night"),
                           e.finishCut.left);
+      if (wasScene) paintScene(surface, *wasScene, laneOf(*wasScene), true);
+      if (wasPicture) paintCardFloor(surface, *wasPicture);
       if (scene) paintScene(surface, *scene, lane, true);
       if (picture) paintCardFloor(surface, *picture);
     }
-    const bool desk = !peek && !scene && !picture;
-    drawBody(surface, c, anchors, behind ? nullptr : &erasing, desk, desk ? deskFoot(surface, e) : surface.height);
+    // Its light goes on its own time (noteLight).
+    drawBody(surface, c, anchors, behind ? nullptr : &erasing, !peek || deskNow > 0,
+             deskNow >= 255 ? deskFoot(surface, e) : surface.height);
   }
   paintPatch(surface, c, *anchors);
   // The rig's hands, where the body is now and at its size: the frame
@@ -873,15 +885,24 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);
   }
-  if (cut.on) {
+  Paws paws = pastimes ? pawsFor(*pastimes) : Paws{};
+  paws.melted = c.melt;
+  if (cut.on || wasScene) {
     Measure measure(profile.front);
-    paintFinishFront(surface, cut.finish, cut.ageMs, cut.revealMs, *anchors, c.scale, cut.gift, e.finishCut.left);
+    if (cut.on)
+      paintFinishFront(surface, cut.finish, cut.ageMs, cut.revealMs, *anchors, c.scale, cut.gift, e.finishCut.left);
+    if (wasScene) paintScene(surface, *wasScene, laneOf(*wasScene), false);
   }
-  if ((peek && peek->alone) || picture) return;
-  // A scene's props are all there is: no desk, and no marks beside it.
-  if (scene) {
+  if (peek && peek->alone) return;
+  // A scene's props, and a picture, are all there is: no desk but the one
+  // going, and no marks beside it.
+  if (scene || picture) {
+    {
+      Measure measure(profile.props);
+      paintProps(surface, e, &paws, stream, now, held, deskNow);
+    }
     Measure measure(profile.front);
-    paintScene(surface, *scene, lane, false);
+    if (scene) paintScene(surface, *scene, lane, false);
     return;
   }
   {
@@ -895,9 +916,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   }
   {
     Measure measure(profile.props);
-    Paws paws = pastimes ? pawsFor(*pastimes) : Paws{};
-    paws.melted = c.melt;
-    paintProps(surface, e, &paws, stream, now, held);
+    paintProps(surface, e, &paws, stream, now, held, shows, deskNow * 255 / std::max(1, shows));
   }
 }
 

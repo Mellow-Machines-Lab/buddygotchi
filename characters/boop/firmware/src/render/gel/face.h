@@ -12,6 +12,7 @@
 // through the rig's layer stack, the face's own too.
 #pragma once
 #include "render/face.h"
+#include "render/gel/card.h"
 #include "render/gel/drawer.h"
 #include "render/gel/engine.h"
 #include "render/gel/gaze.h"
@@ -462,11 +463,19 @@ class GelFace final : public Face {
   // last frame drew it.
   CardShow card_;
   bool cardDrawn_ = false;
-  // Whether it's up, since when, or since when it has gone; and how far it
-  // lifted the body, px.
+  // Whether it's up, and since when. The one the last frames drew is kept, to
+  // fade when it leaves (kCardGoesMs): `leaving_`, what of it shows now, or
+  // null. The next one comes up once it has gone.
   void followCard(uint32_t t);
-  bool cardUp_ = false;
-  uint32_t cardUpAt_ = 0;
+  bool cardUp_ = false, covered_ = false;  // covered_: a sign had its place
+  uint32_t cardUpAt_ = 0, keptAt_ = 0;
+  CardKept kept_, *leaving_ = nullptr;
+  // The desk goes as Boop leaves it for a picture or a scene, and comes back
+  // as Boop does (Engine::deskShows): on its way since deskAt_.
+  void followDesk(uint32_t t);
+  bool deskAway_ = false;
+  int deskFrom_ = 255;
+  uint32_t deskAt_ = 0;
   // A finish as the last frame drew it, for one that's cut short
   // (Engine::finishCut).
   void followFinish(uint32_t t);

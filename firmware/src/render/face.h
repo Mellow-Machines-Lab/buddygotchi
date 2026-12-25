@@ -106,6 +106,12 @@ struct CardShow {
   size_t sceneBytes = 0;
   int32_t sceneId = 0;
   uint32_t sceneMs = 0;
+  // Which blob the device's room holds whole now, 0 for none, whatever shows
+  // (the picture and the scene point into it): one that's leaving is only
+  // drawn while its bytes are still there.
+  int32_t roomId = 0;
+  // How much of it shows, 255 but while it's leaving: the face's to say.
+  int shows = 255;
   const char* next = "";
 };
 // The finished turn the brain's reaction is about (its `who`), while the

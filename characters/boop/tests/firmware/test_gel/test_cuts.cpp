@@ -95,10 +95,123 @@ long largest(Stage& s, uint32_t ms, Value value) {
   return most;
 }
 
+// A card with a picture: two files' changes.
+CardShow changes() {
+  CardShow c;
+  c.on = true, c.pic = 'c', c.slot = 0, c.agent = "Claude", c.rows = 2, c.ms = 60000;
+  c.file[0] = "nav.test.ts", c.file[1] = "Nav.css", c.added[0] = 35, c.added[1] = 48, c.removed[1] = 15;
+  return c;
+}
+
 const uint32_t kFrames[] = {16, 33};
 
 }  // namespace
 
+// A card that comes, leaves or gives way to another, and the desk Boop leaves
+// for it: its words fade, and so does the desk with its light.
+void test_a_card_fades_as_it_comes_and_goes() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.run(1500);
+    const auto files = [&] { return s.light(30, 100, 110, 170); };
+    const auto desk = [&] { return long(s.face().engine().deskShows); };
+    s.card = changes();
+    long deskStep = 0, last = desk();
+    const long came = largest(s, 1200, [&] {
+      deskStep = std::max(deskStep, std::labs(desk() - last)), last = desk();
+      return files();
+    });
+    const long whole = files();
+    TEST_ASSERT_GREATER_THAN(1000, whole);
+    TEST_ASSERT_LESS_THAN(whole * 2 / 5, came);
+    TEST_ASSERT_EQUAL(0, desk());
+    s.card = CardShow{};
+    s.frame();
+    TEST_ASSERT_GREATER_THAN(whole / 2, files());
+    TEST_ASSERT_LESS_THAN(whole * 2 / 5, largest(s, 1200, [&] {
+                            deskStep = std::max(deskStep, std::labs(desk() - last)), last = desk();
+                            return files();
+                          }));
+    TEST_ASSERT_EQUAL(255, desk());
+    TEST_ASSERT_LESS_OR_EQUAL(255 * 33 / 120 + 2, deskStep);
+  }
+}
+
+// A request takes the screen from a card at once: its top line stands whole
+// in its first frame, while the card's words still fade under it.
+void test_a_request_shows_at_once_over_a_card_that_goes() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.run(500);
+    s.card = changes();
+    s.run(1200);
+    const long card = s.light(30, 100, 110, 170);
+    s.card = CardShow{};
+    s.strip.pipKind[0] = 'n', s.strip.agent = "claude", s.strip.name = "aaa", s.strip.attnKind = 'n';
+    s.frame();
+    const long line = s.light(120, 10, 382, 50);
+    TEST_ASSERT_GREATER_THAN(card / 2, s.light(30, 100, 110, 170));
+    s.run(1500);
+    TEST_ASSERT_INT_WITHIN(s.light(120, 10, 382, 50) / 5, s.light(120, 10, 382, 50), line);
+    TEST_ASSERT_EQUAL(0, s.light(0, 100, 40, 170));
+  }
+}
+
+// The list over a card with a picture: Boop goes to the list from where the
+// card has it, and back, never across the screen in a frame.
+void test_boop_goes_to_the_list_from_where_the_card_has_it() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.card = changes();
+    s.run(1500);
+    // Where the body's middle is, by the columns it covers.
+    const auto across = [&] {
+      long sum = 0, n = 0;
+      for (int x = 0; x < kWidth; x += 2)
+        for (int y = 0; y < kHeight; y += 4)
+          if (s.face().bodyAt(x, y)) sum += x, ++n;
+      return n ? sum / n : -1;
+    };
+    const long stood = across();
+    TEST_ASSERT_GREATER_THAN(200, stood);
+    for (const int way : {1, -1}) {
+      long last = across(), most = 0;
+      for (uint32_t open = 0; open < 320; open += ms) {
+        const int part = int(std::min<uint32_t>(320, open + ms)) * 1000 / 320;
+        s.drawer.open = way > 0 ? part : 1000 - part;
+        s.frame();
+        const long now = across();
+        if (now >= 0 && last >= 0) most = std::max(most, std::labs(now - last));
+        last = now;
+      }
+      TEST_ASSERT_LESS_THAN(stood * int(ms) / 100, most);
+    }
+    TEST_ASSERT_INT_WITHIN(4, stood, across());
+  }
+}
+
+// The list's first pull: the agents' row and the top line go as it comes up
+// over them, not as it starts.
+void test_the_row_goes_as_the_list_comes_over_it() {
+  Stage s(16);
+  s.run(1500);
+  const auto row = [&] { return s.light(100, 335, 402, 380); };
+  const auto line = [&] { return s.light(120, 10, 382, 40); };
+  const long rowWas = row(), lineWas = line();
+  s.drawer.open = 10;
+  s.frame();
+  TEST_ASSERT_GREATER_THAN(rowWas * 4 / 5, row());
+  TEST_ASSERT_GREATER_THAN(lineWas * 4 / 5, line());
+  s.drawer.open = kDrawerCovers / 2;
+  s.frame();
+  TEST_ASSERT_LESS_THAN(lineWas * 4 / 5, line());
+  TEST_ASSERT_GREATER_THAN(lineWas / 4, line());
+  s.drawer.open = kDrawerCovers;
+  s.frame();
+  TEST_ASSERT_EQUAL(0, line());
+}
+
+// A finish cut short, by a request or the list: its gold drains and Boop
 // comes down from where the finish had it.
 void test_a_finish_cut_short_goes_by_steps() {
   for (const uint32_t ms : kFrames) {
@@ -124,6 +237,7 @@ void test_a_finish_cut_short_goes_by_steps() {
   }
 }
 
+// A swipe to the next agent: the name before goes on out and the next comes
 // in, each a little a frame, and never one in the other's place.
 void test_the_names_pass_as_the_agent_changes() {
   for (const uint32_t ms : kFrames) {
@@ -153,6 +267,7 @@ void test_the_names_pass_as_the_agent_changes() {
   }
 }
 
+// The dark capsule behind the top line, as the body comes up into it: it
 // fades in and out, with the words at their full strength.
 void test_the_capsule_fades() {
   for (const uint32_t ms : kFrames) {
@@ -195,6 +310,7 @@ void test_the_lanes_words_fade() {
   }
 }
 
+// A sign that comes while another is up takes its place from where it is: the
 // pill never drops out of sight between them.
 void test_a_sign_takes_over_where_the_last_one_is() {
   for (const uint32_t ms : kFrames) {
@@ -232,6 +348,7 @@ void test_a_press_dips_by_steps() {
   }
 }
 
+// A finish's hop snaps, but over two frames: into its stretch as it leaves
 // the floor and into its squash as it lands, both as far as ever.
 void test_a_finishs_hop_snaps_over_two_frames() {
   const Surface s{kW, kH, nullptr, 110};

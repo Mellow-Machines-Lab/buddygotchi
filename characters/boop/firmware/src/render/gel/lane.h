@@ -74,7 +74,8 @@ struct PastimeShow;
 // at t, the props, the pastime playing (render/gel/pastimes.h), the work
 // stream at `now`, the device's time (render/gel/stream.h: the word
 // forward), the card it holds
-// (render/gel/card.h; true when it drew it) then the lane, unless this
+// (render/gel/card.h; true when it drew it) or the one that has just left it,
+// `going`, then the lane, unless this
 // surface already shows it, with the low sign (render/gel/low_sign.h) or the
 // card's steps in the row's place, then the title over the row and the top
 // line, the work's term in it. While the agents' list shows
@@ -84,7 +85,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
                 const Strip& strip, const DoneShow& done = {}, const rig::Channels& rig = rig::kRest,
                 const rig::Layers* layers = nullptr, uint32_t t = 0, const Stream* stream = nullptr, uint32_t now = 0,
                 const PastimeShow* pastimes = nullptr, const Drawer* drawer = nullptr, const char* caption = nullptr,
-                const CardShow* card = nullptr);
+                const CardShow* card = nullptr, const CardShow* going = nullptr);
 // Nothing in the lane or on the top line is cut (but for what needs you, which
 // shows at once): what goes fades out over kGoesMs, and what's next, or
 // comes back, fades in over kComesMs once it has.

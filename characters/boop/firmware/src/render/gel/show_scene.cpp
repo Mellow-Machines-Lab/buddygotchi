@@ -230,7 +230,7 @@ void paintItem(Raster& r, const Item& it, uint16_t lane) {
   }
 }
 
-int part(uint32_t ms) { return eased(int(std::min(ms, kSceneEaseMs)) * 4096 / int(kSceneEaseMs), 0); }
+int part(uint32_t ms) { return scenePart(ms); }
 
 }  // namespace
 
@@ -264,7 +264,7 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   // The props come up as it starts and go before it plays again; whose it
   // is and the headline stay.
   const uint32_t whole = h.length + h.rest, into = c.sceneMs % whole, ms = playMs(h, c.sceneMs);
-  raster.fade = std::min(part(into), part(whole - into)) * 255 / 4096;
+  raster.fade = std::min(part(into), part(whole - into)) * c.shows / 4096;
   bool passed = false;
   for (int i = 0; i < h.items && r.more(); ++i) {
     const Item it = next(r, ms);
@@ -276,7 +276,7 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   }
   if (behind) return;
   raster.alpha = 255;
-  raster.fade = c.sceneMs < whole ? part(c.sceneMs) * 255 / 4096 : 255;
+  raster.fade = c.sceneMs < whole ? part(c.sceneMs) * c.shows / 4096 : c.shows;
   if (pressedItem() == Face::kPressCard) raster.fade = raster.fade * kPressedDim / 255;
   paintCardHead(raster, c.agent, nullptr, c.headline, lane);
 }

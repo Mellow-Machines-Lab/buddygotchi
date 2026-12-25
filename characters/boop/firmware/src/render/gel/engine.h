@@ -78,8 +78,11 @@ class Engine {
   // What a show's scene has Boop do (render/gel/show_scene.h): the face's to
   // set, the painter's to draw.
   ScenePose scene;
-  // A finish cut short, on its way out (render/gel/finish.h). The face's too.
+  // A finish cut short, on its way out (render/gel/finish.h); and how much of
+  // the desk shows as a picture or a scene comes or goes, 0 to 255, -1 for
+  // what's held to say: none beside a picture. The face's too.
   FinishCut finishCut;
+  int deskShows = -1;
   // How far the face trails the body (render/gel/lively.h's face rule), in
   // sixteenths of a canvas px, x right and y up: the face's to set, the
   // painter's to draw.

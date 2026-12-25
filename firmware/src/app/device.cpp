@@ -210,6 +210,7 @@ render::CardShow Device::cardShow(uint32_t t) const {
   render::CardShow c = b_.cardShow(t);
   const Model::ShowIn& w = b_.model().show;
   const bool here = w.blob && w.blob == showId_ && showRoom_;
+  c.roomId = showId_;
   if (c.pic == 's' && w.scene) {
     // Nothing shows till the scene is here.
     c.on = c.on && here;

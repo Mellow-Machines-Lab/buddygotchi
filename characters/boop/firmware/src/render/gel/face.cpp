@@ -103,7 +103,7 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   beatClip_ = nullptr, called_ = false;
   for (int i = 0; i < 5; ++i) beatFrom_[i] = 0, beatOn_[i] = false;
   for (auto& m : marks_) m = rig::Ramp{};
-  finish_ = {};
+  cardUp_ = covered_ = kept_.card.on = false, leaving_ = nullptr, finish_ = {};
   earSide_ = micSide_ = 1, earNow_ = earReach_ = 0, look_ = SceneState::kNone, lit_ = false;
   pawPhaseQ_ = 0, fastSeen_ = 0;
   pointer_ = pointerNear_ = false, pointerX_ = pointerY_ = 0;
@@ -1259,28 +1259,52 @@ void GelFace::showScene(uint32_t t) {
   auto& e = *engine_;
   const Surface s{size_.width, size_.height, nullptr, size_.corner};
   // Boop moves from wherever a card or a scene had it to where the next has
-  // it, or home.
-  const bool scene = card_.on && card_.scene;
-  const int stands = scene ? card_.sceneId : card_.on ? (cardPictured(card_) ? -2 : -1) : 0;
+  // it, or home; and home from one a sign has covered.
+  const bool up = card_.on && !covered_, scene = up && card_.scene;
+  const int stands = scene ? card_.sceneId : up ? (cardPictured(card_) ? -2 : -1) : 0;
   if (stands != stands_) {
     stands_ = stands, stoodFrom_ = e.scene, stoodAt_ = t;
-    if (scene) sceneAt_ = t;
+    // Its props, once the last one's have gone.
+    if (scene) sceneAt_ = leaving_ ? keptAt_ + kCardGoesMs : t;
   }
-  if (scene) card_.sceneMs = t - sceneAt_;
+  if (card_.on && card_.scene) card_.sceneMs = after(sceneAt_, t) ? 0 : t - sceneAt_;
   const uint32_t since = t - stoodAt_;
-  const ScenePose to = scene ? scenePose(s, card_.scene, card_.sceneBytes, card_.sceneMs) : cardPose(s, card_);
-  e.scene = since < kSceneEaseMs && stoodFrom_.on ? mixPose(stoodFrom_, to, int(since) * 4096 / int(kSceneEaseMs))
-            : since < kSceneEaseMs && !scene      ? mixPose(ScenePose{}, to, int(since) * 4096 / int(kSceneEaseMs))
-                                                  : to;
+  const ScenePose to = scene ? scenePose(s, card_.scene, card_.sceneBytes, card_.sceneMs)
+                       : up  ? cardPose(s, card_)
+                             : ScenePose{};
+  // A scene eases into its own first pose from home (scenePose).
+  e.scene = since < kSceneEaseMs && (stoodFrom_.on || !scene) ? mixPose(stoodFrom_, to, scenePart(since)) : to;
   e.scene.on = to.on || (stoodFrom_.on && since < kSceneEaseMs);
 }
 
 // A card comes up as it first shows, not as the Mac sent it: a finish may
-// have had the screen till now.
+// have had the screen till now, or another card, on its way out.
 void GelFace::followCard(uint32_t t) {
-  if (card_.on && !cardUp_) cardUpAt_ = t;
-  cardUp_ = card_.on;
-  if (card_.on) card_.ms = std::min(card_.ms, t - cardUpAt_);
+  const uint32_t gone = t - keptAt_;
+  const bool other = !card_.on || !sameCard(kept_.card, card_);
+  // Its picture is only there while its bytes are.
+  const bool bytes = !(kept_.card.picture || kept_.card.scene) || kept_.card.roomId == card_.roomId;
+  if (gone >= kCardGoesMs || !bytes) kept_.card.on = false;
+  leaving_ = kept_.card.on ? &kept_ : nullptr;
+  if (leaving_) kept_.card.shows = 255 - int(255 * gone / kCardGoesMs);
+  if (card_.on && !covered_ && (!cardUp_ || (leaving_ && other && !after(cardUpAt_, keptAt_ + kGoesMs))))
+    // What had its place goes first: another card, or the top line.
+    cardUpAt_ = leaving_ && other ? keptAt_ + kCardGoesMs : t + kGoesMs;
+  cardUp_ = card_.on && !covered_;
+  if (card_.on) card_.ms = std::min(card_.ms, after(cardUpAt_, t) ? 0 : t - cardUpAt_);
+}
+
+void GelFace::followDesk(uint32_t t) {
+  constexpr uint32_t kGoesMs = 120, kComesMs = 160;
+  const auto shows = [&] {
+    const uint32_t ms = deskAway_ ? kGoesMs : kComesMs;
+    const int since = after(deskAt_, t) ? 0 : int(std::min(t - deskAt_, ms)), to = deskAway_ ? 0 : 255;
+    return deskFrom_ + (to - deskFrom_) * since / int(ms);
+  };
+  // Home again, it comes back as Boop reaches it.
+  const bool away = stands_ != 0 && stands_ != -1;
+  if (away != deskAway_) deskFrom_ = shows(), deskAway_ = away, deskAt_ = away ? t : t + kSceneEaseMs - kComesMs;
+  engine_->deskShows = shows();
 }
 
 void GelFace::followFinish(uint32_t t) {
@@ -1317,10 +1341,14 @@ bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, 
   size_ = {native->width, native->height, native->corner};
   followCard(t);
   showScene(t);
+  followDesk(t);
   followFinish(t);
   followDip(show.dy, t);
-  cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,
-                          lastTick_, stream_, t, &passing, drawer_, caption, &card_);
+  cardDrawn_ =
+      paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_, lastTick_,
+                 stream_, t, &passing, drawer_, caption, &card_, leaving_ ? &leaving_->card : nullptr);
+  covered_ = card_.on && !cardDrawn_ && !(drawer_ && drawer_->shows());
+  if (cardDrawn_ && (!leaving_ || sameCard(kept_.card, card_))) kept_.keep(card_), keptAt_ = t;
   return true;
 }
 

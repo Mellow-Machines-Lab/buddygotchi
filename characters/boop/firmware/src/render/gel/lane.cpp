@@ -864,7 +864,7 @@ void paintLane(Surface& surface, const char* line, const Strip& s, const char* n
 bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const char* line, const SignShow& sign,
                 const Strip& strip, const DoneShow& done, const rig::Channels& rig, const rig::Layers* layers,
                 uint32_t t, const Stream* stream, uint32_t now, const PastimeShow* pastimes, const Drawer* drawer,
-                const char* note, const CardShow* card) {
+                const char* note, const CardShow* card, const CardShow* going) {
   rig::Anchors at;
   const uint32_t dt = now - gFrameAt;
   const bool gap = !now || dt > kGapMs;  // nothing to go on from
@@ -892,7 +892,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     // The list's cells while it's open, which share the sprites, else the
     // row's.
     MiniPose poses[kMinis];
-    const int count = drawer && drawer->shows() ? drawerPoses(surface, *drawer, poses)
+    const int count = drawer && drawer->open >= kDrawerCovers ? drawerPoses(surface, *drawer, poses)
                       : rowHasAgents(s)                       ? rowPoses(layout, s, poses)
                                                               : 0;
     uint32_t key = uint32_t(count) * 2 + (seen ? 1 : 0) + 1;
@@ -906,10 +906,41 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     // The lane's rows are the sheet's: erased, and drawn again after.
     hands.at[0] = hands.at[1] = HandsAt::kDesk;
     tend(true);
-    const DrawerPose pose = drawerPose(surface, *drawer);
-    paint(surface, e, mouthOpen, dy, 0, &at, rig, layers, t, nullptr, &pose);
+    const DrawerPose pose = drawerPose(surface, *drawer, e.scene.on ? e.scene.move : FinishPose{});
+    // What it comes up over goes as it does, the card it holds with it.
+    CardShow under;
+    if (card && card->on)
+      under = *card;
+    else if (going)
+      under = *going;
+    under.shows = under.shows * pose.shows / 255;
+    const bool carded = under.on && under.shows > 0;
+    if (pose.shows > 0) {
+      noteSwitch(s, now), gSwitchDx = 0;
+      gWatchSlot = s.pipCount > 1 && s.watch >= 0 && s.watch < s.pipCount ? s.pipSlot[s.watch] : -1;
+    }
+    noteLight(pose.shows > 0 && e.deskShows ? gWatchSlot : -1, now);
+    paint(surface, e, mouthOpen, dy, 0, &at, rig, layers, t, nullptr, &pose, stream, now, nullptr,
+          carded ? &under : nullptr);
+    if (carded && !under.scene) paintCard(surface, under, rowTaken(s));
     Measure measure(profile.lane);
+    if (pose.shows > 0 && !s.bare) {
+      if (carded && cardHasFoot(under) && !rowTaken(s))
+        paintCardFoot(surface, under);
+      else
+        paintLane(surface, nullptr, s, note, pose.shows);
+    }
     paintDrawer(surface, *drawer, s);
+    surface.laneKey = 0, surface.lanePartCount = 0;
+    if (pose.shows > 0 && !s.bare && !carded) {
+      const int watched = s.watch >= 0 && s.watch < s.pipCount ? s.pipSlot[s.watch] : -1;
+      const Term term = stream ? termFor(*stream, now, watched) : Term{};
+      HeadFacts facts;
+      facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
+      const HeadLine head = headLine(s, facts, surface.width, surface.height, surface.corner);
+      if (head.shows) paintHead(surface, head, 0, pose.shows);
+    }
+    gHead.shows = carded ? 0 : pose.shows, gLane.shows = 255, gSign.up = false;
     return false;
   }
   // A finished turn's name takes the lane from the row; a newer
@@ -944,7 +975,6 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   noteSwitch(s, now);
   gSwitchDx = switchDx(now);
   gWatchSlot = s.pipCount > 1 && watched >= 0 ? s.pipSlot[watched] : -1;
-  noteLight(gWatchSlot, now);
   // A sign that comes while another is up, or still falling, comes from
   // where that one is, not from under the screen again.
   if (low.shows()) {
@@ -978,6 +1008,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // in the lane, over its steps, unless the row's there; a show's next step
   // takes the lane from the row.
   const bool held = card && card->on && !low.shows();
+  if (held && going && sameCard(*card, *going)) going = nullptr;
+  // The light under Boop is the desk's: it goes as Boop leaves it.
+  noteLight(held && (card->scene || cardPictured(*card)) ? -1 : gWatchSlot, now);
   if (held && !line && !note && card->pic == 's' && card->next[0]) note = card->next;
   if (held && !line && !note && !card->pic && !card->b && card->small[0] && !rowTaken(s)) note = card->small;
   const bool foot = held && !line && !note && cardHasFoot(*card) && !rowTaken(s);
@@ -1003,7 +1036,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     gLane.shows = toward(gLane.shows, 255, dt, kComesMs, kGoesMs);
   } else {
     const bool gone = gLane.has == LaneHas::kOver || gLane.has == LaneHas::kBars ||
-                      gLane.has == LaneHas::kFoot ||
+                      (gLane.has == LaneHas::kFoot && !(going && cardHasFoot(*going))) ||
                       (gLane.has <= LaneHas::kNoMac && (next <= LaneHas::kNoMac || !s.shows()));
     leaves = !gone && (gLane.shows = toward(gLane.shows, 0, dt, kComesMs, kGoesMs)) > 0;
     if (gone) gLane.shows = toward(0, 255, dt, kComesMs, kGoesMs);
@@ -1017,6 +1050,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
              steps = !bubble && gLane.has == LaneHas::kFoot;
   if (!bubble) note = gLane.has == LaneHas::kNote ? gLane.note : nullptr;
   const int laneAlpha = rowAlpha * gLane.shows / 255;
+  const CardShow* stepsOf = steps ? (foot ? card : going) : nullptr;
   const bool rowUp = !line && !note && !steps && !listens && !laneAtRest && laneAlpha > 0;
   tend(rowUp);
   // A lane that shows what this surface's already shows is kept, not
@@ -1024,7 +1058,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   const int glow = s.bare ? 0 : gold.glow;
   uint32_t key = laneAtRest ? 1 : laneKey(line, s, note, laneAlpha);
   if (low.shows()) key = ((key ^ lowSignKey(low)) * 16777619u) | 1;
-  if (steps) key = ((cardFootKey(*card) ^ uint32_t(gLane.shows)) * 16777619u) | 1;
+  if (steps) key = ((cardFootKey(*stepsOf) ^ uint32_t(gLane.shows)) * 16777619u) | 1;
   if (listens) key = (uint32_t(F(e.timeMs()).integer()) * 16777619u) | 1;
   if (glow) key = ((key ^ uint32_t(glow << 8 | 0x80)) * 16777619u) | 1;
   for (int side = 0; side < 2; ++side) {
@@ -1035,7 +1069,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     else
       who = HandsAt::kDesk;
   }
-  paint(surface, e, mouthOpen, dy, key, &at, rig, layers, t, pastimes, nullptr, stream, now, held ? card : nullptr);
+  paint(surface, e, mouthOpen, dy, key, &at, rig, layers, t, pastimes, nullptr, stream, now, held ? card : nullptr,
+        going);
   if (pastimes) {
     Measure measure(profile.props);
     paintPastimes(surface, *pastimes, at);
@@ -1057,7 +1092,13 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     paintHits(surface, currentMove(e), hands.moved);
   }
   paintInvite(surface, e.invite, at, spot, glowRadius);
-  if (held && !acts) paintCard(surface, *card, rowUp && rowTaken(s), s.pipCount > 1 ? gSwitchDx : 0);
+  const int cardDx = s.pipCount > 1 ? gSwitchDx : 0;
+  if (going && !going->scene) {
+    CardShow last = *going;
+    if (asks) last.agent = nullptr;  // its place is the request's
+    paintCard(surface, last, rowUp && rowTaken(s), cardDx);
+  }
+  if (held && !acts) paintCard(surface, *card, rowUp && rowTaken(s), cardDx);
   Measure measure(profile.lane);
   const bool lane = surface.laneKey != key;
   if (lane) {
@@ -1068,7 +1109,9 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       paintListening(surface, (ear * 255).integer(), uint32_t(F(e.timeMs()).integer()));
     } else if (steps) {
       surface.lanePartCount = 0, surface.laneKeyFrom = surface.height * kLaneTop / kHeight;
-      paintCardFoot(surface, *card);
+      CardShow of = *stepsOf;
+      of.shows = of.shows * gLane.shows / 255;
+      paintCardFoot(surface, of);
     } else {
       paintLane(surface, line, s, note, laneAlpha);
     }
@@ -1115,7 +1158,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       headLine(s, facts, surface.width, surface.height, surface.corner, s.pipCount > 1 ? gSwitchDx : 0);
   const bool finishing = facts.finish || (done.shows() && done.whole);
   const bool named = head.shows && !s.bare && !held && !listening && !finishing && !trophyShows(e.scenes.finishShow());
-  // One that has the screen no more goes; on a switch the one before goes first. A request's is there at once.
+  // One that has the screen no more goes, and it comes back once a card has;
+  // on a switch the one before goes first. A request's is there at once.
   const uint32_t agent = s.watch >= 0 && s.watch < s.pipCount ? s.pipId[s.watch] : 0;
   const bool cut = (changed(gHead.asked, agent << 2 | uint32_t(named) << 1 | uint32_t(head.asks)) && !dt) || gap;
   const bool before = named && !cut && gHead.shows > 0 && switchLeaves(now);
@@ -1124,12 +1168,12 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     gHead.keep(head);
   }
   // As the strip comes it fades with the strip's own opacity.
-  if (cut || (named && (head.asks || (!gHead.shows && s.opacity < 1000))))
+  if (cut || (named && (head.asks || (!gHead.shows && !going && s.opacity < 1000))))
     gHead.shows = named ? 255 : 0;
   else if (before)
     gHead.shows = std::min(gHead.shows, toward(gHead.shows, 0, dt, kComesMs, int(kSwitchOutMs)));
   else
-    gHead.shows = toward(gHead.shows, named ? 255 : 0, dt, kComesMs, kGoesMs);
+    gHead.shows = toward(gHead.shows, named && !going ? 255 : 0, dt, kComesMs, kGoesMs);
   if (gHead.shows > 0) {
     HeadLine shown = gHead.line;
     if (before) {
