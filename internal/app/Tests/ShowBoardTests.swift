@@ -57,6 +57,21 @@ final class ShowBoardTests: XCTestCase {
         XCTAssertEqual(ShowPicture.decode(bytes), picture)
     }
 
+    /// An SVG's words have soft edges, in greys, and a lane's colour none;
+    /// a picture too busy for them goes with hard ones.
+    func testAPicturesWordsHaveSoftEdges() throws {
+        let words = ##"<svg viewBox="0 0 420 190"><text x="20" y="60" font-size="18" fill="#e8e6e0">all 214 tests pass</text></svg>"##
+        let show = Show(headline: "Tests pass", svg: words)
+        let greys = Set(UInt8(7)...12).union([15])
+        let soft = try XCTUnwrap(ShowPicture.indices(show))
+        XCTAssertGreaterThan(soft.filter { greys.contains($0) }.count, 100)
+        let hard = try XCTUnwrap(ShowPicture.indices(show, smooth: false))
+        XCTAssertTrue(hard.allSatisfy { $0 <= 6 })
+        let lane = Show(headline: "Tests pass", svg: words.replacingOccurrences(of: "#e8e6e0", with: "currentColor"))
+        let coloured = try XCTUnwrap(ShowPicture.indices(lane))
+        XCTAssertTrue(coloured.allSatisfy { $0 == 0 || $0 == 6 })
+    }
+
     /// The board holds a show up once its turn has ended, a second after
     /// its finish starts, for 15 s; you prompting its agent again takes it
     /// down; another waiting takes its place after 8 s; the screen
