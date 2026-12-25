@@ -73,6 +73,9 @@ let usage = """
                Works the stack in its window, borrowing the pointer for a few seconds, then puts Boop's body on
                the screen, the simulator, for half a minute, and works it as a hand would (a tap, its button,
                carried, shaken, knocked, turned over, each size) and checks what its board says and where the window is, then exits. No runtime, no Bluetooth, no sound.
+           Boop --window-check [--pictures DIR]
+               Works the live Boop in the app's own window as a mouse would, in a window off every screen, then exits;
+               with DIR, its pictures go there. No runtime, no Bluetooth, no sound.
            A flag the chosen way doesn't take stops Boop with this usage, before anything starts.
     (boop \(BoopVersion.current))
     """
@@ -197,12 +200,13 @@ final class LogFile: @unchecked Sendable {
 // Bluetooth and repairs the real hooks.
 let raw = Array(CommandLine.arguments.dropFirst())
 let (launchHeadless, launchSnapshots, launchCounts) = (raw.contains("--headless"), raw.contains("--snapshots"), raw.contains("--counts"))
-let launchBodyCheck = raw.contains("--body-check")
+let (launchBodyCheck, launchWindowCheck) = (raw.contains("--body-check"), raw.contains("--window-check"))
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
     launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to", "--mind"],
                       ["--headless", "--debug", "--no-open", "--live", "--shoot"])
     : launchSnapshots ? (["--snapshots", "--only"], [])
     : launchBodyCheck ? ([], ["--body-check"])
+    : launchWindowCheck ? (["--pictures"], ["--window-check"])
     : launchCounts ? (["--state-dir", "--days"], ["--counts"])
     : (["--state-dir", "--link"], ["--debug"])
 let args = Arguments.parse(raw, options: launchOptions, flags: launchFlags, command: "boop", usage: usage)
@@ -216,4 +220,5 @@ CharacterPack.use(bundledCharacter())
 if launchHeadless { Headless.run(args) }
 if launchSnapshots { MainActor.assumeIsolated { Snapshots.run(args) } }
 if launchBodyCheck { MainActor.assumeIsolated { BodyCheck.run() } }
+if launchWindowCheck { MainActor.assumeIsolated { WindowCheck.run(pictures: args["--pictures"].map { URL(fileURLWithPath: $0) }) } }
 MenuBarApp.run(args)

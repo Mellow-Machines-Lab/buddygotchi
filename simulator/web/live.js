@@ -16,18 +16,20 @@ const LIT = 34, SOFT = 3, ROUND = 2;
 const ROWS = [52, 328];
 // What a cut works in, kept from one picture to the next: each pixel's
 // light, whether it has been reached, and the ones reached, in order.
-let light = new Uint8Array(0), mark = new Uint8Array(0), queue = new Int32Array(0);
+let light = new Uint8Array(0), mark = new Uint8Array(0), queue = new Int32Array(0), smooth = new Uint8ClampedArray(0);
 
 /// Boop cut free of the board's black glass, so it can stand on anything:
 /// a copy of `frame`, its colours multiplied by their alpha, with nothing
 /// outside `rows`. The glass is all the dark that can be reached from the
 /// picture's edges, round corners too, so the dark of an eye or a mouth
 /// stays. A lit edge fades to black on the glass; here it fades to clear, so
-/// nothing carries a dark rim onto light paper. On black it's the picture itself.
+/// nothing carries a dark rim onto light paper. And it's smoothed: the
+/// panel's edge is one pixel soft, which beside the Mac's own shapes shows
+/// as steps. Off the edge every pixel is the board's.
 export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
   const data = new Uint8ClampedArray(from), n = w * h;
   data.fill(0, 0, rows[0] * w * 4).fill(0, rows[1] * w * 4);
-  if (mark.length !== n) light = new Uint8Array(n), mark = new Uint8Array(n), queue = new Int32Array(n);
+  if (mark.length !== n) light = new Uint8Array(n), mark = new Uint8Array(n), queue = new Int32Array(n), smooth = new Uint8ClampedArray(n * 4);
   for (let i = 0, at = 0; i < n; i++, at += 4) {
     const r = data[at], g = data[at + 1], b = data[at + 2];
     light[i] = r > g ? (r > b ? r : b) : g > b ? g : b;
@@ -67,6 +69,20 @@ export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
       for (let u = Math.max(0, x - ROUND); u <= Math.min(w - 1, x + ROUND); u++) if (light[v * w + u] > peak) peak = light[v * w + u];
     data[i * 4 + 3] = Math.ceil(light[i] * 255 / peak);
   }
+  // The edge and the glass it touches, each pixel with some of the eight round it.
+  for (let at = 0, to = end; at < to; at++) {
+    const i = queue[at];
+    if (mark[i] !== 2 || i < w || i >= n - w) continue;
+    for (const beside of [i - w - 1, i - w, i - w + 1, i - 1, i + 1, i + w - 1, i + w, i + w + 1]) if (mark[beside] === 1 && data[beside * 4 + 3] < LIT) mark[beside] = 3, queue[end++] = beside;
+  }
+  for (let at = 0; at < end; at++) {
+    const i = queue[at], x = i % w;
+    if (x < 1 || x > w - 2 || i < w || i >= n - w) { for (let c = 0; c < 4; c++) smooth[at * 4 + c] = data[i * 4 + c]; continue; }
+    for (let c = i * 4, to = at * 4, up = w * 4, all = c + 4; c < all; c++, to++)
+      smooth[to] = (4 * data[c] + 2 * (data[c - 4] + data[c + 4] + data[c - up] + data[c + up])
+        + data[c - up - 4] + data[c - up + 4] + data[c + up - 4] + data[c + up + 4]) / 16;
+  }
+  for (let at = 0; at < end; at++) for (let c = 0; c < 4; c++) data[queue[at] * 4 + c] = smooth[at * 4 + c];
   return { data, width: w, height: h };
 }
 

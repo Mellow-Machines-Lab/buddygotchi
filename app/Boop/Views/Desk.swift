@@ -12,7 +12,7 @@ struct DeskLook: Equatable {
     var height: CGFloat = 216
     /// The slime's own width, none for a page with no Boop on it, and where
     /// its foot and its middle are.
-    var boop: CGFloat = 150
+    var boop: CGFloat = FreeBoop.exact
     var foot: CGFloat = 186
     var middle: CGFloat = Theme.width / 2
     var light: Color
@@ -148,7 +148,10 @@ struct FreeBoop: View {
 
     /// The slime's width in the panel's pixels, and where its foot is down
     /// the part of the panel that shows (`SlimeFaceView.stage`).
-    private static let slime: CGFloat = 293
+    private nonisolated static let slime: CGFloat = 293
+    /// The width at which each of the panel's pixels is one of a sharp
+    /// screen's: any other blends them.
+    nonisolated static let exact = slime / 2
     static let foot: CGFloat = 305 / SlimeFaceView.stage.height
 
     var body: some View {
@@ -177,6 +180,9 @@ struct DeskPage<OnGlass: View, OnPaper: View>: View {
             DeskGlass(look: look)
             glass.frame(width: Theme.width, height: look.height, alignment: .top)
                 .foregroundStyle(.white)
+                // Over Boop, whose hop can reach the buttons; with no Boop,
+                // under the paper's edge.
+                .zIndex(look.boop > 0 ? 1 : 0)
             VStack(alignment: .leading, spacing: Theme.deskGap) { paper }
                 .padding(.top, Theme.gap)
                 .padding(.horizontal, Theme.deskGutter)

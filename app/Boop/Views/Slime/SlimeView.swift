@@ -61,7 +61,9 @@ final class SlimeFaceView: NSView {
     /// board's lane, from side to side, so a hop and what's at its desk are whole.
     static let stage = CGSize(width: 502, height: 328)
     private static func stage(of picture: BoardPage.Picture) -> CGRect {
-        CGRect(x: 0, y: 0, width: 1, height: stage.height / Double(max(picture.image.height, 1)))
+        // A Mac layer counts its picture's rows from the bottom.
+        let height = min(1, stage.height / Double(max(picture.image.height, 1)))
+        return CGRect(x: 0, y: 1 - height, width: 1, height: height)
     }
 }
 

@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body demos e2e wiki tools-test feelings
+.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e wiki tools-test feelings
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -169,6 +169,13 @@ mirror:
 body:
 	$(MAKE) app
 	cd $(ROOT) && .build/debug/Boop --body-check
+
+# The live Boop in the app's own window, as the screen would show it, in a
+# window off every screen: where it stands, and that a mouse works it as a
+# finger does (internal/app/Boop/WindowCheck.swift). DIR=… keeps its pictures.
+window:
+	$(MAKE) app
+	cd $(ROOT) && .build/debug/Boop --window-check $(if $(DIR),--pictures $(DIR))
 
 # The demos recorded again where the script has changed since its
 # recording, or has none (simulator/tools/demos.py record), several at
