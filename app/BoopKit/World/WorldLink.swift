@@ -21,6 +21,8 @@ public final class WorldLink {
     public static let quitWait: TimeInterval = 2
     /// The world is fetched this often while the World tab is open.
     public static let fetchEveryMs: Int64 = 30_000
+    /// A league this old isn't shown again while the next is fetched.
+    static let leagueKeptMs: Int64 = 600_000
     /// After a failure, the next try waits this long, doubling to `maxBackoffMs`.
     public static let backoffMs: Int64 = 30_000, maxBackoffMs: Int64 = 15 * 60_000
 
@@ -171,6 +173,8 @@ public final class WorldLink {
     var asleepDue = false
     var tabOpen = false
     var fetching = false
+    /// When the league shown was asked for.
+    private var leagueKeptAt: Int64?
     var lastFetchAt: Int64?
     var gestures: WorldGestures
     var todayDay: String?
@@ -460,14 +464,17 @@ public final class WorldLink {
     public func tab(open: Bool, at now: Int64) {
         tabOpen = open
         guard open else {
-            // Fetched afresh next time: nothing stale shows, or is kept.
+            // Fetched afresh next time, with this one up until it comes.
             lastFetchAt = nil
-            if status.league != nil || status.profile != nil {
-                status.league = nil
+            if status.profile != nil {
                 status.profile = nil
                 onChange()
             }
             return
+        }
+        if status.league != nil, leagueKeptAt.map({ now - $0 > Self.leagueKeptMs }) ?? true {
+            status.league = nil
+            onChange()
         }
         fetchIfDue(at: now)
     }
@@ -488,7 +495,7 @@ public final class WorldLink {
             guard tabOpen, !off else { return }
             switch result {
             case .success(let league):
-                (status.league, status.leagueAt) = (league, Date())
+                (status.league, status.leagueAt, leagueKeptAt) = (league, Date(), now)
                 if identity == nil || !busy { status.trouble = nil }
             case .failure:
                 status.trouble = Self.troubleWords

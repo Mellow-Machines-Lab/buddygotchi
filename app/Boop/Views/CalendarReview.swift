@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 final class CalendarReview: ObservableObject {
     static let shared = CalendarReview()
+    /// Kept while macOS asks.
     private var store: EKEventStore?
     @Published private(set) var sections = [Section]()
     @Published private(set) var busy = false
@@ -14,12 +15,12 @@ final class CalendarReview: ObservableObject {
 
     @Published var schedule = false
 
-    struct Source: Identifiable {
+    struct Source: Identifiable, Sendable {
         let id: String
         let name: String
     }
 
-    struct Section {
+    struct Section: Sendable {
         let type: EKEntityType
         let status: EKAuthorizationStatus
         let names: [Source]
@@ -40,26 +41,29 @@ final class CalendarReview: ObservableObject {
 
     var requestingAccess: Bool { busy || AgendaController.shared.mail.asking }
 
-    private var visible = false
-
-    func enter() {
-        visible = true
-        refresh()
-    }
-
-    func leave() {
-        visible = false
-        sections = []
-        if !busy { store = nil }
-    }
+    /// The latest `refresh`, the only one whose answer counts.
+    private var reading = 0
 
     func refresh() {
         guard !busy else { return }
         AgendaController.shared.mail.checkAccess()
         AgendaController.shared.refresh()
+        Task { await read() }
+    }
+
+    /// Opening the calendars waits on macOS: not on the main thread.
+    private func read() async {
+        reading += 1
+        let (latest, failed) = (reading, failed)
+        let sections = await Task.detached(priority: .userInitiated) { Self.read(failed: failed) }.value
+        guard latest == reading else { return }
+        self.sections = sections
+    }
+
+    /// How each kind of list stands.
+    private nonisolated static func read(failed: Set<EKEntityType>) -> [Section] {
         let current = EKEventStore()
-        store = current
-        sections = [EKEntityType.event, .reminder].map { type in
+        return [EKEntityType.event, .reminder].map { type in
             let status = EKEventStore.authorizationStatus(for: type)
             var names = [Source]()
             if status == .fullAccess {
@@ -79,21 +83,24 @@ final class CalendarReview: ObservableObject {
     }
 
     func ask(_ type: EKEntityType, selectAll: Bool) {
-        guard !requestingAccess, let store else { return }
+        guard !requestingAccess else { return }
         let status = EKEventStore.authorizationStatus(for: type)
         guard status == .notDetermined || status == .writeOnly else {
             refresh()
             return
         }
         busy = true
+        let store = EKEventStore()
+        self.store = store
         let done: @Sendable (Bool, Error?) -> Void = { [weak self] granted, error in
             let didFail = error != nil
             Task { @MainActor in
                 guard let self else { return }
                 self.busy = false
-                defer { if !self.visible { self.leave() } }
+                self.store = nil
                 if didFail { self.failed.insert(type) } else { self.failed.remove(type) }
-                self.refresh()
+                AgendaController.shared.refresh()
+                await self.read()
                 guard selectAll, granted, !didFail,
                       let section = self.sections.first(where: { $0.type == type }),
                       section.status == .fullAccess, !section.names.isEmpty else { return }
@@ -146,8 +153,7 @@ struct CalendarReviewView: View {
                 }
             }
         }
-        .onAppear { review.enter() }
-        .onDisappear { review.leave() }
+        .onAppear { review.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if model.pane == .alerts && !review.requestingAccess { review.refresh() }
         }

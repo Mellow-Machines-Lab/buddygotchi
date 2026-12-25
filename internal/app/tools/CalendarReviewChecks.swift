@@ -15,10 +15,10 @@ enum CalendarReader {
     static func eligible(_ list: ListStub) -> Bool { list.calendarIdentifier != "Excluded" }
 }
 
-@MainActor final class EKEventStore {
+final class EKEventStore {
     typealias Reply = @Sendable (Bool, Error?) -> Void
-    static var status = [EKEntityType: EKAuthorizationStatus]()
-    static var pending: (EKEntityType, Reply)?
+    nonisolated(unsafe) static var status = [EKEntityType: EKAuthorizationStatus]()
+    nonisolated(unsafe) static var pending: (EKEntityType, Reply)?
 
     static func authorizationStatus(for type: EKEntityType) -> EKAuthorizationStatus {
         status[type] ?? .notDetermined
@@ -52,6 +52,10 @@ enum CalendarReader {
     @MainActor static func main() async {
         let review = CalendarReview.shared
         let agenda = AgendaController.shared
+        func settle(_ what: String, until done: () -> Bool) async {
+            for _ in 0..<400 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
+            precondition(done(), what)
+        }
         func answer(_ type: EKEntityType, _ granted: Bool) async {
             guard let (asked, reply) = EKEventStore.pending, asked == type else {
                 preconditionFailure("Expected one permission request for the selected service")
@@ -63,7 +67,8 @@ enum CalendarReader {
             precondition(!review.requestingAccess)
         }
 
-        review.enter()
+        review.refresh()
+        await settle("The lists are read") { review.sections.count == 2 }
         precondition(EKEventStore.pending == nil && agenda.writes == 0)
         agenda.mail.asking = true
         review.ask(.event, selectAll: true)
@@ -71,17 +76,18 @@ enum CalendarReader {
         agenda.mail.asking = false
         review.ask(.event, selectAll: true)
         review.ask(.reminder, selectAll: true)
-        review.leave()
-        precondition(review.requestingAccess && review.sections.isEmpty)
+        precondition(review.requestingAccess)
         await answer(.event, true)
-        precondition(review.sections.isEmpty && agenda.saved == [.event: ["Calendar"]])
-        review.enter()
-        precondition(review.sections.first?.ids == ["Calendar"] && EKEventStore.pending == nil)
+        await settle("A grant takes every list") { agenda.saved == [.event: ["Calendar"]] }
+        review.refresh()
+        await settle("The lists are named") { review.sections.first?.ids == ["Calendar"] }
+        precondition(EKEventStore.pending == nil)
         review.ask(.reminder, selectAll: true)
         await answer(.reminder, false)
         EKEventStore.status[.reminder] = .notDetermined
         review.ask(.reminder, selectAll: false)
         await answer(.reminder, true)
+        await settle("The reminders are named") { review.sections.last?.ids == ["Reminders"] }
         precondition(agenda.writes == 1 && agenda.selected(.reminder).isEmpty)
         print("PASS. No prompt on open, independent services, late grant, denial and individual selection.")
     }

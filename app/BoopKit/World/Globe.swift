@@ -107,28 +107,37 @@ public enum Globe {
 
     static let columns = 480, lines = 240
 
-    /// How much land there is round each cell, 0 to 1, so a coast is smooth.
+    /// How much land there is round each cell, 0 to 1, so a coast is smooth:
+    /// itself three times, and the eight round it.
     private static let land: [Float] = {
-        func bit(_ x: Int, _ y: Int) -> Float {
-            let i = y * columns + (x + columns) % columns
-            return Float((mask[i >> 3] >> UInt8(i & 7)) & 1)
+        let mask = [UInt8](Globe.mask)
+        var bits = [Float](repeating: 0, count: columns * lines), out = bits
+        mask.withUnsafeBufferPointer { mask in
+            bits.withUnsafeMutableBufferPointer { bits in
+                for i in 0..<columns * lines { bits[i] = Float((mask[i >> 3] >> UInt8(i & 7)) & 1) }
+            }
         }
-        var out = [Float](repeating: 0, count: columns * lines)
-        for y in 0..<lines {
-            for x in 0..<columns {
-                var sum: Float = 0, n: Float = 0
-                for j in max(0, y - 1)...min(lines - 1, y + 1) {
-                    for i in -1...1 {
-                        let w: Float = i == 0 && j == y ? 3 : 1
-                        sum += w * bit(x + i, j)
-                        n += w
+        bits.withUnsafeBufferPointer { bits in
+            out.withUnsafeMutableBufferPointer { out in
+                for y in 0..<lines {
+                    let here = y * columns, up = y > 0 ? here - columns : -1, down = y < lines - 1 ? here + columns : -1
+                    let n: Float = up < 0 || down < 0 ? 8 : 11
+                    for x in 0..<columns {
+                        let w = x == 0 ? columns - 1 : x - 1, e = x == columns - 1 ? 0 : x + 1
+                        var sum = bits[here + w] + 3 * bits[here + x] + bits[here + e]
+                        if up >= 0 { sum += bits[up + w] + bits[up + x] + bits[up + e] }
+                        if down >= 0 { sum += bits[down + w] + bits[down + x] + bits[down + e] }
+                        out[here + x] = sum / n
                     }
                 }
-                out[y * columns + x] = sum / n
             }
         }
         return out
     }()
+
+    /// Works out the land before the first picture needs it: it takes a
+    /// moment, so never on the main thread.
+    public static func warm() { _ = land }
 
     /// The globe on nothing, `scale` pixels a point, with its thin air
     /// round it. The lines are shared out among the Mac's cores: it's drawn

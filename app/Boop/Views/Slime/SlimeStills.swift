@@ -49,10 +49,15 @@ final class SlimeStills: ObservableObject {
         page.still(snapshot) { [weak self] result in
             guard let self else { return }
             guard case .success(let (picture, _)) = result else { return self.close() }
-            self.waiting.removeFirst()
-            self.failures = 0
-            self.cuts[snapshot.jsonLine] = .some(picture.cutOut())
-            self.next()
+            Task {
+                // Every pixel of it is looked at: not on the main thread.
+                let cut = await picture.cutOut()
+                guard self.page === page else { return }
+                self.waiting.removeFirst()
+                self.failures = 0
+                self.cuts[snapshot.jsonLine] = .some(cut)
+                self.next()
+            }
         }
     }
 
@@ -87,10 +92,13 @@ extension BoardPage {
 
 extension BoardPage.Picture {
     /// Boop and what it holds, on nothing, no larger than they are.
-    func cutOut() -> NSImage? {
-        guard let box = pixels.withUnsafeBytes({ Self.bounds($0, width: image.width, height: image.height) }),
-              let cut = image.cropping(to: box) else { return nil }
-        return NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height))
+    func cutOut() async -> NSImage? {
+        let picture = self
+        let cut = await Task.detached(priority: .userInitiated) {
+            picture.pixels.withUnsafeBytes { Self.bounds($0, width: picture.image.width, height: picture.image.height) }
+                .flatMap { picture.image.cropping(to: $0) }
+        }.value
+        return cut.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
     }
 
     /// The part of a cut picture with anything in it, in pixels.

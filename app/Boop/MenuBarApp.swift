@@ -1026,11 +1026,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// after the icon appears, while nothing waits on it, its Boop's page
     /// loads and its views are laid out, so it opens without a black tile
     /// that fills in. The first open would make both anyway, and keep them.
+    /// The World tab's land and its small Boops too, so it opens whole.
     func warmPopover() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self, !popover.isShown else { return }
             if SlimeFeed.canShow { model.slime.preload() }
             popover.contentViewController?.view.layoutSubtreeIfNeeded()
+            WorldScene.warm()
         }
     }
 

@@ -73,7 +73,9 @@ struct GlobeBoop: Identifiable, Equatable {
     }
 }
 
-/// The globe's picture, drawn again only when it turns or a few minutes pass.
+/// The globe's picture, drawn again only when it turns or a few minutes
+/// pass. Turning, it's drawn at once, at half the size; at rest, sharp and
+/// off the main thread, and kept, with the small one up until it comes.
 struct GlobePicture: View {
     let size: CGSize
     let frame: Globe.Frame
@@ -81,14 +83,73 @@ struct GlobePicture: View {
     var turning = false
     var bright = 1.0
     @Environment(\.displayScale) private var scale
+    @ObservedObject private var drawn = GlobePictures.shared
 
     var body: some View {
-        Ticking(.periodic(from: .now, by: 300)) { date in
-            if let image = Globe.image(size, scale: turning ? 1 : max(2, scale), frame: frame, eye: eye, sun: Globe.sun(at: date), bright: bright) {
-                Image(decorative: image, scale: turning ? 1 : max(2, scale)).resizable()
+        Ticking(.periodic(from: .now, by: GlobePictures.every)) { date in
+            let look = GlobePictures.Look(size: size, scale: max(2, scale), frame: frame, eye: eye, at: date, bright: bright)
+            Group {
+                if !turning, let image = drawn.kept[look] ?? (drawn.waits ? look.draw() : nil) {
+                    Image(decorative: image, scale: look.scale).resizable()
+                } else if let image = look.small.draw() {
+                    Image(decorative: image, scale: 1).resizable()
+                }
             }
+            .onAppear { if !turning { drawn.want(look) } }
+            .onChange(of: turning ? nil : look) { if !turning { drawn.want(look) } }
         }
         .frame(width: size.width, height: size.height)
+    }
+}
+
+/// The globe's sharp pictures, the last few, so a page opened again has its
+/// picture at once.
+@MainActor
+final class GlobePictures: ObservableObject {
+    static let shared = GlobePictures()
+    /// The sun moves this often, in seconds.
+    nonisolated static let every: TimeInterval = 300
+
+    /// All that a picture shows.
+    struct Look: Hashable, Sendable {
+        var size: CGSize, scale: CGFloat, bright: Double
+        var middle: CGPoint, radius: CGFloat
+        var lon: Double, lat: Double
+        /// Which few minutes the sun is at.
+        var tick: Int
+
+        init(size: CGSize, scale: CGFloat, frame: Globe.Frame, eye: Globe.Spot, at date: Date, bright: Double) {
+            (self.size, self.scale, self.bright, middle, radius) = (size, scale, bright, frame.middle, frame.radius)
+            (lon, lat, tick) = (eye.lon, eye.lat, Int(date.timeIntervalSince1970 / GlobePictures.every))
+        }
+
+        var small: Look { var look = self; look.scale = 1; return look }
+
+        func draw() -> CGImage? {
+            Globe.image(size, scale: scale, frame: .init(middle: middle, radius: radius), eye: .init(lon, lat),
+                        sun: Globe.sun(at: Date(timeIntervalSince1970: Double(tick) * GlobePictures.every)), bright: bright)
+        }
+    }
+
+    @Published private(set) var kept: [Look: CGImage] = [:]
+    /// A page is drawn once, whole (`Snapshots`): each waits for its picture.
+    var waits = false
+    private var order: [Look] = []
+    private var drawing: Set<Look> = []
+    private static let most = 4
+
+    func want(_ look: Look) {
+        guard kept[look] == nil, drawing.insert(look).inserted else { return }
+        Task {
+            let image = await Task.detached(priority: .userInitiated) { look.draw() }.value
+            drawing.remove(look)
+            guard let image else { return }
+            order.append(look)
+            var next = kept
+            next[look] = image
+            if order.count > Self.most { next[order.removeFirst()] = nil }
+            kept = next
+        }
     }
 }
 

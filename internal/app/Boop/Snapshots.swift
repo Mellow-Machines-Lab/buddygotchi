@@ -21,6 +21,7 @@ enum Snapshots {
         guard let dir = args["--snapshots"] else { fail("--snapshots needs a directory") }
         let out = URL(fileURLWithPath: dir)
         only = args["--only"]?.split(separator: ",").map(String.init) ?? []
+        GlobePictures.shared.waits = true
         checkContrast()
         checkSetupNames()
         _ = NSApplication.shared

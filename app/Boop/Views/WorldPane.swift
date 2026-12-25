@@ -30,6 +30,12 @@ struct WorldScene: View {
         .onChange(of: boops.first?.spot) { turn(to: boops.first, gently: true) }
     }
 
+    /// What its first open would wait on: the land, and everyone's Boops.
+    static func warm() {
+        Task.detached(priority: .utility) { Globe.warm() }
+        SlimeStills.shared.want(BuddyColor.all.flatMap { color in [SmallBoop.happy, .asleep].map { $0.snapshot(color: color.id) } })
+    }
+
     /// Your own side of the world.
     private func turn(to me: GlobeBoop?, gently: Bool) {
         if model.globe.pointing.id == nil, let me { model.globe.look(over: me.spot, gently: gently) }
@@ -90,6 +96,8 @@ struct WorldPane: View {
         FittedScroll(folds: Self.steps.count - 1) {
             WorldSheet(model: model).padding(.bottom, Theme.gapMid)
         }
+        // Its rows come in softly in the place of their shapes.
+        .animation(.boopSettle, value: model.status?.world?.link.league == nil)
     }
 
     static func offline(_ status: Runtime.Status?) -> Bool {

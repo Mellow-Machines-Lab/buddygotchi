@@ -514,7 +514,7 @@ final class WorldTests: XCTestCase {
         queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 100_000) }
         settle()
         XCTAssertEqual(Stub.seen.filter { $0.path == "/v1/league" }.count, fetched, "closed: no fetch")
-        XCTAssertNil(world.status.league, "closed: nothing stale kept")
+        XCTAssertEqual(world.status.league?.awake, 214, "closed: it's kept, to open with")
         XCTAssertEqual(Stub.seen.filter { $0.method == "PUT" }.last?.body?["activity"] as? String, "asleep",
                        "still asleep while locked: a tick doesn't wake it")
         queue.sync { world.checkGestures(on: true, quiet: false, at: 110_000) }
@@ -522,6 +522,19 @@ final class WorldTests: XCTestCase {
         queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 120_000) }
         settle()
         XCTAssertEqual(Stub.seen.filter { $0.method == "PUT" }.last?.body?["activity"] as? String, "coding", "awake once you're back")
+        // Open again it's there at once, and fetched afresh; an old one isn't shown.
+        queue.sync {
+            world.tab(open: true, at: 130_000)
+            XCTAssertEqual(world.status.league?.awake, 214)
+        }
+        settle()
+        XCTAssertEqual(Stub.seen.filter { $0.path == "/v1/league" }.count, fetched + 1)
+        queue.sync {
+            world.tab(open: false, at: 140_000)
+            world.tab(open: true, at: 130_000 + WorldLink.leagueKeptMs + 1)
+            XCTAssertNil(world.status.league, "too old to show")
+        }
+        settle()
     }
 
     /// A retry the server already counted kept the first try's body, so
