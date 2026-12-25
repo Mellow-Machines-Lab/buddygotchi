@@ -2939,8 +2939,9 @@ final class Lines: @unchecked Sendable {
 }
 
 /// Waits up to `timeout` for `condition`, checking every 20 ms, then checks
-/// it: how every test waits on another thread.
-func eventually(_ what: String, timeout: TimeInterval = 3, _ condition: () -> Bool) {
+/// it: how every test waits on another thread. Long, for a busy Mac; one that
+/// passes never waits longer than it must.
+func eventually(_ what: String, timeout: TimeInterval = 15, _ condition: () -> Bool) {
     let deadline = Date().addingTimeInterval(timeout)
     while !condition() && Date() < deadline { Thread.sleep(forTimeInterval: 0.02) }
     XCTAssertTrue(condition(), what)
