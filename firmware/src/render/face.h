@@ -401,6 +401,9 @@ class Face {
   virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng,
                        int loops = 1) const = 0;
   virtual void started(SceneState anim, Mood mood, uint8_t variant, Outcome outcome) = 0;
+  // The board was moved while an agent needs you, whose screen stays: the
+  // body alone may give a little, with no face, caption or sound.
+  virtual void felt(Gesture g) { (void)g; }
   // How many times variation `variant` of `anim` plays when it's asked to
   // play `loops` times: a design sized by them plays once.
   virtual int plays(SceneState anim, uint8_t variant, int loops) const { return (void)anim, (void)variant, loops; }

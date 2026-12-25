@@ -76,25 +76,25 @@ final class ExpressiveVoiceTests: XCTestCase {
         var sent: [Moment] = []
         var tickle = false, quiet = false
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, talk: { quiet ? .quiet : .normal },
-                                  line: { _ in Line("", facts: ["tickle": .bool(tickle)]) }, seed: 18)
+                                  line: { _ in Line("") }, seed: 18)
         func poke(_ at: Int64) throws -> [Recording] {
             sent.removeAll()
-            let poke = Event(at: at, source: .device, type: .poke, specificType: "input")
+            let poke = Event(at: at, source: .device, type: .poke, specificType: "input", data: tickle ? ["way": "tickle"] : [:])
             _ = output.run(["react.face": answer("happy")], now: poke, log: Transcript.log().view(now: at))
             let takes = try XCTUnwrap(sent.first?.say?.takes)
             XCTAssertLessThanOrEqual(takes.count, 1)
             XCTAssertTrue(takes.allSatisfy {
                 $0.says(tickle ? .playful : .poked) && $0.ms <= 1250 && $0.moods.contains("happy")
-                    && ($0.kind == .sound || $0.kind == .word)
             })
             return takes
         }
         let pokes = try (0..<16).map { at in try XCTUnwrap(poke(Int64(at) * 8000).first?.text) }
         XCTAssertGreaterThanOrEqual(Set(pokes).count, 12, "\(pokes)")
+        XCTAssertFalse(Set(pokes).isDisjoint(with: ["You rang?", "Who, me?", "Right here", "Hey hey", "It's you!"]), "a short phrase too")
         XCTAssertTrue(zip(pokes, pokes.dropFirst()).allSatisfy { $0 != $1 }, "never the same twice in a row")
         XCTAssertTrue(Set(pokes).isDisjoint(with: ["Ow!", "Ouch", "Oof", "Rude"]), "one poke doesn't hurt")
         tickle = true
-        try XCTAssertTrue(poke(15 * 8000 + 7999).isEmpty)
+        try XCTAssertTrue(poke(15 * 8000 + 1199).isEmpty)
         let laughs = try (16..<22).map { at in try XCTUnwrap(poke(Int64(at) * 8000).first?.text) }
         XCTAssertEqual(Set(laughs).count, 6)
         quiet = true
@@ -111,7 +111,7 @@ final class ExpressiveVoiceTests: XCTestCase {
                                  at: 1000), now: 1000)
         var sent: [Moment] = []
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil })
-        for at: Int64 in [8999, 9000] {
+        for at: Int64 in [3999, 9000] {
             let event = Event(at: at, source: .device, type: .poke, specificType: "input")
             _ = output.run(["react.face": answer("happy")], now: event, log: log.view(now: at))
         }

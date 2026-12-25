@@ -5,13 +5,15 @@ import MellowHarness
 /// once: eight touches. A poke is the `poke` event; the rest are the
 /// `gesture` event, by its `specific_type`. The board finds more kinds than
 /// these and plays each its own way; the Mac reads them as the eight
-/// (`read`) and keeps the board's name beside, for the caption (`Way`).
+/// (`read`) and keeps the board's name beside (`Way`), whose own table
+/// says what sets that way apart.
 /// One table for each touch: whether it's care, the line the
 /// brain reads and the narration.
 public enum Touch: String, CaseIterable, Sendable {
     case poke, stroke, hold, shake, thump, pickup, swipe, facedown
 
-    /// A touch done in a way the board has its own name for, and caption.
+    /// A touch done in a way the board has its own name for. Its table, below,
+    /// has its words; the rules give a tickle and a ruffle a row of their own.
     public enum Way: String, Codable, Sendable { case nose, tickle, ruffle }
 
     /// The touch the board's gesture `wire` is (`ev gesture`'s `did`,
@@ -116,7 +118,54 @@ public enum Touch: String, CaseIterable, Sendable {
     }
 }
 
+extension Touch {
+    /// What the person did in the touch `e`, by its line's `facts`, as the
+    /// writer is told it.
+    public static func told(_ e: Event, facts: [String: JSONValue], name: String) -> String? {
+        if let way = Way(e) { return way.told(name: name, again: (facts[Way.ticklesFact]?.int ?? facts["in_a_row"]?.int ?? 1) > 1) }
+        return Touch(e).map { touch in
+            switch touch {
+            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once, to say hi"
+            case .stroke, .hold: "the person is stroking \(name)"
+            case .shake: "the person is shaking \(name)"
+            case .thump: "something thumped the desk by \(name)"
+            case .pickup: "the person just picked \(name) up"
+            case .swipe: "the person swiped across \(name)"
+            case .facedown: "the person turned \(name) face down"
+            }
+        }
+    }
+}
+
 extension Touch.Way {
+    /// The way `e` was done, or nil for a plain touch and any other event.
+    public init?(_ e: Event) {
+        guard Touch(e) != nil, let way = e["way"]?.string else { return nil }
+        self.init(rawValue: way)
+    }
+
+    /// How many tickles came in a row, in a tickle's line's facts. They are
+    /// no pokes in a row: those wear on it.
+    static let ticklesFact = "tickles"
+
+    /// The brain's line for it, in place of its touch's.
+    public func line(name: String) -> String {
+        switch self {
+        case .nose: "You booped \(name) on the nose"
+        case .tickle: "You tickled \(name)"
+        case .ruffle: "You stroked \(name) the wrong way, and it bristled"
+        }
+    }
+
+    /// What the person did, as the writer is told it.
+    func told(name: String, again: Bool) -> String {
+        switch self {
+        case .nose: again ? "the person keeps booping \(name) on the nose" : "the person booped \(name) on the nose, once, to say hi"
+        case .tickle: again ? "the person keeps tickling \(name), and it can't stop laughing" : "the person is tickling \(name)"
+        case .ruffle: "the person ruffled \(name), a stroke the wrong way, to tease it"
+        }
+    }
+
     /// Its own cause and caption, in the board's words, in place of its touch's.
     public var narration: (cause: String, fact: String) {
         switch self {

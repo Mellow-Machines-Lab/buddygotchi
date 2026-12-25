@@ -43,7 +43,8 @@ extension MomentOutput {
         var wish: Wish?, asWished = true
         /// The kind of line it first wished for, a remark or not.
         var wished: Wish?
-        var touchWord: Fact?
+        /// What a touch's word was, and whether it was only a sound, its word resting.
+        var touchWord: Fact?, touchRests = false
         var sign: String?, show: Moment.Screen?
         /// What it earned, on the sign that names it.
         var earnedSign: String?
@@ -155,6 +156,7 @@ extension MomentOutput {
             d.wished = d.wish
             if talk, d.said.last?.kind == .phrase { d.size = Self.sizes[MomentRule.big] }
             d.touchWord = ruled == nil && Touch(about) != nil ? room.facts.first(where: MomentRule.touchWords.contains) : nil
+            d.touchRests = room.rests
         }
         if let named = ruled?.sentence, let take = namedLine(named, face: choice, mood: moodID(log)) { d.said = [take] }
     }
@@ -401,7 +403,10 @@ extension MomentOutput {
         d.thought.voice = d.said.isEmpty ? .nothing : .recorded(d.said)
         // A routine moment that was let speak starts the rest for the next.
         d.routineSaid = d.routineSays && !d.said.isEmpty
-        if let fact = d.touchWord, let about = d.about { lastTouchWord = (about.at, fact) }
+        if let fact = d.touchWord, let about = d.about {
+            lastTouchHeardAt = about.at
+            if !d.touchRests { lastTouchWord = (about.at, fact) }
+        }
         if let notice = d.notice {
             d.brings["notice"] = .string(notice.kind.rawValue)
             d.brings["notice_key"] = .string(notice.key)
@@ -436,6 +441,7 @@ extension MomentOutput {
         // One voice: the decision above stands, and only its words leave.
         // Every word and sound of Boop's own voice is the writer's; this
         // Moment keeps the rest. The writer is woken where these words were.
+        // While a touch's word rests it isn't woken for the sound in between.
         // An alert of yours told on the sign alone keeps the pack's line.
         if oneVoice, d.ruled?.noticing?.telling != .shown, let about = d.about {
             let status: String? = if d.reply == "status" || d.remarked == nil && specialDay(about) != nil {
@@ -443,7 +449,7 @@ extension MomentOutput {
             } else {
                 d.earnedSign
             }
-            let voiced = !d.unheard && !pushJustSpoke(about, d.m) && (!d.said.isEmpty || (d.reaction.sign != nil && d.reaction.sign != status))
+            let voiced = !d.unheard && !d.touchRests && !pushJustSpoke(about, d.m) && (!d.said.isEmpty || (d.reaction.sign != nil && d.reaction.sign != status))
             // The everyday wakes the writer only as often as it would speak.
             // What Boop noticed of your day (`NoticingRules`): the rules chose
             // that it notices, and its face, move and clip; its words are
@@ -558,6 +564,7 @@ extension MomentOutput {
             if !d.asWished { facts["wish_missed"] = true }
         }
         if d.touchWord != nil, !d.said.isEmpty { facts[Self.touchWordFact] = true }
+        if let about = d.about, MomentRule.playActs(about, facts: d.m.facts, mood: moodID(d.log)) { facts[Self.playedFact] = true }
         if d.routineSaid { facts[Self.routineSaidFact] = true }
         if d.finishing, d.size.name == "big", MomentRule.finish(d.m.facts) == .success { facts[Self.goldFact] = true }
         if d.ruled?.night == true { facts[Self.goodNightFact] = true }

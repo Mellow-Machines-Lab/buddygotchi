@@ -16,7 +16,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// the first offered (`Actions.offered`), and Boop has no whims.
     let pages: PageBuilder
     private let lock = NSLock()
-    private var lastFace: [Slot: String] = [:]
+    private var lastFace: [Slot: String] = [:], faceBefore: [Slot: String] = [:]
     private var lastAny: String?
     private var rng: SplitMix64
     /// The rule of each question (`Decision.rule`).
@@ -49,7 +49,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case failed, failedVeryLong, gaveUp
         case checkFailed, checkFailing, checkFixed, failing, shipped
         case prompt, promptFrustrated, promptRushed, promptPlayful, promptPolite, promptNamed
-        case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
+        case poke, pokes, pokesMany, pokesPlay, tickle, stroke, ruffle, hold, shake, pickup, otherTouch
         case words, wordsKind, wordsPraise, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
         case wordsYes, wordsNo, wordsNews, wordsWorn, wordsFedUp, wordsLaugh, wordsTold
         case back, backDays, backMissingYou
@@ -184,11 +184,15 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                 : reading.tone == .playful ? .promptPlayful
                 : reading.tone == .polite || cues.contains(.thanks) ? .promptPolite : .prompt
             return Read(slot: slot, cues: cues)
+        case .poke? where Touch.Way(e) == .tickle:
+            return Read(slot: .tickle, asked: f["asked"]?.bool == true)
         case .poke?:
             let n = Int(f["in_a_row"]?.int ?? 1)
             return Read(slot: n >= 4 ? .pokesMany : n >= 2 ? .pokes : .poke, cues: rough(n), inARow: n, asked: f["asked"]?.bool == true)
         case .gesture? where e.phase == nil:
             switch Touch(e) {
+            // The wrong way, it soothes nothing.
+            case .stroke? where Touch.Way(e) == .ruffle: return Read(slot: .ruffle)
             case .stroke?, .swipe?: return Read(slot: .stroke, cues: [.stroke])
             case .hold?: return Read(slot: .hold, cues: [.stroke])
             case .shake?:
@@ -229,7 +233,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// The answers to any question about `page`, and what Boop felt there.
     func call(_ page: Page) -> Call {
         let read = page.read, current = page.mood, level = page.level, style = page.temperament
-        let moodTo = MoodRules.moves(from: current, cues: read.cues, level: level)
+        // A run it takes as play moves no mood.
+        let moodTo = read.slot == .pokesPlay ? [] : MoodRules.moves(from: current, cues: read.cues, level: level)
         let shown = moodTo.first { $0 != MoodOutput.missing } ?? current
         // The feelings lean on the mood the event leaves.
         var felt: Felt?
@@ -254,7 +259,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         }
         // A Boop that misses you is coloured lonely, before its mood says so.
         let face = pickFace(read, mood: read.cues.contains(.missesYou) ? MoodOutput.missing : shown, level: level, meme: meme,
-                            felt: felt, style: style)
+                            felt: felt, style: style, madeUp: read.cues.contains(.stroke) && MoodOutput.isUpset(current, pack: .active) && shown != current)
         // A meme face not offered gives way to the slot's likeliest.
         // An echo whose face isn't offered is pleased, never "none": the
         // finish still plays, with its sign and XP.
@@ -427,8 +432,14 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .poke: ["mischievous", "curious"],
         .pokes: ["annoyed"],
         .pokesMany: ["grumpy", "angry"],
+        // A run it takes as play: it plays dead or grins, never a cross face.
+        .pokesPlay: ["faint", "mischievous"],
+        .tickle: ["amused", "happy"],
+        // Never calm: on a calm Boop that shows nothing for the kindest
+        // touch. One that ends an upset is (`madeUp`).
         .stroke: ["affectionate", "pleased"],
-        .hold: ["affectionate", "calm"],
+        .ruffle: ["mischievous", "annoyed"],
+        .hold: ["affectionate", "pleased"],
         .shake: ["surprised", "annoyed"],
         .pickup: ["happy", "curious"],
         .otherTouch: ["surprised", "curious"],
@@ -532,7 +543,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// The slots of a win, yours too, where a low mood is grudging, not glum.
     static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo, .wordsNews]
     /// Your hand and your words to Boop: what may cheer a lonely moment.
-    static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind, .wordsPraise,
+    static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .pokesPlay, .tickle, .stroke, .ruffle, .hold, .shake, .pickup, .otherTouch,
+                                             .words, .wordsKind, .wordsPraise,
                                              .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush,
                                              .wordsYes, .wordsNo, .wordsWorn, .wordsFedUp, .wordsLaugh, .wordsTold]
 
@@ -551,6 +563,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// | A check passing after it failed, a turn done after failed checks, a finish just after that fix | smug |
     /// | The upset skit's swear: the 3rd failed check in a row, a failed turn after 2 failed checks | silent_scream |
     /// | A very long turn failing, the agent giving up | faint |
+    /// | Every other poke past the 4th in a row | side_eye, then silent_scream |
     public static func meme(_ read: Read, facts f: [String: JSONValue], mood: String? = nil) -> String? {
         let failedBefore = f["failed_before"]?.int ?? 0, checksFailed = f["checks_failed"]?.int ?? 0
         let face: String?
@@ -564,6 +577,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case .doneVeryShort, .doneShort, .doneLong, .doneVeryLong: face = checksFailed > 0 ? "smug" : nil
         case .failed where checksFailed >= Int64(Skits.swearsAtChecksFailed): face = "silent_scream"
         case .failedVeryLong, .gaveUp: face = "faint"
+        case .pokesMany where read.inARow > 4 && read.inARow % 2 == 1: face = read.inARow % 4 == 1 ? "side_eye" : "silent_scream"
         default: face = nil
         }
         guard let mood else { return face }
@@ -575,8 +589,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     static let variations: [Slot: [String]] = [
         // The first poke is always friendly: only more of them wear thin.
         .poke: ["surprised", "amused", "pleased"],
-        .pokes: ["grumpy"], .pokesMany: ["annoyed"],
-        .stroke: ["happy", "calm"], .hold: ["pleased"], .pickup: ["surprised"],
+        .pokes: ["grumpy"], .pokesMany: ["annoyed"], .pokesPlay: ["amused", "surprised"],
+        .tickle: ["mischievous", "surprised"], .stroke: ["happy"], .ruffle: ["amused"], .hold: ["happy"], .pickup: ["surprised"],
         .shake: ["curious"], .doneVeryShort: ["amused"], .doneShort: ["proud"],
         .doneLong: ["excited"], .doneVeryLong: ["pleased"], .checkFixed: ["happy"], .shipped: ["excited"],
         .failed: ["sad"], .back: ["excited", "pleased"], .quick: ["affectionate"],
@@ -586,9 +600,11 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
 
     /// The faces for a poke Boop asked for.
     static let glad = ["pleased", "amused", "surprised"]
+    /// The faces for a stroke or a hold that ended an upset: calm again.
+    static let madeUp = ["calm", "affectionate", "pleased"]
 
     func pickFace(_ read: Read, mood: String, level: Int, meme: String? = nil,
-                  felt: Felt? = nil, style: Temperament? = nil) -> String? {
+                  felt: Felt? = nil, style: Temperament? = nil, madeUp: Bool = false) -> String? {
         // Shakes that keep coming wear thin as pokes do.
         let table: Slot = read.slot == .shake && read.inARow >= 2 ? (read.inARow >= 4 ? .pokesMany : .pokes) : read.slot
         let extra = felt == nil ? [] : Self.variations[table] ?? []
@@ -598,6 +614,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if !$0.contains($1) { $0.append($1) }
         }
         if read.asked { options = Self.glad }
+        if madeUp { options = Self.madeUp }
         // The echo of a fix or a push is its own face, not what came between.
         if read.slot == .echo { return lock.withLock { lastFace[.echo] ?? "pleased" } }
         if let meme, let picked = lock.withLock({ () -> String? in
@@ -612,6 +629,10 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             var fresh = options.filter { $0 != lastFace[read.slot] && $0 != lastAny }
             if fresh.isEmpty { fresh = options.filter { $0 != lastFace[read.slot] } }
             if fresh.isEmpty { fresh = options }
+            // Nor the one before that, while three others fit: the likeliest
+            // face would come every second time.
+            let rested = fresh.filter { $0 != faceBefore[read.slot] }
+            if rested.count >= 3 { fresh = rested }
             let weights = fresh.indices.map { i -> Int in
                 guard let felt else { return i == 0 ? 2 : 1 }
                 return max(1, Int(100 * felt.net.weight(fresh[i], first: i == 0, felt.feels, felt.moment, style)))
@@ -624,7 +645,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
 
     /// Keeps the face `slot` showed; a fix's and a push's is their echo's too.
     private func wore(_ face: String, at slot: Slot) {
-        lastFace[slot] = face
+        (faceBefore[slot], lastFace[slot]) = (lastFace[slot], face)
         if slot == .checkFixed || slot == .shipped { lastFace[.echo] = face }
         lastAny = face
     }

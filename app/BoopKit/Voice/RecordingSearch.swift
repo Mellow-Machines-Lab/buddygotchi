@@ -86,12 +86,17 @@ public enum RecordingSearch {
         var restsBorrowed: Bool { borrowed.contains(true) }
     }
 
+    /// The moments whose lines are glad, and the moods that say only the
+    /// lines made for a low one there (`boop_low`): a win and a joke in any
+    /// low mood, a lift and a friendly poke in an upset.
+    private static let quiet: [Fact: Set<String>] = [.finished: Fit.lowMoods, .playful: Fit.lowMoods, .lifted: upsets, .poked: upsets]
+    private static let upsets: Set<String> = [MomentRule.cross, MomentRule.sad]
+
     /// Whether `r` would be true, whatever face Boop makes: what no wish
     /// gets past.
     private static func isTrue(_ r: LabelledRecording, _ facts: Set<Fact>, subject: Subject?, mood: String?) -> Bool {
         r.label.needs.allSatisfy(facts.contains) && (r.label.subject == nil || r.label.subject == subject) && Fit.take(r.take, mood: mood)
-            // A win in a low mood is said quietly, by the lines made for it.
-            && (!facts.contains(.boopLow) || r.label.needs[0] != .finished || r.label.needs.contains(.boopLow))
+            && (r.label.needs.contains(.boopLow) || quiet[r.label.needs[0]]?.contains(mood ?? "") != true)
     }
 
     /// Every line that could be said: true, and recorded for the face, or

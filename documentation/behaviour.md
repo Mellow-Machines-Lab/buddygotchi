@@ -304,7 +304,7 @@ for a couple of weeks: lonely.
 
 Good moods fade in half an hour or less. **Low moods have three levels. They wear off slowly, and
 making up is much faster.** Cross, for example, goes from annoyed to grumpy to angry. Poke Boop
-four times in a row and it is properly angry. A stroke takes it down one
+four times in a row and it is properly angry (at the third, it [may only play at it](#you)). A stroke takes it down one
 level. "Sorry" takes it down two. If that was not enough, it tells you: "You'll need more. Try
 saying sorry." And when it is enough, it does not jump back to happy. It is calm, and a little
 dignified about it.
@@ -328,7 +328,8 @@ confetti.
 | **Lonely**, three levels | Boop no longer feels close to you (see [closeness](#growth)) | As closeness grows. Kind words help at once |
 
 - **A good mood is a cushion.** While Boop is happy, one failed check gets a put-out face, and the
-  mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross.
+  mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross,
+  unless it takes it as play.
 - **Only what you can see moves it.** News that stays in the row moves no mood: another agent's
   checks and routine finishes. News that takes the stage does.
 - **It forgives you only what you did.** After pokes, shakes or rude words it may ask for a sorry
@@ -356,7 +357,7 @@ The **meme faces** are rare, for comic timing, and never come twice in a row:
 | Side eye | An agent's steps keep failing |
 | Smug | A fix, a win after failures, or praise for the work. "It knew all along" |
 | Silent scream | The third failed check in a row, or a turn that fails after two failed checks |
-| Faint | A very long turn fails, or an agent gives up |
+| Faint | A very long turn fails, or an agent gives up. Or it plays dead at a run of pokes |
 
 A sixth, the squint, is drawn, but nothing uses it yet.
 
@@ -368,9 +369,18 @@ You touch Boop as you would touch a pet, and it answers at once, because the boa
 itself and tells the Mac afterwards.
 
 **Poke** it and it says something friendly, a different thing each time: "You rang?", "Hehe". Keep
-poking and it gets miffed ("Hey!"), then fed up ("Personal space"), each at once. The same step
-rests for 8 seconds. The day's first touch gets a hello. **Stroke** it and it leans in and
-calms down. Rest a finger on its face and it dozes under it. **Pick it up** and it is delighted.
+poking and it gets miffed ("Hey!"). At the third quick poke it is **either really cross, or playing**.
+Playing, it plays dead, grins or huffs at you for show ("Oh, the cheek!"), and it is fine again. Really
+cross, it glares and grumbles ("Basta"), and it stays cross until you make up. How it felt before
+decides, in `manners.md`: a rested, playful, happy or lonely Boop plays. A sad, tired or busy one
+means it, and so does one you poked a lot today. The next run within ten minutes of play is always
+meant, and so is a fourth poke. The same word rests for 8 seconds, and a sound fills in. The day's
+first touch gets a hello.
+
+**Tickle** it and it giggles, however long you keep on: a tickle never makes it cross. **Stroke** it
+and it leans in, and a cross Boop calms down. Stroke it the wrong way and it bristles, half in play:
+that makes nothing up. Rest a finger on its face and it dozes under it. **Pick it up** and it is
+delighted, or wary while it is cross or sad.
 Shake it and it is dizzy, and you have earned what comes next. Tilt it and the gel sloshes. Turn
 it **face down** and it goes dark and silent until you turn it back.
 
@@ -391,11 +401,11 @@ Your speech becomes text on the Mac itself, and Boop keeps no audio.
 | --- | --- |
 | Tap its body | A poke |
 | Tap its nose | A boop. A small secret |
-| Wiggle a finger on one spot | Tickled |
-| Stroke it | Leans in, and calms. Against the grain, it is ruffled |
+| Wiggle a finger on one spot | Tickled: it giggles, and never gets cross |
+| Stroke it | Leans in, and calms. Against the grain, it is ruffled: a playful protest |
 | Rest a finger for a second | Leans into it, and dozes after 5 seconds |
 | Pick it up, put it down | A happy lift, a settle |
-| Shake it | Dizzy. If you keep going, cross |
+| Shake it | Dizzy. If you keep going, cross, or a mock huff. While a request shows, its body wobbles and the request stays |
 | Thump the desk | Startled, and no harm done |
 | Turn it face down, and back | Do not disturb, then peekaboo |
 | Press its button | Opens the next agent on the Mac: whoever needs you, then whoever finished last. Press again for the one after. With nobody waiting, a poke |

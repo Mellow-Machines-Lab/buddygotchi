@@ -57,7 +57,7 @@ struct Acting {
   bool suppressed = false;
   // A recipe's bit held for one pass of it (the scene's generation and
   // iteration): acting deals nothing of its own meanwhile.
-  bool holding = false;
+  bool holding = false, hasLids = true;
   int heldGeneration = 0, heldIteration = 0;
   // This step's bit contacts, the sounds of a sneeze or the zoomies.
   std::vector<ContactEvent> contacts;
@@ -93,9 +93,17 @@ struct Acting {
   void play(int gag, T time);
   // Bit g starts now, in place of a performance: hold's and play's start.
   void begin(int g, T time);
+  // A new face ends idle's own take. A recipe's bit goes on under it: a
+  // touch's giggle is the body's answer, and the Mac's face for that touch
+  // comes a tenth of a second later. The eyes are the new face's then, so
+  // the bit no longer shuts them.
   void setMood(int id, T time) {
     emotion = id;
-    performance = playing = -1;
+    if (holding && playing >= 0)
+      expression = id, hasLids = false;
+    else
+      playing = -1;
+    performance = -1;
     move = nullptr;
     nextPerformance = time + T::literal(.4);
   }

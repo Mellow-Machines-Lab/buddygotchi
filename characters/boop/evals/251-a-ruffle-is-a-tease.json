@@ -1,0 +1,16 @@
+{
+  "name": "A ruffle gets a playful protest, and makes nothing up",
+  "case": "The person strokes a calm Boop the wrong way, twice: a cheeky or miffed face and a word of protest, never a loving one. Then four quick pokes make it cross, and a ruffle leaves it cross; a real stroke starts to help.",
+  "why": "A ruffle read as a stroke: a melting face, and it soothed a cross Boop (RulesDecision.Slot.ruffle).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "gesture", "at": "20s", "kind": "ruffle", "expect": {"react": "mischievous|amused|annoyed", "mood": "calm", "said": "some"}, "brain": {"react.face": "mischievous"}},
+    {"event": "gesture", "at": "1m", "kind": "ruffle", "expect": {"react": "mischievous|amused|annoyed", "mood": "calm", "said": "some"}, "brain": {"react.face": "annoyed"}},
+    {"event": "poke", "at": "2m", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "121s", "brain": {"react.face": "annoyed"}},
+    {"event": "poke", "at": "122s", "brain": {"react.face": "faint"}},
+    {"event": "poke", "at": "123s", "expect": {"mood": "cross"}, "brain": {"react.face": "grumpy", "mood": "cross"}},
+    {"event": "gesture", "at": "140s", "kind": "ruffle", "expect": {"react": "annoyed|grumpy|angry", "mood": "cross"}, "brain": {"react.face": "grumpy"}},
+    {"event": "gesture", "at": "150s", "kind": "stroke", "expect": {"mood": "calm|cross"}, "brain": {"react.face": "affectionate"}}
+  ]
+}

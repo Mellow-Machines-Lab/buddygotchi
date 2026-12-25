@@ -410,8 +410,10 @@ final class ReasonsTests: XCTestCase {
         rig.send(.sessionStart)
         rig.poke()
         rig.wait(1000)
-        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("nose", at: rig.now)))).map(\.line), ["You poked \(CharacterPack.active.name), the 2nd in a row."])
-        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("ruffle", at: rig.now)))).map(\.line), ["You stroked \(CharacterPack.active.name)."])
+        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("nose", at: rig.now)))).map(\.line), ["You booped \(CharacterPack.active.name) on the nose, the 2nd in a row."])
+        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("ruffle", at: rig.now)))).map(\.line), ["You stroked \(CharacterPack.active.name) the wrong way, and it bristled."])
+        // A tickle starts a run of its own.
+        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("tickle", at: rig.now)))).first?.facts[Touch.Way.ticklesFact], 1)
         XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("lean", at: rig.now)))).first?.facts["gesture"], "hold")
         XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("putdown", at: rig.now)))), [])
     }

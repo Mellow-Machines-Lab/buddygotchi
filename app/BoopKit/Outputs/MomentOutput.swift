@@ -209,6 +209,8 @@ public final class MomentOutput: Output {
     /// The last word a touch got, and when, which the next waits a while
     /// after (`MomentRule.touchWord`). What it was is lost at a relaunch.
     var lastTouchWord: (at: Int64, fact: Fact?)?
+    /// When a touch last got a word or a sound.
+    var lastTouchHeardAt: Int64?
     /// When a routine moment last spoke (`Asides.routineSays`), which the
     /// next routine one waits a while after.
     var lastRoutineSaidAt: Int64?
@@ -738,7 +740,9 @@ public final class MomentOutput: Output {
     func meme(_ about: Event?) -> Option? {
         guard let about else { return nil }
         let facts = line(about)?.facts ?? [:]
-        let read = RulesDecision.read(about, facts: facts)
+        var read = RulesDecision.read(about, facts: facts)
+        // A run it may take as play has that one's.
+        if read.cues.contains(.threePokes), read.slot != .pokesMany { read.slot = .pokesPlay }
         // Or one the slot has among its own: smug at praise.
         return (RulesDecision.meme(read, facts: facts) ?? RulesDecision.faces[read.slot]?.first { pack.memes[$0] != nil }).flatMap { pack.memes[$0] }
     }
@@ -817,6 +821,9 @@ public final class MomentOutput: Output {
     /// The fact of a Moment whose word answered a touch
     /// (`MomentRule.touchWord`): the day's speech doesn't count it.
     public static let touchWordFact = "touch_word"
+    /// In a Moment's record: it only play-acted at a run of pokes
+    /// (`MomentRule.playActs`), so the next one is meant (`PageBuilder.playsAlong`).
+    public static let playedFact = "played"
     /// The fact of a Moment at a routine moment that spoke
     /// (`Asides.routineSays`): what the rest after it counts from.
     public static let routineSaidFact = "routine_said"

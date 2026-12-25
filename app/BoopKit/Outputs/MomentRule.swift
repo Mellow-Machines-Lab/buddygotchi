@@ -198,7 +198,7 @@ public enum MomentRule {
     /// | --- | --- |
     /// | A finish | the pack's (`Manners`) |
     /// | Your words | medium, sometimes big for a spoken phrase (`replySize`) |
-    /// | A touch (a poke, a stroke, a shake…) | small |
+    /// | A touch (a poke, a stroke, a shake…) | small; medium for a run of pokes it takes as play |
     /// | Your prompt | medium when it sounds like something or says the buddy's name, else small |
     /// | A hello (`hello`) | small; medium after an hour away; big after a day |
     /// | A check failing | small; medium the 2nd and the 3rd in a row |
@@ -219,7 +219,7 @@ public enum MomentRule {
             if facts["result"]?.string == "failed" { return before > 0 && before < Skits.checkFailingFrom ? medium : small }
             return before >= hardFrom || (before > 0 && (facts["fixes_before"]?.int ?? 0) == 0) ? medium : small
         case .act?: return medium
-        default: return small
+        default: return playActs(e, facts: facts, mood: mood) ? medium : small
         }
     }
 
@@ -496,32 +496,47 @@ public enum MomentRule {
     /// (`wearing`) gets the next step's at once.
     public static let touchWordRestMs: Int64 = 8_000
     /// Pokes or shakes that keep coming: a friendly word, a miffed one, a
-    /// fed-up one from `fedUpFrom` in a row, as the mood turns cross.
-    static let wearing: [Fact] = [.poked, .pokedAgain, .pokedLots]
+    /// fed-up one from `fedUpFrom` in a row, as the mood turns cross. Tickles
+    /// that keep coming: a giggle, then "enough!", laughing.
+    static let wearing: [Fact] = [.poked, .pokedAgain, .pokedLots], laughing: [Fact] = [.tickled, .tickledLots]
     static let fedUpFrom = 3
+    /// Whether Boop only plays at being fed up at `e`: a run of pokes or
+    /// shakes that left its lasting `mood` well, as the pack's manners or
+    /// another brain had it. Its line and its size then say so.
+    static func playActs(_ e: Event, facts: [String: JSONValue], mood: String?) -> Bool {
+        guard let touch = Touch(e), touch == .poke || touch == .shake else { return false }
+        return (facts["in_a_row"]?.int ?? 1) >= fedUpFrom && mood != cross && mood != sad
+    }
+
     /// What a touch's word may be.
-    static let touchWords: Set<Fact> = Set(wearing + [.greeted, .tickled, .woken, .lifted])
+    static let touchWords: Set<Fact> = Set(wearing + laughing + [.pokedPlay, .greeted, .ruffled, .woken, .lifted])
+    /// While its word rests, a touch gets a sound this long after the last
+    /// it got, so a poke now and then is never met with silence; tickles
+    /// giggle on.
+    static func touchSoundRestMs(_ fact: Fact) -> Int64 { laughing.contains(fact) ? 1_200 : 3_000 }
     /// A pick-up says something only this long after the last one.
     public static let liftWordRestMs: Int64 = 3_600_000
 
     /// What a touch that gets a word is, by the `last` touch's word and how
-    /// long ago it was, or nil for none. A touch never counts toward the
+    /// long ago it was, or nil for none; and whether a sound is all it gets,
+    /// `heardAgo` after the last word or sound of a touch. A touch never counts toward the
     /// day's speech (`Remarks.speaks`): you asked for it.
     ///
     /// | The touch | It says |
     /// | --- | --- |
     /// | a poke that wakes it | "Mm? I'm up." |
     /// | the day's first touch (`hello`), but a shake | a hello, such as "Hiya" |
-    /// | a tickle | a giggle, such as "Hehe" |
+    /// | a tickle | a giggle, such as "Hehe"; from the 3rd in a row "Stop it", laughing |
+    /// | a ruffle | a mild protest, such as "Hey!" |
     /// | a poke on its own | something friendly, such as "You rang?" |
     /// | the 2nd poke in a row, a shake | a short protest, such as "Hey!" |
-    /// | the 3rd in a row and on | it's fed up: "Personal space" |
+    /// | the 3rd in a row and on | it's fed up: "Personal space"; while it only `plays`, a mock huff: "Oh, the cheek!" |
     /// | a pick-up that wakes it | "Mm? I'm up." |
     /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
     /// | any other pick-up | nothing: you're moving it about, and the body answers |
     /// | a stroke, a finger at rest, a thump on the desk, a swipe, face down | nothing: the body answers |
-    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], hello: Bool = false, last: (ago: Int64, fact: Fact?)? = nil,
-                                 sinceLiftMs: Int64? = nil) -> Fact? {
+    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], hello: Bool = false, plays: Bool = false, last: (ago: Int64, fact: Fact?)? = nil,
+                                 heardAgo: Int64? = nil, way: Touch.Way? = nil, sinceLiftMs: Int64? = nil) -> (fact: Fact, sound: Bool)? {
         let inARow = Int(facts["in_a_row"]?.int ?? 1)
         let word: Fact
         switch touch {
@@ -532,17 +547,19 @@ public enum MomentRule {
                 if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
                 word = .lifted
             }
-            else if facts["tickle"]?.bool == true { word = .tickled }
-            else { word = inARow >= fedUpFrom ? .pokedLots : inARow > 1 ? .pokedAgain : .poked }
-        case .shake: word = inARow >= fedUpFrom ? .pokedLots : .pokedAgain
+            else if way == .tickle { word = (facts[Touch.Way.ticklesFact]?.int ?? 1) >= fedUpFrom ? .tickledLots : .tickled }
+            else { word = plays ? .pokedPlay : inARow >= fedUpFrom ? .pokedLots : inARow > 1 ? .pokedAgain : .poked }
+        case .shake: word = plays ? .pokedPlay : inARow >= fedUpFrom ? .pokedLots : .pokedAgain
         case .stroke, .hold:
-            guard hello else { return nil }
-            word = .greeted
+            guard hello || way == .ruffle else { return nil }
+            word = hello ? .greeted : .ruffled
         case .thump, .swipe, .facedown: return nil
         }
-        func step(_ fact: Fact?) -> Int { fact.flatMap(wearing.firstIndex(of:)) ?? 0 }
-        if let last, last.ago < touchWordRestMs, step(word) <= step(last.fact) { return nil }
-        return word
+        func step(_ fact: Fact?) -> Int { fact.flatMap { wearing.firstIndex(of: $0) ?? laughing.firstIndex(of: $0) } ?? 0 }
+        // A mock huff is a show of its own: never held back.
+        if word == .pokedPlay { return (word, false) }
+        guard let last, last.ago < touchWordRestMs, step(word) <= step(last.fact) else { return (word, false) }
+        return min(heardAgo ?? last.ago, last.ago) >= touchSoundRestMs(word) ? (word, true) : nil
     }
 
     /// An agent that needed you, answered within this, was answered quickly.

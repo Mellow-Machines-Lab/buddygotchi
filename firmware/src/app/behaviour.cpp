@@ -654,7 +654,11 @@ const char* Behaviour::press(uint32_t t, Rng& rng) {
 
 void Behaviour::gesture(render::Gesture g, uint32_t t) {
   touchAlone(t);
-  if (held(t) || (g != render::Gesture::kHandoff && finishShown(t))) return;
+  if (held(t)) {
+    if (!listening(t)) face_->felt(g);
+    return;
+  }
+  if (g != render::Gesture::kHandoff && finishShown(t)) return;
   const int n = face_->variants(model_.mood, render::SceneState::kGesture);
   const uint8_t v = uint8_t(int(g) < n ? int(g) : 0);
   change(t, [&] { playAnim(render::SceneState::kGesture, t, CutBy::kTap, 1, model_.mood, v); });

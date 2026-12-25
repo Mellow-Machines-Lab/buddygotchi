@@ -21,6 +21,8 @@ public struct PageBuilder {
     let temperament: () -> Temperament?
     /// The net the feelings run on: the pack's.
     var net = CharacterPack.active.feelings
+    /// Whether it means it at a run of pokes: the pack's.
+    var manners = CharacterPack.active.manners
     /// What the page says in words; nil for the rules alone, which read none.
     var words: Words?
 
@@ -89,6 +91,7 @@ extension PageBuilder {
             net.feel(tokens(log, before: event.seq) + Feelings.tokens(read, at: event.at), now: max(log.now, event.at),
                           standing: $0, temperament: style)
         }
+        if read.cues.contains(.threePokes), playsAlong(event, f, mood: current, standing: stands, temperament: style, log) { read.slot = .pokesPlay }
         var page = Page(event: event, now: log.now, facts: f, read: read, mood: current, level: level, temperament: style,
                         standing: stands, feelings: feelings, said: Feelings.Speaking.said(log),
                         askedLately: RulesDecision.askedLately(log, at: event.at),
@@ -99,6 +102,31 @@ extension PageBuilder {
         }
         return page
     }
+
+    /// Whether Boop only play-acts at the run of pokes or shakes `e` is in,
+    /// by the pack's manners: how it felt before the run, and the runs
+    /// before it.
+    func playsAlong(_ e: Event, _ f: [String: JSONValue], mood: String, standing: Feelings.Standing?, temperament: Temperament?, _ log: LogView) -> Bool {
+        let start = e.at - (f["seconds"]?.int ?? 0) * 1000
+        var tags = ["more"].filter { _ in (f["in_a_row"]?.int ?? 0) > MomentRule.fedUpFrom }
+        if log.recent(within: Self.actedMs).contains(where: { $0.kind == Event.did && $0[MomentOutput.playedFact]?.bool == true }) { tags.append("acted") }
+        var pokes = InARow(), runs: [Int64] = []
+        for p in log.all(Event.kind(.poke, nil)) where p.at < start && start - p.at < Self.runsMs && Touch.Way(p) != .tickle {
+            if pokes.add(.pokes, at: p.at) == MomentRule.fedUpFrom { runs.append(p.at) }
+        }
+        if start - (runs.last ?? .min / 2) >= Self.restedMs { tags.append("rested") }
+        if runs.count >= 3 { tags.append("often") }
+        if let standing {
+            if standing.busy { tags.append("working") }
+            let felt = net.feel(tokens(log, before: e.seq).filter { $0.at < start }, now: start, standing: standing, temperament: temperament)
+            tags += Feelings.Feeling.allCases.filter { felt[$0] >= Feelings.shows }.map { "\($0)" }
+        }
+        return manners.way(.poked, tags, mood: mood) == "play"
+    }
+
+    /// How long a play-act keeps the next run from being one, how long after
+    /// a run it has got over it, and how far back the runs are counted.
+    static let actedMs: Int64 = 600_000, restedMs: Int64 = 3_600_000, runsMs: Int64 = 12 * 3_600_000
 
     /// The page's numbers in words.
     func fields(_ page: Page, _ words: Words, misses: Bool, _ log: LogView) -> PageFields {

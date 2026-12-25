@@ -74,7 +74,7 @@ public struct Narration: Equatable, Sendable {
         func fit(_ options: String...) -> String? { Self.fit(options, name: name) }
         // The board has said so already, in these words (`Touch.Way`).
         func way(_ e: Event) -> Narration? {
-            (e["way"]?.string).flatMap(Touch.Way.init(rawValue:)).map { Narration(cause: $0.narration.cause, fact: fit($0.narration.fact)) }
+            Touch.Way(e).map { Narration(cause: $0.narration.cause, fact: fit($0.narration.fact)) }
         }
         let facts = line?.facts ?? [:]
         // The line that tells the dream: the dream is the reason.

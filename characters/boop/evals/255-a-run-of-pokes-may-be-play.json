@@ -1,0 +1,19 @@
+{
+  "name": "A run of pokes is play once, and the next one is meant",
+  "case": "The person tickles and strokes Boop, then pokes it three times quickly: a big mock huff or a flop, plainly play, and its mood holds. Five minutes later they do it again: now it means it, with a cross face and a fed-up word. An hour and a half on it has got over it, and plays again.",
+  "why": "The owner, 2026-12-25: three pokes should make it really cross, but not always; be dynamic with it (`poked` in manners.md, PageBuilder.playsAlong).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "gesture", "at": "20s", "kind": "tickle", "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "30s", "kind": "stroke", "brain": {"react.face": "affectionate"}},
+    {"event": "poke", "at": "60s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "61s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "62s", "expect": {"react": "faint|mischievous|amused|surprised|affectionate", "said": "some", "mood": "calm|happy"}, "brain": {"react.face": "mischievous", "mood": "calm"}},
+    {"event": "poke", "at": "362s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "363s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "364s", "expect": {"react": "annoyed|grumpy|angry", "mood": "cross", "said": "some"}, "brain": {"react.face": "grumpy", "mood": "cross"}},
+    {"event": "poke", "at": "5764s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "5765s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "5766s", "expect": {"react": "faint|mischievous|amused|surprised|affectionate", "said": "some", "mood": "calm|happy"}, "brain": {"react.face": "mischievous", "mood": "calm"}}
+  ]
+}

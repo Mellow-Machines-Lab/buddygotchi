@@ -91,6 +91,7 @@ class GelFace final : public Face {
     DrawerLayout(size_.width, size_.height, size_.corner).shown(drawer, first, last);
   }
   void started(SceneState, Mood, uint8_t, Outcome) override;
+  void felt(Gesture) override;
   int variants(Mood, SceneState) const override;
   uint32_t loopMs(Mood, SceneState, int variant) const override;
   // Its recipes are chosen for the outcome asked for.

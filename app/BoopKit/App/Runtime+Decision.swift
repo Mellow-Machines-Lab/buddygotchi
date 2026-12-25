@@ -108,6 +108,7 @@ extension Runtime {
                                 standing: { [weak self] now in self?.standing(at: now) ?? Feelings.Standing() },
                                 temperament: { [weak self] in self?.effectiveTemperament })
         pages.net = pack.feelings
+        pages.manners = pack.manners
         return pages
     }
 

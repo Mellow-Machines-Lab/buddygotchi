@@ -181,9 +181,10 @@ public enum EventLine {
     }
 
     /// `You poked Boop.`, or `You poked Boop, the 4th in a row.`; `while it
-    /// slept` for a run's first poke with no session open.
-    public static func poke(inARow count: Int, name: String = CharacterPack.active.name, asleep: Bool = false) -> String {
-        "You poked \(name)" + (asleep ? " while it slept." : inARow(count) + ".")
+    /// slept` for a run's first poke with no session open. A poke done in a
+    /// `way` of its own says that.
+    public static func poke(inARow count: Int, way: Touch.Way? = nil, name: String = CharacterPack.active.name, asleep: Bool = false) -> String {
+        (way?.line(name: name) ?? "You poked \(name)") + (asleep ? " while it slept." : inARow(count) + ".")
     }
 
     /// You stepping away from the Mac.

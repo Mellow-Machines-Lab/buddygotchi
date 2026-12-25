@@ -11,7 +11,7 @@ public struct Manners: Equatable, Sendable {
     public init(_ rows: [TaggedLine] = []) { self.rows = rows }
 
     /// The moments, each the first tag of its rows.
-    enum Moment: String, CaseIterable { case lock, unlock, hush, greet, hello, working, world, thanks, idle, finish, card, line, ask, limit }
+    enum Moment: String, CaseIterable { case lock, unlock, hush, poked, greet, hello, working, world, thanks, idle, finish, card, line, ask, limit }
 
     /// The way of the first row of `moment` whose other tags are all true
     /// in the lasting `mood`, given the ones `on`, or nil with none.

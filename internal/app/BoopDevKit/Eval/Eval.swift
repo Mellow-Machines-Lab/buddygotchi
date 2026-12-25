@@ -434,8 +434,8 @@ public struct Scenario: Sendable {
             step.words = s["words"] as? String
             step.helper = s["helper"] as? String
             step.kind = s["kind"] as? String
-            if event == "gesture", step.kind != Core.dismissGesture, step.kind.flatMap(Touch.init(rawValue:)) == nil {
-                throw badStep("gesture needs one of the touches: \(Touch.allCases.map(\.rawValue).joined(separator: ", ")), or dismiss")
+            if event == "gesture", step.kind != Core.dismissGesture, step.kind.flatMap(Touch.read) == nil {
+                throw badStep("gesture needs one of the touches: \(Touch.allCases.map(\.rawValue).joined(separator: ", ")), the board's own name for one, such as tickle, or dismiss")
             }
             if event == "said", step.words?.isEmpty != false { throw badStep("said needs words") }
             if event == "to-do list" {

@@ -2652,6 +2652,30 @@ static void test_the_work_streams_newest_word() {
   TEST_ASSERT_FALSE(s.accepts(24100));
 }
 
+// While an agent needs you a gesture takes nothing down: only the body feels
+// it (Face::felt), and not while Boop listens to you.
+static void test_a_gesture_while_it_asks_is_only_felt() {
+  struct Feels : testface::StubFace {
+    int felts = 0;
+    void felt(render::Gesture) override { ++felts; }
+  };
+  auto face = std::make_unique<Feels>();
+  Feels* feels = face.get();
+  Behaviour b{std::move(face)};
+  app::Rng rng;
+  b.reset(0, rng);
+  b.advance(1000, rng);
+  b.onState(attn(), 1000);
+  b.gesture(render::Gesture::kDizzy, 1100);
+  uint32_t left;
+  TEST_ASSERT_EQUAL(SceneState::kNone, b.reaction(1100, left));
+  TEST_ASSERT_TRUE(b.look(1100) == SceneState::kNeedsYou);
+  TEST_ASSERT_EQUAL_INT(1, feels->felts);
+  b.talkOn(1200, rng);
+  b.gesture(render::Gesture::kDizzy, 1300);
+  TEST_ASSERT_EQUAL_INT(1, feels->felts);
+}
+
 // Pins that a gesture leaves the brain's finish alone: a stroke, a tickle
 // or the board picked up while a finish names whose turn it was (playing
 // or lingering) neither cuts it nor stops a tap opening its thread; only
@@ -3132,6 +3156,7 @@ int main() {
   if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_listening_hides_an_act_and_it_resumes);
   RUN_TEST(test_the_work_streams_newest_word);
+  RUN_TEST(test_a_gesture_while_it_asks_is_only_felt);
   RUN_TEST(test_a_gesture_leaves_a_named_finish_alone);
   RUN_TEST(test_no_app_is_silent_and_wears_no_tags);
   RUN_TEST(test_a_sleeping_boop_gets_no_plug_until_touched);

@@ -15,6 +15,8 @@ struct LineRoom: Equatable {
     var length: Length?
     /// Whether a word may get a sound before it, and the line your title.
     var leads = false, titled = false
+    /// A touch's word rests, so a sound is all it gets.
+    var rests = false
 }
 
 /// What the rules read of a moment, for its line, its skit and its face.
@@ -63,7 +65,7 @@ extension MomentOutput {
     /// | a routine one within half an hour of the last (`Asides.routineSays`) | a failure: a word; a win or a fix: a word now and then (`Asides.winWordSays`); else nothing |
     /// | a short turn done | a word now and then, the same |
     /// | your answer to an agent | a sentence, short unless it was quick |
-    /// | a poke, a tickle, a shake, the day's first touch | a word |
+    /// | a poke, a tickle, a ruffle, a shake, the day's first touch | a few words, under 1.25 s; a sound while they rest |
     /// | anything else | nothing |
     func room(_ about: Event, _ m: MomentReading, log: LogView) -> LineRoom? {
         recall(log)
@@ -96,15 +98,19 @@ extension MomentOutput {
             return says && (still ? winWordRoom(at: about) : !fadedOut(about)) ? room : nil
         }
         guard let touch = Touch(about),
-              let fact = MomentRule.touchWord(touch, facts: Self.touchFacts(about, m.facts), hello: hello(about) != nil,
+              let (fact, rests) = MomentRule.touchWord(touch, facts: Self.touchFacts(about, m.facts), hello: hello(about) != nil,
+                                              plays: MomentRule.playActs(about, facts: m.facts, mood: moodID(log)),
                                               last: lastTouchWord.map { (about.at - $0.at, $0.fact) },
+                                              heardAgo: lastTouchHeardAt.map { about.at - $0 }, way: Touch.Way(about),
                                               sinceLiftMs: Self.sinceLift(about, log)) else { return nil }
         room.facts = [fact]
         if fact != .woken, fact != .lifted {
-            if fact == .tickled { room.facts.insert(.playful) }
+            if MomentRule.laughing.contains(fact) { room.facts.insert(.playful) }
             if sassy { room.facts.insert(.sassy) }
-            (room.atMost, room.maxMs, room.length) = (.short, 1250, about.seq.isMultiple(of: 2) ? .sound : .short)
+            (room.atMost, room.maxMs, room.length) = (.long, 1250, fact == .tickledLots ? .long : Length(rawValue: about.seq % Length.allCases.count))
         }
+        if fact == .pokedPlay { (room.length, room.maxMs) = (.long, 2200) }
+        if rests { (room.atMost, room.length, room.rests) = (.sound, .sound, true) }
         return room
     }
 

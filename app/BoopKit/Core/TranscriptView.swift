@@ -143,8 +143,8 @@ public final class TranscriptView {
         /// The sessions, and what each one's turn did.
         var sessions: SessionTracker
         var counts: [String: Counts] = [:]
-        /// The runs of pokes and of shakes going on.
-        var pokes = InARow(), shakes = InARow()
+        /// The runs of pokes, of tickles and of shakes going on.
+        var pokes = InARow(), tickles = InARow(), shakes = InARow()
         /// The away you haven't come back from, paired as the memory
         /// reader pairs it.
         var away = AwayAndBack()
@@ -745,7 +745,7 @@ public final class TranscriptView {
             noteActivity(e.at)
             if e.specificType == Core.dismissGesture { return Line(EventLine.dismissed(name: name), facts: ["gesture": .string(e.specificType)]) }
             if Touch(e) == .shake { return shake(e) }
-            return Touch(e)?.line(name: name).map { Line($0, facts: ["gesture": .string(e.specificType)]) }
+            return (Touch.Way(e).map { $0.line(name: name) + "." } ?? Touch(e)?.line(name: name)).map { Line($0, facts: ["gesture": .string(e.specificType)]) }
         case .said?: return talk(e)
         case .invite?:
             guard let end = Moment.Invite.End(rawValue: e.specificType),
@@ -1214,14 +1214,18 @@ public final class TranscriptView {
     func poke(_ e: Event) -> Line {
         let now = e.at
         noteActivity(now)
-        // One Boop asked for is no part of a run that wears on it.
+        let way = Touch.Way(e)
+        // One Boop asked for is no part of a run that wears on it, nor is a
+        // tickle, which has a run of its own.
         let asked = e["asked"]?.bool == true
-        let count = asked ? 1 : fold.pokes.add(.pokes, at: now)
+        let tickles = way == .tickle ? fold.tickles.add(.tickles, at: now) : 0
+        let count = asked || tickles > 0 ? 1 : fold.pokes.add(.pokes, at: now)
         // The first poke of a run wakes Boop; the rest find it awake.
-        let asleep = count == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
-        return Line(EventLine.poke(inARow: count, name: name, asleep: asleep),
-                    facts: ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep),
-                            "tickle": .bool(e["way"]?.string == Touch.Way.tickle.rawValue)].merging(asked ? ["asked": true] : [:]) { $1 })
+        let asleep = max(count, tickles) == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
+        var facts: [String: JSONValue] = ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep)]
+        if tickles > 0 { facts[Touch.Way.ticklesFact] = .int(Int64(tickles)) }
+        if asked { facts["asked"] = true }
+        return Line(EventLine.poke(inARow: max(count, tickles), way: way, name: name, asleep: asleep), facts: facts)
     }
 
     /// A shake, with how many came in a row.
@@ -1240,8 +1244,10 @@ public final class TranscriptView {
     /// (held by the runtime's `Reactions` and react's `keepOpen`,
     /// `heldByPokes`).
     public func pokesAnswered(_ e: Event, _ log: LogView) -> Bool {
+        // A tickle is no part of it: each gets its giggle.
+        guard Touch.Way(e) != .tickle else { return false }
         var run: [Event] = [e]
-        for p in log.all(Event.kind(.poke, nil)).reversed() where p.seq < e.seq {
+        for p in log.all(Event.kind(.poke, nil)).reversed() where p.seq < e.seq && Touch.Way(p) != .tickle {
             guard run.last!.at - p.at < Self.inARowMs else { break }
             run.append(p)
         }
@@ -1251,7 +1257,8 @@ public final class TranscriptView {
         guard let reaction = log.lastDid(MomentOutput.outputName, where: {
             $0["open"]?.bool == true && $0.about.map(answering.contains) == true
         }) else { return false }
-        guard log.ended(reaction.seq) == nil else { return false }
+        // A play-act answers one poke: the next is one too many.
+        guard log.ended(reaction.seq) == nil, reaction[MomentOutput.playedFact]?.bool != true else { return false }
         return log.count(Event.did, since: reaction) { $0.action == MoodOutput.outputName && $0["ok"]?.bool == true } == 0
     }
 

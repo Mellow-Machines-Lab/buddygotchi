@@ -1213,6 +1213,16 @@ void GelFace::started(SceneState a, Mood mood, uint8_t variant, Outcome outcome)
   engine_->scenes.bags[slime::kProfile[profileFor(mood)].canonical][row].next(engine_->random, takes(row));
 }
 
+void GelFace::felt(Gesture g) {
+  switch (g) {
+    case Gesture::kDizzy: engine_->jolt(q(5), q(1), 0, q(.4), 500); break;
+    case Gesture::kPickup: engine_->jolt(0, q(3), 0); break;
+    case Gesture::kPutdown: engine_->jolt(0, q(-2.4), 0); break;
+    case Gesture::kStartle: engine_->jolt(q(-.8), q(2.4), 0); break;
+    default: break;
+  }
+}
+
 int GelFace::plays(SceneState a, uint8_t variant, int loops) const {
   return a == SceneState::kTaskComplete && isFinishVariant(variant) ? 1 : loops;
 }

@@ -389,7 +389,8 @@ class Behaviour {
   // The board's own reaction to a gesture: gesture's variation for it,
   // unless the face is held, or the brain's finish names whose turn it was
   // (the tap that opens it would find it gone): only BOOT's hand-off, which
-  // hands it over, takes that down.
+  // hands it over, takes that down. While an agent needs you only the body
+  // feels it (Face::felt).
   void gesture(render::Gesture g, uint32_t t);
   // Laid face down: do not disturb. Every reaction but listening is
   // refused ("facedown") and the screen dims; needs you still shows.

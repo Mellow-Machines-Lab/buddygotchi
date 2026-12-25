@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: da2b77dbf0e990c2 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 72f789de2e36964f -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -879,7 +879,7 @@ reason you could name. A long job is done: happy. You called it stupid: sad. Nob
 for a couple of weeks: lonely.</p>
 <p>Good moods fade in half an hour or less. <strong>Low moods have three levels. They wear off slowly, and
 making up is much faster.</strong> Cross, for example, goes from annoyed to grumpy to angry. Poke Boop
-four times in a row and it is properly angry. A stroke takes it down one
+four times in a row and it is properly angry (at the third, it <a href="#you">may only play at it</a>). A stroke takes it down one
 level. &quot;Sorry&quot; takes it down two. If that was not enough, it tells you: &quot;You'll need more. Try
 saying sorry.&quot; And when it is enough, it does not jump back to happy. It is calm, and a little
 dignified about it.</p>
@@ -957,7 +957,8 @@ confetti.</p>
 </table></div>
 <ul>
 <li><strong>A good mood is a cushion.</strong> While Boop is happy, one failed check gets a put-out face, and the
-mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross.</li>
+mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross,
+unless it takes it as play.</li>
 <li><strong>Only what you can see moves it.</strong> News that stays in the row moves no mood: another agent's
 checks and routine finishes. News that takes the stage does.</li>
 <li><strong>It forgives you only what you did.</strong> After pokes, shakes or rude words it may ask for a sorry
@@ -1012,7 +1013,7 @@ and says &quot;I forgive you&quot;. After a failure it thanks you: &quot;I neede
 </tr>
 <tr>
 <td>Faint</td>
-<td>A very long turn fails, or an agent gives up</td>
+<td>A very long turn fails, or an agent gives up. Or it plays dead at a run of pokes</td>
 </tr>
 </tbody>
 </table></div>
@@ -1022,9 +1023,17 @@ and says &quot;I forgive you&quot;. After a failure it thanks you: &quot;I neede
 <p>You touch Boop as you would touch a pet, and it answers at once, because the board handles touch
 itself and tells the Mac afterwards.</p>
 <p><strong>Poke</strong> it and it says something friendly, a different thing each time: &quot;You rang?&quot;, &quot;Hehe&quot;. Keep
-poking and it gets miffed (&quot;Hey!&quot;), then fed up (&quot;Personal space&quot;), each at once. The same step
-rests for 8 seconds. The day's first touch gets a hello. <strong>Stroke</strong> it and it leans in and
-calms down. Rest a finger on its face and it dozes under it. <strong>Pick it up</strong> and it is delighted.
+poking and it gets miffed (&quot;Hey!&quot;). At the third quick poke it is <strong>either really cross, or playing</strong>.
+Playing, it plays dead, grins or huffs at you for show (&quot;Oh, the cheek!&quot;), and it is fine again. Really
+cross, it glares and grumbles (&quot;Basta&quot;), and it stays cross until you make up. How it felt before
+decides, in <code>manners.md</code>: a rested, playful, happy or lonely Boop plays. A sad, tired or busy one
+means it, and so does one you poked a lot today. The next run within ten minutes of play is always
+meant, and so is a fourth poke. The same word rests for 8 seconds, and a sound fills in. The day's
+first touch gets a hello.</p>
+<p><strong>Tickle</strong> it and it giggles, however long you keep on: a tickle never makes it cross. <strong>Stroke</strong> it
+and it leans in, and a cross Boop calms down. Stroke it the wrong way and it bristles, half in play:
+that makes nothing up. Rest a finger on its face and it dozes under it. <strong>Pick it up</strong> and it is
+delighted, or wary while it is cross or sad.
 Shake it and it is dizzy, and you have earned what comes next. Tilt it and the gel sloshes. Turn
 it <strong>face down</strong> and it goes dark and silent until you turn it back.</p>
 <p>You can also <strong>talk to it</strong>. Hold the button and speak. Boop turns to you and listens, and it
@@ -1054,11 +1063,11 @@ and it needs no microphone for them.</p>
 </tr>
 <tr>
 <td class="wrap">Wiggle a finger on one spot</td>
-<td>Tickled</td>
+<td>Tickled: it giggles, and never gets cross</td>
 </tr>
 <tr>
 <td class="wrap">Stroke it</td>
-<td>Leans in, and calms. Against the grain, it is ruffled</td>
+<td>Leans in, and calms. Against the grain, it is ruffled: a playful protest</td>
 </tr>
 <tr>
 <td class="wrap">Rest a finger for a second</td>
@@ -1070,7 +1079,7 @@ and it needs no microphone for them.</p>
 </tr>
 <tr>
 <td class="wrap">Shake it</td>
-<td>Dizzy. If you keep going, cross</td>
+<td>Dizzy. If you keep going, cross, or a mock huff. While a request shows, its body wobbles and the request stays</td>
 </tr>
 <tr>
 <td class="wrap">Thump the desk</td>
@@ -3842,6 +3851,12 @@ belong to one of them.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>play-act</td>
+<td>A run of pokes or shakes Boop only pretends to mind: a mock huff or a flop, and no mood moves (<code>MomentRule.playActs</code>, <code>[poked …]</code> in <code>manners.md</code>)</td>
+<td>fake, joke</td>
+<td><code>played</code>, <code>poked_play</code></td>
+</tr>
 <tr>
 <td>touch</td>
 <td>What you do to Boop by hand, one of eight: poke, stroke, hold, shake, thump, pick-up, swipe, face down. The board finds finer kinds, and the Mac reads each as one of these (<code>Touch</code>) and keeps its way: nose, tickle or ruffle (<code>Touch.Way</code>)</td>

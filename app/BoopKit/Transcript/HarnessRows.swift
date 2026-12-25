@@ -41,6 +41,7 @@ public struct DidRow: CheckedShape {
 
     // Which kind of thing it was, for the limits that count them.
     public var touchWord: Bool?
+    public var played: Bool?
     public var workLine: Bool?
     public var routineSaid: Bool?
     /// The Moment was a big win's gold rush (`MomentOutput.goldFact`).
@@ -105,7 +106,7 @@ public struct DidRow: CheckedShape {
     public static let example = DidRow(
         action: "react", by: "rule", ok: true, for: 12, message: "Boop had an excited moment.", open: true, voice: "boop", latencyMs: 2,
         takes: ["win.finally__excited"], wish: "relief, long", wishMissed: true, sign: "shop is done!", skit: "high_five", clip: "cheer", reply: "hush",
-        reason: "claude finished", ladder: .plain, ladderScore: 0.83, touchWord: true, workLine: true, routineSaid: true, gold: true, goodNight: true, waved: true,
+        reason: "claude finished", ladder: .plain, ladderScore: 0.83, touchWord: true, played: true, workLine: true, routineSaid: true, gold: true, goodNight: true, waved: true,
         checkInFace: true, aloud: true, saidBy: "elevenlabs/eleven_v4", beat: "musing", reach: true, whim: "hum", remark: "longest_yet", aside: "weather", offeredLine: true, otherAgent: "landing",
         noticing: "rain start", noticingLine: "rain-started", noticingSmall: true, noticingAsked: true, mindWords: true,
         makingUpFirst: true, makingUpBy: "poke", makingUpMood: "grumpy", notice: "long_day", noticeKey: "long_day 2026-12-23",

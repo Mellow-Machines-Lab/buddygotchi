@@ -190,7 +190,8 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(MomentRule.size(e, facts: finish(minutes: 9), mood: "calm", manners: other), MomentRule.medium)
     }
 
-    /// Pins every other slot's size: your words medium; a touch small;
+    /// Pins every other slot's size: your words medium; a touch small,
+    /// but for a run it takes as play (`testARunOfPokesIsPlayOrMeant`);
     /// your prompt medium when it sounds like something or says the
     /// buddy's name; you back by how long (`longAwayMs`, `daysMs`); a
     /// check failing small, medium the 2nd and 3rd in a row; a turn's first
@@ -200,7 +201,7 @@ final class MomentRuleTests: XCTestCase {
         func size(_ e: Event, _ facts: Facts = [:]) -> String { MomentOutput.sizes[MomentRule.size(e, facts: facts, mood: "calm")].name }
         XCTAssertEqual(size(event(.said)), "medium")
         for touch in [event(.poke), event(.gesture, nil, "stroke"), event(.gesture, nil, "shake")] {
-            XCTAssertEqual(size(touch, ["in_a_row": 5]), "small")
+            XCTAssertEqual(size(touch, ["in_a_row": 2]), "small")
         }
         func prompt(_ tone: PromptText.Tone?, named: [String] = []) -> Event {
             event(.prompt, nil, "reading", data: PromptReading(length: .sentence, named: named, kind: .fix, tone: tone, phrases: []).facts)
@@ -305,6 +306,7 @@ final class MomentRuleTests: XCTestCase {
             .lock: ["hushed", "night", "resting", "working", "stopping", "said", "waved", "evening", "long"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright", "again", "instant"], .idle: ["waiting", "remembered", "musing"],
             .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result", "win", "fix", "upset", "back", "quiet", "first", "hours", "look", "reached"],
+            .poked: ["more", "acted", "rested", "often", "working"] + Feelings.Feeling.allCases.map { "\($0)" },
             .limit: LimitsSource.Stage.allCases.map(\.rawValue)]
         let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)
         let waves: Set = ["snub", "slight", "wave", "night", "nap"]
@@ -314,6 +316,7 @@ final class MomentRuleTests: XCTestCase {
             let ways: Set<String> = switch moment {
             case .lock, .unlock: waves
             case .hush: Set(moods + ["own"])
+            case .poked: ["play", "cross"]
             case .greet: ["slight", "hello", "big", "lonely"]
             case .hello: ["small", "plain"]
             case .working: faces.union(["own"])
@@ -335,6 +338,25 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(MomentRule.bye(stayedMs: 1, day: [], working: false, mood: "cross", manners: kind), .wave)
         XCTAssertEqual(MomentRule.bye(stayedMs: 1, day: [], working: false, mood: "sad", manners: kind), .snub)
         XCTAssertEqual(MomentRule.bye(stayedMs: nil, day: ["night"], working: false, mood: "calm", manners: Manners()), .slight, "no file: the plainest")
+    }
+
+    /// The third quick poke is play or meant, by the pack's rows; it only
+    /// plays while its lasting mood stays well.
+    func testARunOfPokesIsPlayOrMeant() {
+        func means(_ tags: String..., mood: String = "calm") -> String? { MomentRule.own.way(.poked, tags, mood: mood) }
+        XCTAssertEqual(means("rested"), "play")
+        XCTAssertEqual(means("playful"), "play")
+        XCTAssertEqual(means("rested", "lonely", mood: "lonely"), "play", "glad of any hand")
+        XCTAssertEqual(means(), "cross", "again within the hour")
+        for tags in [["rested", "tired"], ["rested", "working"], ["rested", "tense"], ["playful", "often"], ["acted", "playful"], ["more", "playful"]] {
+            XCTAssertEqual(MomentRule.own.way(.poked, tags, mood: "calm"), "cross", "\(tags)")
+        }
+        for mood in ["cross", "sad"] { XCTAssertEqual(means("rested", mood: mood), "cross", mood) }
+        let poke = Event(at: 0, source: .device, type: .poke, specificType: "poke"), run: [String: JSONValue] = ["in_a_row": 3]
+        XCTAssertTrue(MomentRule.playActs(poke, facts: run, mood: "calm"))
+        XCTAssertFalse(MomentRule.playActs(poke, facts: run, mood: "cross"))
+        XCTAssertFalse(MomentRule.playActs(poke, facts: ["in_a_row": 2], mood: "calm"))
+        XCTAssertGreaterThan(MomentRule.size(poke, facts: run, mood: "calm"), MomentRule.size(poke, facts: run, mood: "cross"), "a mock huff is the bigger show")
     }
 
     /// You back while Boop is cross or sad: a slight hello, never a hop or

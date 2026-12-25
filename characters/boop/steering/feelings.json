@@ -167,6 +167,11 @@
    "at": { "win": -0.3, "big": 0.5, "late": -0.19, "atWork": -0.21, "shownHappy": -0.17, "away": 0.52 },
    "lean": { "cheeky": 0.15, "gentle": -0.09, "grumpy": -0.43 }
   },
+  "faint": {
+   "bias": -0.1,
+   "feel": { "lonely": 0.1, "company": 0.2, "playful": 0.4 },
+   "lean": { "gentle": 0.1, "grumpy": 0.2, "provocative": 0.2 }
+  },
   "forlorn": { "bias": 0.0 },
   "grumpy": {
    "bias": -0.58,

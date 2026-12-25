@@ -24,6 +24,9 @@ constexpr uint16_t kRim = rgb565(27, 55, 78);
 constexpr uint16_t kCream = rgb565(246, 240, 226), kGlow = rgb565(255, 226, 150), kWhite = rgb565(255, 255, 255);
 constexpr uint16_t kSpark = rgb565(250, 230, 160), kHeart = rgb565(226, 78, 104);
 
+// Where a word may start with an agent's name on the top line.
+constexpr int kUnderTopLine = 62;
+
 int of(int v, int q12) { return int(int64_t(v) * q12 / 4096); }
 
 // How much of the glow and its word show (Q12): in just after the pose,
@@ -258,6 +261,16 @@ void heart(Raster& r, int x, int y, int s, uint16_t ink) {
   r.polygon16(v, 3, ink);
 }
 
+// Where the row y, px, leaves the body on its right: along the dome from its
+// crown to its widest, at the lap.
+int shoulder(const rig::Anchors& at, int y) {
+  const rig::Point l = at.lap[0], r = at.lap[rig::Anchors::kRingPoints - 1];
+  const int crown = at.crown.y / 16, wide = (l.y + r.y) / 32, high = std::max(1, wide - crown);
+  const int up = std::clamp(wide - y, 0, high), half = (r.x - l.x) / 32;
+  const int middle = (l.x + r.x) / 32, lean = (at.crown.x / 16 - middle) * up / high;
+  return middle + lean + (sqrt(F(high * high - up * up)) * half / high).integer();
+}
+
 }  // namespace
 
 int payoffAge(const InviteShow& v) {
@@ -385,9 +398,9 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
     circle(r, spot.x, spot.y, radius * 21 / 16, 3 * 16, kGlow);
     r.alpha = 255;
   }
-  // The word by the glow: beside the palm, on the side away from the head's
-  // tilt, under the glow on its back; under a stroke's pass, where it
-  // glides, so it never runs through it; inside the panel.
+  // The word, on the black and never on Boop: by its shoulder, a line to
+  // each word of it, under the top line and over the bar; a palm's under
+  // the palm.
   // Held, a stroke's word comes and goes with its pass.
   const int worded = v.held() && invitesStroke(v) ? passTime(v).shown : shown;
   // One it shrugged a touch off says so, where its word was: once more.
@@ -396,31 +409,18 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
   if (word) foldName(word, int(sizeof said) - 1, said, sizeof said), word = said;
   if (word && worded > 0) {
     const Font& f = kSign;
-    const int w = stringWidth(f, word), reach = radius * 2;
-    int x = spot.x + reach, y = spot.y - f.h / 2;
-    if (invitesStroke(v)) {
-      // By the middle of the passes' way: under it on its back, over it on
-      // the lean's brow, its face under it.
-      const InvitePass p = invitePass(v, s, at, radius);
-      x = (p.from + p.to - w) / 2;
-      y = turned(v) ? p.y + p.reach * 3 / 4 : std::max(4, p.y - p.reach - f.h);
-    } else if (v.pose == InvitePose::kUp) {
-      // On its belly, under its face: over its head is the top line.
-      x = at.mouth.x / 16 - w / 2, y = at.mouth.y / 16 + f.h * 3 / 4;
-    } else if (v.pose == InvitePose::kNose) {
-      // Over its eyes, clear of its face.
-      x = spot.x - w / 2, y = std::max(4, at.crown.y / 16 + 6);
-    } else if (v.pose != InvitePose::kLean) {
-      // Under the palm, and under the glow on its back.
-      x = spot.x - w / 2, y = spot.y + radius * (v.pose == InvitePose::kPalm ? 2 : 3) / 2;
-    } else if (spot.x < (at.eyeL.x + at.eyeR.x) / 32) {
-      x = spot.x - reach - w;  // beside the cheek, on the side away from the face
-    }
-    const int edge = s.inset(y, y + f.h) + 10;
-    if (!invitesStroke(v) && x + w > s.width - edge) x = spot.x - reach - w;
-    x = std::clamp(x, edge, s.width - edge - w);
-    y = std::min(y, s.height * 4 / 5 - f.h - 4);
-    label(r, word, x, y, worded, ms);
+    int lines = 1, w = 0;
+    for (char* p = said; *p; ++p)
+      if (*p == ' ') *p = 0, ++lines;
+    const char* line = said;
+    for (int i = 0; i < lines; ++i, line += std::strlen(line) + 1) w = std::max(w, stringWidth(f, line));
+    const bool palm = v.pose == InvitePose::kPalm;
+    const int step = f.h * 3 / 4, tall = (lines - 1) * step + f.h, foot = s.height * 4 / 5 - tall - 4;
+    const int y = std::min(foot, palm ? spot.y + radius : std::max(kUnderTopLine, at.crown.y / 16 - f.h / 2));
+    const int beside = shoulder(at, y + tall + 3) + 18, edge = s.inset(y, y + tall) + 10;
+    const int x = std::min(palm ? std::max(beside, spot.x - w / 2) : beside, s.width - edge - w);
+    line = said;
+    for (int i = 0; i < lines; ++i, line += std::strlen(line) + 1) label(r, line, x, y + i * step, worded, ms);
   }
   if (age < 0) {
     // A late one, as it turns round: a pop of sparks by its head.

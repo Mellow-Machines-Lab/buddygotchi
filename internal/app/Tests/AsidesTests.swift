@@ -572,12 +572,14 @@ final class AsidesTests: XCTestCase {
     /// Pins a touch's word (`MomentRule.touchWord`): the table, and its rest.
     func testWhatATouchSays() {
         XCTAssertEqual(MomentRule.touchWordRestMs, 8000)
-        func word(_ t: Touch, _ facts: Facts = [:], hello: Bool = false, last: (Int64, Fact?)? = nil, lift: Int64? = nil) -> Fact? {
-            MomentRule.touchWord(t, facts: facts, hello: hello, last: last, sinceLiftMs: lift)
+        func word(_ t: Touch, _ facts: Facts = [:], hello: Bool = false, last: (Int64, Fact?)? = nil, way: Touch.Way? = nil, lift: Int64? = nil) -> Fact? {
+            MomentRule.touchWord(t, facts: facts, hello: hello, last: last, way: way, sinceLiftMs: lift).flatMap { $0.sound ? nil : $0.fact }
         }
         XCTAssertEqual(word(.poke), .poked)
-        XCTAssertEqual(word(.poke, ["tickle": true]), .tickled)
-        XCTAssertEqual(word(.poke, ["asleep": true, "tickle": true]), .woken, "waking comes first")
+        XCTAssertEqual(word(.poke, ["tickles": 2], way: .tickle), .tickled)
+        XCTAssertEqual(word(.poke, ["tickles": 3], last: (1500, .tickled), way: .tickle), .tickledLots, "enough, laughing")
+        XCTAssertEqual(word(.stroke, way: .ruffle), .ruffled)
+        XCTAssertEqual(word(.poke, ["asleep": true], way: .tickle), .woken, "waking comes first")
         XCTAssertEqual(word(.pickup), .lifted, "the first pick-up")
         XCTAssertNil(word(.pickup, lift: 3_599_999), "moving it about: the body answers")
         XCTAssertEqual(word(.pickup, lift: 3_600_000), .lifted, "the first in an hour")
@@ -591,6 +593,14 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(word(.poke, ["in_a_row": 2], last: (500, .poked)), .pokedAgain)
         XCTAssertEqual(word(.poke, ["in_a_row": 3], last: (500, .pokedAgain)), .pokedLots)
         XCTAssertNil(word(.poke, ["in_a_row": 4], last: (500, .pokedLots)), "fed up is as far as it goes")
+        // While its word rests, a sound now and then, or a giggle for each tickle.
+        func sound(_ n: Int, last: Int64, heard: Int64, way: Touch.Way? = nil) -> Bool? {
+            MomentRule.touchWord(.poke, facts: ["in_a_row": .int(Int64(n)), "tickles": .int(Int64(n))], last: (last, nil), heardAgo: heard, way: way)?.sound
+        }
+        XCTAssertEqual(sound(1, last: 4000, heard: 4000), true)
+        XCTAssertNil(sound(1, last: 4000, heard: 2999))
+        XCTAssertEqual(sound(1, last: 8000, heard: 3000), false, "then a word again")
+        XCTAssertEqual(sound(1, last: 1500, heard: 1500, way: .tickle), true)
         // The day's first touch gets a hello, but a shake or a thump is none.
         XCTAssertEqual([Touch.poke, .stroke, .hold, .pickup].map { word($0, hello: true) }, Array(repeating: .greeted, count: 4))
         XCTAssertEqual(word(.poke, ["asleep": true], hello: true), .woken)
@@ -602,15 +612,16 @@ final class AsidesTests: XCTestCase {
     /// a touch's, so the day's speech doesn't count it.
     @MainActor func testATouchSpeaks() throws {
         let rig = rig()
-        func poke(_ at: Int64, _ facts: Facts = [:], face: String = "curious") -> (said: [Recording]?, touch: Bool) {
-            let result = rig.run(Event(at: at, source: .device, type: .poke, specificType: "input"), facts, face: face)
+        func poke(_ at: Int64, _ facts: Facts = [:], way: Touch.Way? = nil, face: String = "curious") -> (said: [Recording]?, touch: Bool) {
+            let result = rig.run(Event(at: at, source: .device, type: .poke, specificType: "input", data: way.map { ["way": .string($0.rawValue)] } ?? [:]), facts, face: face)
             return (rig.sent.last?.say?.takes, result?.facts[MomentOutput.touchWordFact]?.bool == true)
         }
         XCTAssertEqual(poke(1000).said?.map { $0.says(.poked) }, [true])
         XCTAssertTrue(poke(100_000).touch)
-        XCTAssertEqual(poke(105_000).said, [], "too soon after the last")
-        XCTAssertFalse(poke(106_000).touch)
-        XCTAssertEqual(poke(200_000, ["tickle": true]).said?.map { $0.says(.playful) }, [true])
+        XCTAssertEqual(poke(102_000).said, [], "too soon after the last")
+        XCTAssertFalse(poke(102_900).touch)
+        XCTAssertEqual(poke(105_000).said?.map(\.kind), [.sound], "its word rests: a sound")
+        XCTAssertEqual(poke(200_000, ["tickles": 1], way: .tickle).said?.map { $0.says(.playful) }, [true])
         XCTAssertEqual(poke(300_000, ["asleep": true]).said?.map { $0.says(.woken) }, [true])
         rig.run(Event(at: 400_000, source: .device, type: .gesture, specificType: "pickup"), [:], face: "happy")
         XCTAssertEqual(rig.sent.last?.say?.takes.map { $0.says(.lifted) }, [true])

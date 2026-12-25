@@ -63,6 +63,7 @@ void Acting::play(int g, T time) {
 void Acting::begin(int g, T time) {
   performance = -1;
   playing = g;
+  hasLids = true;
   expression = emotion;
   start = time;
   cursor = contactCursor = 0;
@@ -84,6 +85,7 @@ GEL_HOT void Acting::advance(T dt, T time, bool grab, Random& random) {
       }
       // A bit's keys set its channels' targets.
       for (int c = 0; c < kChannels; ++c) target[c] = keyed(*g, c, age);
+      if (!hasLids) target[kLids] = 0;
       // Its contacts are its sounds; they move nothing themselves.
       while (contactCursor < g->contactCount && age >= g->contacts[contactCursor].at) {
         const int index = contactCursor++;

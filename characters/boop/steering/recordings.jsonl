@@ -807,6 +807,12 @@
 {"line": "sentence.lifted", "words": "Gently does it", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.touch.whoa", "words": "Whoa!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.back.there-you-are", "words": "Hey, there you are!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
+{"line": "sentence.lifted", "words": "Soft hands, please", "purpose": "complain", "needs": ["lifted", "boop_low"], "say_when": "The person picks up a cross or sad Boop."}
+{"line": "sentence.lifted", "words": "Gently does it", "purpose": "complain", "needs": ["lifted", "boop_low"], "say_when": "The person picks up a cross or sad Boop."}
+{"line": "sentence.lifted", "words": "Careful, I'm jelly", "purpose": "complain", "needs": ["lifted", "boop_low"], "say_when": "The person picks up a cross or sad Boop."}
+{"line": "sentence.lifted", "words": "Easy on the jelly!", "purpose": "complain", "needs": ["lifted", "boop_low"], "say_when": "The person picks up a cross or sad Boop."}
+{"line": "sentence.lifted", "words": "I wasn't ready!", "purpose": "complain", "needs": ["lifted", "boop_low"], "say_when": "The person picks up a cross or sad Boop."}
+{"line": "sentence.lifted", "words": "My balance is wobbly", "purpose": "complain", "needs": ["lifted", "boop_low"], "say_when": "The person picks up a cross or sad Boop."}
 {"line": "sentence.quick", "words": "Thanks for jumping in", "purpose": "thanks", "needs": ["answered", "answered_approval"], "say_when": "The person let an agent go ahead."}
 {"line": "sentence.quick", "words": "Thanks for the hand!", "purpose": "thanks", "needs": ["answered", "answered_approval"], "say_when": "The person let an agent go ahead."}
 {"line": "sentence.quick", "words": "Hey, thanks for helping", "purpose": "thanks", "needs": ["answered", "answered_approval"], "say_when": "The person let an agent go ahead."}
@@ -1296,6 +1302,14 @@
 {"line": "skit.upset", "words": "Good grief", "purpose": "complain", "needs": ["poked_lots"], "say_when": "Someone does not stop poking or shaking Boop."}
 {"line": "skit.upset", "words": "Grr...", "purpose": "complain", "needs": ["poked_lots"], "say_when": "Someone does not stop poking or shaking Boop."}
 {"line": "skit.upset", "words": "Rrrr...", "purpose": "complain", "needs": ["poked_lots"], "say_when": "Someone does not stop poking or shaking Boop."}
+{"line": "reply.hehe", "words": "Oh, the cheek!", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "reply.hehe", "words": "You little rascal", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "reply.hehe", "words": "Cheeky!", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "reply.hehe", "words": "That got me!", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "reply.dunno", "words": "You got me", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "sentence.upset", "words": "I'm a bit deflated", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "sentence.lifted", "words": "Mamma mia!", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
+{"line": "reply.hehe", "words": "You got me giggling!", "purpose": "tease", "needs": ["poked_play"], "say_when": "Someone keeps poking Boop, and it only pretends to be hurt."}
 {"line": "reply.hehe", "words": "Hehe", "purpose": "tease", "needs": ["poked"], "say_when": "Someone pokes Boop, once and friendly."}
 {"line": "reply.hehe", "words": "Ha!", "purpose": "tease", "needs": ["poked"], "say_when": "Someone pokes Boop, once and friendly."}
 {"line": "reply.hehe", "words": "Haha", "purpose": "tease", "needs": ["poked"], "say_when": "Someone pokes Boop, once and friendly."}
@@ -1328,6 +1342,10 @@
 {"line": "reply.huh", "words": "Huh?", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
 {"line": "reply.dunno", "words": "Pff", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
 {"line": "reply.comfort", "words": "Mm...", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
+{"line": "reply.ouch", "words": "Hey!", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
+{"line": "reply.huh", "words": "Who, me?", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
+{"line": "reply.huh", "words": "Was that for me?", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
+{"line": "reply.ouch", "words": "Why though", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
 {"line": "reply.comfort", "words": "Aww", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Mm...", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "There", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
@@ -1400,6 +1418,26 @@
 {"line": "reply.comfort", "words": "Ahh, shh...", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.hehe", "words": "Tickles", "purpose": "tease", "needs": ["playful", "tickled"], "say_when": "The person tickles Boop."}
 {"line": "reply.hehe", "words": "Wiggle giggle!", "purpose": "tease", "needs": ["playful", "tickled"], "say_when": "The person tickles Boop."}
+{"line": "reply.hehe", "words": "Stop it", "purpose": "tease", "needs": ["playful", "tickled_lots"], "say_when": "The person does not stop tickling Boop, and it laughs."}
+{"line": "reply.hehe", "words": "My sides!", "purpose": "tease", "needs": ["playful", "tickled_lots"], "say_when": "The person does not stop tickling Boop, and it laughs."}
+{"line": "reply.hehe", "words": "My cheeks hurt", "purpose": "tease", "needs": ["playful", "tickled_lots"], "say_when": "The person does not stop tickling Boop, and it laughs."}
+{"line": "reply.hehe", "words": "There I go!", "purpose": "tease", "needs": ["playful", "tickled_lots"], "say_when": "The person does not stop tickling Boop, and it laughs."}
+{"line": "reply.no", "words": "Hmph", "purpose": "complain", "needs": ["tickled", "boop_low"], "say_when": "The person tickles a cross or sad Boop."}
+{"line": "reply.dunno", "words": "Pff", "purpose": "complain", "needs": ["tickled", "boop_low"], "say_when": "The person tickles a cross or sad Boop."}
+{"line": "reply.comfort", "words": "Mm...", "purpose": "complain", "needs": ["tickled", "boop_low"], "say_when": "The person tickles a cross or sad Boop."}
+{"line": "reply.no", "words": "Hmph", "purpose": "complain", "needs": ["tickled_lots", "boop_low"], "say_when": "The person tickles a cross or sad Boop."}
+{"line": "reply.dunno", "words": "Pff", "purpose": "complain", "needs": ["tickled_lots", "boop_low"], "say_when": "The person tickles a cross or sad Boop."}
+{"line": "reply.comfort", "words": "Mm...", "purpose": "complain", "needs": ["tickled_lots", "boop_low"], "say_when": "The person tickles a cross or sad Boop."}
+{"line": "reply.ouch", "words": "Hey!", "purpose": "tease", "needs": ["ruffled"], "say_when": "The person strokes Boop the wrong way, to tease it."}
+{"line": "reply.hehe", "words": "Cheeky!", "purpose": "tease", "needs": ["ruffled"], "say_when": "The person strokes Boop the wrong way, to tease it."}
+{"line": "reply.hehe", "words": "Silly", "purpose": "tease", "needs": ["ruffled"], "say_when": "The person strokes Boop the wrong way, to tease it."}
+{"line": "reply.hehe", "words": "Pffft, ha!", "purpose": "tease", "needs": ["ruffled"], "say_when": "The person strokes Boop the wrong way, to tease it."}
+{"line": "reply.no", "words": "Easy there", "purpose": "tease", "needs": ["ruffled"], "say_when": "The person strokes Boop the wrong way, to tease it."}
+{"line": "reply.ouch", "words": "Why though", "purpose": "tease", "needs": ["ruffled"], "say_when": "The person strokes Boop the wrong way, to tease it."}
+{"line": "reply.no", "words": "Hmph", "purpose": "complain", "needs": ["ruffled", "boop_low"], "say_when": "The person strokes a cross or sad Boop the wrong way."}
+{"line": "reply.no", "words": "Tsk...", "purpose": "complain", "needs": ["ruffled", "boop_low"], "say_when": "The person strokes a cross or sad Boop the wrong way."}
+{"line": "reply.ouch", "words": "Why though", "purpose": "complain", "needs": ["ruffled", "boop_low"], "say_when": "The person strokes a cross or sad Boop the wrong way."}
+{"line": "reply.no", "words": "Easy there", "purpose": "complain", "needs": ["ruffled", "boop_low"], "say_when": "The person strokes a cross or sad Boop the wrong way."}
 {"line": "reply.hehe", "words": "Lol", "purpose": "tease", "needs": ["joked"], "say_when": "The person tells Boop a joke."}
 {"line": "reply.hehe", "words": "Silly", "purpose": "tease", "needs": ["joked"], "say_when": "The person tells Boop a joke."}
 {"line": "reply.hehe", "words": "Hilarious!", "purpose": "tease", "needs": ["joked"], "say_when": "The person tells Boop a joke."}

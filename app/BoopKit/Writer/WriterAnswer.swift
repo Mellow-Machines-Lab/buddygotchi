@@ -212,7 +212,7 @@ public enum WriterAnswer {
 extension WriterAnswer {
     /// Your hand on Boop: the slots that wake the writer for it, which the
     /// speaking head spaces out (`Feelings.Speaking`).
-    public static let touches: Set<RulesDecision.Slot> = [.stroke, .hold, .pickup, .shake, .pokesMany]
+    public static let touches: Set<RulesDecision.Slot> = [.stroke, .ruffle, .hold, .pickup, .shake, .pokesMany]
 
     /// A turn this long is worth a word when it finishes, or fails; a
     /// shorter one is routine, and with several agents at work it happens
@@ -285,11 +285,7 @@ extension WriterAnswer {
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
             return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row. " + again(name), false) : nil
         case .checkFixed where facts["failed_before"]?.int ?? 0 >= MomentRule.hardFrom: return ("an agent's check passes again after failing", false)
-        case .stroke, .hold: return ("the person is stroking \(name). " + reflex, false)
-        case .pickup: return ("the person just picked \(name) up. " + reflex, false)
-        case .shake: return ("the person is shaking \(name). " + reflex, false)
-        case .pokesMany: return ("the person keeps poking \(name). " + reflex, false)
-        default: return nil
+        default: return touches.contains(slot) ? Touch.told(e, facts: facts, name: name).map { ($0 + ". " + reflex, false) } : nil
         }
     }
 
@@ -444,18 +440,7 @@ extension WriterAnswer {
     public static func voiced(_ e: Event, facts: [String: JSONValue], name: String, routine: Bool) -> String {
         let what: String
         var answer = false
-        if let touch = Touch(e) {
-            let done: String = switch touch {
-            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once, to say hi"
-            case .stroke, .hold: "the person is stroking \(name)"
-            case .shake: "the person is shaking \(name)"
-            case .thump: "something thumped the desk by \(name)"
-            case .pickup: "the person just picked \(name) up"
-            case .swipe: "the person swiped across \(name)"
-            case .facedown: "the person turned \(name) face down"
-            }
-            return done + ". " + reflex
-        }
+        if let done = Touch.told(e, facts: facts, name: name) { return done + ". " + reflex }
         let answered = "the person just answered an agent that was waiting on them"
             + (facts[TranscriptView.waitedFact]?.int.map { ", after " + span($0) } ?? "")
         switch e.type {

@@ -171,7 +171,7 @@ final class NearestRecordingTests: XCTestCase {
     func testTheWriterMayNameEveryFaceTheRulesShow() {
         let rules = Set(RulesDecision.faces.values.flatMap { $0 } + RulesDecision.variations.values.flatMap { $0 })
             .union(["cross", "sad", "lonely"].flatMap { m in (1...3).compactMap { RulesDecision.resting(m, level: $0) } })
-        XCTAssertEqual(rules.subtracting(WriterAnswer.faces), [])
+        XCTAssertEqual(rules.subtracting(WriterAnswer.faces), ["faint"], "but a meme face, the rules' own joke")
     }
 
     /// The Mac's own vectors, where it has them: a line a take says is

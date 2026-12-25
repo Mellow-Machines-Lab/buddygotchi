@@ -197,7 +197,7 @@ lasting mood rests in. Calm rests in `calm`. Cross rests in `annoyed`,
 | --- | --- | --- |
 | A quiet afternoon | calm | `calm` |
 | Two quick pokes | calm: an annoyed face, no more | `calm` |
-| A third poke | cross, level 2 | `grumpy` |
+| A third poke, and it means it | cross, level 2 | `grumpy` |
 | You stroke it | cross, level 1 | `annoyed` |
 | 6 minutes pass | calm | `calm` |
 
@@ -251,7 +251,7 @@ while the app runs.
 | `speech/voice-card.json` | no | The made voice: the service, the model, the voice, its pitch and pace | Live voice |
 | `recordings.jsonl` | no | A label for each recorded line (§8) | The search |
 | `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
-| `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, an answered agent, another Boop's wave and an idle sign, and how it takes a finish: its size, its card, which line fits and whether it may ask for a touch, by mood and moment | The rules |
+| `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, a run of pokes, an answered agent, another Boop's wave and an idle sign, and how it takes a finish: its size, its card, which line fits and whether it may ask for a touch, by mood and moment | The rules |
 | `words.md` | no | What you may say to it, and the reply each phrase gets | The rules |
 | `feelings.md` | no | What moves it to a face, an ask, a whim or small talk, in your words | The training, never the app |
 | `feelings.json` | no | The numbers learned from those words, the souls and the moods | The rules |
@@ -337,6 +337,13 @@ and `[ask back] no` keeps a hello's ask to the day's first and to hours away.
 `thanks` is your answer to an agent. `[thanks again] nod` keeps the words off
 it for ten minutes after a spoken one, and `[thanks instant] nothing` lets an
 answer faster than a hand go by.
+
+`poked` is the third quick poke or shake: `play` is a big mock huff that moves
+no mood, `cross` is meant. Its tags are what Boop felt before the run
+(`playful`, `tired`, `tense`…), whether an agent works, and the runs before it.
+`[poked tired] cross` means a tired Boop has no patience; put `- [poked] play`
+in place of the last row for a Boop that nearly always plays. Lines for the two
+are apart: `poked_lots` when it's meant, `poked_play` when it isn't.
 
 `limit` says from what percent left Boop first tells you of an agent's limit:
 `[limit] 10`, and `[limit fast] 50` where it would run out early at this pace.

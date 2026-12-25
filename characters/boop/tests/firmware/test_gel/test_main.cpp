@@ -1940,6 +1940,57 @@ static void test_each_gesture_plays_its_own_gag() {
   TEST_ASSERT_TRUE(most(Gesture::kStartle, 40, [](const Shot& s) { return s.life[0]; }) > q(.1));
   TEST_ASSERT_TRUE(at(Gesture::kPeekaboo, .4).squash < q(-.12) && at(Gesture::kPeekaboo, 1.1).life[0] > q(.08));
 }
+
+// The Mac's face for a touch comes a tenth of a second into the touch's own
+// gag: the face changes, and the giggle, the bristle or the wobble goes on.
+static void test_a_touchs_gag_goes_on_under_the_macs_face() {
+  linkkit::Rng rng;
+  for (Gesture g : {Gesture::kTickle, Gesture::kRuffle, Gesture::kDizzy, Gesture::kPickup}) {
+    GelFace face;
+    face.reset(0, rng);
+    FaceSource s;
+    FaceContext c;
+    c.mood = s.mood = Mood::kCalm;
+    face.sync(s, c, 0);
+    for (uint32_t t = 16; t <= 480; t += 16) face.step(t, rng);
+    s.anim = SceneState::kGesture, s.animVariant = uint8_t(g), s.at = 496;
+    for (uint32_t t = 496; t <= 1296; t += 16) {
+      if (t > 600) c.borrowed = true, s.mood = Mood::kAmused;
+      face.sync(s, c, t);
+      face.step(t + 16, rng);
+    }
+    const auto& e = face.engine();
+    TEST_ASSERT_EQUAL_INT(slime::kAmused, e.expression);
+    TEST_ASSERT_EQUAL_INT(take(slime::kCalm, rowOf(SceneState::kGesture), int(g)).gag, e.acting.playing);
+    TEST_ASSERT_TRUE(e.acting.lids.x < q(.05));  // the eyes are the new face's
+  }
+}
+
+// Moved while an agent needs you, the body alone gives a little, and rests.
+static void test_a_shake_while_it_asks_moves_only_the_body() {
+  linkkit::Rng rng;
+  for (Gesture g : {Gesture::kDizzy, Gesture::kPickup, Gesture::kStartle, Gesture::kStroke}) {
+    GelFace face, still;
+    F most = 0;
+    FaceSource s;
+    FaceContext c;
+    c.mood = s.mood = Mood::kCalm, s.look = SceneState::kNeedsYou, c.attention = true, c.attentionId = 4;
+    linkkit::Rng same;
+    for (GelFace* f : {&face, &still}) f->reset(0, same);
+    for (uint32_t t = 0; t <= 6400; t += 16) {
+      if (t == 3200) face.felt(g);
+      face.sync(s, c, t), still.sync(s, c, t);
+      face.step(t + 16, rng), still.step(t + 16, rng);
+      const auto a = face.engine().pose(), b = still.engine().pose();
+      const F off = max(abs(a[0] - b[0]), abs(a[1] - b[1]));
+      if (t < 4000) most = max(most, off);
+      if (t > 6000) TEST_ASSERT_TRUE(off < q(.02));
+      TEST_ASSERT_EQUAL_INT(still.engine().expression, face.engine().expression);
+    }
+    TEST_ASSERT_TRUE(g == Gesture::kStroke ? most == F(0) : most > q(.02) && most < q(.6));
+  }
+}
+
 // A reply to what you said (FaceContext::reply, the Mac's `reply`) plays
 // its pack's clip, reply-<name>, over the face it came with, once, as that
 // face starts: each of the replies has one (the Mac's eleven, and dunno, a huh
@@ -3892,6 +3943,8 @@ int main() {
   RUN_TEST(test_a_finger_at_rest_leans_then_dozes_and_lifting_wakes);
   RUN_TEST(test_lifting_a_doze_wakes_it_with_a_start);
   RUN_TEST(test_a_short_hold_stays_a_tap);
+  RUN_TEST(test_a_touchs_gag_goes_on_under_the_macs_face);
+  RUN_TEST(test_a_shake_while_it_asks_moves_only_the_body);
   RUN_TEST(test_a_stroke_and_a_tickle_stay_theirs);
   RUN_TEST(test_a_hold_on_the_needs_you_screen_only_dismisses);
   RUN_TEST(test_a_needs_you_under_a_lean_ends_it);
