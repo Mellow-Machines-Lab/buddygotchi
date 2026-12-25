@@ -191,6 +191,8 @@ public final class MomentOutput: Output {
     /// evals and the tests have it.
     var meaning: () -> RecordingMatch? = { nil }
     var lastThanks: String?
+    /// When it last thanked you in words, for the pack's `again`.
+    var lastThankedAt: Int64?
 
     /// The way it greets now, at `e`: one of `kind`'s, by the event's own roll.
     func greeting(_ kind: MomentRule.Greeting, at e: Event) -> String {
@@ -1000,10 +1002,12 @@ public final class MomentOutput: Output {
             return nil
         }
         if let why = stopped(about) { return .failed(why) }
-        if ruled == nil, !Self.isTalk(about), let about, !front(about) {
+        if ruled == nil, !Self.isTalk(about), let about, !front(about), !playsWhole(about, facts: m.facts) {
             if Self.workStream(about, slot: m.slot) { return nil }
-            if !playsWhole(about, facts: m.facts), let small = otherAgents(about, key: now == nil ? nil : TranscriptView.key(about, log), facts: m.facts, face: face, mood: moodID(log)) { return small }
+            let small = otherAgents(about, key: now == nil ? nil : TranscriptView.key(about, log), facts: m.facts, face: face, mood: moodID(log))
+            if !small.plays { return small.result }
         }
+        if m.acknowledge, let about, thanks(about, m, face: face, log) == "nothing" { return nil }
         var d = draft(about, m, now: now, log: log, ruled: ruled, answers: answers, face: face)
         if alone {
             compose(&d)

@@ -1184,7 +1184,10 @@ public final class Runtime: @unchecked Sendable {
 
     /// Opens `thread` where it runs: a session clicked in the popover.
     public func openThread(_ thread: ThreadRef) {
-        home.async { [self] in open(thread, by: "click") }
+        home.async { [self] in
+            if let agent = Agent(rawValue: thread.agent) { core.onIt(SessionFold.key(agent, thread.session), at: options.clock()) }
+            open(thread, by: "click")
+        }
     }
 
     /// Stops `thread`'s request numbered `request` showing, the one the

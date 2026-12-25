@@ -136,7 +136,8 @@ public enum MoodOutput {
         let inARow = facts["in_a_row"]?.int.map(Int.init) ?? 1
         if e.type == .poke { return inARow >= 2 ? inARow - 1 : nil }
         if Touch(e) == .shake { return max(1, inARow - 1) }
-        if facts["result"]?.string == "failed", facts[Core.elsewhere]?.bool != true, let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
+        guard Feelings.Speaking.onStage(e, facts: facts) else { return nil }
+        if facts["result"]?.string == "failed", let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
             return (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1
         }
         if e.type == .turn, e.phase == .end, facts["outcome"]?.string == "failed" { return 1 }

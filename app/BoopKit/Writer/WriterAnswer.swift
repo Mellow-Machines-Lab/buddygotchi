@@ -243,7 +243,7 @@ extension WriterAnswer {
                 : ("a quiet moment. \(name) may muse about the day, the work, the person, or nothing at all", false)
         }
         if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return ("a push just went out", false) }
-        let slot = RulesDecision.read(e, facts: facts).slot
+        let slot = RulesDecision.reading(e, facts: facts).slot
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
             return ("the person shows up for the first time today. Always say hello", false)
         }

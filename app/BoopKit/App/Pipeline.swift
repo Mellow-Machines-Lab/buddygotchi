@@ -68,6 +68,7 @@ public final class Pipeline {
         view.name = buddy.name
         view.daySign = { core.daySign(at: $0) }
         view.holdsScreen = { core.needsYouShowing }
+        view.front = { core.watched(at: $0) }
         view.feelsClose = { (core.closeness()?.stage ?? .content) >= .close }
         view.note = note
         var options = Harness.Options()

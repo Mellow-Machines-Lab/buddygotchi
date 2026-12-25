@@ -94,7 +94,8 @@ Boop says so.
 
 Being away changes nothing: a request still rings when the Mac is locked, so you can hear it from
 the kitchen. It is silent only if you hushed Boop, turned it down to zero, laid it on its face, or
-are on a video call or speaking. Even then the request is on the screen.
+are on a video call or speaking. Even then the request is on the screen, and after a call it rings.
+If you come back to the Mac and one still waits, it rings once more.
 
 There is one gap today, and it is Codex. Its questions always show. Its *approvals* show only for
 the Codex app, only after you turn on a setting, and we have not yet seen it catch a real one.
@@ -110,8 +111,16 @@ the Codex app, only after you turn on a setting, and we have not yet seen it cat
 
 - **With several requests,** the oldest is in front and the others wait first in the row. Only
   the front one makes a sound.
-- **A quick answer,** under a minute, earns a warm thank-you. A later one may get a small nod.
-- **A finish is not lost behind a request.** It plays when the request is over.
+- **On a call, or while you speak,** the rounds stop. They go on 5 seconds after it is over.
+- **Back after 10 minutes or more** with no hand on the Mac, you get one more round.
+- **If you open the thread,** you are on it: the next ring waits two and a half minutes, once.
+- **A quick answer,** under a minute, earns a warm thank-you. For the next ten minutes a quick
+  answer gets the nod alone. A later one may get a small nod. An answer in under a second and a
+  half came from a rule on the Mac, not from you, and gets nothing.
+- **A finish is not lost behind a request.** It plays when the request is over, if it is less than
+  ten minutes old. Of several, one plays: a failure before a win, then the newest.
+- **Your hello is not lost either.** Back after an hour to a request, you get it with your answer.
+- **Time an agent waits on you is not work.** It doesn't make a turn longer, or its finish bigger.
 - **Codex approvals need a switch.** Codex tells Boop about a permission *before* it has decided
   whether a person is needed, so Boop can't trust that event. Its questions show at once. For
   approvals in the Codex app, turn on **Settings → Agents → Codex approvals** and allow
@@ -200,7 +209,7 @@ a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 | An agent runs low on its usage limit | The Mac says "Claude has 8% left" and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask "how much Claude is left?" and it answers |
 | An agent runs into its usage limit | The Mac says "Hit its limit", and later that the agent is back |
 | An agent stops because it can't use its account: you are signed out, most often | A curious look, "Claude can't get in", and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed |
-| You answer an agent quickly | "Quick! Thanks" |
+| You answer an agent quickly | "Quick! Thanks", then only a nod for ten minutes |
 | Another person's Boop sends a wave | A warm face, and who it was from |
 | A holiday | A sign at your first hello, unless Boop is in a low mood |
 
@@ -225,6 +234,10 @@ show, then your own pick, then whoever you spoke to last.
 When an agent in the row finishes, its name turns green, or clay if it failed, until you look at
 it or two minutes pass. If you are away, it waits for you. The agent takes the whole stage only
 when it matters: a turn of ten minutes or more, a hard win, a third failure in a row.
+
+If its turn ends with a question for you, Boop tilts its head and holds up the name. A minute
+later it taps the glass once, with the name again, and the board's button opens that thread first.
+A plain chat reply shows in the row alone.
 
 Every Boop is the colour you picked. The **light on the ground** under it says whose it is. Each
 agent keeps its light colour everywhere, on the board and on the Mac.
@@ -298,8 +311,8 @@ confetti.
 
 - **A good mood is a cushion.** While Boop is happy, two pokes or one failed check get a put-out
   face, and the mood holds.
-- **Only what you can see moves it.** Another agent's failed check stays in the row. Any agent's
-  finished turn counts.
+- **Only what you can see moves it.** News that stays in the row moves no mood: another agent's
+  checks and routine finishes. News that takes the stage does.
 - **Being told to hush hurts nobody.** Boop goes quiet and its mood stays.
 
 The rules are one table in the code, `MoodRules`.
@@ -510,7 +523,8 @@ recorded word, and a routine one gets a full sentence at most every 30 minutes.
 | A call, or you dictating | Silent |
 | The Mac is locked | Finishes are shown and not spoken. A request still calls out |
 | An agent needs you | Other words wait |
-| Another agent's routine finish | A nod, no words |
+| Another agent's routine finish | A nod, no words. A chat reply, nothing |
+| You just had a spoken thank-you | The next answers get the nod, for ten minutes |
 | Dozing, or low spirits in a quiet moment | No musings |
 
 </details>

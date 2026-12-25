@@ -3,8 +3,8 @@ import Foundation
 /// What Boop notices about your day. Code finds what's true. A notice
 /// never makes a Moment where one exists: at your coming back, your prompt
 /// or your goodnight it only adds a fact to that Moment (its narration). New Moments come only at an idle check-in, as an idle beat
-/// (`IdleBeat`), and only one kind: an agent that waits on you
-/// (`waiting`), a pure function here over the moment, with its rest. It counts only once it has played (`Memory.recordNotice`). Nothing here holds a
+/// (`IdleBeat`), and only one kind: a thread that finished a while ago
+/// and that you haven't gone back to (`waiting`), a pure function here over the moment, with its rest. It counts only once it has played (`Memory.recordNotice`). Nothing here holds a
 /// word of code, a command or a tool's output: thread names, counts and
 /// times.
 public enum Notices {
@@ -13,12 +13,24 @@ public enum Notices {
     public enum Kind: String, CaseIterable, Sendable {
         case waiting
 
-        /// How many Boop days a played notice rests: a day, per agent.
+        /// How many Boop days a played notice rests: a day, per thread.
         public var restDays: Int { 1 }
     }
 
     /// An idle agent counts from this long: past the upper end you've moved on.
     public static let waitingMs: ClosedRange<Int64> = (15 * 60_000)...(60 * 60_000)
+    /// At most this many a day, whichever the threads.
+    public static let waitingPerDay = 3
+    /// The longest name a notice's sign has room for.
+    static let maxNameBytes = 10
+
+    /// A thread at rest: its session, what the row calls it, and since when.
+    public struct Thread: Equatable, Sendable {
+        public var key: String
+        public var agent: String
+        public var name: String
+        public var since: Int64
+    }
     /// A thread comes back from this many days away.
     public static let backOnDays = 7
 
@@ -27,7 +39,9 @@ public enum Notices {
         public var at: Int64
         public var wall: Int64
         public var time: LocalTime
-        public var agents: [StatusReply.Agent] = []
+        public var resting: [Thread] = []
+        /// Whether an agent's request shows: nothing comes then.
+        public var needsYou = false
         /// When each notice was last played, by its key (`Notice.key`).
         public var shown: [String: Int64] = [:]
         /// Whether Boop has dozed off: nothing comes then.
@@ -43,42 +57,44 @@ public enum Notices {
     /// One notice that's true now.
     public struct Notice: Equatable, Sendable {
         public var kind: Kind
-        /// What it rests by: its kind, and for `waiting` its agent, as a
+        /// What it rests by: its kind, and for `waiting` its session, as a
         /// thread's title may change.
         public var key: String
         /// The reason's words.
         public var fact: String
         /// The reason on the board, in its lane (`Narration.fact`).
         public var short: String
-        /// For `{agent}` in its lines.
-        public var agent: String?
+        /// For `{thread}` in its lines.
+        public var thread: String?
     }
 
-    /// The `waiting` notice due at `m`: nil if no agent has sat long
+    /// The `waiting` notice due at `m`: nil if no thread has sat long
     /// enough, all that have rest, Boop has dozed off, or something needs
     /// you.
     public static func dueWaiting(_ m: Moment) -> Notice? {
-        m.agents.contains(where: \.needsYou) || m.dozing ? nil : waiting(m)
+        m.needsYou || m.dozing ? nil : waiting(m)
     }
 
-    static func rests(_ n: Notice, _ m: Moment) -> Bool {
-        guard let last = m.shown[n.key], let then = LocalTime.dayNumber(m.time.boopDay(last)),
+    /// Whether the notice kept under `key` still rests: it played today.
+    static func rests(_ key: String, _ kind: Kind, _ m: Moment) -> Bool {
+        guard let last = m.shown[key], let then = LocalTime.dayNumber(m.time.boopDay(last)),
               let now = LocalTime.dayNumber(m.time.boopDay(m.at)) else { return false }
-        return now - then < n.kind.restDays
+        return now - then < kind.restDays
     }
 
-    /// An idle agent that has sat a while, whichever has rested longest,
-    /// never one played today.
+    /// A thread that has sat a while, whichever has rested longest, never
+    /// one played today, and only a few a day.
     static func waiting(_ m: Moment) -> Notice? {
-        m.agents.filter { $0.restingSince.map { waitingMs.contains(m.at - $0) } == true }
-            .sorted { $0.restingSince! < $1.restingSince! }
-            .map { a in
-                let on = a.places.last.map { " on \"\(BoardState.clip($0))\"" } ?? ""
-                return Notice(kind: .waiting, key: Kind.waiting.rawValue + ":" + a.agent,
-                              fact: "\(a.agent) has sat idle\(on) for \(Narration.span(ms: m.at - a.restingSince!).short)",
-                              short: "\(a.agent) idle \(Narration.span(ms: m.at - a.restingSince!).short)", agent: a.agent)
+        let kind = Kind.waiting, prefix = kind.rawValue + ":"
+        guard m.shown.keys.filter({ $0.hasPrefix(prefix) && rests($0, kind, m) }).count < waitingPerDay else { return nil }
+        return m.resting.filter { waitingMs.contains(m.at - $0.since) && !rests(prefix + $0.key, kind, m) }
+            .min { ($0.since, $0.key) < ($1.since, $1.key) }
+            .map { t in
+                let span = Narration.span(ms: m.at - t.since).short, name = BoardState.clip(t.name, marked: true, max: maxNameBytes)
+                return Notice(kind: kind, key: prefix + t.key,
+                              fact: "\(t.agent)'s turn on \"\(BoardState.clip(t.name))\" ended \(span) ago, and nothing has happened there since",
+                              short: "\(name) idle \(span)", thread: name)
             }
-            .first { !rests($0, m) }
     }
 
     // MARK: Facts on the Moments that exist

@@ -263,7 +263,7 @@ public enum MomentRule {
         // Closeness shows in the hello: a size bigger at the first of the
         // day while Boop feels close to you, unless the pack keeps it small.
         let warmer = whole && facts[TranscriptView.closeFact] != nil ? 1 : 0, kept = manners.way(.hello, mood: mood) == "small"
-        if e.type == .presence, e.phase == .end {
+        if TranscriptView.comesBack(e, facts) {
             let away = facts["away_ms"]?.int ?? 0
             let size = away >= daysMs ? big : away >= longAwayMs ? medium : small
             // After days its hello is its own, both hands up (`Greeting.bigHello`).

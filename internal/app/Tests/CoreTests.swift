@@ -420,8 +420,8 @@ final class CoreAgentWorkTests: XCTestCase {
             XCTAssertNil(states(fx).last?.attn, asker)
             XCTAssertEqual(rig.state.doing, "idle", asker)
             XCTAssertEqual(rig.sessions, [["claude", "landing", "idle"]], asker)
-            XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": stopped, a long turn, no tool calls."#],
-                           "\(asker): the notice answered the request before the stop applied")
+            XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": stopped, a very short turn, no tool calls."#],
+                           "\(asker): the minute it waited was no work, and the notice answered the request before the stop applied")
             XCTAssertEqual(workCheckIns(rig.wait(10 * 60_000)), [], "\(asker): no working check-in")
         }
         for askers in [["a1"], ["", "a1"], ["a1", "a2"]] {

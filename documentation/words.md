@@ -221,7 +221,7 @@ place and size.
 | --- | --- | --- | --- |
 | check-in | Boop looks in by itself, during a turn or while idle | heartbeat | `check_in`, `working` |
 | idle beat | The one thing Boop may hold up at an idle check-in (`IdleBeat`) | | `beat` |
-| notice | An idle beat about an agent that has sat idle (`Notices`). The animation called `notice` is a different thing: your prompt named Boop | nag, reminder | `notice_key` |
+| notice | An idle beat about a thread that finished a while ago (`Notices`). The animation called `notice` is a different thing: your prompt named Boop | nag, reminder | `notice_key` |
 | musing | An idle beat with a sign and no question | thought, quip | |
 | remembered line | A note of the memory in Boop's own words, once in 14 days | | `felt` |
 | noticing | A small Moment about a signal, with a line or a caption that names the cause (`NoticingRules`) | notice, alert, notification | `noticing`, `noticing_line` |

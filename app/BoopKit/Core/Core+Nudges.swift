@@ -21,6 +21,32 @@ extension Core {
         private var paused = false
         private var rng = SplitMix64(seed: 0)
         private(set) var round = 0
+        /// Whether you've been to this request's thread, or put it off
+        /// (`onIt`).
+        private var seenTo = false
+        /// How long it leaves you to it then.
+        static let onItMs: Int64 = 150_000
+        /// How long the Mac went untouched for your hands on it again to
+        /// be a return (`back`).
+        static let backAfterMs: Int64 = 10 * 60_000
+
+        /// You're on it: its thread opened, or you put it off. What's left
+        /// of this round is dropped and the next ring moves out, once a request.
+        mutating func onIt(at now: Int64) {
+            guard request != nil, !seenTo, next != nil else { return }
+            seenTo = true
+            if next != .ring { advanceRound() }
+            guard next == .ring else { return }
+            ring(at: max(deadline, now + Self.onItMs))
+        }
+
+        /// You're back at the Mac with it still waiting: a ring as you
+        /// sit down, one more if the rounds are over.
+        mutating func back(at now: Int64) {
+            guard request != nil, next == nil || next == .ring else { return }
+            if next == nil { round = Self.maxRounds - 1 }
+            ring(at: min(next == .ring ? deadline : .max, now + 2000))
+        }
 
         /// Leave the stronger knock (20–25 s) clear even after a return
         /// to the desk. A pair needs room for the second voice too.
@@ -44,16 +70,19 @@ extension Core {
 
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
+        /// `aside`: you put it behind another agent. `busy`: you're on a
+        /// call or speaking. Both pause it.
         mutating func due(_ id: Int?, kind: BoardState.Attention.Kind?, at now: Int64,
-                          aside: Bool, audible: Bool, onScreen: Bool = false) -> Cue? {
+                          aside: Bool, busy: Bool = false, audible: Bool, onScreen: Bool = false) -> Cue? {
             if request != id {
                 request = id
                 self.kind = kind
                 since = now
                 roundStart = now
                 // The board's own opening ding is the first round.
-                round = aside ? 0 : 1
+                round = aside || busy ? 0 : 1
                 paused = false
+                seenTo = false
                 next = .call
                 // A fast answer can bring up the next desk while the
                 // previous one is still speaking. Keep its first call.
@@ -70,14 +99,17 @@ extension Core {
                 }
             }
             guard id != nil, kind != nil, let cue = next else { return nil }
-            if aside {
+            if aside || busy {
                 paused = true
+                // Back in front of the others, it rings afresh.
+                if aside { (next, deadline) = (.ring, 0) }
                 return nil
             }
             if paused {
                 paused = false
-                // Resume with a fresh ring, never the rest of an old pair.
-                if round < Self.maxRounds { ring(at: now + 5000) } else { next = nil }
+                // Resume with a fresh ring, never the rest of an old pair,
+                // and not before the one that was still to come.
+                if round < Self.maxRounds { ring(at: max(cue == .ring ? deadline : now, now + 5000)) } else { next = nil }
                 return nil
             }
             guard now >= deadline else { return nil }
@@ -112,7 +144,8 @@ extension Core {
     }
 
     /// The reminders of `front`'s request. `aside`: it waits while the
-    /// screen follows another agent you picked, which pauses them. Being
+    /// screen follows another agent you picked, which pauses them, as a
+    /// call or your own voice does: they ring once that's over. Being
     /// away from the Mac never does: a request calls you back to it.
     func nudge(_ front: Session?, aside: Bool = false, at now: Int64, _ fx: inout [CoreEffect]) {
         let eligible = front.flatMap { session -> Int? in
@@ -121,11 +154,12 @@ extension Core {
             guard let ref = session.requestRef, ref > nudges.replayedThrough else { return nil }
             return session.request
         }
-        let audible = eligible != nil && config.volume > 0 && !along.onCall && !along.speaking &&
+        let audible = eligible != nil && config.volume > 0 &&
             (nudges.lastSpoken.map { now - $0 >= Nudges.speechGapMs } ?? true) &&
             !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
-        guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, audible: audible, onScreen: onScreen()),
+        guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, busy: along.onCall || along.speaking,
+                                   audible: audible, onScreen: onScreen()),
               let id = eligible, let kind else { return }
         // The clock's, not an event's: each round has its own.
         var reaction = Moment(reflex: Moment.Reflex(request: id))

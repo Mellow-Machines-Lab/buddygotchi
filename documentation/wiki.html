@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: fa31009fb3c8a691 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 469aa9aec2f3cf86 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -564,7 +564,8 @@ the request off the screen, hold a finger still on it for a second. The agent st
 Boop says so.</p>
 <p>Being away changes nothing: a request still rings when the Mac is locked, so you can hear it from
 the kitchen. It is silent only if you hushed Boop, turned it down to zero, laid it on its face, or
-are on a video call or speaking. Even then the request is on the screen.</p>
+are on a video call or speaking. Even then the request is on the screen, and after a call it rings.
+If you come back to the Mac and one still waits, it rings once more.</p>
 <p>There is one gap today, and it is Codex. Its questions always show. Its <em>approvals</em> show only for
 the Codex app, only after you turn on a setting, and we have not yet seen it catch a real one.</p>
 <details>
@@ -602,8 +603,16 @@ the Codex app, only after you turn on a setting, and we have not yet seen it cat
 <ul>
 <li><strong>With several requests,</strong> the oldest is in front and the others wait first in the row. Only
 the front one makes a sound.</li>
-<li><strong>A quick answer,</strong> under a minute, earns a warm thank-you. A later one may get a small nod.</li>
-<li><strong>A finish is not lost behind a request.</strong> It plays when the request is over.</li>
+<li><strong>On a call, or while you speak,</strong> the rounds stop. They go on 5 seconds after it is over.</li>
+<li><strong>Back after 10 minutes or more</strong> with no hand on the Mac, you get one more round.</li>
+<li><strong>If you open the thread,</strong> you are on it: the next ring waits two and a half minutes, once.</li>
+<li><strong>A quick answer,</strong> under a minute, earns a warm thank-you. For the next ten minutes a quick
+answer gets the nod alone. A later one may get a small nod. An answer in under a second and a
+half came from a rule on the Mac, not from you, and gets nothing.</li>
+<li><strong>A finish is not lost behind a request.</strong> It plays when the request is over, if it is less than
+ten minutes old. Of several, one plays: a failure before a win, then the newest.</li>
+<li><strong>Your hello is not lost either.</strong> Back after an hour to a request, you get it with your answer.</li>
+<li><strong>Time an agent waits on you is not work.</strong> It doesn't make a turn longer, or its finish bigger.</li>
 <li><strong>Codex approvals need a switch.</strong> Codex tells Boop about a permission <em>before</em> it has decided
 whether a person is needed, so Boop can't trust that event. Its questions show at once. For
 approvals in the Codex app, turn on <strong>Settings → Agents → Codex approvals</strong> and allow
@@ -768,7 +777,7 @@ a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 </tr>
 <tr>
 <td class="wrap">You answer an agent quickly</td>
-<td>&quot;Quick! Thanks&quot;</td>
+<td>&quot;Quick! Thanks&quot;, then only a nod for ten minutes</td>
 </tr>
 <tr>
 <td class="wrap">Another person's Boop sends a wave</td>
@@ -796,6 +805,9 @@ show, then your own pick, then whoever you spoke to last.</p>
 <p>When an agent in the row finishes, its name turns green, or clay if it failed, until you look at
 it or two minutes pass. If you are away, it waits for you. The agent takes the whole stage only
 when it matters: a turn of ten minutes or more, a hard win, a third failure in a row.</p>
+<p>If its turn ends with a question for you, Boop tilts its head and holds up the name. A minute
+later it taps the glass once, with the name again, and the board's button opens that thread first.
+A plain chat reply shows in the row alone.</p>
 <p>Every Boop is the colour you picked. The <strong>light on the ground</strong> under it says whose it is. Each
 agent keeps its light colour everywhere, on the board and on the Mac.</p>
 <details>
@@ -912,8 +924,8 @@ confetti.</p>
 <ul>
 <li><strong>A good mood is a cushion.</strong> While Boop is happy, two pokes or one failed check get a put-out
 face, and the mood holds.</li>
-<li><strong>Only what you can see moves it.</strong> Another agent's failed check stays in the row. Any agent's
-finished turn counts.</li>
+<li><strong>Only what you can see moves it.</strong> News that stays in the row moves no mood: another agent's
+checks and routine finishes. News that takes the stage does.</li>
 <li><strong>Being told to hush hurts nobody.</strong> Boop goes quiet and its mood stays.</li>
 </ul>
 <p>The rules are one table in the code, <code>MoodRules</code>.</p>
@@ -1332,7 +1344,11 @@ recorded word, and a routine one gets a full sentence at most every 30 minutes.<
 </tr>
 <tr>
 <td class="wrap">Another agent's routine finish</td>
-<td>A nod, no words</td>
+<td>A nod, no words. A chat reply, nothing</td>
+</tr>
+<tr>
+<td class="wrap">You just had a spoken thank-you</td>
+<td>The next answers get the nod, for ten minutes</td>
 </tr>
 <tr>
 <td class="wrap">Dozing, or low spirits in a quiet moment</td>
@@ -4468,7 +4484,7 @@ place and size.</p>
 </tr>
 <tr>
 <td>notice</td>
-<td>An idle beat about an agent that has sat idle (<code>Notices</code>). The animation called <code>notice</code> is a different thing: your prompt named Boop</td>
+<td>An idle beat about a thread that finished a while ago (<code>Notices</code>). The animation called <code>notice</code> is a different thing: your prompt named Boop</td>
 <td>nag, reminder</td>
 <td><code>notice_key</code></td>
 </tr>

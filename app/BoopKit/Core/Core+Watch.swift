@@ -95,11 +95,12 @@ extension Core {
     /// row alone, so it's no reason for Boop's mood to move.
     static let elsewhere = "elsewhere"
 
-    /// `event` as it's logged: a check's end marked `elsewhere` when its
+    /// `event` as it's logged: a check's or a turn's end marked `elsewhere` when its
     /// agent isn't the front one, which is asked before the event is taken,
     /// as `front(at:)` is.
     func placed(_ event: Event, at now: Int64) -> Event {
-        guard event.type == .tool, event.phase == .end, let e = AgentEvent(event), let topic = e.topic, TranscriptView.checks.contains(topic),
+        guard event.type == .tool || event.type == .turn, event.phase == .end, let e = AgentEvent(event),
+              event.type == .turn || e.topic.map(TranscriptView.checks.contains) == true,
               let front = watched(at: now), front != e.key else { return event }
         var event = event
         event.data[Self.elsewhere] = true

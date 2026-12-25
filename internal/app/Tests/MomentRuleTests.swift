@@ -271,7 +271,7 @@ final class MomentRuleTests: XCTestCase {
         let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "hard", "run", "fixed"]
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "while"], .greet: ["big"], .working: ["later"],
-            .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright"], .idle: ["waiting", "remembered", "musing"],
+            .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright", "again", "instant"], .idle: ["waiting", "remembered", "musing"],
             .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result"],
             .limit: LimitsSource.Stage.allCases.map(\.rawValue)]
         let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)
@@ -286,10 +286,10 @@ final class MomentRuleTests: XCTestCase {
             case .hello: ["small", "plain"]
             case .working: faces.union(["own"])
             case .world: Set(faces.flatMap { f in MomentOutput.sizes.map { f + " " + $0.name } })
-            case .thanks: ["lively", "gentle"]
+            case .thanks: ["lively", "gentle", "nod", "nothing"]
             case .idle: ["show", "nothing"]
             case .finish: Set(MomentOutput.sizes.map(\.name))
-            case .card: ["row", "sign"]
+            case .card: ["row", "sign", "nothing"]
             case .line: ["plain", "doubtful", "any"]
             case .ask: ["no", "yes"]
             case .limit: Set((1..<100).map(String.init))

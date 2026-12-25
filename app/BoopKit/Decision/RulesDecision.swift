@@ -129,6 +129,16 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     static func rough(_ n: Int) -> Set<MoodRules.Cue> { n >= 3 ? [.twoPokes, .threePokes] : n == 2 ? [.twoPokes] : [] }
 
     public static func read(_ e: Event, facts f: [String: JSONValue]) -> Read {
+        var read = reading(e, facts: f)
+        if !read.cues.isEmpty, !Feelings.Speaking.onStage(e, facts: f) { read.cues = [] }
+        return read
+    }
+
+    /// `e` as it reads whoever's it is, the front agent's or not.
+    static func reading(_ e: Event, facts f: [String: JSONValue]) -> Read {
+        if TranscriptView.comesBack(e, f) {
+            return Read(slot: (f["away_ms"]?.int ?? 0) >= MomentRule.daysMs ? .backDays : .back, cues: [.back])
+        }
         // The last message can carry a finish, as can clearing another
         // thread's request if it held that finish back.
         if f["outcome"] != nil, e.type == .turn || e.type == .lastMessage ||
@@ -142,14 +152,11 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             guard let topic = f["topic"]?.string, TranscriptView.checks.contains(topic) else {
                 return Read(slot: f["failing"] != nil ? .failing : .other)
             }
-            // Another agent's check shows in the row and moves no mood: a
-            // frown here would have nothing on the screen to explain it.
-            let here = f[Core.elsewhere]?.bool != true
             if f["result"]?.string == "failed" {
                 let again = (f["failed_before"]?.int ?? 0) > 0
-                return Read(slot: again ? .checkFailing : .checkFailed, cues: !here ? [] : again ? [.checkFailed, .checkFailedAgain] : [.checkFailed])
+                return Read(slot: again ? .checkFailing : .checkFailed, cues: again ? [.checkFailed, .checkFailedAgain] : [.checkFailed])
             }
-            return (f["failed_before"]?.int ?? 0) > 0 ? Read(slot: .checkFixed, cues: here ? [.checkFixed] : []) : Read(slot: .other)
+            return (f["failed_before"]?.int ?? 0) > 0 ? Read(slot: .checkFixed, cues: [.checkFixed]) : Read(slot: .other)
         case .prompt?:
             guard let reading = PromptReading(facts: e.data) else { return Read(slot: .prompt) }
             var cues: Set<MoodRules.Cue> = []
@@ -177,9 +184,6 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case .said?:
             let words = (f["words"]?.string ?? e["words"]?.string ?? "")
             return Words.read(words)
-        case .presence? where e.phase == .end:
-            let ms = f["away_ms"]?.int ?? 0
-            return Read(slot: ms >= MomentRule.daysMs ? .backDays : .back, cues: [.back])
         case .checkIn?:
             return Read(slot: .idle)
         case .signal?:

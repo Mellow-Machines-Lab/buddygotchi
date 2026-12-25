@@ -227,7 +227,7 @@ extension Feelings {
         /// A working check-in is `work` where the rules leave a work line to
         /// the writer, which the runtime alone knows (`Runtime.writerWork`).
         public static func kind(_ e: Event, facts: [String: JSONValue], name: String) -> Kind {
-            let slot = RulesDecision.read(e, facts: facts).slot
+            let slot = RulesDecision.reading(e, facts: facts).slot
             if Touch(e) != nil || WriterAnswer.touches.contains(slot) { return .touch }
             if e.type == .checkIn { return MomentOutput.isWorkingCheckIn(e) ? .never : .muse }
             if WriterAnswer.moment(e, facts: facts, name: name) != nil {
@@ -236,6 +236,25 @@ extension Feelings {
             }
             if MomentRule.cheers(e, facts: facts) { return .cheer }
             return everyday.contains(slot) ? .routine : .never
+        }
+
+        /// Whether another agent's news comes to the stage and plays whole,
+        /// as the front agent's would, on the sign that names it: one that
+        /// is `always` worth words, and the finish held back while an agent
+        /// needed you. Of its checks only the third failure in a row, once.
+        static func takesStage(_ e: Event, facts: [String: JSONValue], name: String = "") -> Bool {
+            if facts[TranscriptView.missedFact] == true { return true }
+            if e.type == .act || (e.type == .tool && e.phase == .end) {
+                return facts["result"]?.string == "failed" && facts["failed_before"]?.int == Int64(Asides.failsWorthWords - 1)
+            }
+            return kind(e, facts: facts, name: name) == .always
+        }
+
+        /// Whether the stage shows `e`: everything but another agent's
+        /// news that stays in the row (`Core.elsewhere`), which moves no
+        /// mood, as nothing on the screen would explain it.
+        static func onStage(_ e: Event, facts: [String: JSONValue]) -> Bool {
+            facts[Core.elsewhere]?.bool != true || takesStage(e, facts: facts)
         }
     }
 }

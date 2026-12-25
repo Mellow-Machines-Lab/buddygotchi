@@ -164,6 +164,8 @@ public final class Core {
     /// The sessions whose turn ended asking you something, and when
     /// (`asked`): a minute on, unanswered, Boop taps the glass once.
     var asking: [String: Int64] = [:]
+    /// Those whose question it has tapped the glass for: once each.
+    var askTapped: Set<String> = []
     /// Only the front request has a clock. Replaying an older ask restores
     /// its card, never its speech. The runtime supplies the connected voice.
     var nudgeTalk: () -> Talk? = { nil }
@@ -264,7 +266,14 @@ public final class Core {
     /// with no `presence` line): then, with no session, Boop sleeps, as it
     /// always did.
     public internal(set) var screenLocked = false
-    public var lastInputAt: Int64?
+    public var lastInputAt: Int64? {
+        didSet {
+            // Your hands on the Mac again after a while: a request still
+            // waiting says so once more.
+            guard let was = oldValue, let now = lastInputAt, now - was >= Nudges.backAfterMs else { return }
+            nudges.back(at: now)
+        }
+    }
     /// When you first showed up on the latest Boop day you did (`energy`).
     var firstShownUp: (day: String, at: Int64)?
     /// The agent you picked by hand, and when (`watched`); the agents
@@ -637,6 +646,7 @@ public final class Core {
     public func asked(_ key: String, at now: Int64) {
         guard sessions[key] != nil else { return }
         asking[key] = now
+        askTapped.remove(key)
     }
 
     /// A question still waits `tapAfterMs` after its turn ended, with you
@@ -647,10 +657,13 @@ public final class Core {
     public static let tapAfterMs: Int64 = 60_000, tapReply = "tap"
 
     func tapAsked(_ now: Int64, _ fx: inout [CoreEffect]) {
-        for (key, at) in asking where now - at >= Self.tapAfterMs {
-            asking[key] = nil
-            guard sessions[key] != nil, !screenLocked, !awayFromMac else { continue }
-            play(Moment(reflex: .init(loops: 1, move: Self.tapReply, face: mood())), for: nil, now, &fx)
+        asking = asking.filter { sessions[$0.key] != nil }
+        askTapped.formIntersection(asking.keys)
+        for (key, at) in asking where now - at >= Self.tapAfterMs && askTapped.insert(key).inserted {
+            guard let s = sessions[key], !screenLocked, !awayFromMac else { continue }
+            // Another agent's than the one on the screen says whose it is.
+            let who = watched(at: now) == key ? nil : Moment.Who(agent: s.agent.rawValue, thread: threadName(of: key), opens: s.thread)
+            play(Moment(reflex: .init(who: who, loops: 1, move: Self.tapReply, face: mood())), for: nil, now, &fx)
         }
     }
 
@@ -1064,6 +1077,13 @@ public final class Core {
         }
     }
 
+    /// The threads at rest at `now`, for what Boop notices of them.
+    func resting(at now: Int64) -> [Notices.Thread] {
+        nativeGroups(at: now).idle.map {
+            Notices.Thread(key: $0.key, agent: $0.agent.rawValue, name: threadName(of: $0.key), since: $0.turn.lastEndedAt ?? $0.lastEventAt)
+        }
+    }
+
     /// When the agents' working stretch at `now` began, the one the
     /// working tiers count from; nil while nothing works.
     public func stretchSince(at now: Int64) -> Int64? { stretchStart(groups(at: now).working, at: now) }
@@ -1401,10 +1421,19 @@ public final class Core {
             fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: Core.drawerPick,
                                         facts: ["agent": .string(s.agent.rawValue), "thread": .string(thread),
                                                 "waiting": .bool(s.needsSince != nil)], at: now)))
+            onIt(s.key, at: now)
             fx.append(.open(s.thread))
         }
         publish(now, &fx)
         return fx
+    }
+
+    /// You're on the front request, that of the session `key`, or whoever's
+    /// with none: its thread opened, or you put it off in words. Its next
+    /// reminder leaves you time.
+    public func onIt(_ key: String? = nil, at now: Int64) {
+        guard let asker = frontAsker(at: now), key == nil || key == asker.key else { return }
+        nudges.onIt(at: now)
     }
 
     /// What picks a row in the drawer: the `press` event's specific type,
@@ -1441,7 +1470,10 @@ public final class Core {
             fx.append(.open(thread))
         }
         let name = config.pack.name
-        if let waiting = frontAsker(at: now) { return open(waiting.thread, Core.openedThread(by: name)) }
+        if let waiting = frontAsker(at: now) {
+            onIt(waiting.key, at: now)
+            return open(waiting.thread, Core.openedThread(by: name))
+        }
         if let finish { return open(finish, Core.openedFinished(by: name)) }
         fx.append(.record(Event.did(Core.wiggled(by: name), for: seq, action: Core.pokeAnswer, by: "rule", at: now)))
     }
@@ -1452,12 +1484,15 @@ public final class Core {
     public static let walkMs: Int64 = 8_000
 
     /// Who a BOOT press hands you, in order: those that need you, oldest
-    /// first, the request that shows before one you dismissed; then the
-    /// idle ones, the one that finished last first (the oldest idle session
+    /// first, the request that shows before one you dismissed; then those
+    /// that ended by asking you something, the same; then the other idle
+    /// ones, the one that finished last first (the oldest idle session
     /// is usually one you've left).
     func line(at now: Int64) -> [Session] {
         let (shown, dismissed, _, idle) = groups(at: now)
-        return shown + dismissed + idle.sorted { ($0.lastEventAt, $0.order) > ($1.lastEventAt, $1.order) }
+        let asks = idle.filter { asking[$0.key] != nil }.sorted { (asking[$0.key]!, $0.order) < (asking[$1.key]!, $1.order) }
+        return shown + dismissed + asks
+            + idle.filter { asking[$0.key] == nil }.sorted { ($0.lastEventAt, $0.order) > ($1.lastEventAt, $1.order) }
     }
 
     /// A BOOT press: opens the next session in the line on the Mac,
@@ -1479,6 +1514,7 @@ public final class Core {
         fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: "button",
                                     facts: ["agent": .string(s.agent.rawValue), "thread": .string(thread), "more": .int(Int64(more)),
                                             "waiting": .bool(s.needsSince != nil)], at: now)))
+        onIt(s.key, at: now)
         fx.append(.open(s.thread))
     }
 

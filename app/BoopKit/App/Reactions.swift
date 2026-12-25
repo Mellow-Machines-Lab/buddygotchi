@@ -75,21 +75,24 @@ public final class Reactions {
         return moment.reflex == nil ? first(&late) : first(&had)
     }
 
-    /// The finishes in flight, by `do` id, until each ends: a touch's
-    /// answer waits for them (`BoopDevice.play`).
-    public private(set) var finishing: Set<Int> = []
+    /// The `do`s in flight, in the order the board plays them, and whether
+    /// each is a finish: the first is the one playing.
+    private var playing: [(id: Int, finish: Bool)] = []
 
-    /// The `do` sent as `id`, a finish.
-    public func sent(finishing id: Int) { finishing.insert(id) }
+    /// The `do` sent as `id`: ahead of those that wait, if it plays at once.
+    public func sent(_ id: Int, finish: Bool, atOnce: Bool) {
+        playing.insert((id, finish), at: atOnce ? 0 : playing.count)
+    }
 
-    /// Whether a touch's answer would cut what mustn't be: a finish, or an invite.
-    public var holdsTouch: Bool { !finishing.isEmpty || invite != nil }
+    /// Whether a touch's answer would cut what mustn't be: a finish, or an
+    /// invite, that plays now. One still waiting its turn plays after it.
+    public var holdsTouch: Bool { playing.first.map { $0.finish || $0.id == invite?.id } ?? false }
 
     /// The `do` sent as `id` ended: an invite it asked holds the queue no
     /// more, nor a finish.
     public func ended(_ id: Int) {
         if invite?.id == id { invite = nil }
-        finishing.remove(id)
+        playing.removeAll { $0.id == id }
     }
 
     /// How long a `do` sent at `now` may wait in the queue, `ttl` its own:

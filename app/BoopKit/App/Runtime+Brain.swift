@@ -137,11 +137,12 @@ struct BrainParts {
         let waiting = { () -> IdleBeat.Candidate? in
             guard let notice = m.notices else { return nil }
             var moment = Notices.Moment(at: now, wall: wall, time: time)
-            moment.agents = core.status(at: now, results: [:])
+            moment.resting = core.resting(at: now)
+            moment.needsYou = core.needsYouShowing
             moment.dozing = dozing
             moment.shown = notice.shown()
             return Notices.dueWaiting(moment).map {
-                IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, agent: $0.agent), notice: $0)
+                IdleBeat.Candidate(.waiting, signs: Signs.notice(m.steering.signs, $0.kind.rawValue, thread: $0.thread), notice: $0)
             }
         }
         let tags = core.calendar(at: now)

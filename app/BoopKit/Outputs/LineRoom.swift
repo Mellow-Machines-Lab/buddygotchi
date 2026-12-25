@@ -68,7 +68,7 @@ extension MomentOutput {
         if m.skit == nil, Touch(about) != nil || Self.isTalk(about), let eased = eased(about, log) { return room(easing: eased) }
         if Self.isTalk(about) { return nil }
         if m.acknowledge {
-            guard inviting?.onCall() != true else { return nil }
+            guard inviting?.onCall() != true, !["nod", "nothing"].contains(thanks(about, m, face: nil, log)) else { return nil }
             return room(answered: m, faded: fadedOut(about))
         }
         let routine = m.routine(nil), says = routine ? routineRoom(at: about) : true

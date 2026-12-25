@@ -171,6 +171,9 @@ final class RuntimeTests: XCTestCase {
             var finish = Moment(anim: "task_complete", mood: "happy", loops: 2, outcome: .success)
             finish.reflex?.plays = .inTurn
             XCTAssertEqual(play(finish), "next")
+            XCTAssertEqual(play(touch), "now", "a finish still waiting its turn waits on")
+            for move in transport.dos.dropLast() where !move.contains("task_complete") { runtime.device(FakeTransport.ended(FakeTransport.id(move), "cut")) }
+            runtime.device(FakeTransport.ended(FakeTransport.id(transport.dos.last!), "done"))
             XCTAssertEqual(play(touch), "next", "never over a finish")
             runtime.device(FakeTransport.ended(FakeTransport.id(transport.dos("task_complete")[0]), "done"))
             XCTAssertEqual(play(touch), "now", "the finish is over")

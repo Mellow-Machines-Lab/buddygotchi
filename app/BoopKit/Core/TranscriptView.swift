@@ -100,6 +100,8 @@ public final class TranscriptView {
         /// The work stream's moments that hit Boop this turn
         /// (`WorkStream.hits`), and how many of them a line has said.
         var hits: [String] = []
+        /// How long this turn has waited on you: no work of its own.
+        var waitedMs: Int64 = 0
         var hitsSaid = 0
     }
 
@@ -150,6 +152,9 @@ public final class TranscriptView {
         var shownUp: String?
         /// The Boop day whose hello a request that needs you held off.
         var helloOwed: String?
+        /// Your coming back, when a request held its hello off: it plays
+        /// once nothing needs you.
+        var backOwed: (line: Line, at: Int64)?
         /// Since when it lies face down, from the touch until anything
         /// that says it doesn't (`faceDown(_:)`); nil face up.
         var faceDownSince: Int64?
@@ -167,15 +172,15 @@ public final class TranscriptView {
         /// session: its line, which the reading's adds to.
         var unread: [String: Line] = [:]
         /// The sessions whose "needs you" shows. When the last clears,
-        /// bring back one missed finish, preferring work over a chat.
+        /// bring back one missed finish, a failure before a win.
         /// Keep the time and the kind shown. By the time an answer
         /// arrives the session tracker has cleared its askers.
         var showing: [String: (at: Int64, kind: BoardState.Attention.Kind?)] = [:]
-        var missed: (key: String, line: Line)?
+        var missed: (key: String, line: Line, at: Int64)?
         /// The latest finish that could wake the brain, by the events that
         /// carry it, and its moment once made (`finishPlayed`): cut or
         /// refused while another's request shows, it's `missed` too.
-        var finish: (seqs: Set<Int>, did: Int?, key: String, line: Line)?
+        var finish: (seqs: Set<Int>, did: Int?, key: String, line: Line, at: Int64)?
         /// The turns that finished while you were away, for your coming back
         /// (`Notices.whileAway`).
         var whileAway: [(agent: String, thread: String, failed: Bool)] = []
@@ -539,6 +544,7 @@ public final class TranscriptView {
                 fold.helloOwed = today
                 line.facts[Self.firstTodayFact] = true
             }
+            if e.type == .presence, MomentRule.backSpeaks(line.facts) { fold.backOwed = (line, e.at) }
             return line
         }
         let owed = fold.helloOwed == today
@@ -567,6 +573,10 @@ public final class TranscriptView {
     /// sets it, from the core.
     var holdsScreen: () -> Bool = { false }
 
+    /// The agent the screen follows at a time: the pipeline sets it, from
+    /// the core.
+    var front: (Int64) -> String? = { _ in nil }
+
     /// Whether Boop feels close to you now, or adores you: the pipeline
     /// sets it, from the core's closeness.
     var feelsClose: () -> Bool = { false }
@@ -583,6 +593,15 @@ public final class TranscriptView {
     /// since a request held the screen then. It says nothing of when your
     /// day starts.
     public static let owedFact = "hello_owed"
+
+    /// The fact on your coming back's line when it comes with your answer
+    /// to the request that held it off.
+    static let backFact = "back_owed"
+
+    /// Whether the line with `facts` at `e` is you back at the Mac.
+    static func comesBack(_ e: Event, _ facts: [String: JSONValue]) -> Bool {
+        (e.type == .presence && e.phase == .end) || facts[backFact] == true
+    }
 
     /// Whether `e` is you showing up: back at the Mac, or a touch.
     static func showsUp(_ e: Event) -> Bool { (e.type == .presence && e.phase == .end) || Yours.touch(e) }
@@ -674,7 +693,7 @@ public final class TranscriptView {
                 fold.unread[a.key] = line
                 return nil
             }
-            if let line, a.kind == .turn, a.phase == .end { noteMissed(line, key: a.key, seq: e.seq) }
+            if let line, a.kind == .turn, a.phase == .end { noteMissed(line, key: a.key, e) }
             return line
         }
         advance(to: e.at)
@@ -783,6 +802,7 @@ public final class TranscriptView {
         let t = Thread(s)
         var c = fold.counts[key] ?? Counts()
         defer { fold.counts[key] = c }
+        if let since = before?.needsSince, s.needsSince == nil { c.waitedMs += max(0, now - since) }
 
         switch step {
         case .turnStart:
@@ -854,14 +874,17 @@ public final class TranscriptView {
             c.failsInARow = outcome == "failed" ? c.failsInARow + 1 : 0
             // Only work waits for you, and counts in a run of quick wins:
             // a chat turn is neither.
-            let mode = c.calls.mode(turn: started, at: now)
+            // Waiting on you is no work: neither the mode nor the length has it.
+            let worked = max(0, now - started - c.waitedMs)
+            let mode = c.calls.mode(turn: started, at: started + worked)
             c.ended = mode
             if mode == .work {
                 if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), outcome == "failed")) }
-                if outcome == "done", now - started < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
+                if outcome == "done", worked < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
             }
             var line = turnEnded(t, c, outcome: outcome, mode: mode, error: step == .turnFailed ? a.error : nil,
-                                 lengthMs: max(0, now - started), at: now)
+                                 lengthMs: worked, at: now)
+            if elsewhere { line.facts[Core.elsewhere] = true }
             if let hits = newHits(&c, name: name) { line.notes.append(hits) }
             return line
         case .sessionStart, .sessionEnd, .needsYou, .subagentStart, .subagentEnd:
@@ -885,6 +908,7 @@ public final class TranscriptView {
         c.checkIns = 0
         c.hits = []
         c.hitsSaid = 0
+        c.waitedMs = 0
     }
 
     /// A finished tool call: counted for the turn, and a line when it's
@@ -1041,7 +1065,7 @@ public final class TranscriptView {
         let line = Line(EventLine.finished(finish.text, saying: reading),
                         notes: finish.notes + (EventLine.itsWords(reading.phrases).map { [$0] } ?? []),
                         facts: finish.facts.merging(["message": .object(reading.facts)]) { _, b in b })
-        noteMissed(line, key: key, seq: e.seq)
+        noteMissed(line, key: key, e)
         return line
     }
 
@@ -1060,25 +1084,40 @@ public final class TranscriptView {
         fold.finish = nil
     }
 
-    /// The most recent work result takes precedence over a nod, a
-    /// question back or a stopped turn. Keep at most one for the speaker.
-    private func workResult(_ line: Line?) -> Bool {
-        guard let facts = line?.facts, MomentRule.namesTurn(facts) else { return false }
-        return MomentRule.finish(facts) != .stopped
+    /// What a finish is worth while only one is kept for the speaker: a
+    /// failure, then a win, then a nod, a question back or a stopped turn.
+    /// Of two alike, the newest.
+    private func worth(_ line: Line?) -> Int {
+        guard let facts = line?.facts, MomentRule.namesTurn(facts) else { return 0 }
+        switch MomentRule.finish(facts) {
+        case .failure?: return 2
+        case .success?: return 1
+        default: return 0
+        }
     }
+
+    /// Holds the finish `f` until nothing needs you, unless one worth more
+    /// is held that's still news then (`isNews`).
+    private func hold(_ f: (key: String, line: Line, at: Int64)) {
+        if let held = fold.missed, Self.isNews(held.at, at: f.at), worth(held.line) > worth(f.line) { return }
+        fold.missed = f
+    }
+
+    /// Whether something held from `at` is still worth playing at `now`:
+    /// past that the row has shown it, and it's old news.
+    static func isNews(_ at: Int64, at now: Int64) -> Bool { now - at < StatusReply.recentMs }
 
     /// A finish `line` of the session `key`, from the event `seq`: kept if
     /// another's "needs you" shows, as it can't wake the brain now; else
     /// followed until its moment has played (`finishPlayed`).
-    func noteMissed(_ line: Line, key: String, seq: Int) {
+    func noteMissed(_ line: Line, key: String, _ e: Event) {
         if fold.showing.keys.contains(where: { $0 != key }) {
-            if !workResult(line), workResult(fold.missed?.line) { return }
-            fold.missed = (key, line)
-            // A work finish already playing may still report that the
-            // request cut it short. Give it priority over an incidental nod.
-            if workResult(line) || !workResult(fold.finish?.line) { fold.finish = nil }
+            hold((key, line, e.at))
+            // One already playing may still report that the request cut it
+            // short: worth more, it takes this one's place then.
+            if worth(line) >= worth(fold.finish?.line) { fold.finish = nil }
         } else {
-            fold.finish = ((fold.finish?.key == key ? fold.finish?.seqs ?? [] : []).union([seq]), nil, key, line)
+            fold.finish = ((fold.finish?.key == key ? fold.finish?.seqs ?? [] : []).union([e.seq]), nil, key, line, e.at)
         }
     }
 
@@ -1101,7 +1140,7 @@ public final class TranscriptView {
         } else {
             return
         }
-        if failed, fold.showing.keys.contains(where: { $0 != finish.key }) { fold.missed = (finish.key, finish.line) }
+        if failed, fold.showing.keys.contains(where: { $0 != finish.key }) { hold((finish.key, finish.line, finish.at)) }
         fold.finish = nil
     }
 
@@ -1313,12 +1352,16 @@ public final class TranscriptView {
     func checkIn(_ e: Event) -> Line? {
         let now = e.at
         let working = working(at: now)
-        if let s = working.min(by: { ($0.turn.startedAt ?? now, $0.order) < ($1.turn.startedAt ?? now, $1.order) }) {
+        // The agent the screen follows, whose name the caption shows under;
+        // with it at rest, the one at it longest.
+        let front = front(now)
+        if let s = working.first(where: { $0.key == front })
+            ?? working.min(by: { ($0.turn.startedAt ?? now, $0.order) < ($1.turn.startedAt ?? now, $1.order) }) {
             let t = Thread(s)
-            let ms = max(0, now - (s.turn.startedAt ?? now))
             // Each check-in on a turn is counted: the rule's Moment for
             // it goes by its rung of a round (`MomentRule.checkIn`).
             var c = fold.counts[s.key] ?? Counts()
+            let ms = max(0, now - (s.turn.startedAt ?? now) - c.waitedMs)
             c.checkIns += 1
             let hits = newHits(&c, name: name)
             fold.counts[s.key] = c
@@ -1361,8 +1404,18 @@ public final class TranscriptView {
             // A finish nothing could react to while this showed: now that
             // nothing needs you, it's what the brain hears, so it gets its
             // finish, whose thread a tap opens.
-            if fold.showing.isEmpty, let missed = fold.missed {
-                fold.missed = nil
+            let back = fold.backOwed, missed = fold.missed
+            if fold.showing.isEmpty { (fold.backOwed, fold.missed) = (nil, nil) }
+            // You came back to the request: your hello, held off by it, and
+            // what it has to say of the finishes while you were away.
+            if fold.showing.isEmpty, let back, Self.isNews(back.at, at: e.at) {
+                fold.helloOwed = nil
+                noteActivity(e.at)
+                var line = back.line
+                line.facts[Self.backFact] = true
+                return greeted(&line, e, first: line.facts[Self.firstTodayFact] != nil)
+            }
+            if fold.showing.isEmpty, let missed, Self.isNews(missed.at, at: e.at) {
                 noteActivity(e.at)
                 return Line(missed.line.text, notes: missed.line.notes + [EventLine.finishedWhileYouWereBusy],
                             facts: missed.line.facts.merging([Self.missedFact: true]) { _, b in b })
@@ -1373,6 +1426,8 @@ public final class TranscriptView {
             // verified answer can get a neutral one.
             let quick = shown.map { e.at - $0.at < MomentRule.quickMs } ?? false
             var facts: [String: JSONValue] = ["thread": threadFacts(t), "quick": .bool(quick)]
+            // Faster than a hand: something on the Mac answered, not you.
+            if let shown, e.at - shown.at < Self.instantMs { facts[Self.instantFact] = true }
             if e["requires_user_input"]?.bool == true, let kind = shown?.kind {
                 facts[Self.answerKindFact] = .string(kind.rawValue)
             }
@@ -1428,6 +1483,9 @@ public final class TranscriptView {
     static let missedFact = "while_needed"
     /// What the person was asked for, never which answer they picked.
     static let answerKindFact = "answer_kind"
+    /// The fact on an answer that came within `instantMs` of its request.
+    static let instantFact = "instant"
+    static let instantMs: Int64 = 1500
 
     /// The thread `key` names: its agent, its name as its agent's app shows
     /// it once an event brought one, else as its lines name it (its

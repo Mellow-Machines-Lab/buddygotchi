@@ -201,18 +201,21 @@ extension MomentOutput {
             d.reflex.anim = anim
             d.reflex.outcome = outcome
             // A notice isn't a turn's: it keeps its sign and reason.
-            if d.notice == nil { d.reflex.who = who(about) }
+            if d.notice == nil, d.hello == nil { d.reflex.who = who(about) }
         } else if let pick = d.pick, let reply = Self.replyMoves[pick] {
             d.reflex.move = reply
         }
         // You back from an away, with no move of the hello's own: it
         // greets you one of its ways (`MomentRule.Greeting`).
-        if let hello = d.hello, let about, about.type == .presence, d.reaction.anim == nil, d.reaction.reply == nil, d.reaction.clip == nil {
+        if let hello = d.hello, let about, TranscriptView.comesBack(about, m.facts), d.reaction.anim == nil, d.reaction.reply == nil, d.reaction.clip == nil {
             d.reflex.clip = greeting(.hello(size: hello.size, mood: moodID(log), manners: manners), at: about)
         } else if turnMs(about) != nil, MomentRule.namesTurn(m.facts) {
             // A face for a finished turn names it too: the device marks
             // the turn it's about while it plays. A chat turn's doesn't.
             d.reflex.who = who(about)
+        } else if d.anothers, let about, Self.workStream(about, slot: m.slot) {
+            // Another agent's third failed check in a row, on the stage: whose it is.
+            (d.reflex.who, d.reflex.outcome) = (who(about), .failure)
         }
         limitSign(&d)
         if let (source, xp) = earned(about) { earn(xp, from: source, &d) }
@@ -264,13 +267,24 @@ extension MomentOutput {
         let m = d.m
         if m.acknowledge, let about = d.about, !d.silent, inviting?.onCall() != true {
             let brief = m.slot != .quick || fadedOut(about)
-            let bright = manners.way(.thanks, [Fit.bright.contains(d.face) && d.face != "smug" ? "bright" : nil], mood: moodID(d.log)) == "lively"
+            let bright = thanks(about, m, face: d.face, d.log) == "lively"
             var roll = SplitMix64(seed: UInt64(bitPattern: about.at) &+ UInt64(about.seq))
             let clip = MomentRule.acknowledgement(m.answerKind, bright: bright && !brief, avoiding: lastThanks, rng: &roll)
             lastThanks = clip
             d.reflex.clip = clip
+            if !d.said.isEmpty { lastThankedAt = about.at }
         }
     }
+
+    /// How it takes your answer to an agent, by the pack (`Manners`).
+    func thanks(_ about: Event, _ m: MomentReading, face: String?, _ log: LogView) -> String? {
+        manners.way(.thanks, [m.facts[TranscriptView.instantFact] == true ? "instant" : nil,
+                              lastThankedAt.map { about.at - $0 < Self.thanksRestMs } == true ? "again" : nil,
+                              face.map { Fit.bright.contains($0) && $0 != "smug" } == true ? "bright" : nil], mood: moodID(log))
+    }
+
+    /// How long after a spoken thanks the next is `again`.
+    static let thanksRestMs: Int64 = 10 * 60_000
 
     /// A remark on the skit, as text: a finish holds it low after the
     /// turn's name, unless the agent offered a line; any other skit holds

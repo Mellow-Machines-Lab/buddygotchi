@@ -169,7 +169,10 @@ final class AsidesTests: XCTestCase {
             let firstText = try XCTUnwrap(first.say?.text)
             XCTAssertEqual(first.clip, clip)
             XCTAssertTrue(words.contains(firstText), firstText)
-            sample.run(end, facts, face: "pleased")
+            // Past the ten minutes a spoken one lasts.
+            var later = end
+            later.at += 11 * 60_000
+            sample.run(later, facts, face: "pleased")
             let second = try XCTUnwrap(sample.sent.last)
             let secondText = try XCTUnwrap(second.say?.text)
             XCTAssertNotEqual(second.clip, clip)
@@ -624,7 +627,7 @@ final class AsidesTests: XCTestCase {
         let samples = rig()
         var words: [String] = [], motions: [String] = []
         for i in 0..<8 {
-            end.at += 1_000
+            end.at += 11 * 60_000  // past the ten minutes a spoken one lasts
             samples.sent = []
             samples.run(end, ["quick": true], face: "pleased")
             let m = try XCTUnwrap(samples.sent.last)

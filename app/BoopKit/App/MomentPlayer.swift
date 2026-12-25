@@ -112,13 +112,14 @@ final class MomentPlayer: @unchecked Sendable {
             return
         }
         let ttl = reactions.ttl(BoopDevice.ttl(moment), now: now, most: moment.thought?.waitsMs)
-        let id = send(moment, play: BoopDevice.play(moment, holdsTouch: reactions.holdsTouch), ttl: ttl, by: pending == nil ? .rule : .brain) { id, outcome in
+        let play = BoopDevice.play(moment, holdsTouch: reactions.holdsTouch)
+        let id = send(moment, play: play, ttl: ttl, by: pending == nil ? .rule : .brain) { id, outcome in
             if let id { reactions.ended(id) }
             if let pending, let end = reactions.read(outcome, pending) { pending.finish(end) }
             ended(outcome)
         }
         guard let id else { return }
-        if BoopDevice.finishes.contains(moment.name) { reactions.sent(finishing: id) }
+        reactions.sent(id, finish: BoopDevice.finishes.contains(moment.name), atOnce: play == .now)
         if let thread = moment.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
         if let invite = moment.invite { reactions.sent(id, inviting: invite, ttl: ttl, now: now) }
     }

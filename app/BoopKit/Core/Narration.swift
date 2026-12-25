@@ -82,11 +82,12 @@ public struct Narration: Equatable, Sendable {
         // event brought it (a turn's end, its reading, or needs you
         // clearing over a finish you missed).
         if let outcome = facts["outcome"]?.string { return finish(outcome, facts, agent: agent, on: on) }
-        switch e.type {
-        case .presence? where e.phase == .end:
+        if TranscriptView.comesBack(e, facts) {
             guard case .int(let ms)? = facts["away_ms"] else { return nil }
             let span = Self.span(ms: ms)
             return Narration(cause: "You came back after \(span.words) away.", fact: fit("you were away \(span.short)", "away \(span.short)"))
+        }
+        switch e.type {
         case .presence?:
             return Narration(cause: "You stepped away.", fact: fit("you stepped away"))
         case .lock?:

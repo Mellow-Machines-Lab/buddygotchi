@@ -71,12 +71,12 @@ public enum Signs {
     }
 
     /// What it may hold up for the notice `kind`: `sign-lines/everyday.md`'s `[notice
-    /// waiting]` lines, `{agent}` filled in, each at most `maxLength`, without
+    /// waiting]` lines, `{thread}` filled in, each at most `maxLength`, without
     /// the last one held up while another fits.
-    public static func notice(_ lines: [TaggedLine], _ kind: String, agent: String? = nil, avoiding: String? = nil) -> [String] {
+    public static func notice(_ lines: [TaggedLine], _ kind: String, thread: String? = nil, avoiding: String? = nil) -> [String] {
         let pool = lines.filter { $0.tags == ["notice", kind] }.compactMap { line -> String? in
-            if line.text.contains("{agent}"), agent == nil { return nil }
-            return drawn(line.text.replacingOccurrences(of: "{agent}", with: agent ?? "")).flatMap { fits($0) ? $0 : nil }
+            if line.text.contains("{thread}"), thread == nil { return nil }
+            return drawn(line.text.replacingOccurrences(of: "{thread}", with: thread ?? "")).flatMap { fits($0) ? $0 : nil }
         }
         return pool.count > 1 ? pool.filter { $0 != avoiding } : pool
     }

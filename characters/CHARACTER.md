@@ -322,7 +322,12 @@ tag of any row: to have a sad Boop turn away at your lock too, add
 A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 (whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
-win small; take it out and a long win is a gold rush again.
+win small; take it out and a long win is a gold rush again. `[card chat other]
+nothing` leaves another agent's chat reply to the row.
+
+`thanks` is your answer to an agent. `[thanks again] nod` keeps the words off
+it for ten minutes after a spoken one, and `[thanks instant] nothing` lets an
+answer faster than a hand go by.
 
 `limit` says from what percent left Boop first tells you of an agent's limit:
 `[limit] 10`, and `[limit fast] 50` where it would run out early at this pace.
@@ -358,7 +363,7 @@ The kinds of line in `sign-lines/everyday.md`:
 | --- | --- | --- |
 | a prompt's reading: `fix`, `frustrated`, `named`, `essay`… | It reacts to your prompt | `{words}`, `{WORDS}` |
 | `idle` | A musing, in a quiet stretch | `{turns}`, `{thread}` |
-| `notice waiting` | An agent has sat idle | `{agent}` |
+| `notice waiting` | A thread finished a while ago | `{thread}` |
 | `special` | The first hello of a special day. A line with no words holds up nothing, as `[special low]` does | `{day}` |
 | `world`, `world boop`, `world wave`, `world heart`, `world cheer` | Another buddy reaches out | |
 | `invite tap`, `invite stroke`, `invite lift` | The word beside the place to touch | |
