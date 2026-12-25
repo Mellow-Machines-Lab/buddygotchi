@@ -120,7 +120,7 @@ struct SettingsPage<Content: View>: View {
                         .font(.deskSub).foregroundStyle(Theme.skySoft)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(width: 192, alignment: .leading)
-                        .padding(.leading, 36).padding(.top, 44)
+                        .padding(.leading, 38).padding(.top, 44)
                         .id(tip)
                         .transition(.opacity)
                         .accessibilityHidden(true)

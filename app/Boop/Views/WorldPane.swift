@@ -116,12 +116,12 @@ struct WorldPane: View {
 
     // MARK: In words
 
-    /// How you stand among everyone.
+    /// How you stand among everyone, kept on one line.
     static func standing(_ league: World.League) -> String {
         if let p = league.me?.topPercent, league.withXP >= percentFrom {
-            return "Top \(p)% of \(league.total.formatted()) Boops"
+            return "Top \(p)% of \(league.total.formatted()) Boops".replacingOccurrences(of: " ", with: "\u{A0}")
         }
-        return "\(league.total.formatted()) \(league.total == 1 ? "Boop" : "Boops") in the world"
+        return "\(league.total.formatted()) \(league.total == 1 ? "Boop" : "Boops") in the world".replacingOccurrences(of: " ", with: "\u{A0}")
     }
 
     /// When the week's league ends: "Ends in 2 days".
@@ -263,7 +263,7 @@ private struct WorldSheet: View {
     }
 
     private var offlineWords: some View {
-        Text("Can’t reach the world. \(model.name) keeps trying.").font(.deskLine).foregroundStyle(Theme.inkSoft)
+        Text("Can’t reach the world. \(model.name) keeps trying.").font(.deskLine).foregroundStyle(Theme.inkSoft).frame(minHeight: 44)
     }
 
     /// Not in the world, by your choice or not asked yet: what it is, and the
@@ -294,7 +294,7 @@ private struct WorldSheet: View {
         DeskRow(title: title) {
             Text(words).font(.deskSub).foregroundStyle(Theme.inkSoft).multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: 210, alignment: .trailing).padding(.vertical, Theme.gapSnug)
+                .frame(width: 204, alignment: .trailing).padding(.vertical, Theme.gapSnug).onTheLine()
         }
     }
 
@@ -338,10 +338,11 @@ private struct WorldSheet: View {
         return Button {
             withAnimation(.boopSettle) { model.worldBoard = board }
         } label: {
-            HStack(spacing: 5) {
-                Text(words).font(.boop(13, on ? .bold : .medium)).fixedSize()
-                if news { Circle().fill(Theme.careSignal).frame(width: 6, height: 6).accessibilityLabel("Something new") }
-            }
+            Text(words).font(.boop(13, on ? .bold : .medium)).fixedSize()
+                // Beside the words, which stay in the middle.
+                .overlay(alignment: .trailing) {
+                    if news { Circle().fill(Theme.careSignal).frame(width: 6, height: 6).offset(x: 11).accessibilityLabel("Something new") }
+                }
             .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
             .frame(maxWidth: .infinity).frame(height: 28)
             .contentShape(Rectangle())
@@ -365,12 +366,13 @@ private struct WorldSheet: View {
                 Text(today ? "No XP yet today" : "No XP yet this week").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 44)
             }
             ForEach(Array(top.enumerated()), id: \.element.id) { i, row in
-                if i > 0 { Hairline() }
+                // Your own row's band has edges of its own.
+                if i > 0 { Hairline().opacity([row.id, top[i - 1].id].contains(world.link.id) ? 0 : 1) }
                 LeagueRow(model: model, pointing: model.globe.pointing, row: row, you: row.id == world.link.id, crowned: row.id == crown, today: today,
                           height: whole ? 28 : 44)
             }
             if whole || rows.count > top.count {
-                Hairline()
+                Hairline().opacity(top.last?.id == world.link.id ? 0 : 1)
                 MoreButton(words: whole ? "Show fewer" : "\(min(rows.count, WorldPane.longest) - top.count) more") { open.toggle(WorldPane.moreKey) }
             }
         }
@@ -404,7 +406,7 @@ private struct WorldSheet: View {
                 if arrival.id != today.first?.id { Hairline() }
                 HStack(spacing: Theme.gapMid) {
                     Text(arrival.at.formatted(.short)).font(.deskLine).monospacedDigit().foregroundStyle(Theme.inkSoft)
-                        .fixedSize().frame(width: 40, alignment: .leading)
+                        .fixedSize().frame(width: 40, alignment: .leading).onTheLine()
                     (Text(who).fontWeight(.semibold) + Text(" " + did)).font(.deskRow)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -441,9 +443,9 @@ private struct LeagueRow: View {
         let lit = pointing.id.map { $0 == row.id } ?? you
         Button { withAnimation(.boopSettle) { model.worldPick = row.id } } label: {
             HStack(spacing: 0) {
-                Text("\(row.place)").font(.deskSub).monospacedDigit().foregroundStyle(Theme.inkSoft)
+                Text("\(row.place)").font(.deskSub).monospacedDigit().foregroundStyle(Theme.inkSoft).onTheLine()
                     .frame(minWidth: 22, alignment: .leading)
-                CutBoop(look: row.activity == .asleep ? .asleep : .happy, color: row.color, width: height * 0.8, height: height * 0.72)
+                CutBoop(look: row.activity == .asleep ? .asleep : .happy, color: row.color, width: height * 0.8)
                     .padding(.trailing, 10)
                 (Text(row.name).fontWeight(.semibold) + Text(crowned ? " \(Image(systemName: "crown.fill"))" : "").font(.caption).foregroundStyle(Theme.medal(0))
                     + Text(" " + WorldPane.doing(row.activity)).foregroundStyle(Theme.inkSoft))
@@ -485,7 +487,11 @@ struct LeaguePlaceholder: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Self.names, id: \.self) { part in
-                HStack {
+                if part != Self.names[0] { Hairline() }
+                HStack(spacing: 0) {
+                    Capsule().fill(Theme.well).frame(width: 9, height: 12).frame(width: 22, alignment: .leading)
+                    UnevenRoundedRectangle(topLeadingRadius: 17, bottomLeadingRadius: 11, bottomTrailingRadius: 11, topTrailingRadius: 17, style: .continuous)
+                        .fill(Theme.well).frame(width: 35, height: 27).padding(.trailing, 10)
                     Capsule().fill(Theme.well).frame(width: 146 * part, height: 12)
                     Spacer()
                     Capsule().fill(Theme.well).frame(width: 26, height: 12)

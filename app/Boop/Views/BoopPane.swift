@@ -88,11 +88,11 @@ private struct BoopSheet: View {
                     today(growth, status).padding(.top, pad + 4).padding(.bottom, fold == 0 ? Theme.gapMid : Theme.gapTight)
                 }
                 DeskRows {
-                    if let medals = status.world?.link.medals, medals.any { DeskRow(title: "Medals") { MedalsRow(medals: medals) } }
+                    if let medals = status.world?.link.medals, medals.any { DeskRow(title: "Medals") { MedalsRow(medals: medals).onTheLine() } }
                     if let close = status.closeness {
                         DeskRow(title: close) {
                             if let earns = status.closeEarns {
-                                Text(earns).font(.deskSub).foregroundStyle(Theme.inkSoft).help("The closer you are, the more your work earns")
+                                Text(earns).font(.deskSub).foregroundStyle(Theme.inkSoft).onTheLine().help("The closer you are, the more your work earns")
                             }
                         }
                         .accessibilityElement(children: .combine)

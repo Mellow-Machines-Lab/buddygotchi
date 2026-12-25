@@ -36,6 +36,9 @@ struct DeskLook: Equatable {
 
     /// How far the sheet comes up over the scene.
     static let overlap: CGFloat = 18
+    /// The sheet's round corners, which end further down than that: the
+    /// scene goes on behind them.
+    static let corner: CGFloat = 22, behind: CGFloat = 20
 }
 
 /// Soft light on the ground, brightest in its middle: a gradient and not a
@@ -61,7 +64,7 @@ private struct DeskScene: View {
                 .opacity(look.boop > 0 ? look.strength * 0.7 : 0)
                 .position(x: look.middle, y: look.glow - 12)
         }
-        .frame(width: Theme.width, height: look.height)
+        .frame(width: Theme.width, height: look.height + (deep ? 0 : DeskLook.behind), alignment: .top)
         .clipped()
         .accessibilityHidden(true)
     }
@@ -208,7 +211,7 @@ struct DeskPage<OnGlass: View, OnPaper: View>: View {
     }
 
     static var sheet: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous)
+        UnevenRoundedRectangle(topLeadingRadius: DeskLook.corner, topTrailingRadius: DeskLook.corner, style: .continuous)
     }
 }
 
@@ -464,7 +467,7 @@ struct DoRow: View {
             HStack {
                 Text(title).font(.deskRow).foregroundStyle(Theme.ring)
                 Spacer(minLength: Theme.gapMid)
-                Text(note).font(.deskSub).foregroundStyle(Theme.inkSoft)
+                Text(note).font(.deskSub).foregroundStyle(Theme.inkSoft).onTheLine()
             }
             .frame(minHeight: Theme.row)
             .overlay(alignment: .top) { Hairline() }
@@ -564,6 +567,10 @@ struct DeskPart<Rows: View>: View {
 }
 
 extension View {
+    /// Small words beside a row's title: on its baseline. Centred, they'd
+    /// ride half a point above it.
+    func onTheLine() -> some View { offset(y: 0.5) }
+
     /// The one box on the paper: an offer.
     func deskCard() -> some View { background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)) }
 

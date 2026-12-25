@@ -268,9 +268,32 @@ final class OpenDetails: ObservableObject {
     func foldLists() { texts.subtract([AgentList.moreKey, WorldPane.moreKey, MemoryPane.recentKey]) }
 }
 
+/// Centred words of a few lines, all about as long: as narrow as they go
+/// with no more lines, so none has a last line of a word or two.
+struct EvenLines: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let words = subviews.first else { return .zero }
+        let whole = words.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        guard whole.width.isFinite, whole.height > words.sizeThatFits(.unspecified).height else { return whole }
+        var (low, high) = (whole.width / 2, whole.width)
+        while high - low > 2 {
+            let mid = (low + high) / 2
+            if words.sizeThatFits(ProposedViewSize(width: mid, height: nil)).height > whole.height { low = mid } else { high = mid }
+        }
+        return CGSize(width: high.rounded(.up), height: whole.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 struct Hairline: View {
+    /// On a tinted band, where the usual line hardly shows.
+    var strong = false
+
     var body: some View {
-        Rectangle().fill(Theme.hairline).frame(height: 1)
+        Rectangle().fill(strong ? Theme.hairlineStrong : Theme.hairline).frame(height: 1)
     }
 }
 

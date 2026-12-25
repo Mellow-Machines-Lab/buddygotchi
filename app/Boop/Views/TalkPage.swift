@@ -192,7 +192,7 @@ struct TalkPage: View {
             Text(page == nil ? trouble : "The microphone is off for Boop.").fixedSize(horizontal: false, vertical: true)
             if let page {
                 Button("Turn it on") { Outside.open(page) }.buttonStyle(.plain)
-                    .fontWeight(.semibold).foregroundStyle(Tone.ring)
+                    .fontWeight(.bold).foregroundStyle(.white)
             }
         }
         .font(.deskRow).foregroundStyle(Theme.skySoft).multilineTextAlignment(.center)

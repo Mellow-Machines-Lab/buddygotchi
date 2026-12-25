@@ -557,7 +557,7 @@ final class AppModel: ObservableObject {
 
     /// Who to restart: the one Boop hasn't heard, or all you have open.
     var toRestart: (who: String, them: String) {
-        unheard.count == 1 ? (unheard[0].displayName, "it") : ("the agents you have open", "them")
+        unheard.count == 1 ? (unheard[0].displayName, "it") : ("your open agents", "them")
     }
 
     var listening: Bool { (latest ?? status)?.listening == true }

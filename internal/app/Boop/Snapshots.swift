@@ -236,7 +236,9 @@ enum Snapshots {
                 worldless.settings.answerWorld(join: false)
                 shot("world-off", model(installer, status: worldless), pane: .overview, tab: .world)
                 shot("more-world-off", model(installer, status: worldless), pane: .more)
-                shot("world-not-running", model(installer, status: nil), pane: .overview, tab: .world)
+                let stuck = model(installer, status: nil)
+                stuck.startError = AppModel.startProblem(Runtime.OpenError.locked("/tmp/boop"))
+                shot("world-not-running", stuck, pane: .overview, tab: .world)
                 // What Boop knows: with notes, with a section still empty, with none.
                 shot("memory", model(installer, status: status()), pane: .memory)
                 var partly = status()
