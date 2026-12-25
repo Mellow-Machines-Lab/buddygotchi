@@ -163,7 +163,7 @@ private struct EndMark: View {
 
     var body: some View {
         Image(systemName: done ? "checkmark" : "exclamationmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white)
-            .frame(width: 14, height: 14).background(done ? Theme.sageSignal : Color(hex: Palette.stopped), in: Circle())
+            .frame(width: 14, height: 14).background(Color(hex: done ? Palette.sageSignalLight : Palette.stopped), in: Circle())
             .overlay(Circle().strokeBorder(Theme.night, lineWidth: 1.5).padding(-1))
             .accessibilityLabel(done ? "Done" : "Stopped")
     }
@@ -201,7 +201,7 @@ struct StackBeside: View {
     /// The window's room round it, for its shadow.
     static let margin: CGFloat = 16
 
-    var body: some View { said.padding(Self.margin) }
+    var body: some View { said.padding(Self.margin).fontDesign(.rounded) }
 
     @ViewBuilder private var said: some View {
         switch says {

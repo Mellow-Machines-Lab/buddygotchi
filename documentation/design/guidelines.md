@@ -56,14 +56,16 @@ menu-bar face says the same news in a few words beside it.
 | <img src="../media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a big Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
 | <img src="../media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"> | **An agent is done.** It says so, then goes quiet. |
 
-**The window** opens when you click the face. A live Boop sits on black glass at the top. Under
-it is a sheet of paper with three tabs.
+**The window** opens when you click the face. A live Boop sits at the top, in front of its own
+colour. Under it is a page with three tabs: Now, your Boop by its name, and World. The whole window
+follows the colour you pick for Boop, so a berry one has a berry window. While an agent needs you,
+the top turns amber and says who.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"> | **Now.** Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. This Boop's owner calls it Mochi. |
-| <img src="../media/popover-boop.png" width="170" alt="The Boop tab: lonely, say hi or give it a stroke, level 7, 52 XP today and a ring for each of the last seven days"> | **Boop.** How close it feels, its level, today's XP, and the last seven days. |
-| <img src="../media/popover-world.png" width="170" alt="The World tab: a globe and a league"> | **World.** Other people's Boops, today's list and the weekly league. |
+| <img src="../media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"> | **Now.** Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. Each one at work sits at its desk and does that job; the ones that rest share a line. This Boop's owner calls it Mochi. |
+| <img src="../media/popover-boop.png" width="170" alt="Mochi's own tab: level 7, 102 XP today, a ring for each of the last seven days, its medals and Close to you"> | **Your Boop.** Its level, today's XP, the last seven days, its medals, and how close it feels. |
+| <img src="../media/popover-world.png" width="170" alt="The World tab: a globe, and a league with each one's own coloured Boop"> | **World.** Other people's Boops in their own colours, today's list and the weekly league. |
 
 The one strong button in the window is **Open**, because the useful thing Boop can do is take you
 to the agent.
@@ -81,11 +83,11 @@ You can also talk or type to Boop from here, hush it for half an hour, or read w
 | An agent that | In the window | On the stack |
 | --- | --- | --- |
 | Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Larger, amber light, a bubble |
-| Works | Its current step, or "Working for 12 minutes" | Awake on its own light |
+| Works | Its current step, or "Working for 12 minutes". At its desk, on its own light: running, typing, looking or waiting, as the board shows it | Awake on its own light |
 | Just finished | What it said: its own words for the result, else the first line of its reply. "Done" with neither | "… is done" and the same words, then a green tick |
 | Can't use its account | "Claude can't get in", "Its account needs a look", in amber, on one agent for all of them | As one that needs you |
 | Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
-| Rests | "Resting for 2 hours" | Asleep |
+| Rests | "Resting for 2 hours". While another works, two or more share a line with only their names; click it for each | Asleep |
 
 An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturday night", or
 "Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8 seconds, and stay
@@ -161,7 +163,7 @@ yes to it. At the end the window shrinks into the menu bar, and the new face the
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/setup-hello.png" width="260" alt="The first page: Boop on black glass says Hi! I'm a Boop"> | **Act 1.** Hello. |
+| <img src="../media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm a Boop"> | **Act 1.** Hello. |
 | <img src="../media/setup-lessons.png" width="260" alt="Four lessons: tap my screen, press my button, when my top line turns amber tap me, hold my button and talk"> | **Act 5.** You learn it by doing it. |
 | <img src="../media/setup-soul.png" width="260" alt="Seven personalities to pick from: Classic, Menace, Softie, Grump, Hype Man, Smart Mouth, Drill Sergeant"> | **Act 9.** Who should it be? |
 
@@ -204,10 +206,17 @@ If you add anything to a screen, these are the ideas to hold it against.
 A small detail earns its place only if it tells you something you would not know otherwise, it
 lives in the place that owns that kind of thing, and you can see it from your chair.
 
-The Mac app adds a few habits of its own: words sit on paper and Boop on glass. Rows run the full
-width with a hairline between them, and only an offer or a choice has a box. A row that needs you is
-amber from edge to edge. Each page has one strong button, and a page with nothing to say
-says nothing.
+The Mac app adds a few habits of its own:
+
+- **Boop's colour is the window's.** The scene, the page's tint, its ink and its bars all turn with
+  the colour you pick (`Tint`). Amber, sage, clay and the medals mean the same on any Boop, so they
+  never turn. The stack and the menu bar stay black, as the board is.
+- **One typeface,** SF Pro Rounded, at every size.
+- **Few boxes.** Rows run the full width with a hairline between them, and only an offer or a choice
+  has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber from edge
+  to edge.
+- **Small Boops say something.** One is at its desk only when its agent is at work.
+- **Each page has one strong button,** and a page with nothing to say says nothing.
 
 ## <a id="ui-words"></a>How it talks to you
 

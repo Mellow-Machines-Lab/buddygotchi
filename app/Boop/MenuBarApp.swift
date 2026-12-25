@@ -55,8 +55,8 @@ enum Pane: Equatable {
 enum Tab: String, CaseIterable, Equatable {
     case now, boop, world
 
-    /// Its label: Now, Boop and World, whatever the buddy is called.
-    var title: String { rawValue.capitalized }
+    /// Its label: Now, your Boop's name, and World.
+    func title(_ name: String) -> String { self == .boop ? name : rawValue.capitalized }
 }
 
 /// What the person has chosen so far in onboarding: a name, and which
@@ -1082,12 +1082,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// after the icon appears, while nothing waits on it, its Boop's page
     /// loads and its views are laid out, so it opens without a black tile
     /// that fills in. The first open would make both anyway, and keep them.
-    /// The World tab's land and its small Boops too, so it opens whole.
+    /// Your agents' Boops, and the World tab's land and small Boops too, so
+    /// each opens whole.
     func warmPopover() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             guard let self, !popover.isShown else { return }
             if SlimeFeed.canShow { model.slime.preload() }
             popover.contentViewController?.view.layoutSubtreeIfNeeded()
+            SlimeStills.shared.want((SmallBoop.desks + [.awake, .asking, .asleep]).map { $0.snapshot(color: self.model.color) })
             WorldScene.warm()
             warmPages(AppModel.slowPages)
         }

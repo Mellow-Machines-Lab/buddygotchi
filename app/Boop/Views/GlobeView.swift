@@ -238,7 +238,7 @@ struct GlobeLabel: View {
     var sub: String?
 
     var body: some View {
-        (Text(name).fontWeight(.bold) + Text(sub.map { "  \($0)" } ?? "").fontWeight(.regular).foregroundStyle(Theme.nightSoft))
+        (Text(name).fontWeight(.bold) + Text(sub.map { "  \($0)" } ?? "").fontWeight(.regular).foregroundStyle(Theme.skySoft))
             .font(.deskSub).foregroundStyle(.white)
             .fixedSize()
             .padding(.horizontal, 12).frame(height: 26)

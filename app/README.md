@@ -42,7 +42,7 @@ And beside that path:
 
 The app's windows are in `Boop/Views/`: `PopoverView.swift` (the window and its tabs),
 `StackView.swift`, `SettingsPane.swift` and `Onboarding/`. Their look is `Theme.swift`,
-and every page's frame, Boop on its glass over a sheet of paper, is `Desk.swift`.
+their colours, turned from Boop's own, are `Tint.swift`, and every page's frame, Boop in front of its colour over a page, is `Desk.swift`.
 
 ## One event, from the hook to the screen
 
