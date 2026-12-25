@@ -225,9 +225,12 @@ extension MomentOutput {
 
     /// A thread's news while the Mac is locked is shown, never said aloud:
     /// only its request rings, and that's no Moment.
-    func unheard(_ about: Event?, _ facts: [String: JSONValue]) -> Bool {
-        guard let about, !Self.isTalk(about) else { return false }
-        return (about.agent != nil || TranscriptView.about(about, facts: facts) != nil) && macLocked()
+    func unheard(_ about: Event?, _ facts: [String: JSONValue]) -> Bool { macLocked() && Self.fromAnAgent(about, facts) }
+
+    /// Whether `about` is a thread's news. A working check-in is about its work.
+    static func fromAnAgent(_ about: Event?, _ facts: [String: JSONValue]) -> Bool {
+        guard let about, !isTalk(about) else { return false }
+        return about.agent != nil || TranscriptView.about(about, facts: facts) != nil || isWorkingCheckIn(about)
     }
 
     /// The voice the answers ask for, or nil where they weren't asked.

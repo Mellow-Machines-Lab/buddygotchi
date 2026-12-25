@@ -126,9 +126,10 @@ extension Runtime {
             }
             words.memory = { [weak self] in
                 guard let self else { return PageFields.Memory() }
-                return PageFields.Memory(knows: memory.written().notes.map(\.text),
-                                         lately: (remembers?.digests ?? []).filter(\.active).suffix(3).map(LiveLines.lately),
-                                         moods: remembers?.moods(before: options.time.boopDay(options.wallClock())) ?? [])
+                let today = options.time.boopDay(options.wallClock()), days = (remembers?.digests ?? []).filter(\.active).suffix(3)
+                return PageFields.Memory(knows: writerKnows(today),
+                                         lately: days.map(LiveLines.lately) + [days.last.flatMap(LiveLines.lastSaid)].compactMap { $0 },
+                                         moods: remembers?.moods(before: today) ?? [])
             }
             pages.words = words
         } catch { options.log("steering: \(error)") }
@@ -276,6 +277,12 @@ extension Runtime {
     /// writer is asked the same either way. Muted, the line only shows, and
     /// the writer is asked for one that fits the sign.
     var writerAloud: Bool { core.config.volume > 0 }
+
+    /// The same for a line about `e`: as with the rules' own words, a thread's
+    /// news while the Mac is locked is shown, never said (`MomentOutput.unheard`).
+    func writerAloud(about e: Event) -> Bool {
+        writerAloud && !(core.screenLocked && MomentOutput.fromAnAgent(e, harness.line(e.seq)?.facts ?? [:]))
+    }
 
     /// Whether the writer answers when you ask what is going on
     /// (`MomentOutput.statusWriters`): in Lively, while it can.
@@ -513,6 +520,7 @@ extension Runtime {
             moment += ". " + WriterAnswer.eased(step, name: name)
         }
         if let run = WriterAnswer.run(e, facts: facts, mood: MoodOutput.value(rig.mood, harness.log.view(now: now)), name: name) { moment += ". " + run }
+        if e.type == .presence, facts[TranscriptView.firstTodayFact] != nil { moment += ". " + WriterAnswer.hello(about: writerNews(e, facts: facts), name: name) }
         if let who = writerAnother(e, facts: facts, at: now) { moment += ". " + WriterAnswer.another(agent: who.agent, thread: who.thread) }
         let kind = writerKind(e, facts: facts, left: left)
         // The pass's answer stands where the pass asked of this kind; a
@@ -544,6 +552,28 @@ extension Runtime {
         // A turn since then is news again.
         guard let told = last?.about, let session = harness.log.event(told)?.session else { return false }
         return !harness.log.events.reversed().prefix { $0.seq > told }.contains { $0.type == .prompt && $0.session == session }
+    }
+
+    /// What there is to bring up as you come back at `e` for the first time
+    /// today: a big day you spoke of, else what an agent finished meanwhile,
+    /// else the last time.
+    func writerNews(_ e: Event, facts: [String: JSONValue]) -> String? {
+        let today = options.time.boopDay(options.wallClock()), days = (remembers?.digests ?? []).filter(\.active)
+        if let note = LiveLines.near(writerKnows(today), last: days.last?.day, today: today) {
+            return "\(note.hasSuffix(".") ? String(note.dropLast()) : note), and it is \(options.time.clock(options.wallClock())) now"
+        }
+        let left = e.at - (facts["away_ms"]?.int ?? 0)
+        let done = harness.log.events.last { $0.type == .turn && $0.phase == .end && $0.at >= left && $0.seq < e.seq }
+        if let done, let key = TranscriptView.about(done, facts: harness.line(done.seq)?.facts ?? [:]),
+           let who = view.who(about: key, harness.log.view(now: options.clock())) {
+            return "\(who.agent) finished \"\(who.thread)\", which they haven't seen: say what came of it, or what is still wrong, not that it finished"
+        }
+        return days.last.flatMap { LiveLines.lastSaid($0) ?? LiveLines.lastWork($0) }
+    }
+
+    /// The notes it kept of you, with the newest that no dream has read, each day in them told from `today`.
+    private func writerKnows(_ today: String) -> [String] {
+        (memory.written().notes.map(\.text) + memory.undreamt(before: today)).map { LocalTime.dated($0, today: today) }
     }
 
     /// The agent and thread whose finish or check `e` is, when that isn't
@@ -686,7 +716,7 @@ extension Runtime {
         // from key words ("unsure") had it shrug at what it knew.
         let picked = e.type == .said ? nil : withheld(for: e)?.wish
         let wish = WriterAnswer.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: writerSpeaks(kind, about: e, at: now),
-                                 aloud: writerAloud, recorded: !speaksLive, takes: speaksLive ? [] : writerOffers(e, at: now))
+                                 aloud: writerAloud(about: e), recorded: !speaksLive, takes: speaksLive ? [] : writerOffers(e, at: now))
         lineWriter.wake(at: now, writerPrompt(e, wish, at: now)) { [weak self, lineWriter] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
@@ -721,7 +751,7 @@ extension Runtime {
     /// fresh and still gets words, so the moment isn't silent for it.
     func writerUnanswered(_ e: Event, kind: Feelings.Speaking.Kind?, askedAt: Int64) {
         let now = options.clock()
-        guard let rules = withheld(for: e), !rules.takes.isEmpty, now - askedAt <= Self.writerFreshMs,
+        guard let rules = withheld(for: e), !rules.takes.isEmpty, writerAloud(about: e), now - askedAt <= Self.writerFreshMs,
               writerSpeaks(kind, about: e, at: now) else { return }
         writerHas = nil
         let effects = core.ruleSays(rules.takes, reply: writerReplies(e), for: e.seq, about: writerKey(e), at: now)
@@ -788,18 +818,20 @@ extension Runtime {
         }
         // Live speech says it, or with no key or credits left, or no sign to
         // show a line whose voice is late, the nearest recording does.
-        let loud = writerAloud
+        let loud = writerAloud(about: e)
         let live = loud && (voiced == nil ? speaksLive : voiced != .refused && !(voiced == .late && reply.sign == nil))
-        // Said by a take, the line is a short reaction that may well come
-        // again ("yes!"): what mustn't repeat is its own line, the sign's.
-        let own = loud && !live ? reply.sign ?? line : line
+        // Said by a take or shown only, the sign has its line: that is what
+        // mustn't repeat. A take's own words may well come again ("yes!").
+        let own = live ? line : reply.sign ?? line
         // Never the same words twice running, nor over a line just said.
         if let last = writerSaid, last.words == own || now - last.at < LiveLines.breathMs {
             return owed ? writerAlertFallBack("its line was just said")
                 : options.log(last.words == own ? "writer: its line is the one just said, so it's dropped" : "writer: a line was just said, so its line is dropped")
         }
         // Shown only, the line must be one a sign draws.
-        guard loud || WriterAnswer.mayBeSaid(line, most: WriterAnswer.spokenMost) else { return options.log("writer: its line can't be shown, so it's dropped") }
+        guard loud || reply.sign != nil else {
+            return owed ? writerAlertFallBack("its line can't be shown") : options.log("writer: its line can't be shown, so it's dropped")
+        }
         // Out loud with no live speech, the recorded takes say it (`NearestRecording`): the tier's one choice.
         let face = writerFace(reply.face, about: e, at: now)
         if live, voiced == nil {

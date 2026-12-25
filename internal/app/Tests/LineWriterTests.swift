@@ -172,32 +172,40 @@ final class LineWriterTests: XCTestCase {
         XCTAssertFalse(WriterAnswer.mayBeSaid("codex shipped 网站", most: 40), "shown, it must be drawn")
     }
 
-    /// The sign's short form: whole up to the sign's room, else cut at a
-    /// word with three dots, or mid-word when there's no space.
+    /// A speech is cut at a sentence, else at a word with three dots, or
+    /// mid-word when there's no space.
     func testTheShortForm() {
         let forty = String(repeating: "abcd ", count: 8).trimmingCharacters(in: .whitespaces) + "e"
         let short = { WriterAnswer.short($0, most: 40) }
         XCTAssertEqual(short(forty), forty)
-        let fortyOne = forty + "f"
-        XCTAssertEqual(short(fortyOne), "abcd abcd abcd abcd abcd abcd abcd...")
+        XCTAssertEqual(short(forty + "f"), "abcd abcd abcd abcd abcd abcd abcd...")
         XCTAssertEqual(short(String(repeating: "a", count: 50)), String(repeating: "a", count: 37) + "...")
-        // The real model's sign-only lines: 39 characters whole; 42 to its first sentence, no dots.
-        XCTAssertEqual(short("codex finally passed! webhooks behaving"), "codex finally passed! webhooks behaving")
         XCTAssertEqual(short("no agents, no pets, just me. pat the desk?"), "no agents, no pets, just me.")
-        // What the next sentence says up to a comma stays, if it's more than a word.
-        XCTAssertEqual(short("fourth fail on login. go look, it isn't getting better"), "fourth fail on login. go look")
-        XCTAssertEqual(short("search works again. claude, what a day you are having"), "search works again.")
         // No comma, one-letter word or little word left hanging before the dots.
         XCTAssertEqual(short("claude broke landing again, and a quick look would help"), "claude broke landing again...")
-        XCTAssertEqual(short("codex is still poking at the webhooks with a stick, sadly"), "codex is still poking at the webhooks...")
+        XCTAssertEqual(short("codex's webhook tests finally pass on api!"), "codex's webhook tests finally pass...")
         XCTAssertEqual(short("oh wow. claude finally fixed the yearly toggle on pricing"), "oh wow. claude finally fixed...",
                        "a first sentence too short to stand alone")
-        // Three of the real model's sign-only answers past the 34 it was asked for (the nightly of 2026-12-21).
-        XCTAssertEqual(short("no agents running. just me and my lonely little gel heart"), "no agents running.")
-        XCTAssertEqual(short("codex's webhook tests finally pass on api!"), "codex's webhook tests finally pass...",
-                       "no little word like on left hanging")
-        XCTAssertEqual(short("quiet desk, no agents, just me and my champ. nobody to hype. come find me, legend"),
-                       "quiet desk, no agents, just me...")
+    }
+
+    /// A line over the sign's room keeps its joke, which comes last, and what
+    /// isn't done; with neither whole, no sign at all. All but the last two
+    /// are the real model's (the night of 2026-12-25).
+    func testTheSignKeepsThePoint() {
+        for (line, sign) in [
+            ("codex finally passed! webhooks behaving", "codex finally passed! webhooks behaving"),
+            ("dark mode SHIPPED. invoice PDF still white-on-white", "invoice PDF still white-on-white"),
+            ("one zip with everyone's notes. the customer is SAFE", "the customer is SAFE"),
+            ("claude's churn chart failed three times. a chart, not a cliff", "a chart, not a cliff"),
+            ("calculator failed three times. 0.1 + 0.2 is winning", "0.1 + 0.2 is winning"),
+            ("looked round the room. no enemies. the mug is watching me", "no enemies. the mug is watching me"),
+            ("claude lost the seating chart to a test. three times", "claude lost the seating chart to a test."),
+            ("claude's seating chart keeps seating the same people twice", nil),
+            ("the invoice PDF is still white on white. dark mode SHIPPED", "the invoice PDF is still white on white."),
+            ("all the invoices went out this morning. but not the one for Lisbon", nil),
+        ] as [(String, String?)] {
+            XCTAssertEqual(WriterAnswer.fitted(line), sign, line)
+        }
     }
 
     func testWordsToAnAgentAreNeverRudeToBoop() {
@@ -233,14 +241,15 @@ final class LineWriterTests: XCTestCase {
     }
 
     /// A long line is said whole, with a short form for the sign: the
-    /// writer's own, else cut at a word. A speech is cut, and the answer is
+    /// writer's own, else what stands alone of it, or none. A speech is cut, and the answer is
     /// found whatever the model wrote around it.
     func testAnAnswerIsMadeToFit() {
         let long = "oh my god, the pricing section took claude 42 minutes and three faceplants, but it works"
         let own = WriterAnswer.parse(#"{"say":"\#(long)","sign":"42 minutes. it works!"}"#)
         XCTAssertEqual([own?.say, own?.sign], [long, "42 minutes. it works!"])
         let cut = WriterAnswer.parse(#"{"say":"\#(long)"}"#)
-        XCTAssertEqual(cut?.sign, "oh my god, the pricing section took claude 42...")
+        XCTAssertEqual(cut?.say, long)
+        XCTAssertNil(cut?.sign, "never a part of a sentence")
         XCTAssertEqual(WriterAnswer.parse(#"{"say":"claude broke the build"}"#)?.sign, "claude broke the build", "no topic is held back")
         let speech = WriterAnswer.parse(#"{"say":"\#(String(repeating: "blah ", count: 60))"}"#)?.say ?? ""
         XCTAssertTrue(speech.count <= WriterAnswer.spokenMost && speech.hasSuffix("blah..."), speech)
@@ -688,7 +697,7 @@ final class LineWriterTests: XCTestCase {
         settle(run)
         let e = Event(at: clock.now, source: .clock, type: .checkIn, specificType: "idle")
         var reply = WriterAnswer.Reply()
-        reply.say = "hm, quiet"
+        (reply.say, reply.sign) = ("hm, quiet", "hm, quiet")
         run.home.sync { run.writerAnswered(reply, about: e, words: false, kind: .muse, askedAt: clock.now) }
         XCTAssertEqual(run.home.sync { run.writerSaid?.words }, "hm, quiet", "\(lines.all)")
         clock.now += 13 * 60_000
@@ -698,7 +707,7 @@ final class LineWriterTests: XCTestCase {
             run.run([.record(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule",
                                        facts: [NoticingRules.fact: "mail burst"], at: clock.now))])
             clock.now += 1000
-            reply.say = "hm, busy"
+            (reply.say, reply.sign) = ("hm, busy", "hm, busy")
             run.writerAnswered(reply, about: e, words: false, kind: .muse, askedAt: askedAt)
         }
         XCTAssertTrue(lines.all.contains("writer: the moment gets no words now, so its line is dropped"), "\(lines.all)")
@@ -716,11 +725,11 @@ final class LineWriterTests: XCTestCase {
         settle(run)
         let e = Event(at: clock.now, source: .clock, type: .checkIn, specificType: "idle")
         var reply = WriterAnswer.Reply()
-        reply.say = "hm, quiet"
+        (reply.say, reply.sign) = ("hm, quiet", "hm, quiet")
         run.home.sync { run.writerAnswered(reply, about: e, words: false, kind: .muse, askedAt: clock.now) }
         XCTAssertEqual(run.home.sync { run.writerSaid?.words }, "hm, quiet", "\(lines.all)")
         clock.now += 1000
-        reply.say = "yes! finally"
+        (reply.say, reply.sign) = ("yes! finally", "yes! finally")
         run.home.sync { run.writerAnswered(reply, about: e, words: false, askedAt: clock.now) }
         XCTAssertTrue(lines.all.contains("writer: a line was just said, so its line is dropped"), "\(lines.all)")
         XCTAssertEqual(run.home.sync { run.writerSaid?.words }, "hm, quiet")

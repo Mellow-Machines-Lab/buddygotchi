@@ -36,7 +36,7 @@ final class SoulTests: XCTestCase {
             XCTAssertTrue(soul.personality.contains("At heart Boop is "), soul.id)
             XCTAssertFalse(soul.personality.contains("\nVOICE\n") || soul.personality.contains("{\"say\""), soul.id)
             XCTAssertFalse(soul.voice.isEmpty || soul.examples.isEmpty, soul.id)
-            XCTAssertTrue(soul.examples.hasPrefix("LATELY\n"), "EXAMPLES is worked pages: \(soul.id)")
+            XCTAssertTrue(soul.examples.hasPrefix("TRUE NOW\n"), "EXAMPLES is worked pages: \(soul.id)")
         }
         // The pack's own talks as the writer's page did before there were souls.
         XCTAssertTrue(own.voice.hasPrefix("A quirky, cheeky, silly little pet"))

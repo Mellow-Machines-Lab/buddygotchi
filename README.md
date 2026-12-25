@@ -201,11 +201,12 @@ tools; in Codex it is read-only. The text holds:
   to 300 of the agent's last message. At a turn worth words (a long one, a
   third failure in a row), up to about 2,300 characters in all, with the
   agent's own steps, result and recap.
-- **What you said to Boop** while you held its button, cut to 300 characters.
+- **What you said to Boop** while you held its button, cut to 300 characters,
+  and the last things you said on your last day with it.
 - **Plain facts of your day:** that you're on a call, the kind of app in front,
   how many messages came, that a meeting runs, the weather.
-- **Boop itself:** its personality, its mood, the notes in `MEMORY.md` and the
-  last days' moods, with any words of yours they quote.
+- **Boop itself:** its personality, its mood, the notes in `MEMORY.md`, those
+  no dream has read yet, and the last days' moods, with any words of yours they quote.
 
 Anything shaped like a key or a password is taken out first, and so are blocks
 of code. A command or a file name inside a sentence stays. Boop keeps the text of your prompts in neither its transcript nor its

@@ -60,6 +60,23 @@ public struct LocalTime: Sendable {
         return p.count == 3 ? dayNumber(p[0], p[1], p[2]) : nil
     }
 
+    /// `text` with each day in it (`2026-12-17`) told from `today` too:
+    /// "2026-12-17 (2 days ago)". A small model gets the sum wrong, and
+    /// speaks of what is over as if it were to come.
+    static func dated(_ text: String, today: String) -> String {
+        guard let now = dayNumber(today) else { return text }
+        return text.replacing(/\b\d{4}-\d{2}-\d{2}\b/) { found in
+            guard isDay(String(found.output)), let day = dayNumber(String(found.output)) else { return String(found.output) }
+            let off = switch day - now {
+            case 0: "today"
+            case 1: "tomorrow"
+            case -1: "yesterday"
+            case let n: n > 0 ? "in \(n) days" : "\(-n) days ago"
+            }
+            return "\(found.output) (\(off))"
+        }
+    }
+
     /// Minutes since midnight of a `HH:mm`.
     public static func minutes(of clock: String) -> Int? {
         let p = clock.split(separator: ":").compactMap { Int($0) }

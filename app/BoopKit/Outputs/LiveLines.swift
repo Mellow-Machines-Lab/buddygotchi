@@ -27,6 +27,29 @@ public enum LiveLines {
         return parts.joined(separator: ", ")
     }
 
+    /// The newest of `notes` with a day in it that is close: it came since
+    /// the `last` day you were here, or it is today or tomorrow.
+    static func near(_ notes: [String], last: String?, today: String) -> String? {
+        guard let now = LocalTime.dayNumber(today) else { return nil }
+        let from = max(now - 4, last.flatMap(LocalTime.dayNumber).map { $0 + 1 } ?? now - 4)
+        return notes.last { note in
+            note.matches(of: /\d{4}-\d{2}-\d{2}/).contains { LocalTime.dayNumber(String($0.output)).map { from...now + 1 ~= $0 } ?? false }
+        }
+    }
+
+    /// The last things you said to Boop that day, for the writer alone: an
+    /// agent's brief has counts only.
+    static func lastSaid(_ d: DayDigest) -> String? {
+        let said = d.said.sorted { $0.at < $1.at }.suffix(2).map { "\"\($0.words)\"" }
+        return said.isEmpty ? nil : "\(d.weekday), the last they said to \(it): " + said.joined(separator: ", ")
+    }
+
+    /// What that day's work was: "Wednesday, their work was on landing until 23:50, and it failed 6 times".
+    static func lastWork(_ d: DayDigest) -> String? {
+        guard let work = d.threads.filter({ !looksLikeAnID($0.key) }).max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key else { return nil }
+        return "\(d.weekday), their work was on \(work) until \(d.last)" + (d.failed > 1 ? ", and it failed \(times(d.failed))" : "")
+    }
+
     static let it = "the pet"
 
     private static func turns(_ n: Int) -> String { n == 1 ? "1 turn" : "\(n) turns" }
