@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 3a9e1e646e9c7c1a -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 2147ca8b91b20083 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -979,7 +979,7 @@ unless it takes it as play.</li>
 checks and routine finishes. News that takes the stage does.</li>
 <li><strong>It forgives you only what you did.</strong> After pokes, shakes or rude words it may ask for a sorry
 and says &quot;I forgive you&quot;. After a failure it thanks you: &quot;I needed that&quot;.</li>
-<li><strong>Being told to hush hurts nobody.</strong> Boop goes quiet and its mood stays.</li>
+<li><strong>Being told to hush hurts nobody.</strong> Boop goes quiet and its mood stays. Only a rude &quot;shut up&quot; does.</li>
 </ul>
 <p>The rules are one table in the code, <code>MoodRules</code>.</p>
 </details>
@@ -1155,11 +1155,11 @@ writer then answers in its own words.</p>
 <tbody>
 <tr>
 <td class="wrap">&quot;what's claude doing?&quot;, &quot;did the tests pass?&quot;, &quot;how's the checkout going?&quot;</td>
-<td>Looks it up. &quot;claude: 3/7 done&quot;, &quot;tests failed&quot;, &quot;checkout: done!&quot;. One word of a thread's name is enough</td>
+<td>Looks it up. &quot;claude: 3/7 done&quot;, &quot;tests failed&quot;, &quot;checkout: done!&quot;. One word of a thread's name is enough. Of threads that share it, Boop takes the one with the most of your words</td>
 </tr>
 <tr>
-<td class="wrap">&quot;what did I miss?&quot;, &quot;which ones finished?&quot;, &quot;did anything fail?&quot;</td>
-<td>The newest result, from while you were away too, for ten minutes after you return</td>
+<td class="wrap">&quot;did it work?&quot;, &quot;which one was that?&quot;, &quot;what did I miss?&quot;, &quot;which ones finished?&quot;</td>
+<td>The newest result, or two or three by name, from the last hour. What came while you were away counts from your return</td>
 </tr>
 <tr>
 <td class="wrap">&quot;is it finished?&quot;, &quot;how much longer?&quot; while it works</td>
@@ -1171,7 +1171,7 @@ writer then answers in its own words.</p>
 </tr>
 <tr>
 <td class="wrap">&quot;yes&quot;, &quot;ok&quot;, &quot;approve it&quot; while an agent waits</td>
-<td>Never answers for you. &quot;that's ur job&quot;</td>
+<td>Never answers for you. &quot;that's ur job&quot;. With more to it (&quot;ok shh&quot;, &quot;ok thanks&quot;), it answers the rest</td>
 </tr>
 <tr>
 <td class="wrap">&quot;not now&quot;, &quot;in a minute&quot; while an agent waits</td>
@@ -1186,7 +1186,7 @@ writer then answers in its own words.</p>
 <td>A whisper, then quiet for 30 minutes. Your next words to it end that. &quot;Calm down&quot; is no order to be quiet: it only nods</td>
 </tr>
 <tr>
-<td class="wrap">&quot;I'm on a call&quot;, &quot;not now&quot;</td>
+<td class="wrap">&quot;I'm on a call&quot;, &quot;not now&quot;, &quot;don't bother me&quot;</td>
 <td>The same quiet, shown on the sign with no word</td>
 </tr>
 <tr>
@@ -1202,8 +1202,12 @@ writer then answers in its own words.</p>
 <td>Forgives you. &quot;it's ok &lt;3&quot;</td>
 </tr>
 <tr>
-<td class="wrap">&quot;you're stupid&quot;, &quot;shut up&quot;</td>
+<td class="wrap">&quot;you're stupid&quot;</td>
 <td>Is hurt</td>
+</tr>
+<tr>
+<td class="wrap">&quot;shut up&quot;</td>
+<td>Is hurt, and goes quiet for 30 minutes</td>
 </tr>
 <tr>
 <td class="wrap">&quot;you little weirdo&quot;, &quot;lol you're so dumb&quot;</td>
@@ -1214,7 +1218,7 @@ writer then answers in its own words.</p>
 <td>Comforts you, and is sad with you. &quot;*hug*&quot;</td>
 </tr>
 <tr>
-<td class="wrap">&quot;I'm tired&quot;, &quot;I'm nervous&quot;</td>
+<td class="wrap">&quot;I'm tired&quot;, &quot;I'm terrified&quot;</td>
 <td>Comforts you, tells you to go slowly, and keeps its own mood</td>
 </tr>
 <tr>
@@ -1234,7 +1238,7 @@ writer then answers in its own words.</p>
 <td>&quot;anytime!&quot;, &quot;i know ;)&quot;, &quot;love u too&quot;</td>
 </tr>
 <tr>
-<td class="wrap">&quot;we did it&quot;, &quot;wish me luck&quot;</td>
+<td class="wrap">&quot;we did it&quot;, &quot;phew&quot;, &quot;wish me luck&quot;</td>
 <td>Cheers. &quot;you got this!&quot; While it is cross or sad: &quot;ok, nice&quot;. It lifts Boop a level, but only a sorry gets &quot;I forgive you&quot;</td>
 </tr>
 <tr>

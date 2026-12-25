@@ -302,7 +302,9 @@ public final class Core {
         newsWaitsSince.flatMap { left in newsWaitsFrom.map { StatusReply.Away(left: left, back: $0) } }
     }
     /// How each agent's last turn ended, for the top line while it's the
-    /// front agent (`pipKind`), until it works again or `unseenMs` passes.
+    /// front agent (`pipKind`) for `unseenMs`, and for the list (`list`) as
+    /// long as a sign calls it news (`StatusReply.checkMs`), or until it
+    /// works again.
     var endings: [String: Unseen] = [:]
     /// The front agent whose work turn just ended, and when: the screen
     /// stays with it while its finish plays (`finishHoldMs`).
@@ -1142,9 +1144,12 @@ public final class Core {
             ($0.turn.lastEndedAt ?? $0.lastEventAt, $0.order) > ($1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
         }
         let busy = Set(working.map(\.key)), showing = Set(cards.showing(in: cardOrder(at: now), at: now))
-        // The front one's as its top line says it: the list opens over it.
-        let front = watched(at: now)
-        let all = (shown + dismissed + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
+        // At rest, how its last turn ended while that's news, as a sign that
+        // counts it says ("3 done"): the row below forgets it once you've seen it.
+        let all = (shown + dismissed + working + rested).map { s in
+            let kind = pipKind(s.key, shown: shown, busy: busy, showing: showing, at: now)
+            return (s, String(kind == "i" ? endings[s.key]?.kind ?? kind : kind))
+        }
         let names = threadNames
         let given = snapshot
         // The rows from `skip`: as many of the window as fit the line.

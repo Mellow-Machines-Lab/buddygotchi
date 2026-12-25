@@ -245,6 +245,9 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(pip(rig, a()), "d", "kept a while")
         rig.wait(2000)
         XCTAssertEqual(pip(rig, a()), "i", "then it rests")
+        rig.pipeline.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["d"], "the list says it as long as a sign counts it done")
+        rig.pipeline.drawer(open: false, at: rig.now)
         work(minutes: 15)
         XCTAssertEqual(pip(rig, a()), "w")
         rig.send(.turnEnd, session: "a")
@@ -542,7 +545,7 @@ final class WatchTests: XCTestCase {
         rig.core.drawer(open: true, at: rig.now)
         XCTAssertEqual(pip(rig, key(rig, "a")), "d")
         XCTAssertEqual(rig.state.list?.map(\.status), ["d"])
-        rig.wait(Core.unseenMs + 1000)
+        rig.wait(StatusReply.checkMs + 1000)
         rig.core.drawer(open: true, at: rig.now)
         XCTAssertEqual(rig.state.list?.map(\.status), ["i"], "then it rests, never works")
     }

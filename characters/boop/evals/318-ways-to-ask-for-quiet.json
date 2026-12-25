@@ -1,0 +1,11 @@
+{
+  "name": "More ways to ask for quiet",
+  "case": "The person asks for quiet in plain words, and Boop goes quiet. A rude \"shut up\" hushes it too, and hurts.",
+  "why": "words.md: the [hush silent] and [hush silent ouch] rows",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "don't bother me for a bit", "expect": {"move": "hush"}},
+    {"event": "said", "at": "40m", "words": "one sec, phone's ringing", "expect": {"move": "hush"}},
+    {"event": "said", "at": "80m", "words": "shut up", "expect": {"move": "hush", "react": "wounded"}}
+  ]
+}

@@ -701,7 +701,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         /// What a row is to the faces and the mood map: the first of these
         /// whose tags it all has. The reply is the first tag.
         static let slots: [(tags: Set<String>, slot: Slot, cues: Set<MoodRules.Cue>)] = [
-            (["hush"], .wordsHush, [.hush]), (["ouch"], .wordsRude, [.rudeWords]),
+            // A rude "shut up" hurts, and hushes it all the same.
+            (["hush", "ouch"], .wordsRude, [.rudeWords]), (["hush"], .wordsHush, [.hush]), (["ouch"], .wordsRude, [.rudeWords]),
             // Sad news makes Boop sad with you; work that makes you cross, focused on it.
             (["comfort", "sad"], .wordsSad, [.sadNews]), (["comfort", "code"], .wordsFedUp, [.frustrated]), (["comfort"], .wordsWorn, []),
             (["thanks", "sorry"], .wordsSorry, [.sorry]),

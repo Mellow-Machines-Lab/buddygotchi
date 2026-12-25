@@ -117,13 +117,22 @@ final class SaidWordsTests: XCTestCase {
             XCTAssertTrue(RulesDecision.Words.reading(said, facts: waits).tags.contains(MomentOutput.silentTag), said)
             XCTAssertFalse(RulesDecision.Words.read(said).putOff, said)
         }
-        for said in ["what?", "yes?", "what do you want", "what's he want now", "ok what do i do", "what was i supposed to do again", "which one now?", "what's it about?",
+        for said in ["what?", "yes?", "what do you want", "what's he want now", "ok what do i do", "what was i supposed to do again", "what's it about?",
                      "who's asking?", "what's the hold up"] {
             XCTAssertEqual(RulesDecision.Words.read(said, facts: waits).reply, "status", said)
             XCTAssertNotEqual(RulesDecision.Words.read(said).reply, "status", said)
         }
+        // What comes after the "ok" is what you said; a yes with nothing else in it isn't Boop's.
+        for (said, reply) in [("ok shh", "hush"), ("okay okay stop yelling", "hush"), ("sure, i love you", "thanks"), ("ok thanks", "thanks"), ("ok good boy", "thanks"),
+                              ("ok i'm back", "hello"), ("ok you can talk now", "yes"), ("yeah yeah", "yes"), ("which one is asking", "status"), ("who's that", "status"),
+                              ("yes, approve it", "no"), ("yes, do it", "no"), ("ok ship it", "no"), ("yes, ship it", "no"), ("sure, run it", "no"), ("yeah go ahead", "no"),
+                              ("yes it's safe", "no"), ("yes that one", "no"), ("yeah it's ok", "no"), ("ok fine", "no"), ("yes thanks", "no")] {
+            XCTAssertEqual(RulesDecision.Words.read(said, facts: waits).reply, reply, said)
+        }
         XCTAssertEqual(RulesDecision.Words.read("ok i approved it", facts: waits).reply, "yes")
         XCTAssertFalse(RulesDecision.Words.read("ok i approved it", facts: waits).putOff, "answered, not put off")
+        XCTAssertTrue(RulesDecision.Words.reading("which one now?", facts: waits).tags.contains("waiting"))
+        XCTAssertTrue(RulesDecision.Words.reading("which one?").tags.contains("outcome"), "with nothing waiting, the one that just finished")
         XCTAssertEqual(RulesDecision.Words.read("which one is done?", facts: waits).reply, "status")
         XCTAssertFalse(RulesDecision.Words.reading("which one is done?", facts: waits).tags.contains("waiting"), "asked of another")
     }
