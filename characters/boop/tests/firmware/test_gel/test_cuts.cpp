@@ -99,6 +99,25 @@ const uint32_t kFrames[] = {16, 33};
 
 }  // namespace
 
+// A press's dip lands over a few frames, finer than a canvas px.
+void test_a_press_dips_by_steps() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms);
+    s.run(500);
+    const auto dip = [&] { return long(s.dy * 16 + s.face().engine().dipMore16); };
+    long last = dip();
+    for (const int to : {3, 0}) {
+      s.dy = to;
+      for (int i = 0; i < 20; ++i) {
+        s.frame();
+        TEST_ASSERT_LESS_THAN(3 * 16 * 2 / 3, std::labs(dip() - last));
+        last = dip();
+      }
+      TEST_ASSERT_EQUAL(to * 16, last);
+    }
+  }
+}
+
 // the floor and into its squash as it lands, both as far as ever.
 void test_a_finishs_hop_snaps_over_two_frames() {
   const Surface s{kW, kH, nullptr, 110};

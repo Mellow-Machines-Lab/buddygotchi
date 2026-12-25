@@ -103,7 +103,7 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   beatClip_ = nullptr, called_ = false;
   for (int i = 0; i < 5; ++i) beatFrom_[i] = 0, beatOn_[i] = false;
   for (auto& m : marks_) m = rig::Ramp{};
-  earSide_ = 1, earNow_ = earReach_ = 0, look_ = SceneState::kNone, lit_ = false;
+  earSide_ = micSide_ = 1, earNow_ = earReach_ = 0, look_ = SceneState::kNone, lit_ = false;
   pawPhaseQ_ = 0, fastSeen_ = 0;
   pointer_ = pointerNear_ = false, pointerX_ = pointerY_ = 0;
   for (int i = 0; i < kFollows; ++i) followTo_[i] = followBy_[i] = 0;
@@ -601,13 +601,18 @@ void GelFace::showWithYou(uint32_t t) {
   // The one mark beside it, each fading in and out; the ear's on the Mac's
   // side, gone in before it comes out on the other.
   if (side != earSide_ && !marks_[int(MarkBy::kEar) - 1].value(t)) earSide_ = side;
+  if (side != micSide_ && !marks_[int(MarkBy::kMuted) - 1].value(t)) micSide_ = side;
   for (int i = 0; i < kMarks; ++i)
-    marks_[i].retarget(int(o.mark) == i + 1 && (o.mark != MarkBy::kEar || side == earSide_) ? 1000 : 0, t);
+    marks_[i].retarget(int(o.mark) == i + 1 && (o.mark != MarkBy::kEar || side == earSide_) &&
+                               (o.mark != MarkBy::kMuted || side == micSide_)
+                           ? 1000
+                           : 0,
+                       t);
   Engine::With& w = engine_->with;
   auto opacity = [&](MarkBy m) { return (marks_[int(m) - 1].value(t) * 255 + 500) / 1000; };
   w.ticks = opacity(MarkBy::kTicks), w.notes = opacity(MarkBy::kNotes), w.heard = opacity(MarkBy::kEar),
   w.muted = opacity(MarkBy::kMuted);
-  w.side = mac ? mac : 1;
+  w.side = earSide_, w.mutedSide = micSide_;
   w.notesMs = t - beatFrom_[int(BeatBy::kMusic)], w.heardMs = t - beatFrom_[int(BeatBy::kSpeaking)];
   // To the pointer while it has the eyes, a little more toward its reach,
   // and further at the edge nearest the board, reaching toward it.
@@ -696,6 +701,7 @@ void GelFace::showLively(uint32_t dt, uint32_t t) {
   Engine& e = *engine_;
   const F unit = F(kPxPerUnit);
   lively_.advance(dt, clipChannels(), e.life()[0] * unit, e.acting.slide.x * unit, deskOut(t));
+  e.slideMore256 = lively_.slideMore256();
   e.faceLagX16 = lively_.faceX16(), e.faceLagY16 = lively_.faceY16();
 }
 
@@ -1276,6 +1282,16 @@ void GelFace::followCard(uint32_t t) {
   if (card_.on) card_.ms = std::min(card_.ms, t - cardUpAt_);
 }
 
+void GelFace::followDip(int dy, uint32_t t) {
+  constexpr int kDipMs = 24;
+  const uint32_t dt = t - drawnAt_;
+  const int to = dy * 16;
+  dip16_ = dt > 200 ? to : dip16_ + (to - dip16_) * int(dt) / int(dt + kDipMs);
+  if (std::abs(to - dip16_) < 4) dip16_ = to;
+  drawnAt_ = t;
+  engine_->dipMore16 = dip16_ - to;
+}
+
 // The lane is drawn at the panel's size too (render/gel/lane.h), so the
 // canvas is left to the test pattern.
 bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, const char* bubble, const char* caption,
@@ -1285,6 +1301,7 @@ bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, 
   size_ = {native->width, native->height, native->corner};
   followCard(t);
   showScene(t);
+  followDip(show.dy, t);
   cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,
                           lastTick_, stream_, t, &passing, drawer_, caption, &card_);
   return true;

@@ -336,10 +336,10 @@ class GelFace final : public Face {
   // The marks, by MarkBy less one: the key's ticks, the notes, the ear's
   // sound, the muted mic. The ear's is the hand's at its ear too (ear),
   // on earSide_, -1 the left: the Mac gone to the other side, it goes in
-  // before it comes out there.
+  // before it comes out there; and so does the mic, on micSide_.
   static constexpr int kMarks = 4;
   rig::Ramp marks_[kMarks];
-  int earSide_ = 1;
+  int earSide_ = 1, micSide_ = 1;
   bool pointer_ = false, pointerNear_ = false;
   int pointerX_ = 0, pointerY_ = 0;
   // What it follows on the rig's channels, over the mixer's: the lean, the
@@ -467,6 +467,11 @@ class GelFace final : public Face {
   void followCard(uint32_t t);
   bool cardUp_ = false;
   uint32_t cardUpAt_ = 0;
+  // The press's dip (SceneShow::dy) eases in and out over a few frames:
+  // where it is now, sixteenths of a px, as of the last frame, drawnAt_.
+  void followDip(int dy, uint32_t t);
+  int dip16_ = 0;
+  uint32_t drawnAt_ = 0;
   // The show's scene it acts out (render/gel/show_scene.h): which, from when,
   // and the pose it left it in, which it comes back to its own from.
   void showScene(uint32_t t);

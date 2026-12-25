@@ -780,11 +780,12 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   c.forward = scalar(life[2] + e.pull[2].x * q(.3));
   c.grabX = scalar(e.pull[0].x);
   c.grabY = scalar(e.pull[1].x);
-  c.dy = dy;
+  c.dy = dy, c.dyMore16 = e.dipMore16;
   c.blink = std::max(c.blink, sleepyLids(e));
   // Bright: its eyes a little wider (the Mac's energy).
   if (e.energy == Energy::kBright) c.eyeSize = c.eyeSize * kBrightEyes / 4096;
   applyRig(c, rig);
+  c.slide += e.slideMore256 * 16 / kPxPerUnit;
   // Canvas px to the panel's, as the rig's lift and x are drawn; y down.
   c.faceDx16 = e.faceLagX16 * 128 / kPxPerUnit, c.faceDy16 = -e.faceLagY16 * 128 / kPxPerUnit;
   c.nod = e.faceNod;

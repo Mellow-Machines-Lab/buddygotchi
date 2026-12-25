@@ -213,7 +213,7 @@ void paintWith(Raster& r, const Engine& e, const rig::Anchors& at) {
   if ((r.fade = w.ticks)) typingTicks(r, at, e.typingPhase, e.typingFast);
   if ((r.fade = w.notes)) notes(r, at, w.notesMs);
   if ((r.fade = w.heard)) heard(r, e, at, w.side, w.heardMs);
-  if ((r.fade = w.muted)) mutedMic(r, at, w.side);
+  if ((r.fade = w.muted)) mutedMic(r, at, w.mutedSide);
   r.fade = 255;
 }
 

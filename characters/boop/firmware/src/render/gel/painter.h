@@ -11,7 +11,7 @@ namespace render::gel {
 // Q12 raster controls, fed by the deterministic engine.
 struct PaintControls {
   int lean = 0, squash = 0, dent = 0, blink = 0, gaze = 0;
-  int ripple = 0, lift = 0, roll = 0, forward = 0, grabX = 0, grabY = 0, dy = 0;
+  int ripple = 0, lift = 0, roll = 0, forward = 0, grabX = 0, grabY = 0, dy = 0, dyMore16 = 0;
   int slide = 0;  // a gag's slide, and the rig's x: the whole dome, sideways
   // The rig's reach and melt (applyRig), Q12: one side stretched out, its
   // right for more than 0, and the other pinched in; and how far it has
