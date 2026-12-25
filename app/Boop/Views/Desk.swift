@@ -605,6 +605,12 @@ final class AgentLights {
     }
 }
 
+extension View {
+    /// At half strength as one picture, or a light would show through the
+    /// Boop that stands on it.
+    func dimmed(_ dim: Bool) -> some View { compositingGroup().opacity(dim ? 0.5 : 1) }
+}
+
 /// A small Boop on its agent's light: the person's colour, always, and the
 /// light says which agent it is.
 struct LitBoop: View {
@@ -619,7 +625,6 @@ struct LitBoop: View {
 
     var body: some View {
         CutBoop(look: look, color: color, width: width)
-            .opacity(faint ? 0.5 : 1)
             .padding(.horizontal, width * 0.16)
             .background(alignment: .bottom) {
                 Glow(color: light)
@@ -627,6 +632,7 @@ struct LitBoop: View {
                     .opacity(strength)
                     .offset(y: width * 0.28)
             }
+            .dimmed(faint)
     }
 }
 

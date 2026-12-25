@@ -77,8 +77,9 @@ struct StackView: View {
         .frame(width: Self.bar)
         .background {
             Self.shape(left: state.left, free: state.dragging).fill(Theme.night)
-                // Its edge, on a dark wallpaper.
-                .overlay(Self.shape(left: state.left, free: state.dragging).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+                // Its edge, on a dark wallpaper: none along the screen's own.
+                .overlay(Self.shape(left: state.left, free: state.dragging).strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                    .padding(state.left ? .leading : .trailing, state.dragging ? 0 : -1))
                 .shadow(color: .black.opacity(0.25), radius: 7, y: 3)
         }
         .rotationEffect(.degrees(state.dragging ? -4 : 0))
@@ -112,7 +113,7 @@ struct StackView: View {
                 .frame(width: Self.boop, height: asks ? Self.askerPlace : Self.place)
                 .offset(x: out)
                 // Resting, or while another needs you, it's in the dark.
-                .opacity(pointed || asks || saying ? 1 : asking || (session.status == .idle && !finished) ? 0.5 : 1)
+                .dimmed(!(pointed || asks || saying) && (asking || (session.status == .idle && !finished)))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

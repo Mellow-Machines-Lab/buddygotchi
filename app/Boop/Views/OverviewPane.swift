@@ -245,10 +245,11 @@ private struct AskRows: View {
     private func row(_ session: SessionSummary) -> some View {
         let sub = session.target == nil ? session.askLine : session.ask
         return HStack(spacing: Theme.gapSnug) {
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
+                // Its middle is over the rows' Boops', and so is its text.
                 CutBoop(look: .asking, color: model.color, width: 44)
                     .shadow(color: Color(hex: "#5A3200").opacity(0.35), radius: 3, y: 3)
-                    .padding(.leading, -6)
+                    .padding(.leading, -4)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(session.title).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.onAmber)
                         .lineLimit(2)  // cut: whole in .help
