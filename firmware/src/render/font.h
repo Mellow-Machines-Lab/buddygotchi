@@ -12,9 +12,14 @@ namespace render {
 // ends a cut in it, one cell where ".." takes two.
 constexpr int kEllipsis = 96;
 
+// A Latin glyph is as wide as its letter: its cell is its advance and `pad`
+// px more on either side, for ink that hangs over. A wide glyph's cell is
+// two columns of `col` px, a halfwidth one's is one.
 struct Font {
-  uint8_t w, h, baseline, count;
-  const uint8_t* data;  // 4-bit coverage, high nibble first, row by row
+  uint8_t h, baseline, count, col, pad;
+  const uint8_t* advances;
+  const uint16_t* starts;  // where each glyph's cell starts in `data`
+  const uint8_t* data;     // 4-bit coverage, high nibble first, row by row
 };
 
 extern const Font& kSmall;  // 8 × 18 cells: on the gel, art only, never words to read
@@ -29,6 +34,13 @@ int glyphCount(const char* text);
 // A Geist index, a supported CJK scalar, or -1 at the end. Advances one UTF-8 character.
 int nextGlyph(const char*& p);
 inline int columns(int g) { return g > kEllipsis && !(g >= 0xFF61 && g <= 0xFF9F) ? 2 : 1; }
+// How far a glyph moves the next, how far its cell starts before it, and
+// how wide the cell is, px.
+inline int advanceOf(const Font& f, int g) { return g < f.count ? f.advances[g] : columns(g) * f.col; }
+inline int padOf(const Font& f, int g) { return g < f.count ? f.pad : 0; }
+inline int cellOf(const Font& f, int g) { return advanceOf(f, g) + 2 * padOf(f, g); }
+// The columns of the longest whole prefix at most `room` px wide.
+int columnsIn(const Font& f, const char* text, int room);
 // Bytes of the longest whole prefix that fits this many columns.
 int bytesOf(const char* text, int cols);
 // Packed 4-bit coverage for one scan line. A wide glyph can be 40 pixels.
@@ -47,6 +59,8 @@ int cutAt(const char* text, int most);
 // NUL-terminated, into `out` (`lineBytes` per line). Returns how many
 // lines.
 int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes);
+// The same with lines of at most `room` px in `f`.
+int wrapText(const Font& f, const char* text, int room, int maxLines, char* out, int lineBytes);
 // `text` as the fonts draw it, into `out` (`n` bytes): accented letters as
 // their plain letter, "·" kept, anything else unknown "?", a line break or
 // tab a space, and no spaces at either end. More than `maxGlyphs` columns,

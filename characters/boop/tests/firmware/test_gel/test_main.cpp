@@ -2602,7 +2602,7 @@ static void test_cjk_lane_and_flying_words_agree_on_whole_pixels() {
   Raster ra{sa}, rb{sb};
   const uint16_t ink = rgb565(140, 223, 203);
   const char* mixed = "A中あ한ｶ!";
-  TEST_ASSERT_EQUAL_INT(20 + 9 * kLarge.w, text(ra, kLarge, 20, 20, mixed, ink));
+  TEST_ASSERT_EQUAL_INT(20 + stringWidth(kLarge, mixed), text(ra, kLarge, 20, 20, mixed, ink));
   text16(rb, kLarge, 20 * 16, 20 * 16, mixed, ink);
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
 
@@ -2613,9 +2613,9 @@ static void test_cjk_lane_and_flying_words_agree_on_whole_pixels() {
   text16(rb, f, 20 * 16, 140 * 16, "A一二三四五六七八九十", ink);
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
 
-  // Four columns leave three before the ellipsis. Only one wide glyph fits
-  // there.
-  TEST_ASSERT_EQUAL_INT(20 + 3 * kSign.w, text(ra, kSign, 20, 200, "中文かな", ink, 4 * kSign.w));
+  // Room for one wide glyph and the ellipsis, and not for a second.
+  TEST_ASSERT_EQUAL_INT(20 + stringWidth(kSign, "中…"),
+                        text(ra, kSign, 20, 200, "中文かな", ink, stringWidth(kSign, "中文")));
   text(rb, kSign, 20, 200, "中…", ink);
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
 }
@@ -2628,7 +2628,8 @@ static void test_text_glides_between_pixels() {
   Surface sa{502, 410, a.data()}, sb{502, 410, b.data()};
   Raster ra{sa}, rb{sb};
   ra.text("grep x", 200, 100, rgb565(140, 223, 203), kLarge);
-  text16(rb, kLarge, (200 - 6 * kLarge.w / 2) * 16, (100 - kLarge.h / 2) * 16, "grep x", rgb565(140, 223, 203));
+  text16(rb, kLarge, (200 - stringWidth(kLarge, "grep x") / 2) * 16, (100 - kLarge.h / 2) * 16, "grep x",
+         rgb565(140, 223, 203));
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), a.size() * 2);
   // Moved down 7 sixteenths at a time (under half a pixel): its ink's
   // middle is lower each time.
@@ -2881,7 +2882,8 @@ static void test_the_lane_cuts_as_the_canvas_does() {
   Surface cut{kW, kH, a.data()}, whole{kW, kH, b.data()};
   Raster rc{cut}, rw{whole};
   rc.limit = rw.limit = kH;
-  text(rc, kSign, 0, 0, "claude \xC2\xB7 what does the turn do", 0xffff, 24 * kSign.w);
+  text(rc, kSign, 0, 0, "claude \xC2\xB7 what does the turn do", 0xffff,
+       stringWidth(kSign, "claude \xC2\xB7 what does the tu"));
   text(rw, kSign, 0, 0, "claude \xC2\xB7 what does the\xE2\x80\xA6", 0xffff);
   TEST_ASSERT_EQUAL_MEMORY(b.data(), a.data(), cut.bytes());
 }

@@ -61,7 +61,7 @@ uint16_t callInk(const Stream::Call& c) {
 // pixel when the middle is, so text at rest is crisp; on a surface of
 // another size, scaled to it.
 void centred16(Raster& r, const Font& f, int cx16, int cy16, const char* s, uint16_t ink) {
-  const int left16 = cx16 - glyphCount(s) * f.w / 2 * 16, top16 = cy16 - f.h / 2 * 16;
+  const int left16 = cx16 - stringWidth(f, s) / 2 * 16, top16 = cy16 - f.h / 2 * 16;
   if (r.s.width == 502 && r.s.height == 410) return text16(r, f, left16, top16, s, ink);
   bool ascii = true;
   for (const char* p = s; *p && ascii; ++p) ascii = *p >= 32 && *p <= 126;
@@ -229,10 +229,10 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
           centred16(r, big, toX * 16 + l.x16(k * 16 / 30),
                     underHead(surface, big, toY * 16 + l.y16(easeIn(k, 450) * 160 * 16 / 450)), c.text, ink);
       }
-      const int daze = c.style == CallStyle::kBonk2                              ? 1300
-                       : c.style == CallStyle::kThrow                            ? 700
+      const int daze = c.style == CallStyle::kBonk2                                  ? 1300
+                       : c.style == CallStyle::kThrow                                ? 700
                        : c.style == CallStyle::kNo || c.style == CallStyle::kTimeout ? 0
-                                                                             : 1000;
+                                                                                     : 1000;
       if (after < daze) dizzy(r, surface, l, at, after, fadeBy(after, daze, 200));
       if (c.style == CallStyle::kNo || c.style == CallStyle::kTimeout) break;
       const int stars = c.style == CallStyle::kBonk ? 3 : 5;
@@ -265,20 +265,20 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
     }
     case CallMove::kShatter: {  // bursting into its glyphs, which it swallows
       const char* p = c.text;
-      const int n = std::max(1, glyphCount(c.text)), mouthX = eyesX, mouthY = eyesY + l.y(36);
-      for (int i = 0; *p;) {
+      const int half = stringWidth(kLarge, c.text) / 2, mouthX = eyesX, mouthY = eyesY + l.y(36);
+      for (int i = 0, left = -half; *p;) {
         const char* start = p;
-        const int g = nextGlyph(p);
+        const int g = nextGlyph(p), wide = advanceOf(kLarge, g);
         const int out = easeOut(std::min(220, after), 220), in = easeIn(std::clamp(after - 320, 0, 480), 480);
         // In sixteenths of a pixel.
-        const int bx = (toX + (i - n / 2) * kLarge.w) * 16 + l.x16(70 * 16) * cos40(i * 5) / 1000 * out / 220;
+        const int bx = (toX + left + wide / 2) * 16 + l.x16(70 * 16) * cos40(i * 5) / 1000 * out / 220;
         const int by = toY * 16 + l.y16(46 * 16) * sin40(i * 5) / 1000 * out / 220;
         r.alpha = 255 - in * 200 / 480;
         char one[5] = {};
         std::memcpy(one, start, size_t(p - start));
         centred16(r, kLarge, lerp(bx, mouthX * 16, in, 480), underHead(surface, kLarge, lerp(by, mouthY * 16, in, 480)),
                   one, ink);
-        i += columns(g);
+        i += columns(g), left += wide;
       }
       break;
     }

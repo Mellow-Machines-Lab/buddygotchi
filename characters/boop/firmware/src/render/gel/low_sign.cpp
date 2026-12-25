@@ -97,33 +97,33 @@ LowSignLayout lowSignLayout(int width, int height, int corner, const LowSign& si
                         (tall > one ? kTallPad : kPad));
   };
   // What's beside the words, in a font.
-  const auto beside = [&](const Font& f) { return mark + (l.xp[0] ? kXpGap + glyphCount(l.xp) * f.w : 0); };
-  const int glyphs = glyphCount(folded);
-  l.h = one, l.lines = 1, l.large = glyphs * kSign.w <= inside(one) - beside(kSign);
+  const auto beside = [&](const Font& f) { return mark + (l.xp[0] ? kXpGap + stringWidth(f, l.xp) : 0); };
+  l.h = one, l.lines = 1, l.large = stringWidth(kSign, folded) <= inside(one) - beside(kSign);
   const Font& f = l.large ? kSign : kLarge;
-  const int most = (inside(one) - beside(kLarge)) / kLarge.w;
-  if (l.large || glyphs <= most) {
+  const int room = inside(one) - beside(kLarge), dots = advanceOf(kLarge, kEllipsis);
+  if (l.large || stringWidth(kLarge, folded) <= room) {
     std::strcpy(l.line[0], folded);
   } else if (sign.oneLine || noted) {
     // One line, cut where render::cutAt cuts it, ending "…".
-    const int at = bytesOf(folded, cutAt(folded, most - 1));
+    const int at = bytesOf(folded, cutAt(folded, columnsIn(kLarge, folded, room - dots)));
     std::memcpy(l.line[0], folded, size_t(at));
     std::memcpy(l.line[0] + at, "\xE2\x80\xA6", 4);
   } else {
     l.h = kTall + kLineStep;
-    l.lines = wrapText(folded, (inside(l.h) - beside(kLarge)) / kLarge.w, 2, l.line[0], LowSignLayout::kLineBytes);
+    l.lines = wrapText(kLarge, folded, inside(l.h) - beside(kLarge), 2, l.line[0], LowSignLayout::kLineBytes);
   }
-  for (int i = 0; i < l.lines; ++i) l.first = std::max(l.first, glyphCount(l.line[i]) * f.w);
+  for (int i = 0; i < l.lines; ++i) l.first = std::max(l.first, stringWidth(f, l.line[i]));
   l.first += beside(f);
   int widest = l.first;
   if (noted) {
     char all[LowSignLayout::kLineBytes];
     foldText(sign.note, kLowSignMostGlyphs, all, sizeof all);
-    const int cols = inside(one) / small.w, n = glyphCount(all);
-    const int at = n <= cols ? int(std::strlen(all)) : bytesOf(all, cutAt(all, cols - 1));
+    const bool whole = stringWidth(small, all) <= inside(one);
+    const int most = columnsIn(small, all, inside(one) - advanceOf(small, kEllipsis));
+    const int at = whole ? int(std::strlen(all)) : bytesOf(all, cutAt(all, most));
     std::memcpy(l.note, all, size_t(at));
-    std::strcpy(l.note + at, n <= cols ? "" : "\xE2\x80\xA6");
-    widest = std::max(widest, glyphCount(l.note) * small.w);
+    std::strcpy(l.note + at, whole ? "" : "\xE2\x80\xA6");
+    widest = std::max(widest, stringWidth(small, l.note));
   }
   l.w = widest + 2 * (l.lines > 1 ? kTallPad : kPad);
   l.x = (width - l.w) / 2, l.y = top;
@@ -180,8 +180,7 @@ void paintLowSign(Surface& s, const LowSign& sign) {
   if (l.xp[0]) text(r, f, right + kXpGap, textTop + (linesTall - f.h) / 2, l.xp, rgb565(kXpRgb));
   if (l.note[0]) {
     const Font& small = nameFont();
-    text(r, small, l.x + (l.w - glyphCount(l.note) * small.w) / 2, y + l.h - small.h - 7, l.note,
-         rgb565(kNarrationRgb));
+    text(r, small, l.x + (l.w - stringWidth(small, l.note)) / 2, y + l.h - small.h - 7, l.note, rgb565(kNarrationRgb));
   }
 }
 

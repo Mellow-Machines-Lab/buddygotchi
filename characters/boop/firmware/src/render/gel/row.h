@@ -32,9 +32,9 @@ constexpr int kBarTopCanvas = (kBarTop * kHeight + 409) / 410;
 // up to kRoomy parts the wide pitch, with kRowParts, the most the panel's
 // corners leave room for, the tight one, still a finger's 87 px as the touch
 // canvas's coarser columns land on the panel's (x * width / 320). A name has
-// the columns that keep it clear of the next one's, cut by fitName.
+// the room that keeps it clear of the next one's, cut by fitName.
 constexpr int kRowParts = 4, kRoomy = 3;
-constexpr int kPitch = 112, kTightPitch = 96, kNameCols = 10, kTightNameCols = 8;
+constexpr int kPitch = 112, kTightPitch = 96, kNameRoom = 100, kTightNameRoom = 84;
 // "+N": a pill.
 constexpr int kMoreW = 56, kMoreH = 36;
 // A small Boop's body in its sprite (mini.h's box): this many columns in
@@ -151,7 +151,7 @@ constexpr int kHeadDot = 11;
 // The fit, when both don't: a state's words ("needs your OK", "done") are
 // never cut, the name gives way; a work's term leaves the name kNameKeeps
 // columns (more when it's short) and is cut with "…" in the rest.
-constexpr int kNameKeeps = 14;
+constexpr int kNameKeeps = 182;
 HeadLine headLine(const Strip& strip, const HeadFacts& facts, int width, int height, int corner, int dx = 0);
 
 }  // namespace render::gel

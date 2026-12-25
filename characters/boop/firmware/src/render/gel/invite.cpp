@@ -224,12 +224,12 @@ void label(Raster& r, const char* word, int x, int y, int shown, int ms) {
     const int g = nextGlyph(p);
     char one[5] = {};
     std::memcpy(one, start, size_t(p - start));
-    const int gx = x + i * f.w, gy = y + 3 * sinTurn(ms * 4096 / 900 - i * 700) / 4096;
+    const int gx = x, gy = y + 3 * sinTurn(ms * 4096 / 900 - i * 700) / 4096;
     // Its rim: the glyph 2 px to each side, under it.
     for (const Point d : {Point{-2, 0}, Point{2, 0}, Point{0, -2}, Point{0, 2}})
       text(r, f, gx + d.x, gy + d.y, one, kRim);
     text(r, f, gx, gy, one, kCream);
-    i += columns(g);
+    i += columns(g), x += advanceOf(f, g);
   }
   r.alpha = 255;
 }
@@ -395,7 +395,7 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
   if (word) foldName(word, int(sizeof said) - 1, said, sizeof said), word = said;
   if (word && worded > 0) {
     const Font& f = kSign;
-    const int w = glyphCount(word) * f.w, reach = radius * 2;
+    const int w = stringWidth(f, word), reach = radius * 2;
     int x = spot.x + reach, y = spot.y - f.h / 2;
     if (invitesStroke(v)) {
       // By the middle of the passes' way: under it on its back, over it on
