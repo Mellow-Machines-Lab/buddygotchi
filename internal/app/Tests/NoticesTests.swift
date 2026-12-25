@@ -67,7 +67,7 @@ final class NoticesTests: XCTestCase {
         m.names = ["Checkout overflow fix", "Checkout copy pass"]
         XCTAssertEqual(due(m)?.thread, "Checko\u{2026}fix", "at a word")
         let signs = Signs.notice(RuntimeTests.steering.signs, Notices.Kind.waiting.rawValue, thread: due(m)?.thread)
-        XCTAssertTrue(signs.contains("Checko\u{2026}fix is done"), "\(signs)")
+        XCTAssertTrue(signs.contains("Checko\u{2026}fix: go see"), "\(signs)")
         XCTAssertFalse(signs.contains { $0.contains("..") })
     }
 

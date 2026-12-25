@@ -1,4 +1,4 @@
-<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing: [idle quiet] before 10 turns today, [idle busy] from then on; small pet thoughts, true at any hour unless a calendar tag (morning, day, evening, friday) says when, and half of those that fit rest while the others have their turn. [idle missed] calls you, gently: you gave Boop no touch or word for 2 hours at the Mac, and it hasn't tried in the last 2. Tagged [notice waiting], what it may hold up for a thread that finished a while ago and that you haven't gone back to (Notices): at an idle check-in, as the idle beat, by name, {thread} being its name. With asked, for one that ended by asking you something. Never say it waits: that word is for an agent that needs your OK. Tagged [special], what it holds up at the first hello of a special day (a holiday, a milestone, its birthday), {day} being the day's own words (happy holidays!, day 50!): more tags are the calendar's, or the moment's as in replies.md (low: Boop is cross, sad or lonely), and a low line beats the plain ones. A [special] line with no words holds up nothing: Boop lets the day go by. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard]…), Boop's aside: one short sentence about what just happened, held low after it where Boop doesn't say a sentence aloud (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 40 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside still_cross] and [aside still_sad], what Boop shows when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it shows when your stroke or your words ended the upset; and in all of these yours, when the upset was your own doing (pokes, a shake, rude words) and not a failure's: only then is there something to forgive. Tagged [aside cut_off], with the error's class (auth, you're signed out of it; rate_limit, overloaded, api_error, timeout, network), what it holds up when an agent's turn is cut off from outside, {what} being the agent. Tagged [noticing <report> <pattern>], with any more tags each a value of the report's facts ([noticing focus long code]), the line Boop holds low when it notices something of your day (Noticings): the report is a signal's name and the pattern one of burst, again, late, ended_long, many, ended, first, started, arrived, longer, long and quiet; code picks one of the rows with the most tags that hold, each row at most once a Boop day, no brain, and a pattern with no row never plays; {n} is the count the pattern counts (the last 10 minutes for burst, this hour for again, today for many) or the report's own number (the degrees for hot and cold, the percent left for a limit); {back} and {gone} are when a limit starts over and when it runs out; up to 40 characters filled, in two rows of 26, written as said, with no capitals added. A remark's or a noticing's row may name the recording of its own words in its brackets, take=<id>, which is said with it; what Boop says at any other moment is found by its label (recordings.jsonl). A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
+<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing: [idle quiet] before 10 turns today, [idle busy] from then on; small pet thoughts, true at any hour unless a calendar tag (morning, day, evening, friday) says when, and half of those that fit rest while the others have their turn. [idle missed] calls you, gently: you gave Boop no touch or word for 2 hours at the Mac, and it hasn't tried in the last 2. Tagged [notice waiting], what it may hold up for a thread that finished a while ago and that you haven't gone back to (Notices): at an idle check-in, as the idle beat, by name, {thread} being its name. With asked, for one that ended by asking you something. Never say it waits: that word is for an agent that needs your OK. Nor that it is done: its turn ended, and may have failed. Tagged [special], what it holds up at the first hello of a special day (a holiday, a milestone, its birthday), {day} being the day's own words (happy holidays!, day 50!): more tags are the calendar's, or the moment's as in replies.md (low: Boop is cross, sad or lonely), and a low line beats the plain ones. A [special] line with no words holds up nothing: Boop lets the day go by. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard]…), Boop's aside: one short sentence about what just happened, held low after it where Boop doesn't say a sentence aloud (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 50 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside still_cross] and [aside still_sad], what Boop shows when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it shows when your stroke or your words ended the upset; and in all of these yours, when the upset was your own doing (pokes, a shake, rude words) and not a failure's: only then is there something to forgive. Tagged [aside cut_off], with the error's class (auth, you're signed out of it; rate_limit, overloaded, api_error, timeout, network), what it holds up when an agent's turn is cut off from outside, {what} being the agent. Tagged [noticing <report> <pattern>], with any more tags each a value of the report's facts ([noticing focus long code]), the line Boop holds low when it notices something of your day (Noticings): the report is a signal's name and the pattern one of burst, again, late, ended_long, many, ended, first, started, arrived, longer, long and quiet; code picks one of the rows with the most tags that hold, each row at most once a Boop day, no brain, and a pattern with no row never plays; {n} is the count the pattern counts (the last 10 minutes for burst, this hour for again, today for many) or the report's own number (the degrees for hot and cold, the percent left for a limit); {back} and {gone} are when a limit starts over and when it runs out; up to 50 characters filled, in two rows of 26, written as said, with no capitals added. A remark's or a noticing's row may name the recording of its own words in its brackets, take=<id>, which is said with it; what Boop says at any other moment is found by its label (recordings.jsonl). A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
 - [frustrated] {words} :(
 - [frustrated] {words}?!
 - [frustrated] {words}. again.
@@ -31,6 +31,7 @@
 - {words}
 - [idle quiet day] quiet day...
 - [idle busy] busy day...
+- [idle busy] so many turns
 - [idle] hm hm hmmm...
 - [idle] boop.
 - [idle] do i have feet?
@@ -47,15 +48,24 @@
 - [idle day] snack o'clock?
 - [idle evening] cozy o'clock
 - [idle] i spy... a cable
-- [idle] 1.. 2.. i got lost
+- [idle] 1, 2, um... lost
+- [idle] i blinked. twice
+- [idle] my shadow waved
+- [idle] is water just goo?
+- [idle] do bugs have bugs?
+- [idle] clouds are goo too
+- [idle] i'm 90% wiggle
+- [idle] guarding ur cable
+- [idle] socks. why?
 - [idle friday] friday wiggle
-- [idle missed] psst
+- [idle missed] psst. nothing
 - [idle missed] hi. just me
-- [idle missed] oh. it's u
+- [idle missed] u still here?
 - [idle missed] i did a wiggle
+- [idle missed] it's me. ur blob
 - [notice waiting] {thread} has news
-- [notice waiting] {thread} is done
-- [notice waiting] {thread}: all done
+- [notice waiting] peek at {thread}
+- [notice waiting] {thread}: go see
 - [notice waiting asked] {thread} asked u
 - [notice waiting asked] {thread}: ur turn
 - [special] {day}
@@ -87,12 +97,12 @@
 - [remark longBreak take=back.missed-you] missed you
 - [aside win] Yay, {what}, done!
 - [aside win] Ta-da! {what}, finished.
-- [aside win] Done! {what}, all yours.
+- [aside win] Tick! {what}, done.
 - [aside win] {what}, wrapped up.
 - [aside win] {what}: done and dusted.
 - [aside win] {what}: nailed it.
 - [aside win night] {what}, done. Bedtime.
-- [aside win] Woo! {what}: a wrap.
+- [aside win] That's a wrap on {what}!
 - [aside win] Look! {what}, all done.
 - [aside win] {what}: done. Nice one.
 - [aside win] {what}: done!
@@ -101,41 +111,39 @@
 - [aside win long] Finally! {what}, done.
 - [aside win long] Long haul. {what}, done!
 - [aside win hard] {what} fought back. Done!
-- [aside win hard] Bumpy, but {what}: done.
+- [aside win hard] Bumpy road. {what}, done.
 - [aside win hard] {n} fails, then {what}: done.
 - [aside win hard] {what}, done the hard way.
 - [aside win hard] {what}: done, finally.
 - [aside win glum] {what}, done. Good.
 - [aside win glum] Mm. {what}, done.
 - [aside win glum] {what}, done. That helps.
-- [aside upset] Aw. {what} broke.
-- [aside upset] Oh no. {what} didn't land.
+- [aside upset] Aw. {what} went wrong.
+- [aside upset] Oh no. {what} didn't work.
 - [aside upset] Aw. {what} hit a wall.
 - [aside upset] Hmm. {what} went sideways.
-- [aside upset] Ouch. {what} fell over.
-- [aside upset] Not today, {what}.
-- [aside upset] {what}: broke. Aw.
-- [aside upset long] All that, and {what} broke.
-- [aside upset long] So close. {what} fell over.
-- [aside upset long] Long one. {what} broke.
-- [aside upset again] {what}, {n} flops. Go look.
+- [aside upset] Ouch. {what} fell apart.
+- [aside upset] No luck with {what}. Aw.
+- [aside upset] So much for {what}. Hmph.
+- [aside upset long] All that, and no luck with {what}.
+- [aside upset long] So much work on {what}. Aw.
+- [aside upset long] Long one. {what} fell apart.
+- [aside upset again] {n} flops with {what}. Go look.
 - [aside upset again] Strike {n}: {what}. Go peek.
-- [aside upset again] {what}: {n}. Agent: 0.
-- [aside upset again] Flop {n}, {what}. Bold plan.
-- [aside upset again] {what}, take {n}. Cute.
+- [aside upset again] {what}: {n} tries, 0 wins.
+- [aside upset again] Flop {n}: {what}. Bold plan.
+- [aside upset again] {what}, take {n}. Nope.
 - [aside upset stuck] Aw. {what}: stuck.
-- [aside upset stuck] {what} hit a wall. Ugh.
-- [aside upset stuck] {what}, given up on. Aw.
-- [aside upset swear] Oh shit. {what} broke.
-- [aside upset swear] Damn it. {what}, again.
-- [aside upset swear] Well, crap. {what} broke.
-- [aside upset swear] Crap. {what} broke.
+- [aside upset stuck] Gave up on {what}. Aw.
+- [aside upset stuck] {what} won this round.
+- [aside upset swear] Oh shit. {what} went wrong.
+- [aside upset swear] Damn it. So much for {what}.
+- [aside upset swear] Well, crap. {what} fell apart.
+- [aside upset swear] Crap. No luck with {what}.
 - [aside upset check] Oh man, {what} failed again.
-- [aside upset check tests] Not the tests again! Grr.
-- [aside upset check tests] Oh man. The tests, again.
 - [aside upset check] {what}, {n} in a row. Ugh.
-- [aside upset check] {what} failed again. Grr.
-- [aside upset check] Not {what} again!
+- [aside upset check] {what}: red, red, red.
+- [aside upset check] Not {what} again! Grr.
 - [aside upset check] {what}: {n}. Agent: 0.
 - [aside upset check] {n} tries. {what} won. Cute.
 - [aside upset check swear] Dammit, {what} failed again.
@@ -151,8 +159,8 @@
 - [aside fix] Yes! Fixed {what}.
 - [aside fix] Ahh. {what}, all good now.
 - [aside fix] Nice save on {what}.
-- [aside fix] {what}: back to green. Phew.
-- [aside fix hard] {n} fails, {what}: fixed!
+- [aside fix] {what}: red no more. Phew.
+- [aside fix hard] {n} fails, then {what}: fixed!
 - [aside fix hard] Finally. {what}, fixed.
 - [aside cut_off auth] {what} can't get in
 - [aside cut_off rate_limit] {what} hit its limit
@@ -161,20 +169,18 @@
 - [aside cut_off timeout] {what} heard nothing back
 - [aside cut_off network] {what} lost the line
 - [aside oops] Uh oh. {what} failed.
-- [aside oops tests] Uh oh. The tests failed.
-- [aside oops tests] Hmm. The tests said no.
 - [aside oops build] Uh oh. The build broke.
-- [aside oops] Oops. {what} failed.
+- [aside oops] Oops. {what}: nope.
 - [aside oops] Hmm, {what} said no.
-- [aside oops] Eek, {what} failed.
-- [aside oops] Bonk. {what} failed.
+- [aside oops] Eek. {what} went red.
+- [aside oops] Bonk. {what} fell over.
 - [aside oops] {what} failed. Hm.
 - [aside oops again] {what} failed again.
-- [aside oops again tests] The tests failed again.
 - [aside oops again build] The build broke again.
 - [aside oops again] Uh oh, {what} again.
 - [aside oops again] Twice now. {what} failed.
 - [aside oops again] Again, {what}. Hmm.
+- [aside oops again] {what}: still no.
 - [aside oops more] {what}: {n}. Agent: 0.
 - [aside oops more] Still red: {what}. Bold plan.
 - [aside oops more] {n} now. {what} can do this all day.
@@ -277,9 +283,6 @@
 - [noticing stretch long] wiggle your toes. i'll wait
 - [noticing stretch long] up, up. your chair needs a break
 - [noticing stretch long] bounce with me? just once
-- [noticing break ended take=noticing.break-ended-1] better? welcome back
-- [noticing break ended take=noticing.break-ended-2] good break. i saved your spot
-- [noticing break ended take=noticing.break-ended-3] there you are. refreshed?
 - [noticing stretch longer take=noticing.stretch-longer-1] two hours now. please?
 - [noticing stretch longer take=noticing.stretch-longer-2] still going? i'm worried
 - [noticing stretch longer take=noticing.stretch-longer-3] two hours. your turn to rest
@@ -316,9 +319,9 @@
 - [noticing codex_fast started] {n}% of codex left. slow down?
 - [noticing codex_low started] codex has {n}% left. easy now
 - [noticing codex_low started] only {n}% of codex left
-- [noticing codex_low started] codex's almost out. {n}% left
-- [noticing codex_out ended] codex's back! where were we?
-- [noticing codex_out ended] codex's back. i missed it
+- [noticing codex_low started] codex is almost out. {n}% left
+- [noticing codex_out ended] codex is back! where were we?
+- [noticing codex_out ended] codex is back. i missed it
 - [noticing codex_out ended] we have codex again!
 - [noticing mail_alert asked] you've got mail
 - [noticing mail_alert asked] psst. new mail

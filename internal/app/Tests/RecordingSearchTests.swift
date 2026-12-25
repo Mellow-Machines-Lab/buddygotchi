@@ -44,6 +44,23 @@ final class RecordingSearchTests: XCTestCase {
 
     // MARK: What it may never say
 
+    /// A nap is only talked of after a break too short for one, and a
+    /// problem is only little at a check, never at a turn that failed.
+    func testANapAndALittleProblemFitTheirMoment() {
+        func said(_ facts: Set<Fact>) -> Set<String> {
+            Set(Self.faces.flatMap { RecordingSearch.fitting(Wish(purpose: .greet, length: .long, facts: facts, face: $0), in: .active).map(\.label.words) })
+        }
+        let naps: Set = ["I almost took a nap", "Another minute and I'd nap", "You beat my yawn"]
+        XCTAssertTrue(naps.isSubset(of: said([.youBack, .sameDay, .awayShort])))
+        XCTAssertTrue(naps.isDisjoint(with: said([.youBack, .sameDay, .awayHour])))
+        let little: Set = ["Hmm. Little problem", "A little snag", "Little hiccup", "Little bump"]
+        XCTAssertTrue(little.isSubset(of: said([.checkFailed])))
+        XCTAssertTrue(little.isDisjoint(with: said([.failed, .failedLong, .gaveUp])))
+        // What it said of your break is in the hello now, never the day's first.
+        XCTAssertTrue(said([.youBack, .sameDay]).contains("Better? Welcome back"))
+        XCTAssertFalse(said([.youBack]).contains("Better? Welcome back"))
+    }
+
     /// A line is said only where all it needs is true, where it names the
     /// moment's own subject or none, and in the face shown.
     func testNothingUntrueIsEverSaid() {

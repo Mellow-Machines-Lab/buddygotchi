@@ -11,10 +11,9 @@ public enum StretchSource: SignalSource {
         "stretch": .condition(start: .init(.started, .work, .small, "A stretch of work started."),
                               end: .init(.ended, .work, .medium, "The stretch of work ended."),
                               longestMs: 12 * Signal.hourMs),
-        // A welcome back is news only right away: a check-in can be half
-        // an hour off.
+        // Its end has no line of its own: your hello is the welcome.
         "break": .condition(start: .init(.started, .you, .small, "You took a break."),
-                            end: .init(.ended, .you, .medium, "You came back from a break.", prompt: true),
+                            end: .init(.ended, .you, .medium, "You came back from a break."),
                             longestMs: 16 * Signal.hourMs),
     ]
 

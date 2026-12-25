@@ -31,8 +31,8 @@ public enum IdleBeat {
         var atWork: Bool { self != .musing }
     }
 
-    /// What's due: its kind, the signs for it (a musing's are a few to
-    /// choose among; any other shows one), and what its kind carries.
+    /// What's due: its kind, the signs for it, a few to choose among
+    /// where the pack has them, and what its kind carries.
     public struct Candidate {
         public var kind: Kind
         public var signs: [String]
@@ -49,11 +49,13 @@ public enum IdleBeat {
         }
     }
 
-    /// The one cap: at most one idle beat an hour, and this many a Boop day.
-    public static let everyMs: Int64 = 60 * 60_000
-    public static let perDay = 4
-    /// The most musings offered to choose among.
-    public static let musingsOffered = 5
+    /// The one cap: how far apart idle beats are, and the most a Boop day.
+    /// Far enough apart that a long day alone still has one in the evening,
+    /// near enough that a thread's hour of news (`Notices.waitingMs`) isn't missed.
+    public static let everyMs: Int64 = 75 * 60_000
+    public static let perDay = 8
+    /// The most signs offered to choose among.
+    public static let mostOffered = 5
 
     /// The fact a Moment's record carries when it showed an idle beat: its kind.
     public static let fact = "beat"

@@ -486,10 +486,11 @@ When little is happening, Boop does small things of its own accord. Mostly these
 fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
 something it remembers about you, or reminds you of an agent that has waited for a while. What it
 brings up rests for two weeks. In a quiet stretch it holds up a small thought of its own ("do fish
-nap?"), and the ones you just saw wait their turn. On a call it brings up nothing.
+nap?"), and the ones you just saw wait their turn. Signs like these come well over an
+hour apart and eight a day at most, so a long quiet day has some left for the evening. On a call it brings up nothing.
 
 Left alone for hours, it keeps itself busy and tries for you only now and then: a peek, a hopeful
-look, a small "psst" or a lean in for a pet, one of them in two hours at most. A day at the Mac with no agent goes the same way, only quieter.
+look, a small "psst. nothing" or a lean in for a pet, one of them in two hours at most. A day at the Mac with no agent goes the same way, only quieter.
 Nothing plays to a locked Mac.
 
 ### <a id="noticings"></a>It notices your day

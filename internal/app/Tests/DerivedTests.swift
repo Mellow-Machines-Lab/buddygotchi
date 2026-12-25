@@ -17,12 +17,12 @@ final class DerivedTests: XCTestCase {
 
     /// The derived facts of the last of `events`, from the log before it;
     /// the same from a view with it in. `rest`, its end is a rest.
-    func derived(_ events: [Event], rest: Bool = false, file: StaticString = #filePath, line: UInt = #line) -> [String: JSONValue] {
+    func derived(_ events: [Event], file: StaticString = #filePath, line: UInt = #line) -> [String: JSONValue] {
         let log = Transcript.log(time: utc)
         let logged = events.map { log.append($0, now: $0.at) }
         let e = logged.last!
-        let facts = Derived.facts(e, log.view(before: e), time: utc, rest: rest)?.json ?? [:]
-        XCTAssertEqual(Derived.facts(e, log.view(now: e.at), time: utc, rest: rest)?.json, facts, "counted once with it in view", file: file, line: line)
+        let facts = Derived.facts(e, log.view(before: e), time: utc)?.json ?? [:]
+        XCTAssertEqual(Derived.facts(e, log.view(now: e.at), time: utc)?.json, facts, "counted once with it in view", file: file, line: line)
         return facts
     }
 
@@ -233,9 +233,7 @@ final class DerivedTests: XCTestCase {
     }
 
     /// What else was going on, by labels only: a start's others about the
-    /// same whom open, an end's since another about the same whom ended,
-    /// and while it was open, the conditions about other people and the
-    /// distractions started.
+    /// same whom open, an end's since another about the same whom ended.
     func testWhatElseWasGoingOn() throws {
         let t = dawn + 8 * 60 * minute
         func e(_ name: String, _ phase: Event.Phase?, at: Int64, about: Signal.About = .you, sort: Signal.Sort = .started,
@@ -250,23 +248,5 @@ final class DerivedTests: XCTestCase {
                             e("stretch", .end, at: t + 90 * minute, about: .work, sort: .ended),
                             e("focus", .end, at: t + 90 * minute + 10_000, about: .work, sort: .ended)])
         XCTAssertEqual(ends[Derived.sinceAlikeEnd]?.int, 10_000)
-        // A break with a call open as it began, and a feed in it.
-        let since: JSONValue = .int(t + 10 * minute)
-        let rest = derived([e("on_call", .start, at: t, about: .others), e("break", .start, at: t + 10 * minute),
-                            e("on_call", .end, at: t + 20 * minute, about: .others, sort: .ended),
-                            e("app", .start, at: t + 30 * minute, sort: .distraction, facts: ["category": "social"]),
-                            e("break", .end, at: t + 40 * minute, sort: .ended, facts: ["since": since])], rest: true)
-        XCTAssertEqual(rest[Derived.othersDuring]?.int, 1)
-        XCTAssertEqual(rest[Derived.distractionsDuring]?.int, 1)
-        let calm = derived([e("on_call", .start, at: t, about: .others), e("on_call", .end, at: t + 5 * minute, about: .others, sort: .ended),
-                            e("break", .start, at: t + 10 * minute), e("break", .end, at: t + 40 * minute, sort: .ended, facts: ["since": since])], rest: true)
-        XCTAssertNil(calm[Derived.othersDuring], "the call was over before the break")
-        XCTAssertNil(calm[Derived.distractionsDuring])
-        let worked = derived([e("stretch", .start, at: t + 10 * minute, about: .work), e("on_call", .start, at: t + 20 * minute, about: .others),
-                            e("stretch", .end, at: t + 40 * minute, about: .work, sort: .ended, facts: ["since": since])])
-        XCTAssertNil(worked[Derived.othersDuring], "only for a rest")
-        let told = derived([e("on_call", .start, at: t, about: .others), e("break", .start, at: t + 10 * minute),
-                            e("break", .end, at: t + 40 * minute, sort: .ended, facts: ["since": since])])
-        XCTAssertNil(told[Derived.othersDuring], "only where the caller says it's a rest")
     }
 }

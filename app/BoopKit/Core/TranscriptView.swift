@@ -426,7 +426,7 @@ public final class TranscriptView {
     /// already fetched (`LogView.signals`).
     public func derived(_ e: Event, _ log: LogView, signals: [Event]? = nil) -> Derived.Facts? {
         if let known = derivedFacts[e.seq], e.seq != 0 { return known }
-        guard let facts = Derived.facts(e, log, signals: signals, time: time, rest: rest(e.specificType)) else { return nil }
+        guard let facts = Derived.facts(e, log, signals: signals, time: time) else { return nil }
         guard e.seq != 0 else { return facts }
         // What has aged out of the log ages out of here, now and then:
         // once it holds twice what it kept last time, at least `derivedKept`.
@@ -437,10 +437,6 @@ public final class TranscriptView {
         derivedFacts[e.seq] = facts
         return facts
     }
-
-    /// Whether a signal's end, by its name, is a rest, whose derived
-    /// facts count what had you during it: the app's to say.
-    public var rest: (String) -> Bool = { _ in false }
 
     /// When you last touched the Mac, or nil while nothing has said so
     /// (`Core.lastInputAt`): the app's to say.

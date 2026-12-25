@@ -248,7 +248,6 @@ marked `unseen` and never remarked on.
 | An hour of focus | "deep in the code today" |
 | An hour at the Mac with no break | "an hour straight. break with me?" |
 | Two hours | "still going? i'm worried" |
-| Back from a real break, within five minutes | "better? welcome back" |
 | A meeting of an hour or more is over | "long meeting. you made it" |
 | The fourth meeting today | "4 meetings today. wow" |
 | A free afternoon | "free afternoon. nice" |
@@ -263,7 +262,7 @@ marked `unseen` and never remarked on.
 day. How long you have been at it, an hour or two, is said once a day, in a line that then rests
 five days, and no other remark waits for it. None on a call, while you speak, on a hush, face down, away, or while an agent needs you.
 Most remarks wait for a quiet check-in. It comes every 15 to 30 minutes with an agent open, and
-half as often with none. Rain, snow, a limit and the end of a break are looked at sooner. In Lively the
+half as often with none. Rain, snow and a limit are looked at sooner. In Lively the
 writer makes up the line, the character's own shows when it has none, and Boop's sense of when to talk sets the pace.
 
 </details>

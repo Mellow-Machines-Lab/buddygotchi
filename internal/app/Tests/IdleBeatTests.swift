@@ -28,17 +28,19 @@ final class IdleBeatTests: XCTestCase {
         XCTAssertNil(IdleBeat.due(room: true, quiet: false) { IdleBeat.Candidate($0, signs: []) }, "one with no sign isn't one")
     }
 
-    /// Pins the one cap: at most one idle beat an hour, four a Boop day.
+    /// Pins the one cap: idle beats an hour and a quarter apart, eight a
+    /// Boop day, so a day alone from nine still has one in the evening.
     func testTheOneCap() {
-        XCTAssertEqual(IdleBeat.everyMs, hour)
-        XCTAssertEqual(IdleBeat.perDay, 4)
-        let noon = 12 * hour
+        XCTAssertEqual(IdleBeat.everyMs, hour * 5 / 4)
+        XCTAssertEqual(IdleBeat.perDay, 8)
+        let noon = 12 * hour, apart = IdleBeat.everyMs
+        XCTAssertGreaterThanOrEqual(apart * Int64(IdleBeat.perDay - 1), 8 * hour)
         func room(_ ago: [Int64]) -> Bool { IdleBeat.room(ago.map { noon - $0 }, now: noon, sameDay: { _ in true }) }
         XCTAssertTrue(room([]))
-        XCTAssertFalse(room([hour - 1]), "one an hour")
-        XCTAssertTrue(room([hour, 2 * hour, 3 * hour]))
-        XCTAssertFalse(room([hour, 2 * hour, 3 * hour, 4 * hour]), "four a day")
-        XCTAssertTrue(IdleBeat.room([noon - 2 * hour, noon - 3 * hour, noon - 4 * hour, noon - 5 * hour], now: noon, sameDay: { $0 > noon - 3 * hour }),
+        XCTAssertFalse(room([apart - 1]), "too soon")
+        XCTAssertTrue(room((1...7).map { $0 * apart }))
+        XCTAssertFalse(room((1...8).map { $0 * apart }), "eight a day")
+        XCTAssertTrue(IdleBeat.room((1...8).map { noon - $0 * apart }, now: noon, sameDay: { $0 > noon - 3 * hour }),
                       "yesterday's don't count")
     }
 
@@ -70,7 +72,12 @@ final class IdleBeatTests: XCTestCase {
         beat = IdleBeat.Candidate(.musing, signs: ["pet me?", "a", "b", "c", "d", "e", "f"])
         XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none", "a", "b", "c", "d", "e"],
                        "a few musings, without the sign held up last")
-        XCTAssertEqual(IdleBeat.musingsOffered, 5)
+        XCTAssertEqual(IdleBeat.mostOffered, 5)
+
+        // A notice has more than one way to say it too.
+        beat = IdleBeat.Candidate(.waiting, signs: Signs.notice(RuntimeTests.steering.signs, "waiting", thread: "api"))
+        XCTAssertGreaterThan(beat.signs.count, 2)
+        XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none"] + beat.signs)
     }
 
     /// The musings that fit take turns: half of them rest once shown, the

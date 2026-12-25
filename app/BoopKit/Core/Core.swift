@@ -1101,11 +1101,13 @@ public final class Core {
         }
     }
 
-    /// The threads at rest at `now`, for what Boop notices of them.
+    /// The threads at rest at `now`, for what Boop notices of them: only
+    /// those with a turn that ended, as one just opened has no news.
     func resting(at now: Int64) -> [Notices.Thread] {
-        nativeGroups(at: now).idle.map {
-            Notices.Thread(key: $0.key, agent: $0.agent.rawValue, name: threadName(of: $0.key), since: $0.turn.lastEndedAt ?? $0.lastEventAt,
-                           asked: asking[$0.key] != nil)
+        nativeGroups(at: now).idle.compactMap { s in
+            s.turn.lastEndedAt.map {
+                Notices.Thread(key: s.key, agent: s.agent.rawValue, name: threadName(of: s.key), since: $0, asked: asking[s.key] != nil)
+            }
         }
     }
 

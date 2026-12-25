@@ -1,9 +1,9 @@
 {
   "name": "Finished work nobody came back to is news, told small",
-  "case": "Claude finishes the FAQ in six minutes, and the person stays at the Mac but works on something else. Within the hour Boop holds up a sign that this thread is done, or has news. In the hour after it doesn't go on about it.",
+  "case": "Claude finishes the FAQ in six minutes, and the person stays at the Mac but works on something else. Within the hour Boop holds up a sign that this thread has news. In the hour after it doesn't go on about it.",
   "why": "Notices: a turn untouched for 15 minutes to an hour, once a Boop day for each thread; sign-lines: [notice waiting]. That the thread sits idle is no news",
   "here": true,
-  "checks": {"signs_seen": "landing has news|landing is done|landing: all done", "reactions": "1-6"},
+  "checks": {"signs_seen": "landing has news|peek at landing|landing: go see", "reactions": "1-6"},
   "steps": [
     {"event": "turn started", "at": "0s", "workspace": "landing", "prompt": "write the FAQ page"},
     {"event": "edit", "at": "10s", "workspace": "landing"},
