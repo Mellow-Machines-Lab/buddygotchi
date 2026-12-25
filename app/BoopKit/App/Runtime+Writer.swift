@@ -116,9 +116,8 @@ extension Runtime {
             words.agentTalk = { [weak self] seq in self?.writerTalk[seq] }
             words.callsThem = { [weak self] log in
                 guard let self, let title = soul.calls?.title else { return nil }
-                let rests = log.recent(within: Feelings.Speaking.windowMs).reversed().lazy
-                    .filter { $0.kind == Event.did && $0["by"]?.string == "mind" && $0.action == MomentOutput.outputName }
-                    .prefix(Self.writerCallsRest).contains { $0["message"]?.string?.localizedCaseInsensitiveContains(title) == true }
+                let rests = log.recent(within: Feelings.Speaking.windowMs).reversed().lazy.compactMap(PageBuilder.wrote)
+                    .prefix(Self.writerCallsRest).contains { $0.localizedCaseInsensitiveContains(title) }
                 return WriterAnswer.called(title, name: name, rests: rests)
             }
             words.doing = { [weak self] in self?.writerDoing(at: $0) }
@@ -147,8 +146,12 @@ extension Runtime {
               let who = view.who(about: key, harness.log.view(now: now)) else {
             return core.dozes(at: now) ? "\(name) was asleep a moment ago; no agent is working." : "\(name) is awake at its desk; no agent is working."
         }
-        let more = working.count - 1
-        return "\(name) is watching \(who.agent) work on \"\(who.thread)\"" + (more > 0 ? ", and \(more) more" : "") + "."
+        let log = harness.log.view(now: now), others = working.filter { $0.id != desks.watched }
+        let named = others.prefix(2).compactMap { row in
+            core.rows.first { $0.value == row.id }.flatMap { view.who(about: $0.key, log) }.map { "\($0.agent) on \"\($0.thread)\"" }
+        }
+        let more = others.count > named.count ? ["\(others.count - named.count) more"] : []
+        return "\(name) is watching \(who.agent) work on \"\(who.thread)\"" + (named + more).map { ", and " + $0 }.joined() + "."
     }
 
     /// What the writer reads for `wish`, a line about `e`, at `now`.
@@ -172,8 +175,8 @@ extension Runtime {
     /// What the turn was about, kept by the event whose row tells of it
     /// (`writerTalk`, the page's AGENT TALK): a prompt's reading has its gist;
     /// a turn's end has the turn, at the reading of its last message, or at
-    /// the end itself with no message to read; and a push going out
-    /// mid-turn has it so far. At a moment worth words (`WriterAnswer.moment`)
+    /// the end itself with no message to read; and a push going out or a
+    /// check passing again mid-turn has it so far. At a moment worth words (`WriterAnswer.moment`)
     /// it's the whole turn, so the line can say what was built or what went
     /// wrong; at a routine one its card and its last words.
     func writerRow(_ e: Event, _ line: Line) {
@@ -183,7 +186,7 @@ extension Runtime {
         if let type = e.type, let gist = writerGists.removeValue(forKey: Self.writerGistKey(type, session: e.session)) {
             talk = PageFields.AgentTalk(youAsked: gist)
         }
-        if MomentOutput.pushed(e) {
+        if MomentOutput.pushed(e) || RulesDecision.reading(e, facts: line.facts).slot == .checkFixed {
             talk = writerTurns[key]?.whole()
         } else if e.type == .lastMessage || (e.type == .turn && e.phase == .end && e[PromptIntake.readingFollows]?.bool != true),
                   let turn = writerTurns.removeValue(forKey: key) {
@@ -489,7 +492,9 @@ extension Runtime {
         if oneVoice, left == nil, MomentOutput.pushed(e) || facts["reacted_to_push"]?.bool == true { return }
         // What Boop noticed, or your alert, is the moment, even at a check-in;
         // so is a notice or a note it remembers, at a quiet one.
-        let bringsUp = e.type == .checkIn && !MomentOutput.isWorkingCheckIn(e) ? left?.context.map(WriterAnswer.bringsUp) : nil
+        // A finish it has had its line about is old: then it muses.
+        let bringsUp = e.type == .checkIn && !MomentOutput.isWorkingCheckIn(e)
+            ? left?.context.flatMap { writerTold(left?.brings["notice_key"]?.string) ? nil : WriterAnswer.bringsUp($0) } : nil
         var found = (left?.noticed ?? bringsUp).map { (moment: $0, words: false) } ?? WriterAnswer.moment(e, facts: facts, name: name) ?? left.map { left in
             (moment: WriterAnswer.voiced(e, facts: facts, name: name, routine: left.routine) + (left.context.map { ". " + $0 } ?? ""), words: false)
         }
@@ -524,6 +529,20 @@ extension Runtime {
         guard writerMayWait(words: words, kind: kind) else { return }
         writerWaiting = (e, moment, words, now, kind)
         writerTryWaiting(at: now)
+    }
+
+    /// Whether the writer has had a line about how the turn ended that the
+    /// notice kept under `key` is of (`Notices.Notice.key`).
+    func writerTold(_ key: String?) -> Bool {
+        guard let key else { return false }
+        let last = harness.log.events.last { e in
+            guard PageBuilder.wrote(e) != nil, let about = e.about, let facts = harness.line(about)?.facts, facts["outcome"] != nil,
+                  let end = harness.log.event(about) else { return false }
+            return TranscriptView.about(end, facts: facts).map { "\(Notices.Kind.waiting.rawValue):\($0)" } == key
+        }
+        // A turn since then is news again.
+        guard let told = last?.about, let session = harness.log.event(told)?.session else { return false }
+        return !harness.log.events.reversed().prefix { $0.seq > told }.contains { $0.type == .prompt && $0.session == session }
     }
 
     /// The agent and thread whose finish or check `e` is, when that isn't
@@ -662,7 +681,9 @@ extension Runtime {
     /// words (`writerSpeaks`), and the kind of line the decisions picked.
     private func writerWake(_ e: Event, moment: String, words: Bool, kind: Feelings.Speaking.Kind?, at now: Int64) {
         guard let lineWriter else { return }
-        let picked = withheld(for: e)?.wish
+        // What your words ask for is the writer's to read: the rules' guess
+        // from key words ("unsure") had it shrug at what it knew.
+        let picked = e.type == .said ? nil : withheld(for: e)?.wish
         let wish = WriterAnswer.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: writerSpeaks(kind, about: e, at: now),
                                  aloud: writerAloud, recorded: !speaksLive, takes: speaksLive ? [] : writerOffers(e, at: now))
         lineWriter.wake(at: now, writerPrompt(e, wish, at: now)) { [weak self, lineWriter] reply in

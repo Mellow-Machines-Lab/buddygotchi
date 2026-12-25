@@ -299,14 +299,15 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual([spoken, broke, late].map { $0["message"]?.string }, ["nice one! love it", "nice one, demo luck", "nice one! love it"])
     }
 
-    /// The two wakes differ in that one line and nothing else: one path.
+    /// The two wakes differ in that line, and in the answer, whose sign
+    /// comes first: written after a recording, it only said that again.
     func testBothVoicesAskTheSameQuestion() {
         let ask = { LineWriterTests.prompt(["a row"], wish: WriterAnswer.wish("m", words: true, maySpeak: true, aloud: true, recorded: $0)).page.text(for: .writer) }
         let standard = ask(true), lively = ask(false)
         let a = standard.components(separatedBy: "\n"), b = lively.components(separatedBy: "\n")
         XCTAssertEqual(a.count, b.count)
-        XCTAssertEqual(zip(a, b).filter { $0 != $1 }.count, 1)
-        XCTAssertEqual(a.last, "HEARD? AT? SAY? FACE?")
+        XCTAssertEqual(zip(a, b).filter { $0 != $1 }.count, 2)
+        XCTAssertEqual([a.last, b.last], ["HEARD? AT? SIGN, 7 words at most? SAY? FACE?", "HEARD? AT? SAY? FACE?"])
         // The recordings it may pick from are on that same line.
         XCTAssertTrue(WriterAnswer.wish("m", words: true, maySpeak: true, aloud: true, recorded: true, takes: ["Yay!", "Oh no"]).goesOut
             .hasSuffix(" \"Yay!\" \"Oh no\""))

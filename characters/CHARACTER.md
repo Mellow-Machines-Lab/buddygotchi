@@ -514,9 +514,9 @@ the purpose and the length asked for, for how closely it fits, and for not havin
 been said lately, and the best one is said. With none left, Boop says nothing.
 A swear plays only when failures pile up, and only for a soul that swears.
 
-**Under a line of the writer's** (`NearestRecording`) the writer is shown a few takes
-that are true and copies one, or a take that means the line is found, or else a sound
-plays. To your words, a take that needs `praised`, `joked`, `playful` or `person_sad`
+**Under a line of the writer's** (`NearestRecording`) the writer writes its sign first,
+then copies one of the few true takes it is shown, or a take that means the line is found,
+or else a sound plays. To your words, a take that needs `praised`, `joked`, `playful` or `person_sad`
 must agree with how the writer read them (`heard`), or with a face that laughs. Which sounds is the labels' to say: `written_bright`, `written_soft` and
 `written_cross` in `needs` are the three kinds of face a line may have.
 

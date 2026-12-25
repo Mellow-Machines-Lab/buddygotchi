@@ -101,7 +101,7 @@ It took 3 min, and it is failure 3 in a row on this thread.
 NOW: an agent's turn failed, the 3rd in a row on this thread. Say who and on what, the way only {name} would.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
-{"say": "codex shit the bed on login a THIRD time. a toaster could do better", "sign": "codex shit the bed on login x3. go look", "face": "annoyed"}
+{"say": "codex shit the bed on login a THIRD time. a toaster could do better", "sign": "codex shit the bed on login. burn the bed", "face": "annoyed"}
 
 TRUE NOW
 {name} is calm, level 1 of 3.

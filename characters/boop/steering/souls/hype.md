@@ -151,7 +151,7 @@ Nothing has happened for 12 min; claude sits idle on "landing".
 NOW: a quiet moment. {name} may say one small odd thought.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
-{"say": "i just blinked twice in a row. that's a RECORD", "sign": "i blinked twice in a row. that's a RECORD", "face": "proud"}
+{"say": "the lamp just came ON! first try! what a PRO", "sign": "the lamp came ON! first try! what a PRO", "face": "excited"}
 
 TRUE NOW
 {name} is calm, level 1 of 3.

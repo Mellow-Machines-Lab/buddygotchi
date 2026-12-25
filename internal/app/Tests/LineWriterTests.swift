@@ -290,13 +290,13 @@ final class LineWriterTests: XCTestCase {
         }
         XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: failed(2, inARow: 2), name: "Pip"))
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(2, inARow: 3), name: "Pip")?.moment,
-                       "an agent's turn failed, the 3rd in a row on this thread. Say who and on what, the way only Pip would: the count alone is no line. Never why")
+                       "an agent's turn failed, the 3rd in a row on this thread. Say who and on what, with a jab only Pip would make, one that fits that work and no other: the count alone is no line. Never why")
         // A failed turn of 5 to 10 minutes is routine too; one of ten or more, or the third in a row, isn't.
         XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: failed(7, inARow: 1), name: "Pip"))
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(12, inARow: 1), name: "Pip")?.moment,
                        "an agent's turn failed after 12 minutes of work")
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(7, inARow: 4), name: "Pip")?.moment,
-                       "an agent's turn failed, the 4th in a row on this thread. Say who and on what, the way only Pip would: the count alone is no line. Never why")
+                       "an agent's turn failed, the 4th in a row on this thread. Say who and on what, with a jab only Pip would make, one that fits that work and no other: the count alone is no line. Never why")
         // Work that came out only in part: from five minutes on, what is left is worth a line.
         let partly = { (ms: Int64) -> [String: JSONValue] in
             ["outcome": "done", "length": .string(Band.length(ms: ms)), "length_ms": .int(ms), "message": .object(["kind": .string("partly")])]
@@ -309,7 +309,20 @@ final class LineWriterTests: XCTestCase {
                                         name: "Pip"))
         XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 360_000], name: "Pip"))
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 2_520_000], name: "Pip")?.moment,
-                       "a turn of 42 minutes just finished", "that it ended is all the rules know")
+                       "a turn of 42 minutes just finished. " + WriterAnswer.made("Pip"), "that it ended is all the rules know")
+        // Just after the fix that had its line, a big win tells what the fix didn't, and a lesser one says nothing.
+        let echo = { (ms: Int64) -> [String: JSONValue] in
+            ["outcome": "done", "length": "very long", "length_ms": .int(ms), "checks_failed": 2, "reacted_to_fix": true]
+        }
+        XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: echo(1_080_000), name: "Pip")?.moment.contains("Not a word of the checks again"), true)
+        XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: echo(90_000), name: "Pip"))
+        XCTAssertEqual(Feelings.Speaking.kind(e(.turn, .end), facts: echo(90_000), name: "Pip"), .never, "its fix had the line")
+        // The third red check in a row has words of its own, the fourth is the everyday.
+        func red(_ before: Int64) -> [String: JSONValue] { ["result": "failed", "topic": "tests", "failed_before": .int(before)] }
+        let check = e(.tool, .end, "Bash", ["topic": "tests", "failed": true])
+        XCTAssertNil(WriterAnswer.moment(check, facts: red(1), name: "Pip"))
+        XCTAssertNotNil(WriterAnswer.moment(check, facts: red(2), name: "Pip"))
+        XCTAssertNil(WriterAnswer.moment(check, facts: red(3), name: "Pip"))
         XCTAssertNotNil(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "long", "length_ms": 120_000, "checks_failed": 2], name: "Pip"))
         XCTAssertNotNil(WriterAnswer.moment(e(.act, nil, "push", ["passed": true]), facts: [:], name: "Pip"))
         XCTAssertNil(WriterAnswer.moment(e(.checkIn, nil, "working"), facts: [:], name: "Pip"))

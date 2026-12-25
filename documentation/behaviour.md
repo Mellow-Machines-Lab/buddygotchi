@@ -552,7 +552,8 @@ said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. 
 Codex plan. We have not yet measured how much.
 
 What it finds to say in a quiet moment is what an agent finished and you haven't gone back to, told
-once, or a silly little thought of its own. That it is quiet is no news. Left alone for hours it keeps
+once, or a silly little thought of its own. Each line is told apart from its last few: it opens another
+way and jokes about something else. That it is quiet is no news. Left alone for hours it keeps
 itself busy, and only now and then asks for you. When an agent fails again and again, the tease is
 for the agent, and you get it easy. When you answer an agent, it
 thanks or teases *you*, or says nothing. A line about something that is over by the time it is written,

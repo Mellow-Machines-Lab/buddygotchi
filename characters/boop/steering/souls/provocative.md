@@ -72,7 +72,7 @@ It took 27 min.
 NOW: a turn of 27 minutes just finished.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
-{"say": "defeated by dates, twice. but search works now. told you", "sign": "docs search works. beaten by dates, twice", "face": "proud"}
+{"say": "defeated by dates, twice. but search works now. rough week for calendars", "sign": "docs search works. beaten by dates, twice", "face": "proud"}
 
 TRUE NOW
 {name} is cross, level 1 of 3.

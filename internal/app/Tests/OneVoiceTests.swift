@@ -1248,6 +1248,63 @@ final class OneVoiceTests: XCTestCase {
         }
     }
 
+    /// The writer's page has what a next line needs to be unlike the last and
+    /// to answer a short question: its own last lines, each agent at work by
+    /// name, and no guess of the rules' at what your words want.
+    func testTheWriterReadsItsLastLinesAndEveryAgentsName() throws {
+        let clock = VirtualClock(harnessT0)
+        let stub = LineWriterTests.Stub((0..<9).map { .success(#"{"say": "number \#($0) on my mind"}"#) })
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        run.home.sync {
+            for session in ["docs", "infra"] {
+                for (hook, tool) in [("UserPromptSubmit", nil), ("PostToolUse", "Edit")] {
+                    run.hook(HookLine(agent: "claude", hook: hook, session: session, cwd: "/tmp/" + session, tool: tool,
+                                      prompt: tool == nil ? "next one" : nil, ts: clock.now), received: clock.now)
+                }
+            }
+        }
+        for words in ["what's everybody up to", "and the other one?", "are you sure?"] {
+            clock.now += 20_000
+            run.said(words)
+            settle(run)
+        }
+        let page = try XCTUnwrap(stub.texts.last)
+        XCTAssertTrue(page.contains("work on \"infra\", and claude on \"docs\".") || page.contains("work on \"docs\", and claude on \"infra\"."), page)
+        XCTAssertNotNil(page.range(of: #"last lines: ("number \d on my mind" ?)+ This one opens another way"#, options: .regularExpression), page)
+        XCTAssertFalse(stub.texts.contains { $0.contains("The line wanted") }, page)
+    }
+
+    /// A finish the writer had its line about is old news at a quiet moment:
+    /// it muses instead. One it said nothing about is told.
+    func testAFinishAlreadyToldIsNotToldAgain() throws {
+        for says in [true, false] {
+            try? FileManager.default.removeItem(at: dir)
+            let clock = VirtualClock(harnessT0)
+            let stub = LineWriterTests.Stub((0..<40).map { .success(says ? #"{"say": "number \#($0) on my mind"}"# : #"{"say": ""}"#) })
+            let run = try runtime(stub, speech: true, clock: clock)
+            defer { run.stop() }
+            try start(run, speech: true)
+            run.home.sync { run.dev(Data(#"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#.utf8)) }
+            turn(run, clock, minutes: 12)
+            answered(run)
+            let quiet = { stub.texts.filter { $0.contains("NOW: a quiet moment") } }
+            for i in 1...360 where quiet().isEmpty {
+                clock.now += 10_000
+                run.home.sync {
+                    run.core.along.music = true
+                    run.tick()
+                    if i % 180 == 0 { run.run(run.pipeline.poke(at: clock.now)) }
+                }
+                let asked: Bool = run.home.sync { run.harness.log.events.last?.type == .checkIn || run.lineWriter?.held(at: 0) == LineWriter.answering }
+                if asked { answered(run) }
+            }
+            let now = try XCTUnwrap(quiet().first)
+            XCTAssertEqual(now.contains("nobody has been back to it"), !says, now)
+        }
+    }
+
     /// In one voice the speaking head decides whether a noticing gets words,
     /// not whether it plays: a mail burst two minutes after a line of the
     /// writer's plays its reflex at the next check-in, a face and a caption

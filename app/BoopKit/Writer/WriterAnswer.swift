@@ -127,14 +127,17 @@ public enum WriterAnswer {
                 : aloud && recorded ? Self.recorded + takes.map { " \"\($0)\"" }.joined()
                 : aloud ? "May speak: yes, out loud. Two short sentences at most, \(spoken) characters in all."
                 : "May speak: yes, on the sign only, not out loud. say is about six words, at most \(LiveLines.asked) characters, no sign.",
-            answer: words ? "HEARD? AT? SAY? FACE?" : "SAY? FACE?")
+            answer: (words ? "HEARD? AT? " : "") + (maySpeak && aloud && recorded ? "SIGN, 7 words at most? " : "") + "SAY? FACE?")
     }
 
-    /// What a wish says where a recorded take says the line.
-    static let recorded = "May speak: yes, in a recorded voice. sign is your line, whole, for the person to read: \(LiveLines.asked) characters "
-        + "at most, so about 7 words. say is what they hear with it: one of these recordings word for word, if it would fit right after your sign. "
+    /// What a wish says where a recorded take says the line. The sign is
+    /// written first (`answer` too): with the recording picked first, the
+    /// line only said that stock phrase again.
+    static let recorded = "May speak: yes, in a recorded voice. sign is your line, whole, for the person to read, and written first: "
+        + "7 words at most (\(LiveLines.asked) characters). say is heard with it: one of these recordings word for word, if it would fit "
+        + "right after your sign and has none of its words. "
         + "Often none does, and a wrong one spoils the line: one that thanks, laughs, pities or agrees is right only when your sign does that too. "
-        + "With none, say is \"\", and a little sound goes with the sign."
+        + "With none, say is \"\", and a little sound goes with it."
 
     /// The writer's answer to a wake, checked: anything it may not say is dropped.
     public struct Reply: Equatable, Sendable {
@@ -234,10 +237,11 @@ extension WriterAnswer {
     /// | a turn of `longTurnMs` or more done | that, with its minutes |
     /// | a long turn done (`longTier`), its last message saying part of it isn't working | that, and to say which part |
     /// | a turn of a minute or more done after checks failed twice or more on the way (not the echo of a fix Boop just cheered) | that |
+    /// | a turn of `longTurnMs` or more done just after a fix Boop cheered, when it is a big win | that, and to tell only what the fix didn't |
     /// | a thread's `Asides.failsWorthWords`th failed turn in a row or later (`TranscriptView.failsInARowFact`) | that, and which in a row |
     /// | a failed turn of `longTurnMs` or more | that, with its minutes |
     /// | an agent giving up | that |
-    /// | a check failing the `Asides.failsWorthWords`th time in a row or later, or passing again after two failures or more | that |
+    /// | a check failing the `Asides.failsWorthWords`th time in a row, or passing again after two failures or more | that |
     /// | a push going out | that |
     /// | a stroke, a hold, a pick-up, a shake, pokes on end | your hand |
     /// | an idle check-in, a few times an hour | that it's quiet, and a musing is welcome |
@@ -258,10 +262,10 @@ extension WriterAnswer {
             return MomentOutput.isWorkingCheckIn(e) ? nil
                 : ("a quiet moment. " + musing(name), false)
         }
-        if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return ("a push just went out", false) }
+        if e.type == .act, e.specificType == "push", e["passed"]?.bool == true { return ("a push just went out. " + sent, false) }
         let slot = RulesDecision.reading(e, facts: facts).slot
         if facts[TranscriptView.firstTodayFact] != nil, slot == .back || slot == .backDays || slot == .backMissingYou {
-            return ("the person shows up for the first time today. Always say hello, about them, the hour or the day ahead: that \(name) waited or kept their place is no news", false)
+            return ("the person shows up for the first time today. Always say hello, with a take on one thing this page tells: the hour, the weekday, last night. That they are back, how long it was, or that \(name) waited or missed them is no news", false)
         }
         let ms = facts["length_ms"]?.int ?? 0, minutes = Int(ms / 60_000), hard = MomentRule.hardWon(facts)
         let fails = Int(facts[TranscriptView.failsInARowFact]?.int ?? 0)
@@ -279,12 +283,17 @@ extension WriterAnswer {
             return ms >= longTurnMs ? ("an agent's turn failed after \(minutes) minutes of work", false) : nil
         case .gaveUp: return ("an agent just gave up and said it is stuck", false)
         case .doneLong, .doneVeryLong:
-            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished", false) }
-            return hard ? ("a turn just finished, after failed checks on the way", false) : nil
+            // Just after its fix, which had its line, only a big win is worth another, and not the same.
+            if facts["reacted_to_fix"]?.bool == true, ms >= longTurnMs || hard {
+                return MomentRule.bigWin(facts) ? ("a turn of \(minutes) minutes just finished, right after the fix \(name) spoke of. Not a word of the checks again. " + made(name), false) : nil
+            }
+            if ms >= longTurnMs { return ("a turn of \(minutes) minutes just finished. " + made(name), false) }
+            return hard ? ("a turn just finished, after failed checks on the way. " + made(name), false) : nil
         case .checkFailing:
             let n = Int(facts["failed_before"]?.int ?? 0) + 1
-            return n >= Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row. " + again(name), false) : nil
-        case .checkFixed where facts["failed_before"]?.int ?? 0 >= MomentRule.hardFrom: return ("an agent's check passes again after failing", false)
+            // The next ones are the everyday, as in Standard: a word now and then (`LineRoom`).
+            return n == Asides.failsWorthWords ? ("an agent's check failed, the \(nth(n)) time in a row. " + again(name), false) : nil
+        case .checkFixed where facts["failed_before"]?.int ?? 0 >= MomentRule.hardFrom: return ("an agent's check passes again after failing. " + made(name), false)
         default: return touches.contains(slot) ? Touch.told(e, facts: facts, name: name).map { ($0 + ". " + reflex, false) } : nil
         }
     }
@@ -295,9 +304,18 @@ extension WriterAnswer {
     /// What its wake says of the line.
     static let partly = "Say only what still doesn't work, not what does: no cheer"
 
+    /// What a win's wake says of the line: with nothing to joke about, the
+    /// writer fell back on one stock phrase for all of them.
+    static func made(_ name: String) -> String {
+        "Play with what got made: what it does now, who gets to use it, or what \(name) would do with it"
+    }
+    /// The same for a push, whose work was told as it was made.
+    static let sent = "The work was called done already: play with where the thing goes now, or who gets it"
+
     /// What a wake at a quiet moment says of the line.
-    static func musing(_ name: String) -> String {
-        "\(name) may say one small odd thought of its own, or one about the person or their day, or nothing at all"
+    public static func musing(_ name: String) -> String {
+        "\(name) may say one small odd thought that starts from something today has, or nothing at all. "
+            + "If it just looked round or peeked, the line is what it found, not that it looked"
     }
 
     /// A quiet moment with something to bring up (`IdleBeat`): what Boop
@@ -392,7 +410,7 @@ extension WriterAnswer {
     /// What a wake for a failure in a row says of the line. Asked only for
     /// who and what, the writer read out the count.
     static func again(_ name: String) -> String {
-        "Say who and on what, the way only \(name) would: the count alone is no line. Never why"
+        "Say who and on what, with a jab only \(name) would make, one that fits that work and no other: the count alone is no line. Never why"
     }
 
     /// What a wake for a work line says of the line.
@@ -400,7 +418,7 @@ extension WriterAnswer {
 
     /// What a wake for a touch says of the line: a reflex, as a pet
     /// answers a hand.
-    public static let reflex = "A reflex: a sound or a few words at most"
+    public static let reflex = "A reflex: a sound or a few words at most, about this touch: no dare and no threat about the next"
     /// What a wake for a routine moment says of the line.
     public static let routine = "Routine: most get silence, at most a few words, never a report"
     /// What a wake for a win Boop cheers at says of the line: a strong
@@ -408,8 +426,8 @@ extension WriterAnswer {
     public static let cheer = "A cheer: give it a voice. Say something with feeling, almost every time, never a report"
 
     /// What a wake for your words adds: Boop does no assistant's work.
-    static let pet = "It is a pet: it gives no answers to trivia, no advice and no work done for them. "
-        + "Start with what it has to say, not with their own word as a question; asked for a joke, tell it at once, answer and all"
+    static let pet = "It is a pet: no answers to trivia, no advice, no work done for them; asked for a joke, tell it at once, answer and all. "
+        + "Take one thing in their words somewhere of its own, and never open with their word"
 
     /// What a wake for your question of what is going on adds: the fact the
     /// status card would hold up (`StatusReply`).
@@ -468,7 +486,7 @@ extension WriterAnswer {
             }
         }
         if answer { return what + ". " + Self.thanks }
-        if MomentRule.cheers(e, facts: facts) { return what + ". " + Self.cheer }
+        if MomentRule.cheers(e, facts: facts) { return what + ". " + Self.cheer + ". " + made(name) }
         return routine ? what + ". " + Self.routine : what
     }
 

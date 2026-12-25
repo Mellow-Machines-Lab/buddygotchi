@@ -46,4 +46,5 @@ JUST HAPPENED
 NOW: {wish.why}.
 The line wanted: {wish.kind}
 {wish.goes_out}
+{personality.name}'s last lines: {recent.last_lines} This one opens another way, is built another way and jokes about something else.
 {wish.answer}
