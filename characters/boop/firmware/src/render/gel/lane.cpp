@@ -781,6 +781,16 @@ void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
   r.limit = surface.height;
   r.alpha = alpha;
   const Box& c = head.capsule;
+  // The dark edge goes only where something is under the words: on the black
+  // round it nobody sees one, and its four passes took 2 to 3 ms a frame.
+  Box under{surface.width, bottom, 0, 0};
+  if (dark && !head.asks)
+    for (int y = std::max(0, head.textY - 2); y < std::min(bottom, head.textY + int(kLarge.h) + 2); ++y) {
+      const auto& row = surface.written[size_t(y)];
+      if (row.last <= row.first) continue;
+      under.x0 = std::min<int>(under.x0, row.first), under.x1 = std::max<int>(under.x1, row.last);
+      under.y0 = std::min(under.y0, y), under.y1 = y + 1;
+    }
   auto draw = [&](const Box& within) {
     r.bounds = within;
     const int cy = head.textY + kLarge.h / 2 + 1;
@@ -789,13 +799,13 @@ void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
       r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, kAskBack);
     } else if (dark) {
       // A dark edge round the words, so they read over the body.
-      r.alpha = alpha * dark / 255;
+      r.alpha = alpha * dark / 255, r.bounds = under;
       if (named) r.disk(head.dotX, cy, 8, kHeadDark);
       for (const Point d : {Point{-2, 0}, Point{2, 0}, Point{0, -2}, Point{0, 2}}) {
         if (named) text(r, kLarge, head.nameX + d.x, head.textY + d.y, head.name, kHeadDark, head.nameFit);
         text(r, kLarge, head.phraseX + d.x, head.textY + d.y, head.phrase, kHeadDark, head.phraseFit);
       }
-      r.alpha = alpha;
+      r.alpha = alpha, r.bounds = within;
     }
     if (named)
       r.disk(head.dotX, cy, 5, head.dot),
