@@ -5,7 +5,8 @@ import MellowHarness
 
 /// Your alerts: when each is due, and where it shows. With Boop's body in
 /// the Mac's window, a card there. With a board, Boop tells of it itself
-/// (`Runtime.alertTold`), with no card.
+/// (`Runtime.alertTold`), with no card. With no body at all, a card under
+/// the menu-bar icon (`AlertCard`).
 /// The window owns personal signs. It never gives an event, title or
 /// other private field to a hook, the brain, a log or the board link.
 /// Each card about to show is your alert, a signal of a few facts
@@ -57,6 +58,10 @@ final class AgendaController: NSObject, ObservableObject {
     /// A board is Boop's body, so there's no card and Boop tells of each
     /// alert itself. Never while the window's body is there.
     private var onBoard = false
+    /// Shows a card under the menu-bar icon, or takes it down: where an
+    /// alert goes while Boop has no body. Nil during setup.
+    var card: (([String: Any]?) -> Void)?
+    private var byCard = false
     @Published private(set) var today = [AgendaEntry]()
 
     private struct Pending {
@@ -146,17 +151,21 @@ final class AgendaController: NSObject, ObservableObject {
         stopLine()
     }
 
-    /// A board came (`linked`) or went. What holds an alert there is the
-    /// rules' to say as each is asked about, so it's always allowed to ask.
+    /// A board came (`linked`) or went, and with neither it nor the window's
+    /// body, the card. What holds an alert there is the rules' to say as
+    /// each is asked about, so it's always allowed to ask.
     private func useBoard(_ linked: Bool, here: Bool) {
-        if onBoard || (linked && send == nil) { self.here = here }
-        if linked, send == nil {
+        if !linked, onBoard { disconnect() }
+        if linked, send == nil || byCard {
             connect { _ in }
             onBoard = true
             allow(true)
-        } else if !linked, onBoard {
-            disconnect()
+        } else if send == nil, let card {
+            connect(card)
+            byCard = true
+            allow(true)
         }
+        if onBoard || byCard { self.here = here }
     }
 
     /// Whether you're at the Mac, from the window's own snapshot.
@@ -319,15 +328,17 @@ final class AgendaController: NSObject, ObservableObject {
     }
 
     func connect(_ send: @escaping ([String: Any]?) -> Void) {
-        onBoard = false
+        withdraw()
+        (onBoard, byCard) = (false, false)
         self.send = send
         mail.observe(allowed)
         configure()
     }
 
     func disconnect() {
+        withdraw()
         allowed = false
-        onBoard = false
+        (onBoard, byCard) = (false, false)
         mail.observe(false)
         mailDue = nil
         send = nil

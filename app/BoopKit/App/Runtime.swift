@@ -394,19 +394,14 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
-    /// A tap on the board, after the core has taken it: `button` for its
-    /// button (BOOT), else its screen, and `onFinish` when it landed on a
-    /// finish that names whose turn it was, which opens that thread.
-    /// Onboarding's pairing, its lessons and its tour listen. On `home`.
-    public var onTap: ((_ button: Bool, _ onFinish: Bool) -> Void)?
-    /// The board's agents' drawer opened (`open`), or a row in it was
-    /// picked (`pick`): onboarding's tour listens. On `home`.
-    public var onDrawer: ((String) -> Void)?
+    /// A tap on the board, its screen or its button (BOOT), after the core
+    /// has taken it: onboarding's pairing listens. On `home`.
+    public var onTap: (() -> Void)?
     /// An agent's hook that became an event, by the agent's name
-    /// (`claude`, `codex`): onboarding's live hello listens. On `home`.
+    /// (`claude`, `codex`). On `home`.
     public var onAgentHook: ((String) -> Void)?
-    /// What push-to-talk heard once the mic is off, or nil for nothing:
-    /// onboarding's talk lesson listens. On `home`.
+    /// What push-to-talk heard once the mic is off, or nil for nothing.
+    /// On `home`.
     public var onHeard: ((String?) -> Void)?
 
     /// What Boop answers to what you last said, as it says it: the desk
@@ -738,16 +733,14 @@ public final class Runtime: @unchecked Sendable {
     /// needs you), recorded in the transcript as the rules' others are, and
     /// waking no brain: the board found and not yet paired beckoning, a
     /// look up holding a sign, so you know which board to tap; Boop waking
-    /// into its body once it's paired; a finish that stands out, held
-    /// twice, for the first hook; and a big one for the finale, held three
-    /// times in a happy face, its first design (the gel's Gold Rush).
+    /// into its body once it's paired; and a big finish for the last step,
+    /// held three times in a happy face, its first design (the gel's Gold Rush).
     public enum Greeting: Sendable {
-        case beckon, wake, hello, finale
+        case beckon, wake, finale
         var reaction: Moment {
             switch self {
             case .beckon: Moment(anim: "notice", loops: 2, sign: Self.tapMe)
             case .wake: Moment(anim: "wake_up", mood: "happy", sign: Self.itsMe)
-            case .hello: Moment(anim: "task_complete", loops: 2, outcome: .success)
             case .finale: Moment(anim: "task_complete", mood: "happy", loops: 3, outcome: .success, variant: 1)
             }
         }
@@ -759,51 +752,16 @@ public final class Runtime: @unchecked Sendable {
         static let itsMe = "It's me!"
     }
 
-    /// What onboarding asks you to poke now (`Onboarding.Progress.asks`):
-    /// those pokes please Boop, and any others are only pokes.
-    public func asksForPokes(screen: Bool, button: Bool) {
-        home.async { [self] in core.asksForPokes = (screen, button) }
-    }
-
-    /// Onboarding's practice request on the board, or taken down: its
-    /// needs-you screen, with no agent behind it (`Core.setPractice`).
-    public func practice(_ on: Bool) {
-        home.async { [self] in
-            options.log("onboarding: practice request \(on ? "up" : "down")")
-            run(core.setPractice(on, at: options.clock()))
-        }
+    /// Whether onboarding asks for a tap now (`Onboarding.Progress.asksForTap`):
+    /// it pleases Boop, and any other is only a poke.
+    public func asksForTap(_ on: Bool) {
+        home.async { [self] in core.asksForTap = on }
     }
 
     public func greet(_ greeting: Greeting) {
         home.async { [self] in
             options.log("onboarding: \(greeting.reaction.name) on the board")
             run(core.greet(greeting.reaction, at: options.clock()))
-        }
-    }
-
-    /// Onboarding's lessons ask for one click after another, and pokes in a
-    /// row make Boop cross. Past the lessons it lets that go and is in the
-    /// mood it starts a day in, so its first cheer and its first words to
-    /// you aren't in a huff.
-    public func letGo() {
-        home.async { [self] in
-            let pack = CharacterPack.active, mood = MoodOutput.value(rig.mood, harness.log.view(now: options.clock()))
-            // Only a mood pokes provoke: missing you is closeness's.
-            guard mood != MoodOutput.missing, pack.lasting(mood)?.levelled == true else { return }
-            forceMood(pack.startupMood, by: "rule", who: "onboarding")
-        }
-    }
-
-    /// Onboarding's cheer for `who`'s finished turn: a finish that names
-    /// it, so a tap on it opens its thread (`Reactions.sent`), as it will
-    /// after any finished turn.
-    public func cheer(_ who: Moment.Who) {
-        home.async { [self] in
-            options.log("onboarding: a cheer for \(who.agent)'s \(who.thread) on the board")
-            var cheer = Moment(anim: "task_complete", loops: 2, who: who, outcome: .success)
-            cheer.reflex?.plays = .inTurn
-            player.play(cheer)
-            updateCrew(at: options.clock())
         }
     }
 

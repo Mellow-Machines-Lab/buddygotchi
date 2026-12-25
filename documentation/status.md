@@ -46,15 +46,15 @@ As of 2026-12-24, on the local branch `feature/tonight-2026-12-23`, which is not
 - Seeing cloud agent sessions (a relay is one option).
 - A Developer ID, notarization, and updates inside the app.
 - The gel's lane scaling with its panel, so a small Boop can be drawn small.
-- Remove Boop's body on your screen, now a debug setting. Mail and calendar cards show only there,
-  so they need a new place first, or go with it.
+- Remove Boop's body on your screen, now a debug setting.
 
 ## Checks only the owner can do
 
 - Boop's signals in the app: allowing the calendar at its prompt (once), typing a city in
   Settings, and a day of noticings beside real work.
 - A tap on the board brings forward the exact terminal tab, in iTerm2 and Terminal.
-- Onboarding on a real launch: the talk lesson, the tour on the AMOLED, the window coming forward.
+- Setup on a real launch: macOS's own questions one after the other, Connect with a real board, and
+  the alert card under the menu-bar icon.
 - An update of a board that runs older firmware than the app carries.
 - From a chair: the light sway, the nod with the cupped ear, every text size.
 

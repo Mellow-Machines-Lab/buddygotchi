@@ -108,7 +108,7 @@ final class RuntimeTests: XCTestCase {
             runtime.onBoardLine = { mirrored.append($0) }
             runtime.onBoardTap = { _ in taps += 1 }
             runtime.onBoardGesture = { gestures.append($0) }
-            runtime.onTap = { _, _ in heard += 1 }
+            runtime.onTap = { heard += 1 }
             runtime.show(sampleSnapshot(busy: 1))
             runtime.connection(true)
             runtime.device(FakeTransport.hello)
@@ -787,12 +787,12 @@ final class RuntimeTests: XCTestCase {
         XCTAssertTrue(kept.contains("2026-01-01-000002"), "the third oldest stays: 21 old and the new one, 20 kept")
     }
 
-    /// Onboarding listens to the runtime: a tap on the board, anywhere on
-    /// Boop, saying whether it was the screen or BOOT, what push-to-talk heard, words
-    /// or nothing, and the first agent hook that becomes an event; and it
-    /// greets on the board with a rule's reaction: the found board's
-    /// beckon holding up "Tap me!", waking, and a celebration.
-    func testOnboardingHearsTapsTalkAndHooksAndGreetsOnTheBoard() throws {
+    /// The app listens to the runtime: a tap on the board, anywhere on
+    /// Boop, its screen or BOOT, what push-to-talk heard, words or nothing,
+    /// and an agent hook that becomes an event; and onboarding greets on
+    /// the board with a rule's reaction: the found board's beckon holding
+    /// up "Tap me!", waking, and a celebration.
+    func testTheAppHearsTapsTalkAndHooksAndOnboardingGreetsOnTheBoard() throws {
         let transport = FakeTransport()
         // An ordinary day: on a holiday the hook, the day's first agent
         // event, would add the day's own greeting.
@@ -801,7 +801,7 @@ final class RuntimeTests: XCTestCase {
         options.wallClock = { Int64((day + Date().timeIntervalSince(started)) * 1000) }
         let runtime = try Runtime(options)
         let taps = Lines(), agents = Lines(), heard = Lines()
-        runtime.onTap = { button, _ in taps.add(button ? "button" : "screen") }
+        runtime.onTap = { taps.add("tap") }
         runtime.onAgentHook = { agents.add($0) }
         runtime.onHeard = { heard.add($0 ?? "nothing") }
         try runtime.start()
@@ -810,11 +810,11 @@ final class RuntimeTests: XCTestCase {
         connect(transport, runtime)
         transport.onLine?(Self.tap)
         transport.onLine?(Self.press)
-        eventually("the tap and the press") { taps.all == ["screen", "button"] }
+        eventually("the tap and the press") { taps.all == ["tap", "tap"] }
         // A tap in the middle of its face is a boop on the nose, or a
         // tickle: a tap to onboarding, where a stroke is none.
         for did in ["stroke", "nose", "tickle"] { transport.onLine?(#"{"t":"ev","kind":"gesture","did":"\#(did)"}"#) }
-        eventually("the nose and the belly") { taps.all == ["screen", "button", "screen", "screen"] }
+        eventually("the nose and the belly") { taps.all == ["tap", "tap", "tap", "tap"] }
         // With no Mac mic (onListen unset), BOOT's push-to-talk hears nothing.
         transport.onLine?(#"{"t":"ev","kind":"talk_on","did":"listening"}"#)
         transport.onLine?(#"{"t":"ev","kind":"talk_off"}"#)
@@ -825,7 +825,7 @@ final class RuntimeTests: XCTestCase {
         eventually("the hook") { agents.all == ["claude"] }
         runtime.greet(.beckon)
         runtime.greet(.wake)
-        runtime.greet(.hello)
+        runtime.greet(.finale)
         eventually("all three greetings") {
             transport.dos("notice").count == 1 && transport.dos("wake_up").count == 1 && transport.dos("task_complete").count == 1
         }
@@ -833,28 +833,11 @@ final class RuntimeTests: XCTestCase {
         XCTAssertTrue(transport.dos("wake_up")[0].contains(#""play":"next""#), "behind the answer to the tap that paired it")
         XCTAssertTrue(transport.dos("wake_up")[0].contains(#""mood":"happy""#), "glad to be here, whatever the taps did to its mood")
         XCTAssertTrue(transport.dos("task_complete")[0].contains(#""outcome":"success""#))
-        // The first hook's finish stands out, held twice.
-        XCTAssertTrue(transport.dos("task_complete")[0].contains(#""loops":2"#))
+        XCTAssertTrue(transport.dos("task_complete")[0].contains(#""loops":3"#))
         let greetings = runtime.home.sync {
             runtime.harness.log.events.filter { $0.kind == Event.did && $0["by"]?.string == "rule" && $0.about == nil }.map(\.action)
         }
         XCTAssertEqual(greetings, ["notice", "wake_up", "task_complete"], "in the transcript, as the rules' reactions are")
-    }
-
-    /// The lessons' own clicks make Boop cross. Past them it's in a good
-    /// mood again, and a mood they didn't make is left alone.
-    func testPastTheLessonsBoopLetsItsCrossnessGo() throws {
-        let runtime = try makeRuntime(FakeTransport())
-        try runtime.start()
-        defer { runtime.stop() }
-        func mood() -> String { runtime.home.sync { MoodOutput.value(runtime.rig.mood, runtime.harness.log.view(now: 0)) } }
-        runtime.home.sync { runtime.forceMood("focused", by: Runtime.forcedBy) }
-        runtime.letGo()
-        XCTAssertEqual(mood(), "focused")
-        runtime.home.sync { runtime.forceMood("cross", by: Runtime.forcedBy) }
-        XCTAssertEqual(mood(), "cross")
-        runtime.letGo()
-        XCTAssertEqual(mood(), CharacterPack.active.startupMood)
     }
 
     /// settings.json has two writers: onboarding's window saves its act
@@ -865,10 +848,10 @@ final class RuntimeTests: XCTestCase {
         let runtime = try makeRuntime(FakeTransport())
         try runtime.start()
         defer { runtime.stop() }
-        try Onboarding.save(.agents, stateDir: dir)
+        try Onboarding.save(.helps, stateDir: dir)
         runtime.change { $0.volume = 3 }
         runtime.home.sync {}
-        XCTAssertEqual(AppSettings.load(from: dir).onboarding, .agents, "the runtime's save keeps onboarding's")
+        XCTAssertEqual(AppSettings.load(from: dir).onboarding, .helps, "the runtime's save keeps onboarding's")
         XCTAssertEqual(AppSettings.load(from: dir).volume, 3)
         try Onboarding.save(nil, stateDir: dir)
         XCTAssertNil(AppSettings.load(from: dir).onboarding)
@@ -1363,13 +1346,10 @@ final class RuntimeTests: XCTestCase {
 
     /// The board's taps on agents over the wire: `ev agent watch` with an
     /// agent's number makes the screen follow it, and its next state says
-    /// so; `open` opens its thread, as a drawer's pick did, and onboarding's
-    /// tour hears it. A number no agent has does nothing.
+    /// so; `open` opens its thread, as a drawer's pick did. A number no agent has does nothing.
     func testTheBoardWatchesAndOpensAgentsOverTheWire() throws {
         let transport = FakeTransport()
         let runtime = try makeRuntime(transport)
-        let drawer = Lines()
-        runtime.onDrawer = { drawer.add($0) }
         try runtime.start()
         defer { runtime.stop() }
         connect(transport, runtime)
@@ -1392,37 +1372,6 @@ final class RuntimeTests: XCTestCase {
         transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":1999999999}}"#)
         transport.onLine?(#"{"t":"ev","kind":"agent","did":"open","data":{"id":\#(codex)}}"#)
         eventually("its thread opens") { opened.all == ["codex://threads/01a0e6fd-587d"] }
-        eventually("onboarding heard a thread opened") { drawer.all == ["pick"] }
-    }
-
-    /// Onboarding's tour over the wire: its cheer is a finish naming the
-    /// thread, held twice, and a tap on it opens that thread and tells
-    /// onboarding it was on a finish; the drawer opening and a row picked
-    /// reach onboarding too, and shutting doesn't.
-    func testOnboardingsCheerOpensItsThreadAndHearsTheDrawer() throws {
-        let transport = FakeTransport()
-        let runtime = try makeRuntime(transport)
-        let taps = Lines(), drawer = Lines()
-        runtime.onTap = { _, onFinish in taps.add(onFinish ? "finish" : "poke") }
-        runtime.onDrawer = { drawer.add($0) }
-        try runtime.start()
-        defer { runtime.stop() }
-        connect(transport, runtime)
-        let thread = ThreadRef(agent: "claude", session: "s1", app: HostApp.claude, appSession: "local_7db5")
-        runtime.cheer(Moment.Who(agent: "claude", thread: "jetpack", opens: thread))
-        eventually("the cheer") { transport.dos("task_complete").count == 1 }
-        let cheer = transport.dos("task_complete")[0]
-        XCTAssertTrue(cheer.contains(#""who":{"agent":"claude","thread":"jetpack"}"#), cheer)
-        XCTAssertTrue(cheer.contains(#""loops":2"#), cheer)
-        transport.onLine?(#"{"t":"ev","kind":"tap","did":"dip","data":{"on":\#(FakeTransport.id(cheer))}}"#)
-        eventually("its thread opened") { opened.all == ["claude://code/continue?session=local_7db5"] }
-        eventually("onboarding heard a tap on a finish") { taps.all == ["finish"] }
-        transport.onLine?(Self.tap)
-        eventually("then a poke") { taps.all == ["finish", "poke"] }
-        transport.onLine?(#"{"t":"ev","kind":"drawer","did":"open"}"#)
-        transport.onLine?(#"{"t":"ev","kind":"drawer","did":"closed"}"#)
-        transport.onLine?(#"{"t":"ev","kind":"drawer","did":"pick","data":{"id":7}}"#)
-        eventually("the drawer, open and a pick") { drawer.all == ["open", "pick"] }
     }
 
     /// Debug mode also writes the

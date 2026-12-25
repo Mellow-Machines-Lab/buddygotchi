@@ -83,7 +83,7 @@ var packageTargets: [Target] = [
             + ["app/Boop/Info.plist", "app/Boop/AppIcon.icns", "app/Boop/Boop.entitlements"],
         sources: ["app/Boop/main.swift", "app/Boop/MenuBarApp.swift", "app/Boop/PresenceSignals.swift", "app/Boop/AlongReader.swift",
                   "app/Boop/FrontAppReader.swift", "app/Boop/BadgesReader.swift",
-                  "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/BoardPage.swift", "app/Boop/AgendaController.swift",
+                  "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/BoardPage.swift", "app/Boop/AgendaController.swift", "app/Boop/AlertCard.swift",
                   "app/Boop/MenuBarItem.swift", "app/Boop/StackWindow.swift",
                   "app/Boop/CalendarReader.swift", "app/Boop/MeetingsReader.swift", "app/Boop/MailSignal.swift", "app/Boop/Views", "internal/app/Boop"],
         resources: [.copy(".character-build/pack")],

@@ -87,12 +87,6 @@ public final class Core {
     // A native SessionEnd removes its tracker row before an in-flight poll can land.
     var desktopEnds: [String: Int64] = [:]
     var lastPublished: BoardState?
-    /// Onboarding's practice request (act 5's amber lesson): the needs-you
-    /// screen, as an agent's request shows it, with no agent behind it,
-    /// until onboarding takes it down. A real request shows in its place.
-    var practice: BoardState.Attention?
-    /// The practice request's number: past any a launch gives a real one.
-    public static let practiceRequest = 2_000_000_000
     /// When the last `state` went out: a lane's new word waits for
     /// `WorkStream.sendEveryMs` after it.
     var lastPublishedAt: Int64?
@@ -255,9 +249,9 @@ public final class Core {
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
     public internal(set) var awayFromMac = false
-    /// What setup asks you to poke now, Boop's screen or its button: such
-    /// a poke is what it wanted, never one too many (`Runtime.asksForPokes`).
-    var asksForPokes = (screen: false, button: false)
+    /// Setup asks for a tap now, on Boop's screen or its button: such
+    /// a poke is what it wanted, never one too many (`Runtime.asksForTap`).
+    var asksForTap = false
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
@@ -724,16 +718,6 @@ public final class Core {
         return fx
     }
 
-    @discardableResult
-    /// Onboarding's practice request up, or down.
-    public func setPractice(_ on: Bool, at now: Int64) -> [CoreEffect] {
-        practice = on ? BoardState.Attention(agent: "practice", project: "Tap me to answer", more: 0,
-                                                id: Core.practiceRequest) : nil
-        var fx: [CoreEffect] = []
-        publish(now, &fx)
-        return fx
-    }
-
     public func setColor(_ color: Int, at now: Int64) -> [CoreEffect] {
         config.color = max(0, min(BuddyColor.all.count - 1, color))
         var fx: [CoreEffect] = []
@@ -888,7 +872,7 @@ public final class Core {
                 agent: $0.agent.rawValue, project: BoardState.clip($0.project, marked: true, max: BoardState.maxSignBytes),
                 name: BoardState.boardName($0.name).map { BoardState.clip($0, marked: true, max: BoardState.maxSignBytes) } ?? "",
                 more: shown.count - 1, id: $0.request, kind: Self.kind(of: $0))
-        } ?? practice
+        }
         let inRow = asker == nil && !shown.isEmpty
         // Needs you on the board's screen: then nothing else it draws.
         let needsYou = attn != nil && !inRow

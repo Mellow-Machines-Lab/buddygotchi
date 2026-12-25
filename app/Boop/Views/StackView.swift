@@ -327,7 +327,7 @@ private struct StackLabel: View {
     }
 }
 
-private extension View {
+extension View {
     /// The black shape of what's said beside the bar.
     func besideTheBar() -> some View {
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)

@@ -191,7 +191,7 @@ the writer, the hooks or the link.
 - What Boop notices of you at the Mac is that you type, scroll or listen,
   never what. None of it goes to the world or the daily counts.
 - The world gets only `World.State`'s fields (`WorldTests` pins them), and
-  nothing before onboarding's world screen.
+  nothing before "Let's go!" on setup's last step.
 - The steering files are read-only at runtime.
 - Codex's pre-routing permission hook is not human attention: only a
   verified human-facing source may set `requiresUserInput`. Codex Desktop

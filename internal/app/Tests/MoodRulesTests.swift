@@ -302,69 +302,28 @@ final class MoodRulesTests: XCTestCase {
         }
     }
 
-    /// Setup's lessons ask you for a tap, a press, and a tap on the practice
-    /// request: each pleases Boop, however close together. Between them you
-    /// may "tap a lot and I get grumpy", as the first one's card says, and
-    /// a press too short to talk never counts.
-    func testOnlyThePokesSetupAsksForNeverWear() throws {
+    /// The tap setup asks for, to pair the board, pleases Boop. Any other is
+    /// a poke, and wears as pokes do.
+    func testOnlyThePokeSetupAsksForNeverWears() throws {
         let (rig, harness, _) = try rig()
-        var setup = Onboarding.Progress(act: .body)
-        setup.body = .looking
-        /// Pokes `count` times, as the board and the window would, and says
-        /// whether each was asked for.
-        func poke(button: Bool = false, _ count: Int = 1) throws -> [Bool] {
-            var all: [Bool] = []
-            for _ in 0..<count {
-                rig.wait(2000)
-                rig.core.asksForPokes = (setup.asks(button: false), setup.asks(button: true))
-                rig.pipeline.poke(at: rig.now, touch: !button)
-                _ = setup.tapped(boardFound: true, button: button)
-                let e = try XCTUnwrap(harness.log.events.last { $0.type == .poke }), facts = try XCTUnwrap(harness.line(e.seq)?.facts)
-                let read = RulesDecision.read(e, facts: facts), asked = facts["asked"]?.bool == true
-                if asked {
-                    XCTAssertNil(MoodOutput.provocation(e, facts: facts))
-                    XCTAssertEqual(read.cues, [])
-                    let brain = RulesDecision(seed: UInt64(rig.now), facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
-                    let face = try XCTUnwrap(brain.pickFace(read, mood: "calm", level: 1))
-                    XCTAssertTrue(RulesDecision.glad.contains(face), face)
-                }
-                all.append(asked)
-            }
-            return all
+        func poke(asked: Bool) throws -> Bool {
+            rig.wait(2000)
+            rig.core.asksForTap = asked
+            rig.pipeline.poke(at: rig.now, touch: true)
+            let e = try XCTUnwrap(harness.log.events.last { $0.type == .poke }), facts = try XCTUnwrap(harness.line(e.seq)?.facts)
+            guard facts["asked"]?.bool == true else { return false }
+            let read = RulesDecision.read(e, facts: facts)
+            XCTAssertNil(MoodOutput.provocation(e, facts: facts))
+            XCTAssertEqual(read.cues, [])
+            let brain = RulesDecision(seed: UInt64(rig.now), facts: { _ in facts }, mood: { _, _ in ("calm", 1) })
+            let face = try XCTUnwrap(brain.pickFace(read, mood: "calm", level: 1))
+            XCTAssertTrue(RulesDecision.glad.contains(face), face)
+            return true
         }
-        func inARow() throws -> Int64? {
-            let e = try XCTUnwrap(harness.log.events.last { $0.type == .poke })
-            return harness.line(e.seq)?.facts["in_a_row"]?.int
-        }
-        var pokes = try poke()
-        XCTAssertEqual(pokes, [true], "the tap that pairs it, the first lesson too")
-        setup.move(to: .howTo)
-        pokes = try poke(button: true)
-        XCTAssertEqual(pokes, [true], "the second lesson")
-        pokes = try poke(button: true)
-        XCTAssertEqual(pokes, [true], "again, a moment before the practice request shows")
-        setup.practiceUp = true
-        pokes = try poke()
-        XCTAssertEqual(pokes, [true], "the third")
-        XCTAssertEqual(setup.lessons, [.tap, .button, .amber])
-        pokes = try poke(button: true, 3)
-        XCTAssertEqual(pokes, [true, true, true], "too short to talk")
-        pokes = try poke(4)
-        XCTAssertEqual(pokes, [false, false, false, false], "a lot of taps, that no lesson asked for")
-        let row = try inARow()
-        XCTAssertEqual(row, 4, "none of setup's own counted")
-        XCTAssertTrue(setup.talked(heardWords: true))
-        pokes = try poke(button: true)
-        XCTAssertEqual(pokes, [false], "every lesson done")
-
-        var again = Onboarding.Progress(act: .body)
-        again.body = .looking
-        _ = again.tapped(boardFound: true, button: false)
-        again.move(to: .howTo)
-        XCTAssertFalse(again.asks(button: false), "its card's words: tap a lot and I get grumpy")
-        XCTAssertTrue(again.asks(button: true))
-        again.move(to: .agents)
-        XCTAssertFalse(again.asks(button: true))
+        try XCTAssertTrue(poke(asked: true))
+        for _ in 0..<4 { try XCTAssertFalse(poke(asked: false)) }
+        let last = try XCTUnwrap(harness.log.events.last { $0.type == .poke })
+        XCTAssertEqual(harness.line(last.seq)?.facts["in_a_row"]?.int, 4, "setup's own isn't counted")
     }
 
     /// Sad starts as strong as what hurt: rude words, an agent giving up

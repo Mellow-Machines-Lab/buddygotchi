@@ -565,7 +565,7 @@ extension AppModel {
         }
         if let trouble = boardTrouble { return [trouble] }
         guard bodyMissing else { return [] }
-        let here: NoticeAction = ("Put it on my screen", useSimulator)
+        let here: NoticeAction = ("Put it on my screen", { [self] in use(.simulator) })
         return [PaneNotice(title: "Can’t find \(name)’s board", detail: "Is it plugged in, with its screen on?",
                            action: Self.offersSimulator ? here : nil,
                            dismiss: ("Dismiss", { [self] in bodyMissedFrom = nil }))]

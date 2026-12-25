@@ -15,6 +15,7 @@ import SwiftUI
 ///     key esc|return|cmd-X
 ///                       a click and a key say the longest the window stood still
 ///     hook AGENT JSON   what that agent's hook would send
+///     answer WHAT no    what macOS is told in setup: meetings, reminders, mail or talk (all say yes)
 ///     wait SECONDS
 ///     shot NAME         DIR/NAME.png
 ///     say               every control and word on the page
@@ -29,6 +30,8 @@ final class Walk {
     private let popover = NSPopover()
     private let dir: URL
     private var onboarding: OnboardingModel?
+    /// What macOS is told no about.
+    private var refuses: Set<String> = []
 
     static func run(_ args: Arguments) -> Never {
         guard let script = args["--walk"], let text = try? String(contentsOfFile: script, encoding: .utf8) else { fail("--walk needs a script") }
@@ -68,6 +71,11 @@ final class Walk {
             made.startRuntime = { [weak self] in self?.start() }
             made.finished = { print("walk: setup is finished") }
             made.log = { print("walk: \($0)") }
+            made.ask = { [weak self] what in
+                print("walk: macOS asks about \(what)")
+                try? await Task.sleep(for: .milliseconds(300))
+                return self?.refuses.contains("\(what)") == true ? .no : .yes
+            }
             OnboardingSound.enabled = false
             model.onboardingShown = true
             onboarding = made
@@ -129,11 +137,8 @@ final class Walk {
             runtime.onBoardGesture = { kind in DispatchQueue.main.async { MainActor.assumeIsolated { slime.felt(kind) } } }
             slime.onTouched = { [weak runtime] line in runtime?.touchedInWindow(line) }
             runtime.onAnswer = { words in Task { @MainActor in model.talk.answered(words) } }
-            runtime.onAgentHook = { [weak self] agent in
-                Task { @MainActor in
-                    self?.onboarding?.agentHook(agent)
-                    if let source = Agent(rawValue: agent) { model.heard(source) }
-                }
+            runtime.onAgentHook = { agent in
+                Task { @MainActor in if let source = Agent(rawValue: agent) { model.heard(source) } }
             }
             model.restart = { [weak self] in
                 model.runtime?.stop()
@@ -218,6 +223,9 @@ final class Walk {
             pipe.fileHandleForWriting.write(Data(hook[1].utf8))
             try? pipe.fileHandleForWriting.close()
             pause(0.8)
+        case "answer":
+            let words = rest.split(separator: " ").map(String.init)
+            if words.last == "no" { refuses.insert(words[0]) } else { refuses.remove(words[0]) }
         case "wait": pause(Double(rest) ?? 1)
         case "shot": shot(rest)
         case "say": for (label, role, frame) in elements() { print("  \(role) \"\(label)\" \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))") }

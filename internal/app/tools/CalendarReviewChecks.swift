@@ -67,28 +67,38 @@ final class EKEventStore {
             precondition(!review.requestingAccess)
         }
 
+        /// Presses Connect, and waits until macOS has been asked, if it is to be.
+        func connect(_ type: EKEntityType) async -> Task<Bool, Never> {
+            let taking = Task { await review.takeAll(type) }
+            for _ in 0..<20 { await Task.yield() }
+            return taking
+        }
+
         review.refresh()
         await settle("The lists are read") { review.sections.count == 2 }
         precondition(EKEventStore.pending == nil && agenda.writes == 0)
         agenda.mail.asking = true
-        review.ask(.event, selectAll: true)
-        precondition(review.requestingAccess && EKEventStore.pending == nil)
+        let early = await connect(.event).value
+        precondition(!early && EKEventStore.pending == nil)
         agenda.mail.asking = false
-        review.ask(.event, selectAll: true)
-        review.ask(.reminder, selectAll: true)
-        precondition(review.requestingAccess)
+        let events = await connect(.event)
+        let second = await connect(.reminder).value
+        precondition(!second && review.requestingAccess)
         await answer(.event, true)
-        await settle("A grant takes every list") { agenda.saved == [.event: ["Calendar"]] }
-        review.refresh()
-        await settle("The lists are named") { review.sections.first?.ids == ["Calendar"] }
+        let granted = await events.value
+        precondition(granted && agenda.saved == [.event: ["Calendar"]], "A grant takes every list")
         precondition(EKEventStore.pending == nil)
-        review.ask(.reminder, selectAll: true)
+        let reminders = await connect(.reminder)
         await answer(.reminder, false)
-        EKEventStore.status[.reminder] = .notDetermined
-        review.ask(.reminder, selectAll: false)
-        await answer(.reminder, true)
-        await settle("The reminders are named") { review.sections.last?.ids == ["Reminders"] }
-        precondition(agenda.writes == 1 && agenda.selected(.reminder).isEmpty)
-        print("PASS. No prompt on open, independent services, late grant, denial and individual selection.")
+        let refused = await reminders.value
+        precondition(!refused && agenda.writes == 1)
+        // Said no before: macOS doesn't ask again. Allowed since, in System
+        // Settings: every list is taken with no question.
+        let still = await connect(.reminder).value
+        precondition(!still && EKEventStore.pending == nil && agenda.writes == 1)
+        EKEventStore.status[.reminder] = .fullAccess
+        let allowed = await connect(.reminder).value
+        precondition(allowed && EKEventStore.pending == nil && agenda.selected(.reminder) == ["Reminders"])
+        print("PASS. No prompt on open, independent services, late grant, denial and a yes in System Settings.")
     }
 }

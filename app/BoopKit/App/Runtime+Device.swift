@@ -91,10 +91,9 @@ extension Runtime {
             let opens = finish.flatMap { rig.reactions.opens(finish: $0) }
             if inWindow { return run(pipeline.poke(at: now, finish: opens)) }
             remember()
-            // Onboarding hears every tap and BOOT press, which it was, and
-            // whether it was on a finish, after the core takes it (onTap
-            // is called on `home`, after this returns).
-            home.async { [weak self] in self?.onTap?(button, opens != nil) }
+            // Onboarding hears every tap and BOOT press, after the core takes
+            // it (onTap is called on `home`, after this returns).
+            home.async { [weak self] in self?.onTap?() }
             // BOOT: the core decides whether it hands you the next agent;
             // the board has played its guess (its hand-off, or a poke).
             if button { return run(pipeline.press(at: now, finish: opens)) }
@@ -112,14 +111,12 @@ extension Runtime {
             if let kind = ev.did, !inWindow, places(gesture: kind) { return placeHere(at: now) }
             // A tap on its nose or its belly is a tap to onboarding too:
             // the middle of the screen is where most people tap it first.
-            if !inWindow, ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?(false, false) } }
+            if !inWindow, ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?() } }
             if let kind = ev.did { run(pipeline.gesture(kind, request: BoopDevice.request(held: ev), at: now)) }
         case "drawer":
             // The agents' drawer, the board's own: open (from the row it
             // has scrolled to), shut, or a row picked in it, by its number.
             options.log("device: drawer \(ev.did ?? "?")" + (BoopDevice.row(picked: ev).map { " \($0)" } ?? ""))
-            // Onboarding's tour hears it open, and a row picked.
-            if let did = ev.did, did != "closed" { home.async { [weak self] in self?.onDrawer?(did) } }
             switch ev.did {
             case "open", "closed":
                 run(pipeline.drawer(open: ev.did == "open", from: BoopDevice.rows(from: ev), at: now))
@@ -150,8 +147,6 @@ extension Runtime {
             case "watch": if let id { run(pipeline.watchAgent(id: id, at: now)) }
             case "open":
                 guard let id else { break }
-                // Onboarding's tour hears a thread opened from the board.
-                if core.rows.values.contains(id) { home.async { [weak self] in self?.onDrawer?("pick") } }
                 run(pipeline.pick(row: id, at: now))
             default: break
             }

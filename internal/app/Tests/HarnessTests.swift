@@ -97,10 +97,9 @@ final class HarnessTests: XCTestCase {
                        #"{"outcome":"success","variant":1}"#)
     }
 
-    /// Onboarding's finishes: the first hook's stands out, held twice; the
-    /// finale's is big, held three times in a happy face, its first design.
-    func testOnboardingsFinishes() {
-        XCTAssertEqual(Runtime.Greeting.hello.reaction.args.json, #"{"outcome":"success","loops":2}"#)
+    /// Onboarding's finish is big, held three times in a happy face, its
+    /// first design.
+    func testOnboardingsFinish() {
         XCTAssertEqual(Runtime.Greeting.finale.reaction.args.json,
                        #"{"outcome":"success","variant":1,"mood":"happy","loops":3}"#)
     }

@@ -55,8 +55,14 @@ final class MailSignal: ObservableObject {
         }
     }
 
-    /// The only path allowed to request Automation permission.
-    func enable() {
+    func enable() { Task { await connect() } }
+
+    /// Apple Mail is open, so macOS can ask about it.
+    var isOpen: Bool { Self.mailPID != nil }
+
+    /// The only path allowed to request Automation permission. Back once
+    /// it's answered.
+    func connect() async {
         guard (!enabled || needsAccess), !asking else { return }
         guard let pid = Self.mailPID else {
             status = "Open Apple Mail, then try again."
@@ -68,28 +74,20 @@ final class MailSignal: ObservableObject {
         loop = nil
         asking = true
         status = "Checking access…"
-        Task {
-            guard accessCheck == request else { return }
-            guard pid == Self.mailPID else {
-                asking = false
-                status = "Open Apple Mail, then try again."
-                return
-            }
-            let result = await reader.permission(pid, prompt: true)
-            guard accessCheck == request else { return }
-            asking = false
-            access = result
-            guard result == noErr else {
-                // A failed reconnect must not forget that you turned it on.
-                // The first connection still needs your yes.
-                if enabled { restart() }
-                status = Self.accessHint
-                return
-            }
-            enabled = true
-            onChoice?(true)
-            restart()
+        let result = await reader.permission(pid, prompt: true)
+        guard accessCheck == request else { return }
+        asking = false
+        access = result
+        guard result == noErr else {
+            // A failed reconnect must not forget that you turned it on.
+            // The first connection still needs your yes.
+            if enabled { restart() }
+            status = Self.accessHint
+            return
         }
+        enabled = true
+        onChoice?(true)
+        restart()
     }
 
     func disable() {

@@ -31,8 +31,8 @@ another voice file on the board's card than the character pack's.
 **On your screen.** In the Mac app the simulator can be Boop's
 body: a small board on the screen, the size a board is on a desk, over
 every app and Space. Every build of Boop.app has it, but only debug mode
-(`make dev`, or `--debug`) offers it, until it's removed: in onboarding
-("Where should I live?") and in Settings, under More ("Boop on this Mac"),
+(`make dev`, or `--debug`) offers it, until it's removed: in Settings, under
+More ("Boop on this Mac"),
 with your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
 never uses Bluetooth. The same board messages pass through `BoardLink`.

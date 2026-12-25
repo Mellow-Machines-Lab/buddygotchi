@@ -59,11 +59,14 @@ enum Tab: String, CaseIterable, Equatable {
     func title(_ name: String) -> String { self == .boop ? name : rawValue.capitalized }
 }
 
-/// What the person has chosen so far in onboarding: a name, and which
-/// agents to watch. It lives in the app's model, so moving between
+/// What the person has chosen so far in onboarding: a name, a colour, and
+/// which agents to watch. It lives in the app's model, so moving between
 /// acts loses nothing.
 struct SetupDraft {
-    var name = ""
+    /// Boop's name until you change it.
+    static let firstName = "Mochi"
+    var name = SetupDraft.firstName
+    var color = 0
     var agents = Set(Agent.allCases)
 
     var trimmedName: String { BuddyName.trimmed(name) }
@@ -280,7 +283,13 @@ final class AppModel: ObservableObject {
     /// Where `HookBackup` keeps the agents' settings from before Boop
     /// changed them; nil keeps none (snapshots).
     var backupStateDir: URL?
-    let link: LinkSetting
+    /// How this run reaches a board, by its flags; over Bluetooth, only
+    /// once you asked for one (`AppSettings.seeksBoard`).
+    private let given: LinkSetting
+    var link: LinkSetting { given == .bluetooth && !seeksBoard && !onSimulator ? .none : given }
+    var seeksBoard: Bool { kept.seeksBoard }
+    /// This run could have a board, looking for one or not.
+    var seekable: Bool { given != .none && !onSimulator }
     var runtime: Runtime?
     /// Boop's folder, for a bug report from a Boop that couldn't start.
     var stateDir: URL?
@@ -308,7 +317,7 @@ final class AppModel: ObservableObject {
         self.ownsHooks = ownsHooks
         if !ownsHooks { loginItem = .unavailable }
         self.changesHooks = changesHooks
-        self.link = link
+        given = link
         self.speechAccount = speechAccount
         readSpeechKey = { Keychain.speechKey(account: speechAccount) }
         refreshHooks()
@@ -332,12 +341,11 @@ final class AppModel: ObservableObject {
     /// A status from the runtime. The work stream's lanes are left out:
     /// they change every few hundred milliseconds while an agent works,
     /// and only Boop's own face shows them, which the board's own lines
-    /// feed. Onboarding keeps them: its own slime shows the agent's work
-    /// after the hello, fed its snapshot, not the board's lines.
+    /// feed.
     /// The views get it only when it changed and something shows it.
     func take(_ status: Runtime.Status) {
         var status = status
-        if !onboardingShown { status.snapshot.calls = [] }
+        status.snapshot.calls = []
         if status.connected != latest?.connected { bodyMissedFrom = status.connected ? nil : Date() }
         latest = status
         var news = news
@@ -694,35 +702,25 @@ final class AppModel: ObservableObject {
 
     /// Boop's body from now on, the choice kept for the next launch.
     func use(_ choice: DeviceChoice) {
-        devices?.choose(choice)
         rememberBody(choice)
-    }
-
-    /// Makes the simulator Boop's body: now, if the runtime runs, else as it
-    /// starts, so the board isn't looked for first.
-    func useSimulator() {
-        if devices != nil {
-            use(.simulator)
+        if let devices {
+            devices.choose(choice)
+            if choice == .board, !seeksBoard { change { $0.seeksBoard = true } }
         } else {
-            startOnSimulator = true
-            rememberBody(.simulator)
+            // Not looking for a board, it runs with no link to choose on.
+            usingSimulator = choice == .simulator
+            startOnSimulator = usingSimulator
+            restart()
         }
     }
 
-    /// Makes the board Boop's body again, as `useSimulator` makes the
-    /// simulator.
-    func useBoard() {
-        if devices != nil {
-            use(.board)
-        } else {
-            startOnSimulator = false
-            rememberBody(.board)
-        }
+    /// Looks for a board over Bluetooth, which macOS may ask about, or
+    /// stops. The runtime takes a link only as it starts.
+    func seekBoard(_ on: Bool) {
+        guard on != seeksBoard else { return }
+        change { $0.seeksBoard = on }
+        if given == .bluetooth, !onSimulator { restart() }
     }
-
-    /// Lights up the button on Boop's body on the screen, for onboarding to
-    /// point at.
-    func showSimulatorButton(_ on: Bool) { BoardWindow.shared.pointAtButton(on) }
 
     /// Brings Boop's body back onto the screen.
     func showSimulator() { BoardWindow.shared.show() }
@@ -740,7 +738,8 @@ final class AppModel: ObservableObject {
                 : DeviceState(connected: false, detail: "\(name) isn’t running, so it isn’t looking for its body.")
         }
         if link == .none {
-            return DeviceState(connected: false, detail: "This copy of Boop runs without a device.")
+            return DeviceState(connected: false, detail: seekable ? "\(name)’s gadget for your desk. Plug it in, then connect it."
+                : "This copy of Boop runs without a device.")
         }
         guard status.connected else {
             if let why = status.linkTrouble {
@@ -792,10 +791,17 @@ final class AppModel: ObservableObject {
         status?.settings ?? stateDir.map { AppSettings.load(from: $0) } ?? AppSettings()
     }
 
-    /// How loud Boop is, 0 to 10, and whether a dream may ask your agent
-    /// tool: setup's two settings.
+    /// How loud Boop is, 0 to 10; whether your agents are down the side of
+    /// the screen; and whether it's Lively.
     var volume: Int { kept.volume }
-    var dreams: Bool { kept.dreams }
+    var stackOn: Bool { kept.stack.on }
+    var isLively: Bool { kept.tier == .lively }
+
+    /// Boop's colour, before its runtime too.
+    func pick(color: Int) {
+        setup.color = color
+        if runtime != nil { change { $0.color = color } }
+    }
     /// Whether Boop may look for Codex approvals in its sidebar.
     var codexApprovalAlerts: Bool { kept.codexApprovalAlerts }
     func readsLimits(_ agent: Agent) -> Bool { kept.readsLimits(agent) }
@@ -1040,16 +1046,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.delegate = self
 
         // The first launch is onboarding, in its own window, and the menu
-        // bar waits for it. Past the name, the runtime runs, except while
-        // the board's act waits to explain Bluetooth before asking.
+        // bar waits for it. Past the name, the runtime runs.
         let memory = try? MemoryStore(directory: stateDir, log: { [log] in log.write($0) })
         if let act = Onboarding.resume(isSetUp: memory?.isSetUp == true, saved: AppSettings.load(from: stateDir).onboarding) {
             log.write("onboarding: from \(act.rawValue)")
-            // Past the name it's kept, and the acts call it by it before
-            // the runtime's first status (act 4 doesn't start it).
+            // Past the name it's kept, and the steps call it by it before
+            // the runtime's first status.
             if let name = memory?.name { model.setup.name = name }
             showOnboarding(at: act)
-            if act.afterNaming, act != .body { startRuntime() }
+            if act.afterNaming { startRuntime() }
             // What the act does as it opens, as if it had just been moved to.
             onboarding?.entered(act)
         } else {
@@ -1075,6 +1080,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             self?.model.tab = .now
             if self?.popover.isShown == false { self?.showPopover() }
         }
+        // With no body, your alerts show under the icon.
+        let card = AlertCard(model: model) { [weak self] in self?.menuBar?.item.button?.window?.frame }
+        AgendaController.shared.card = card.show
         updateOutside()
         warmPopover()
     }
@@ -1116,13 +1124,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let onboarding = OnboardingModel(app: model, act: act, stateDir: stateDir)
         onboarding.startRuntime = { [weak self] in self?.startRuntime() }
         onboarding.finished = { [weak self] in self?.finishOnboarding() }
-        onboarding.bringForward = { [weak self] in self?.bringOnboardingForward() }
         onboarding.log = { [log] in log.write($0) }
         // A Boop turned all the way down is quiet here too.
         OnboardingSound.enabled = AppSettings.load(from: stateDir).volume > 0
         self.onboarding = onboarding
         model.onboardingShown = true
-        onboarding.askForPokes()
         // Its slime's page loads with the window, and every act shows it.
         if SlimeFeed.canShow { onboarding.feed.preload() }
         let window = NSWindow(contentViewController: NSHostingController(rootView: OnboardingView(model: onboarding)))
@@ -1143,9 +1149,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         bringOnboardingForward()
     }
 
-    /// The window in front of every other app's. It comes back by itself
-    /// for the agent's hello, after act 6 sent you to your terminal, and
-    /// when Boop is opened again or its Dock icon clicked.
+    /// The window in front of every other app's, when it opens, and when
+    /// Boop is opened again or its Dock icon clicked.
     func bringOnboardingForward() {
         guard let window = onboardingWindow else { return }
         NSApp.activate()
@@ -1167,12 +1172,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Onboarding's last button: the menu-bar icon appears, the window
     /// shrinks into it, and it blinks twice so you see where Boop went.
     func finishOnboarding() {
-        // Gone, so the runtime's taps and hooks reach it no more. Its
+        // Gone, so the runtime's taps reach it no more. Its
         // slime stops once the window has gone.
         let feed = onboarding?.feed
         onboarding = nil
         startRuntime()
-        model.runtime?.asksForPokes(screen: false, button: false)
+        model.runtime?.asksForTap(false)
         makeStatusItem()
         guard let window = onboardingWindow else {
             feed?.close()
@@ -1329,22 +1334,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             listener.onWords = { words in Task { @MainActor in talk.words = words } }
             listener.onLevel = { level in Task { @MainActor in talk.voice.heard(level) } }
             runtime.onAnswer = { words in Task { @MainActor in talk.answered(words) } }
-            // Onboarding listens for a tap on the board, what push-to-talk
-            // heard, an agent's first hook and the agents' drawer, while
-            // it's there.
-            runtime.onTap = { [weak self] button, onFinish in
-                Task { @MainActor in self?.onboarding?.tapped(button: button, onFinish: onFinish) }
-            }
-            runtime.onDrawer = { [weak self] did in Task { @MainActor in self?.onboarding?.drawer(did) } }
-            runtime.onHeard = { [weak self] words in
-                Task { @MainActor in
-                    talk.sent(words)
-                    self?.onboarding?.talked(words)
-                }
-            }
+            // Onboarding listens for a tap on the board, while it's there.
+            runtime.onTap = { [weak self] in Task { @MainActor in self?.onboarding?.tapped() } }
+            runtime.onHeard = { words in Task { @MainActor in talk.sent(words) } }
             runtime.onAgentHook = { [weak self] agent in
                 Task { @MainActor in
-                    self?.onboarding?.agentHook(agent)
                     if let source = Agent(rawValue: agent) { self?.model.heard(source) }
                 }
             }
@@ -1356,7 +1350,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
             ) { [weak runtime] _ in runtime?.displaysChanged() }
             model.runtime = runtime
-            onboarding?.askForPokes()
+            runtime.asksForTap(onboarding?.progress.asksForTap == true)
             model.shareCodexHooks()
             model.startError = nil
             runtime.refresh()

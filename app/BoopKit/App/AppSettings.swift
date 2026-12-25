@@ -16,6 +16,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// it's tapped over Bluetooth: from then on Boop takes only it, until
     /// Settings forgets it.
     public var board: String?
+    /// Boop looks for its gadget, a board, over Bluetooth. Setup turns it
+    /// off until you press Connect, there or in Settings, so macOS asks
+    /// about Bluetooth only then. Older settings have none: it looks.
+    public var seeksBoard = true
     /// The onboarding act a quit left off at, after Boop was named; none
     /// once it's finished (`Onboarding.resume`).
     public var onboarding: Onboarding.Act?
@@ -54,15 +58,15 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// turns when something needs you, and where your pointer is from it.
     /// Not set, it doesn't turn or follow.
     public var anchor: Anchor?
-    /// Onboarding's world screen was answered: nothing goes to the world
+    /// Onboarding's world switch was answered: nothing goes to the world
     /// before it.
     public var worldShown = false
-    /// You said "Not now" to the world, or switched it off: nothing goes to
+    /// You turned the world off in onboarding, or switched it off: nothing goes to
     /// it, and a buddy that had joined leaves it.
     public var worldOff = false
     /// Whether the world may hear from this Mac.
     public var worldOn: Bool { worldShown && !worldOff }
-    /// Onboarding's world screen, answered.
+    /// Onboarding's world switch, answered.
     public mutating func answerWorld(join: Bool) { (worldShown, worldOff) = (true, !join) }
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0 { didSet { color = max(0, min(BuddyColor.all.count - 1, color)) } }
@@ -183,6 +187,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         renamed = try? c.decodeIfPresent(Int64.self, forKey: .renamed)
         volume = max(0, min(10, try c.decodeIfPresent(Int.self, forKey: .volume) ?? volume))
         board = try? c.decodeIfPresent(String.self, forKey: .board)
+        seeksBoard = (try? c.decodeIfPresent(Bool.self, forKey: .seeksBoard)) ?? true
         onboarding = try? c.decodeIfPresent(Onboarding.Act.self, forKey: .onboarding)
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
         stack = (try? c.decodeIfPresent(Stack.self, forKey: .stack)) ?? Stack()
@@ -213,7 +218,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case writer = "mind"
         case temperament, soul, dreams, liveVoice, codexApprovalAlerts
-        case renamed, volume, board, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
+        case renamed, volume, board, seeksBoard, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
         case codexLimits, claudeLimits, weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
@@ -222,6 +227,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(renamed, forKey: .renamed)
         try c.encode(volume, forKey: .volume)
         try c.encodeIfPresent(board, forKey: .board)
+        if !seeksBoard { try c.encode(false, forKey: .seeksBoard) }
         try c.encodeIfPresent(onboarding, forKey: .onboarding)
         try c.encodeIfPresent(anchor, forKey: .anchor)
         if stack != Stack() { try c.encode(stack, forKey: .stack) }

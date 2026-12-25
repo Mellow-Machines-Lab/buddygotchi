@@ -68,7 +68,7 @@ extension Core {
     /// effect underneath the work, so keep quiet until the person returns.
     /// Being away changes nothing else here.
     func allowsWorkSounds(for desks: CrewSnapshot, talk setting: Talk, at now: Int64) -> Bool {
-        desks.working > 0 && desks.waiting == 0 && practice == nil &&
+        desks.working > 0 && desks.waiting == 0 &&
             config.volume > 0 && talk(setting, at: now) != .quiet &&
             !napping && !chatRests &&
             !along.onCall && !along.speaking && !showsListening(at: now)
@@ -83,7 +83,7 @@ extension Core {
 
     /// Why your alert's card may not show.
     enum AgendaHold: String, CustomStringConvertible {
-        case needsYou = "something needs you", practice = "a practice runs"
+        case needsYou = "something needs you"
         case moment = "a Moment holds the screen", asleep = "Boop sleeps for the night", call = "you're on a call"
         case speaking = "you're speaking", listening = "Boop is listening"
         var description: String { rawValue }
@@ -94,7 +94,6 @@ extension Core {
     /// go by. `waiting`: a request that needs you shows on the crew.
     func agendaHeld(waiting: Bool, at now: Int64) -> AgendaHold? {
         if waiting { return .needsYou }
-        if practice != nil { return .practice }
         if reactionBlock != nil { return .moment }
         if napping { return .asleep }
         if along.onCall { return .call }

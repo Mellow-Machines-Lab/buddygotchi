@@ -5,7 +5,7 @@ import SwiftUI
 /// with and what it speaks with. Until it's on, nothing changes before the
 /// button at its foot; once it is, a pick is kept at once, and the way to
 /// turn it off is here too. With no agent tool on this Mac it says what
-/// Lively needs instead. Onboarding's act is the same choice (`MindAct`).
+/// Lively needs instead. Onboarding's act is the same choice (`MannerAct`).
 struct LivelyPane: View {
     @ObservedObject var model: AppModel
 

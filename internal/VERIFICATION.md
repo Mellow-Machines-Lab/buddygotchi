@@ -71,8 +71,8 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
 
 | Target | What it does |
 | --- | --- |
-| `make dev` | The debug app with `--debug`, opened as Boop Dev.app (`internal/tools/dev-app.sh`, laid out as the release by `app/tools/assemble.sh`), so macOS asks for its permissions in its own name and not the terminal's, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It starts on the board over Bluetooth, so it's the owner's; onboarding's act 4 and Settings' "On your screen" switch to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own speech key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → You (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
-| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`, then `app/tools/assemble.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and choose "No board? Put me on your screen" in onboarding's act 4 before anything looks for a board |
+| `make dev` | The debug app with `--debug`, opened as Boop Dev.app (`internal/tools/dev-app.sh`, laid out as the release by `app/tools/assemble.sh`), so macOS asks for its permissions in its own name and not the terminal's, on a folder of its own (`~/Library/Application Support/Boop-dev`), with the page of Boop's body on the screen beside it (`app/tools/simulator.sh`), (`internal/tools/dev.sh`). `TOOLS=1` adds the studio's server and the Character Studio, and `boopctl dash` in a Terminal window of its own. It uses Bluetooth once a board is connected, so it's the owner's; Settings' "Boop on this Mac", under More, switches to a body on the screen (it needs Emscripten) and back, and the choice is kept. Its folder registers its own hook socket (`dev-Boop-dev.sock` in `~/.agent-hooks/sockets`) and keeps its own speech key (Keychain account `dev-Boop-dev`), and it never changes the real hooks or the login item. `FRESH=1` starts the folder and its key afresh, so it's onboarding again. It shows the calendar's prompt only when you choose Connect all in Settings → You (`CalendarReader`, the one EventKit store; the signals' `MeetingsReader` reads through it and never asks; tests and headless runs never make either). Ctrl-C stops the app, the studio's server and the dashboard |
+| `make bundle` | `Boop.app` as it ships, in `.build/Boop.app` (`app/tools/bundle.sh`, then `app/tools/assemble.sh`): a release build for Apple silicon and Intel, signed with the hardened runtime, ad hoc unless `SIGN_IDENTITY` names a Developer ID. It fails unless the binary asks for macOS 14.0 at least. Opening it uses Bluetooth, so that's the owner's; agents can check it with `Boop.app/Contents/MacOS/Boop --snapshots DIR` or `--headless`. It carries the page of Boop's body on the screen, the simulator in a window of the app's own (`app/Boop/BoardWindow.swift`, [simulator/README.md](../simulator/README.md)), so it needs Emscripten. On the screen it never uses Bluetooth, so an agent may open it on a folder of its own (`--state-dir`) and go through setup, which looks for a board only once you press Connect |
 | `make demo` | Asks which demo and where it plays, then plays it: on the simulator's page from its checked-in recording, at once, on a board, or with a real agent (`simulator/tools/demos.py`, [characters/DEMOS.md](../characters/DEMOS.md)). `NAME=` plays one without asking, `NAME=all` every one in the page |
 | `make flash` | Builds the firmware and uploads it to the board on USB ([firmware/README.md](../firmware/README.md)) |
 | `make eval` | Every eval scenario with the rules brain (L5, [EVALS.md](EVALS.md) §2): no key, no network |
@@ -130,7 +130,7 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   hook installer, against any `--home`).
 - `.build/debug/Boop`: the menu-bar app; `--headless --state-dir DIR`,
   the whole runtime with no UI or Bluetooth (L4); `--snapshots DIR`, the
-  window's pages, the stack, the menu bar, onboarding's acts and their
+  window's pages, the stack, the menu bar, onboarding's five steps and their
   states and gel frames as PNGs (L0); `--body-check`, the stack and Boop's
   body on the screen, worked as a hand would (L0, `make -C internal body`); `--walk SCRIPT --state-dir DIR`, the
   app's real window, or setup's with `--setup`, worked from a script on a runtime with a home
@@ -438,12 +438,12 @@ Each suite says what it pins.
   or its main button at another height than the rest (the finale has no drops): onboarding's frame
   never moves.
   Each onboarding picture's face is a still in the look its act and state
-  give it (napping, curious, sad when stuck, excited). It includes the Now
+  give it (happy, curious, calm when stuck, excited). It includes the Now
   tab in each state (`now-*`), Talk (`talk-*`), the Boop tab (`boop-*`, and in each of its
   colours `boop-in-*`), the
   World tab and a friend's page (`world-*`), Settings and its pages, each
   setting pointed at (`tip-*`), the stack (`stack-*`), the menu bar
-  (`menubar-*`), every onboarding act (`onboarding-*`), and each page at its
+  (`menubar-*`), the alert card (`alert-*`), every onboarding step (`onboarding-*`), and each page at its
   longest values (`*-long*`). `--only now,stack` draws the pictures whose
   names start so, in seconds, while you work on one page.
   There are no goldens.

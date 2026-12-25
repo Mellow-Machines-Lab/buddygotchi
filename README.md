@@ -104,23 +104,24 @@ git clone --recurse-submodules https://github.com/Mellow-Machines-Lab/buddygotch
    which takes a few minutes. A `pio` already on your `PATH` is used instead.
 2. **Run it.** From your own terminal, run `make bundle`, then
    `open .build/Boop.app`. The first build takes a few minutes.
-3. **Meet Boop.** It gets a name, finds its body on your desk (tap its screen
-   when it asks), shows you how to use it, and connects your agents. Then it
-   lives in the menu bar. Restart open agent sessions, so they pick up Boop's
-   hooks.
+3. **Meet Boop.** Setup is five short steps with everything already on: press
+   Next, and turn off what you don't want. On "This is where I live", press
+   Connect and tap Boop's screen when it asks. Then it lives in the menu bar.
+   Restart open agent sessions, so they pick up Boop's hooks.
 
 Then tap the screen to poke it. Press BOOT while an agent waits for you
 and it opens that agent on the Mac; with nobody waiting, BOOT pokes it
 too.
 
-**No board?** Skip step 1, and in step 3 choose "I don't have my Boop yet".
-Boop then lives on your Mac: in the menu bar, and as one small Boop for each
-agent at the edge of your screen. You can plug in a board later.
+**No board?** Skip step 1, and in step 3 just press Next. Boop then lives on
+your Mac: in the menu bar, and as one small Boop for each agent at the edge of
+your screen. You can connect a board later, in Settings → More → Board.
 
 ### Words of its own
 
-Boop is whole with no key and no account. There is one big switch, which setup
-offers and Settings keeps:
+Boop is whole with no key and no account. There is one big choice, which setup
+offers and Settings keeps. Lively is picked for you if you have Claude Code or
+Codex:
 
 | | Standard | Lively |
 | --- | --- | --- |
@@ -173,10 +174,10 @@ This is everything that does leave, and what turns it on:
 | Goes to | When | What |
 | --- | --- | --- |
 | **Your coding agent** (its provider) | As an agent's session starts, and its mood again each time the agent tells Boop its `status` | Who Boop is, its mood, and the notes in `MEMORY.md`, so the agent can offer Boop a line. In Lively, also your last three days: the hours you were there, up to three projects, what kept failing and where you sounded fed up |
-| **Your own Claude Code or Codex**, for the dream | Once a sleep, or at once after two days with no dream, if you have either tool and **Learns at night** is on. It is on until you switch it off, in setup or Settings | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
+| **Your own Claude Code or Codex**, for the dream | Once a sleep, or at once after two days with no dream, if you have either tool and **Learns at night** is on. It is on until you switch it off in Settings, or pick Standard in setup | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
 | **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
 | **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
-| **The world of buddies** | Only if you join it, in setup or later. "In the world", under More in Settings, switches it off. The World tab reads the public list before that (below) | Your buddy's name, colour, level and days in a row; your offset from UTC, which others see as its place and time on the globe; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP. Also the waves you send, and which buddy's page you open |
+| **The world of buddies** | Only once you join. Setup's last step has it on, and it starts when you press "Let's go!", unless you switch it off there. "In the world", under More in Settings, switches it off. The World tab reads the public list before that (below) | Your buddy's name, colour, level and days in a row; your offset from UTC, which others see as its place and time on the globe; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP. Also the waves you send, and which buddy's page you open |
 | **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
 | **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 

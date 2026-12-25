@@ -140,11 +140,13 @@ private struct ShowMyAgents: View {
 }
 
 /// A small desktop, with its agents down the side or none.
-private struct TinyDesktop: View {
+struct TinyDesktop: View {
     let stack: Bool
     let color: Int
     /// Smaller, with little room on the page.
     var size: CGFloat = 1
+    /// With the app open under its icon.
+    var app = false
 
     var body: some View {
         // The menu bar is over the desktop and not on it, or the desktop's
@@ -155,7 +157,7 @@ private struct TinyDesktop: View {
                                    .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
         // Over the desktop, never making it taller.
-        .overlay(alignment: .topLeading) { window.padding(.leading, 52 * size).padding(.top, 34 * size) }
+        .overlay(alignment: .topLeading) { window.padding(.leading, (app ? 20 : 52) * size).padding(.top, 34 * size) }
         .overlay(alignment: .topTrailing) {
             if stack {
                 VStack(spacing: 3 * size) { ForEach(0..<3) { i in CutBoop(look: i < 2 ? .awake : .asleep, color: color, width: 30 * size) } }
@@ -164,7 +166,16 @@ private struct TinyDesktop: View {
                     .background(Theme.night, in: UnevenRoundedRectangle(topLeadingRadius: 13 * size, bottomLeadingRadius: 13 * size, style: .continuous))
                     .padding(.top, 26 * size)
                     .transition(.move(edge: .trailing))
-            } else {
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if app {
+                VStack(spacing: 2 * size) {
+                    CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 15 * size, height: 15 * size)
+                    desk
+                }
+                .padding(.trailing, 62 * size)
+            } else if !stack {
                 Image(nsImage: MenuBarIcon.image(.open)).renderingMode(.template).resizable().scaledToFit()
                     .foregroundStyle(Theme.night).frame(height: 11 * size)
                     .padding(.trailing, 60 * size).padding(.top, 2 * size)
@@ -173,6 +184,23 @@ private struct TinyDesktop: View {
         .frame(height: 138 * size)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityHidden(true)
+    }
+
+    /// The app, open: Boop over a page.
+    private var desk: some View {
+        VStack(spacing: 0) {
+            CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 42 * size)
+                .frame(maxWidth: .infinity).frame(height: 48 * size)
+                .background(LinearGradient(colors: [Color(hex: "#0C2846"), Color(hex: "#1D4A80")], startPoint: .top, endPoint: .bottom))
+            VStack(alignment: .leading, spacing: 7 * size) {
+                ForEach([52, 38, 46], id: \.self) { w in Capsule().fill(Color(hex: "#C3D2E3")).frame(width: w * size, height: 5 * size) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.white)
+        }
+        .frame(width: 75 * size, height: 102 * size)
+        .clipShape(RoundedRectangle(cornerRadius: 8 * size, style: .continuous))
+        .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 6 * size, y: 4 * size)
     }
 
     /// An agent's window: a few lines of its work.
@@ -184,10 +212,27 @@ private struct TinyDesktop: View {
             Capsule().fill(Color(hex: "#3C4356")).frame(width: 50 * size, height: 5 * size)
         }
         .padding(.leading, 14 * size).padding(.top, 16 * size)
-        .frame(width: 176 * size, height: 86 * size, alignment: .topLeading)
+        .frame(width: (app ? 140 : 176) * size, height: 86 * size, alignment: .topLeading)
         .background(Color(hex: "#20242F"))
         .clipShape(RoundedRectangle(cornerRadius: 8 * size, style: .continuous))
         .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 6 * size, y: 4 * size)
+    }
+}
+
+/// One of Boop's colours to pick, ringed once it's the one.
+struct ColourDot: View {
+    let color: BuddyColor
+    let size: CGFloat
+    let on: Bool
+
+    var body: some View {
+        Circle().fill(Color(hex: color.hex)).frame(width: size, height: size)
+            // A soft shine, as Boop has.
+            .overlay {
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: UnitPoint(x: 0.34, y: 0.26), startRadius: 0, endRadius: size * 0.375))
+            }
+            .overlay { if on { Circle().strokeBorder(Theme.ring, lineWidth: 2).padding(-5) } }
+            .contentShape(Circle())
     }
 }
 
@@ -269,12 +314,7 @@ struct ColourPane: View {
         let on = c.id == model.color
         return Button { model.change { $0.color = c.id } } label: {
             VStack(spacing: Theme.gapSnug) {
-                Circle().fill(Color(hex: c.hex)).frame(width: 40, height: 40)
-                    // A soft shine, as Boop has.
-                    .overlay {
-                        Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: UnitPoint(x: 0.34, y: 0.26), startRadius: 0, endRadius: 15))
-                    }
-                    .overlay { if on { Circle().strokeBorder(Theme.ring, lineWidth: 2).padding(-5) } }
+                ColourDot(color: c, size: 40, on: on)
                 Text(c.name).font(on ? .deskLine.weight(.semibold) : .deskLine).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
             }
             .contentShape(Rectangle())

@@ -82,34 +82,39 @@ final class CalendarReview: ObservableObject {
         }
     }
 
-    func ask(_ type: EKEntityType, selectAll: Bool) {
-        guard !requestingAccess else { return }
+    /// Asks for the lists of `type`, if macOS hasn't asked yet, and takes
+    /// them all; false when it may not read them.
+    func takeAll(_ type: EKEntityType) async -> Bool {
+        guard !requestingAccess else { return false }
         let status = EKEventStore.authorizationStatus(for: type)
         guard status == .notDetermined || status == .writeOnly else {
-            refresh()
-            return
+            await read()
+            select(type)
+            return status == .fullAccess
         }
         busy = true
         let store = EKEventStore()
         self.store = store
-        let done: @Sendable (Bool, Error?) -> Void = { [weak self] granted, error in
-            let didFail = error != nil
-            Task { @MainActor in
-                guard let self else { return }
-                self.busy = false
-                self.store = nil
-                if didFail { self.failed.insert(type) } else { self.failed.remove(type) }
-                AgendaController.shared.refresh()
-                await self.read()
-                guard selectAll, granted, !didFail,
-                      let section = self.sections.first(where: { $0.type == type }),
-                      section.status == .fullAccess, !section.names.isEmpty else { return }
-                let agenda = AgendaController.shared
-                agenda.select(agenda.selected(type).union(section.ids), for: type)
-            }
+        let (granted, didFail) = await withCheckedContinuation { reply in
+            let done: @Sendable (Bool, Error?) -> Void = { granted, error in reply.resume(returning: (granted, error != nil)) }
+            if type == .event { store.requestFullAccessToEvents(completion: done) }
+            else { store.requestFullAccessToReminders(completion: done) }
         }
-        if type == .event { store.requestFullAccessToEvents(completion: done) }
-        else { store.requestFullAccessToReminders(completion: done) }
+        busy = false
+        self.store = nil
+        if didFail { failed.insert(type) } else { failed.remove(type) }
+        AgendaController.shared.refresh()
+        await read()
+        guard granted, !didFail else { return false }
+        select(type)
+        return true
+    }
+
+    /// Every list of `type` there is, beside those picked.
+    private func select(_ type: EKEntityType) {
+        guard let section = sections.first(where: { $0.type == type }), section.status == .fullAccess, !section.names.isEmpty else { return }
+        let agenda = AgendaController.shared
+        agenda.select(agenda.selected(type).union(section.ids), for: type)
     }
 }
 
@@ -197,7 +202,7 @@ struct CalendarReviewView: View {
         let open = expanded.contains(type), unasked = section.status == .notDetermined || section.status == .writeOnly
         return DeskRow(title: section.title, sub: ids.isEmpty && (!unasked || section.failed) ? section.summary : nil, trouble: section.failed) {
             if unasked {
-                Button("Connect") { review.ask(type, selectAll: true) }.buttonStyle(.deskSmall(.soft))
+                Button("Connect") { Task { _ = await review.takeAll(type) } }.buttonStyle(.deskSmall(.soft))
             } else if !ids.isEmpty {
                 Button {
                     withAnimation(.boopSettle) { if open { expanded.remove(type) } else { expanded.insert(type) } }

@@ -25,8 +25,8 @@ struct OnboardingView: View {
             Glow(color: scene.light).frame(width: 560, height: 260).opacity(0.6)
                 .position(x: Self.size.width / 2, y: scene.foot - 4)
                 .accessibilityHidden(true)
-            // Under the finale's trophy, there's nothing left to count.
-            Drops(act: model.act).padding(.top, 20).opacity(model.act == Onboarding.Act.allCases.last ? 0 : 1)
+            // The finale's trophy is up where they'd be.
+            if model.act != .finale { Drops(act: model.act).padding(.top, 20) }
             ActBoop(model: model, scene: scene)
             act
                 .id(model.act)
@@ -55,14 +55,9 @@ struct OnboardingView: View {
     @ViewBuilder private var act: some View {
         switch model.act {
         case .hello: HelloAct(model: model)
-        case .whatIDo: WhatIDoAct(model: model)
-        case .makeMeYours: MakeMeYoursAct(model: model)
-        case .body: BodyAct(model: model)
-        case .howTo: HowToAct(model: model)
-        case .agents: AgentsAct(model: model)
-        case .smallThings: SmallThingsAct(model: model)
-        case .world: WorldAct(model: model)
-        case .mind: MindAct(model: model)
+        case .manner: MannerAct(model: model)
+        case .home: HomeAct(model: model)
+        case .helps: HelpsAct(model: model)
         case .finale: FinaleAct(model: model)
         }
     }
@@ -75,7 +70,7 @@ struct OnboardingView: View {
 struct ActScene: Equatable {
     var height: CGFloat = 236
     var boop: CGFloat = 190
-    var light = Color(hex: Palette.lights[5])
+    var light: Color
     var look: BoardState
     var foot: CGFloat { height - 36 }
 }
@@ -83,45 +78,39 @@ struct ActScene: Equatable {
 extension OnboardingModel {
     /// Large where there's little to read, small over rows.
     var scene: ActScene {
-        var scene = ActScene(look: look)
+        var scene = ActScene(light: app.ownLight, look: look)
         func stands(_ height: CGFloat, _ boop: CGFloat) { (scene.height, scene.boop) = (height, boop) }
         switch act {
-        case .hello: stands(440, 310)
-        case .whatIDo:
-            scene.boop = 195
-            scene.light = demo.light
-        case .makeMeYours: stands(330, 250)
-        case .body: if !picksHome { stands(400, 290) }
-        case .howTo: stands(214, 150)
-        case .agents:
-            if connected, heard != nil { scene.light = Color(hex: Palette.lights[0]) }
-            if connected ? heard != nil && tours : !detectedAgents.isEmpty { stands(214, 150) } else { stands(330, 250) }
-        case .smallThings, .world: break
-        case .mind: if !writerTools.isEmpty { stands(214, 150) }
+        case .hello: stands(270, 214)
+        case .manner: stands(196, 136)
+        case .home: if progress.gadget == .none { stands(214, 150) } else { stands(400, 288) }
+        case .helps: stands(214, 150)
         case .finale:
-            stands(290, 230)
+            stands(250, 192)
             scene.light = Color(hex: Palette.lights[1])
         }
         return scene
     }
 
-    /// Boop's look in this act and state: napping before it's found,
-    /// curious while it looks, sad when it's stuck, excited at the world
-    /// and the finale, and as the soul picked looks.
+    /// Boop's look in this step and state, in its colour: as the soul picked
+    /// looks, curious while it looks for its gadget, calm when there's none.
+    private var feedFailed: Bool {
+        if case .failed = app.firmwareWrite { true } else { false }
+    }
+
     var look: BoardState {
-        switch act {
-        case .whatIDo: return demo.look
-        case .body:
-            switch body {
-            case .intro, .skipped: return .onboarding(doing: "asleep", mood: "calm")
-            case .looking: return stuck ? .onboarding(mood: "sad") : board == .none ? .onboarding(mood: "curious") : .onboarding(mood: "happy")
-            case .joined: return .onboarding(mood: voiceless ? "sad" : "happy")
+        let mood = switch act {
+        case .hello, .helps: "happy"
+        case .manner: lively ? pickedSoul?.face ?? "happy" : "happy"
+        case .home:
+            switch progress.gadget {
+            case .none: "happy"
+            case .joined: voiceless ? "sad" : feedFailed ? "calm" : "excited"
+            case .looking: stuck || (tookLong && board == .none) ? "calm" : "curious"
             }
-        case .agents: return heard == nil ? .onboarding(mood: "curious") : live
-        case .world, .finale: return .onboarding(mood: "excited")
-        case .mind: return .onboarding(mood: pickedSoul?.face ?? "excited")
-        case .hello, .makeMeYours, .howTo, .smallThings: return .onboarding(mood: "happy")
+        case .finale: watches || works(Set(Ask.allCases)) ? "excited" : "happy"
         }
+        return .onboarding(mood: mood, color: app.color)
     }
 
     /// Boop couldn't start, or can't use Bluetooth: nothing's looking.
@@ -136,17 +125,13 @@ extension BoardState {
     /// Every look onboarding gives Boop, by name, for the snapshots to draw
     /// each through the slime engine.
     static var onboardingLooks: [(String, BoardState)] {
-        [("hello", .onboarding(mood: "happy")),
-         ("napping", .onboarding(doing: "asleep", mood: "calm")),
-         ("looking", .onboarding(mood: "curious")),
-         ("stuck", .onboarding(mood: "sad")),
-         ("jumping", .onboarding(mood: "excited"))]
-            + WhatIDoAct.Step.allCases.map { ("demo-\($0)", $0.look) }
+        [("happy", .onboarding(mood: "happy")), ("looking", .onboarding(mood: "curious")), ("stuck", .onboarding(mood: "calm")),
+         ("voiceless", .onboarding(mood: "sad")), ("jumping", .onboarding(mood: "excited"))]
     }
 
-    /// Onboarding's Boop, for its quiet board: no sound, one agent at most.
-    static func onboarding(doing: String = "idle", activity: String? = nil, mood: String = "happy") -> BoardState {
-        BoardState(doing: doing, activity: activity, mood: mood, attn: nil, working: doing == "working" ? 1 : 0, vol: 0)
+    /// Onboarding's Boop, for its quiet board: no sound, no agents.
+    static func onboarding(mood: String = "happy", color: Int = 0) -> BoardState {
+        BoardState(doing: "idle", mood: mood, attn: nil, working: 0, vol: 0, color: color)
     }
 }
 
@@ -188,13 +173,13 @@ private struct ActBoop: View {
                 .padding(.bottom, scene.height - scene.foot)
         }
         .scaleEffect(x: squash ? 1.12 : 1, y: squash ? 0.86 : 1, anchor: UnitPoint(x: 0.5, y: scene.foot / scene.height))
-        .offset(y: calm || landed || model.act != .hello ? hop ? -10 : 0 : -scene.height)
+        .offset(y: calm || landed || model.greeted ? hop ? -10 : 0 : -scene.height)
         .task {
             guard !calm, model.act == .hello, !model.greeted else { return }
             await arrive()
         }
         .onChange(of: model.app.setup.trimmedName) {
-            guard model.act == .makeMeYours, !calm else { return }
+            guard model.act == .hello, !calm else { return }
             withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { hop = true }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6).delay(0.12)) { hop = false }
         }
@@ -213,10 +198,10 @@ private struct ActBoop: View {
         model.feed.reaction(Moment(anim: "wake_up"))
         OnboardingSound.play(.step)
         withAnimation(.boopPop) { model.greeted = true }
-        // The next step's small Boops, drawn while you read: their page
+        // The next steps' small Boops, drawn while you read: their page
         // took a third of that step's opening.
         try? await Task.sleep(for: .milliseconds(500))
-        SlimeStills.shared.want([SmallBoop.awake, .asking, .happy].map { $0.snapshot(color: 0) })
+        SlimeStills.shared.want([SmallBoop.awake, .asleep, SmallBoop(mood: "happy")].map { $0.snapshot(color: model.app.color) })
     }
 }
 
@@ -254,6 +239,8 @@ struct ActFrame<Content: View>: View {
     var lead: String?
     /// The line says what's wrong.
     var trouble = false
+    /// The lines kept for it, so what's under stays where it is as it changes.
+    var lines = 1
     var bar: ActBar
     @ViewBuilder var content: Content
 
@@ -267,6 +254,7 @@ struct ActFrame<Content: View>: View {
             if let lead {
                 EvenLines { Text(lead).font(.lead).foregroundStyle(trouble ? Theme.clayInk : Theme.inkSoft) }
                     .frame(maxWidth: 500)
+                    .frame(minHeight: CGFloat(lines) * 17, alignment: .top)
                     .padding(.top, Theme.gapTight)
             }
             VStack(spacing: Theme.gapMid) { content }
@@ -287,20 +275,18 @@ extension ActFrame where Content == EmptyView {
     }
 }
 
-/// A row of an act: what it is, one line under it, and at its right what
-/// changes it. A step to do has its number, ticked once done, blue while
-/// it's your turn.
+/// A row of a step: what it is, one line under it, and at its right what
+/// changes it. On the last step it has a mark, ticked when it's on.
 struct ActRow<Trailing: View>: View {
-    var step: (number: Int, done: Bool, due: Bool)?
+    var done: Bool?
     let title: String
     var sub: String?
     var trouble = false
-    var height: CGFloat = 56
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(spacing: Theme.gapMid) {
-            if let step { mark(step) }
+            if let done { mark(done) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.leadStrong)
                 if let sub {
@@ -309,33 +295,32 @@ struct ActRow<Trailing: View>: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let step, step.due, !step.done { Text("Your turn").font(.bodyStrong).foregroundStyle(Theme.ring).fixedSize() }
             trailing
         }
-        .padding(.vertical, height < 56 ? Theme.gapTight : Theme.gapSnug)
-        .frame(minHeight: height)
+        .padding(.vertical, Theme.gapSnug)
+        .frame(minHeight: 58)
         .overlay(alignment: .top) { Hairline() }
-        .animation(.boopPop, value: step?.done)
-        .accessibilityElement(children: step == nil ? .contain : .combine)
-        .accessibilityValue(step?.done == true ? "done" : "")
+        .animation(.boopPop, value: done)
+        .accessibilityElement(children: .contain)
     }
 
-    private func mark(_ step: (number: Int, done: Bool, due: Bool)) -> some View {
+    private func mark(_ done: Bool) -> some View {
         ZStack {
-            Circle().fill(step.done ? Theme.sageSignal : step.due ? Theme.ring : Theme.well)
-            if step.done {
+            if done {
+                Circle().fill(Theme.sageSignal)
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
             } else {
-                Text("\(step.number)").font(.system(size: 12, weight: .semibold)).foregroundStyle(step.due ? Theme.fillLabel : Theme.inkSoft)
+                Circle().strokeBorder(Theme.hairlineStrong, lineWidth: 2)
             }
         }
         .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
     }
 }
 
 extension ActRow where Trailing == EmptyView {
-    init(step: (number: Int, done: Bool, due: Bool)? = nil, title: String, sub: String? = nil, trouble: Bool = false) {
-        self.init(step: step, title: title, sub: sub, trouble: trouble) { EmptyView() }
+    init(done: Bool? = nil, title: String, sub: String? = nil, trouble: Bool = false) {
+        self.init(done: done, title: title, sub: sub, trouble: trouble) { EmptyView() }
     }
 }
 
@@ -352,7 +337,7 @@ struct ActBar: View {
 
     var body: some View {
         HStack(spacing: Theme.gapSnug) {
-            if model.act.back != nil {
+            if model.canGoBack {
                 Button("Back") { model.back() }.buttonStyle(.quiet).font(.note)
                     .keyboardShortcut("[", modifiers: .command)
                     // Its word lines up with the window's side.

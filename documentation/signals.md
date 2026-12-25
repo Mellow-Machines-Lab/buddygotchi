@@ -269,8 +269,8 @@ writer makes up the line, the character's own shows when it has none, and Boop's
 
 ## <a id="alerts-in"></a>Your alerts
 
-Boop can tell you of your own meetings, reminders and mail. You connect each one in **Settings →
-Mail and calendar**, and all are off at first.
+Boop can tell you of your own meetings, reminders and mail. Setup has them
+all on and macOS asks you about each. You can change them in **Settings → Mail and calendar**.
 
 On the board an alert is one small Moment: a hop, a sign ("meeting in 5 min. ready?") and a
 caption ("a meeting in 5 min"). In Standard it is only shown. In Lively the writer may say a line,
@@ -291,8 +291,12 @@ from the same bare facts. A meeting's title, a sender or a subject never reaches
 Boop only reads. A request from an agent, a call, your own voice or Boop lying face down holds an
 alert back until it is over, if it is still news by then.
 
+With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time and
+no sound. A click opens what it is about, and an invitation, a cancellation and the morning summary
+show there too.
+
 In debug builds Boop can also live in a window on the Mac. There an alert is a card with the title
-and time, a ding and a short recorded line. The title is on that card and nowhere else.
+and time, a ding and a short recorded line. The title is on these cards and nowhere else.
 
 A separate **Windows trial** shows the same six from Outlook
 ([simulator/windows](../simulator/windows/README.md)). It is not yet checked on a live account.
@@ -306,15 +310,15 @@ A separate **Windows trial** shows the same six from Outlook
 
 | Works with | What for | At first |
 | --- | --- | --- |
-| Claude Code, Codex | Watching them | Off until you connect them |
+| Claude Code, Codex | Watching them | On after setup |
 | Claude Code, Codex | Writing the memory at night | On, if you have one |
-| Claude Code, Codex | Writing Boop's words (Lively) | Off |
+| Claude Code, Codex | Writing Boop's words (Lively) | On after setup, if you have one |
 | iTerm2, Terminal, tmux | Opening the right tab | When you click |
 | Dock badges | Counting messages | On |
 | Open-Meteo | The weather | Off until Boop has a city |
-| The world | Other people's Boops | Off until you join |
+| The world | Other people's Boops | Starts with "Let's go!", at the end of setup |
 | ElevenLabs | A made voice, in Lively | Off until you add a key |
-| Calendar, Reminders, Apple Mail | Alerts | Off |
+| Calendar, Reminders, Apple Mail | Alerts | On after setup, once macOS has asked you |
 | Outlook | Alerts on Windows | A trial, on its own |
 
 </details>
@@ -324,11 +328,11 @@ A separate **Windows trial** shows the same six from Outlook
 
 | Permission | Asked when | Without it |
 | --- | --- | --- |
-| Bluetooth | You look for the board | Only USB works for the board |
-| Microphone, Speech Recognition | You first talk to Boop | It can't hear you, but you can type to it |
+| Bluetooth | You press Connect for the board | Only USB works for the board |
+| Microphone, Speech Recognition | In setup, or when you first talk to Boop | It can't hear you, but you can type to it |
 | Automation: Terminal, iTerm2 | You first open a thread there | The app opens, but not the tab |
 | Accessibility | You turn on Codex approvals | Boop can't see those approvals |
-| Calendars, Reminders, Automation: Mail | You connect them | No alerts from them |
+| Calendars, Reminders, Automation: Mail | In setup, or when you turn them on | No alerts from them |
 
 Boop never asks for notifications, your location, screen recording, input monitoring or the
 camera. It checks only *whether* a camera is on.

@@ -411,6 +411,7 @@ enum Snapshots {
                 }
                 shot("world-far", model(installer, status: far), pane: .overview, tab: .world)
                 if wants("stack") { renderStacks(installer, dark: dark, to: out) }
+                if wants("alert") { renderAlerts(dark: dark, to: out) }
                 renderIcons(dark: dark, to: out)
             }
             if !onboardingFrames.isEmpty { checkOnboardingFrame(onboardingFrames) }
@@ -433,8 +434,8 @@ enum Snapshots {
         // Half a point either way, for antialiasing.
         let off = frames.filter { frame in
             guard let b = frame.bar else { return true }
-            // The finale's trophy is up where the drops were, so it has none.
-            if frame.name.hasPrefix("onboarding-10-finale") { return frame.marks != nil || abs(b - bar) > 1 }
+            // The finale's trophy is up where the drops were.
+            if frame.name.hasPrefix("onboarding-5-finale") { return frame.marks != nil || abs(b - bar) > 1 }
             guard let m = frame.marks else { return true }
             return abs(m - marks) > 1 || abs(b - bar) > 1
         }
@@ -472,253 +473,122 @@ enum Snapshots {
     /// model of its own.
     /// `noAgents` finds neither agent, `codexAlone` one; `unbuilt` has no agent-hook to call.
     static func onboardings(_ installer: HookInstaller, noAgents: HookInstaller, codexAlone: HookInstaller, unbuilt: HookInstaller) -> [(String, OnboardingModel)] {
-        func at(_ act: Onboarding.Act, status: Runtime.Status? = nil, installer: HookInstaller = installer,
-                _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
-            let app = model(installer, status: status)
-            app.setup.name = act.index >= Onboarding.Act.makeMeYours.index ? "Mochi" : ""
+        func at(_ act: Onboarding.Act, _ status: Runtime.Status? = nil, installer: HookInstaller = installer, link: LinkSetting = .bluetooth,
+                name: String = SetupDraft.firstName, tools: [WriterTool] = [.claude], _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
+            var status = status ?? Self.status(connected: false, name: name)
+            status.settings.stack.on = true
+            if status.writerTools.isEmpty { status.writerTools = tools }
+            let app = model(installer, status: act == .hello ? nil : status, link: link)
+            app.setup.name = name
             let onboarding = OnboardingModel(app: app, act: act, stateDir: URL(fileURLWithPath: "/tmp/boop-snapshots-onboarding"))
-            set(onboarding)
             onboarding.feed.stillStage = { stages[staged($0).jsonLine] }
             onboarding.greeted = true
+            set(onboarding)
             return onboarding
         }
-        var noNights = status()
-        noNights.settings.dreams = false
         let firmware = [BoardFirmware(board: fixtureBoard, chip: .esp32s3, flashSize: 16 << 20, version: "1.1.0", sha: "abc1234")]
-        let behind = at(.body, status: status()) {
-            $0.body = .joined
-            $0.app.boardFirmware = firmware
+        func joined(_ status: Runtime.Status, _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
+            at(.home, status) { $0.progress.gadget = .joined; set($0) }
         }
+        func looking(_ status: Runtime.Status, _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
+            at(.home, status) { $0.progress.gadget = .looking; set($0) }
+        }
+        /// The last step after everything, or all but `off`, was let through.
+        func done(_ off: Set<OnboardingModel.Ask> = [], agents: Bool = true, name: String = SetupDraft.firstName, _ set: (OnboardingModel) -> Void = { _ in }) -> OnboardingModel {
+            at(.finale, name: name) {
+                $0.app.hooks = agents ? [.claude: .installed, .codex: .installed] : [:]
+                $0.answers = Dictionary(uniqueKeysWithValues: OnboardingModel.Ask.allCases.map { ($0, off.contains($0) ? .no : .yes) })
+                $0.app.status?.settings.writer = .claude
+                set($0)
+            }
+        }
+        let everything = Set(OnboardingModel.Ask.allCases)
         return [
             ("1-hello", at(.hello)),
-            ("2-what-i-do", at(.whatIDo)),
-            ("3-name", at(.makeMeYours)),
-            ("3-name-invalid", at(.makeMeYours) { $0.app.setup.editName("Mochi: Pip") }),
-            ("3-name-unicode", at(.makeMeYours) { $0.app.setup.editName("우리의작은친구말랑이") }),
-            ("4-body-intro", at(.body)),
-            ("4-body-looking", at(.body, status: status(connected: false)) { $0.body = .looking }),
-            ("4-body-bluetooth-off", at(.body, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))) {
-                $0.body = .looking
-            }),
+            ("1-hello-renamed", at(.hello, name: "Pudding") { $0.app.setup.color = 5 }),
+            ("1-hello-invalid", at(.hello) { $0.app.setup.editName("Mochi: Pip") }),
+            ("1-hello-empty", at(.hello) { $0.app.setup.editName("") }),
+            ("1-hello-unicode", at(.hello, name: "우리의작은친구말랑이")),
+            ("1-hello-long", at(.hello, name: Long.name)),
+            ("1-hello-unbroken", at(.hello, name: Long.unbroken)),
+            ("2-manner", at(.manner)),
+            ("2-manner-feral", at(.manner, tools: [.codex]) { $0.soul = "feral" }),
+            ("2-manner-standard", at(.manner) { $0.wantsLively = false }),
+            ("2-manner-no-tool", at(.manner, tools: [])),
+            ("2-manner-signed-out", at(.manner) { $0.app.status?.writerReady = [.claude: .signedOut] }),
+            ("2-manner-cant-start", at(.manner) { $0.app.status?.writerReady = [.claude: .cantStart] }),
+            ("3-home", at(.home)),
+            ("3-home-menu-only", at(.home) { $0.app.status?.settings.stack.on = false }),
+            // A run with no way to reach a gadget doesn't offer one.
+            ("3-home-no-link", at(.home, link: .none)),
+            ("3-home-with-gadget", at(.home, status())),
+            ("3-gadget-looking", looking(status(connected: false))),
+            ("3-gadget-none", looking(status(connected: false)) { $0.tookLong = true }),
+            ("3-gadget-bluetooth-off", looking(status(connected: false, linkTrouble: bluetooth(.poweredOff)))),
             // Refused at macOS's prompt: Privacy & Security, not Bluetooth's own settings.
-            ("4-body-bluetooth-refused", at(.body, status: status(connected: false, linkTrouble: bluetooth(.unauthorized))) {
-                $0.body = .looking
-            }),
-            ("4-body-found", at(.body, status: status()) { $0.body = .looking }),
-            ("4-body-cant-start", at(.body) {
-                $0.body = .looking
-                $0.app.startError = AppModel.startProblem(Runtime.OpenError.locked("/tmp/boop"))
-            }),
-            ("4-body-joined", at(.body, status: status()) { $0.body = .joined }),
-            ("4-body-joined-hungry", behind),
-            // The update eating, and one that couldn't.
-            ("4-body-joined-feeding", at(.body, status: status()) {
-                $0.body = .joined
+            ("3-gadget-bluetooth-refused", looking(status(connected: false, linkTrouble: bluetooth(.unauthorized)))),
+            ("3-gadget-found", looking(status())),
+            ("3-gadget-cant-start", looking(status(connected: false)) { $0.app.startError = AppModel.startProblem(Runtime.OpenError.locked("/tmp/boop")) }),
+            ("3-gadget-joined", joined(status())),
+            ("3-gadget-no-voice", joined(status(voice: "none"))),
+            ("3-gadget-hungry", joined(status()) { $0.app.boardFirmware = firmware }),
+            ("3-gadget-feeding", joined(status()) {
                 $0.app.boardFirmware = firmware
                 $0.app.firmwareWrite = .writing(0.42)
             }),
-            ("4-body-joined-feed-failed", at(.body, status: status()) {
-                $0.body = .joined
+            ("3-gadget-feed-failed", joined(status()) {
                 $0.app.boardFirmware = firmware
                 $0.app.firmwareWrite = .failed("plug Mochi’s body into this Mac with a USB cable that carries data, then try again.")
             }),
-            ("4-body-joined-no-voice", at(.body, status: status(voice: "none")) { $0.body = .joined }),
-            // Debug mode asks where to live; then the desk, picked.
-            ("4-body-pick", at(.body) { $0.simulatorHere = true }),
-            ("4-body-on-desk", at(.body) {
-                $0.simulatorHere = true
-                $0.home = .desk
+            ("4-helps", at(.helps)),
+            ("4-helps-standard", at(.helps) { $0.wantsLively = false }),
+            ("4-helps-some-off", at(.helps) {
+                $0.app.setup.agents = [.claude]
+                $0.wants = [.meetings]
             }),
-            // On the screen, chosen above.
-            ("4-body-on-screen", at(.body) {
-                $0.simulatorHere = true
-                $0.app.startOnSimulator = true
+            ("4-helps-all-off", at(.helps) {
+                $0.app.setup.agents = []
+                $0.wants = []
             }),
-            ("4-body-on-screen-looking", at(.body, status: status(connected: false)) {
-                $0.app.startOnSimulator = true
-                $0.body = .looking
-            }),
-            ("4-body-on-screen-found", at(.body, status: status()) {
-                $0.app.startOnSimulator = true
-                $0.body = .looking
-            }),
-            ("4-body-on-screen-joined", at(.body, status: status()) {
-                $0.app.startOnSimulator = true
-                $0.body = .joined
-            }),
-            ("5-how-to-on-screen", at(.howTo, status: status()) {
-                $0.app.startOnSimulator = true
-                $0.body = .joined
-                $0.progress.lessons = [.tap]
-            }),
-            ("5-how-to-on-screen-done", at(.howTo, status: status(brain: "rules")) {
-                $0.app.startOnSimulator = true
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber, .talk]
-                $0.talk = .heard("Hi Boop")
-            }),
-            // Back from act 5 after "I don't have my Boop yet", or a launch past the board.
-            ("4-body-back-after-skipping", at(.howTo, status: status(connected: false)) { $0.progress.move(to: .body) }),
-            ("5-how-to", at(.howTo, status: status()) {
-                $0.body = .joined
-                $0.progress.lessons = [.tap]
-            }),
-            // Two done, and the practice request on its top line in amber.
-            ("5-how-to-amber", at(.howTo, status: status()) {
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button]
-                $0.progress.practiceUp = true
-            }),
-            ("5-how-to-no-board", at(.howTo, status: status(connected: false))),
-            ("5-how-to-talk", at(.howTo, status: status()) {
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber]
-            }),
-            ("5-how-to-heard-nothing", at(.howTo, status: status()) {
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber]
-                $0.talk = .nothing
-            }),
-            // What it heard.
-            ("5-how-to-heard", at(.howTo, status: status(brain: "rules")) {
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber, .talk]
-                $0.talk = .heard("Hi Boop, can you hear me from all the way over here on my desk?")
-            }),
-            // All four done.
-            ("5-how-to-all-done", at(.howTo, status: status(brain: "rules")) {
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber, .talk]
-                $0.talk = .heard("Hi Boop")
-            }),
-            ("6-agents", at(.agents, status: status()) { $0.app.setup.agents = [.claude] }),
-            ("6-agents-no-nights", at(.agents, status: noNights) { $0.app.setup.agents = [.claude] }),
+            ("4-helps-asking", at(.helps) { $0.asking = .reminders }),
+            ("4-helps-refused", at(.helps) { $0.answers = [.meetings: .yes, .reminders: .no, .mail: .no, .talk: .no] }),
+            ("4-helps-mail-closed", at(.helps) { $0.answers = [.meetings: .yes, .reminders: .yes, .mail: .mailClosed, .talk: .yes] }),
             // Neither agent on this Mac; the agent-hook missing; a hook that couldn't go in.
-            ("6-agents-none", at(.agents, status: status(), installer: noAgents)),
-            ("6-agents-codex", at(.agents, status: status(), installer: codexAlone) { $0.app.setup.agents = [.codex] }),
-            ("6-agents-client-missing", at(.agents, status: status(), installer: unbuilt) { $0.app.setup.agents = [.claude] }),
-            ("6-agents-hook-error", at(.agents, status: status()) {
-                $0.app.setup.agents = [.claude]
-                $0.app.hookErrors[.claude] = "couldn't write ~/.claude/settings.json: permission denied"
-            }),
-            ("6-agents-what-gets-added", at(.agents, status: status()) {
-                $0.app.setup.agents = [.claude]
+            ("4-helps-no-agents", at(.helps, installer: noAgents, tools: [])),
+            ("4-helps-codex", at(.helps, installer: codexAlone)),
+            ("4-helps-client-missing", at(.helps, installer: unbuilt)),
+            ("4-helps-hook-error", at(.helps) { $0.app.hookErrors[.claude] = "couldn't write ~/.claude/settings.json: permission denied" }),
+            ("4-helps-long", at(.helps) { $0.app.hookErrors[.codex] = Long.detail }),
+            ("4-agents", at(.helps) { $0.page = .agents }),
+            ("4-agents-codex", at(.helps, installer: codexAlone) { $0.page = .agents }),
+            ("4-agents-what-gets-added", at(.helps) {
+                $0.page = .agents
                 $0.showHooks = true
             }),
-            ("6-agents-hello", at(.agents, status: status()) { $0.connected = true }),
-            ("6-agents-heard", at(.agents, status: status()) {
-                $0.connected = true
-                $0.progress.heard = "claude"
+            ("4-day", at(.helps) { $0.page = .day }),
+            ("4-talk", at(.helps) { $0.page = .talk }),
+            ("4-talk-key", at(.helps) {
+                $0.page = .talk
+                $0.addingKey = true
             }),
-            // The tour: the words fell, and the turn finished.
-            ("6-agents-tour", at(.agents, status: status(base: "idle", sessions: [["claude", "landing", "idle", "Tidy the README"]])) {
-                $0.body = .joined
-                $0.connected = true
-                $0.progress.heard = "claude"
-                $0.progress.tour = [.words]
+            ("4-talk-standard", at(.helps) {
+                $0.page = .talk
+                $0.wantsLively = false
             }),
-            ("6-agents-tour-on-screen", at(.agents, status: status(base: "idle", sessions: [["claude", "landing", "idle", "Tidy the README"]])) {
-                $0.app.startOnSimulator = true
-                $0.body = .joined
-                $0.connected = true
-                $0.progress.heard = "claude"
-                $0.progress.tour = [.words]
+            ("5-finale", done()),
+            ("5-finale-some", done([.mail, .talk])),
+            ("5-finale-nothing", done(everything, agents: false) {
+                $0.world = false
+                $0.app.status?.settings.writer = nil
             }),
-            ("6-agents-tour-done", at(.agents, status: status(base: "idle", sessions: [["claude", "landing", "idle"]])) {
-                $0.body = .joined
-                $0.connected = true
-                $0.progress.heard = "claude"
-                $0.progress.tour = Set(Onboarding.Progress.Tour.allCases)
-            }),
-            ("7-small-things", at(.smallThings, status: status()) { $0.app.status?.writerTools = [.claude] }),
-            ("7-small-things-no-tool", at(.smallThings, status: status())),
-            ("7-small-things-silent", at(.smallThings, status: status(vol: 0))),
-            ("7-small-things-login-off", at(.smallThings, status: status()) {
-                $0.app.loginItem = LoginItem(state: { .off }, set: { _ in })
-                $0.app.refreshLoginItem()
-            }),
-            ("7-small-things-off", at(.smallThings, status: status(vol: 0)) {
-                $0.app.loginItem = LoginItem(state: { .off }, set: { _ in })
-                $0.app.refreshLoginItem()
-            }),
-            ("7-small-things-mic-allowed", at(.smallThings, status: status()) { $0.mic = .allowed }),
-            ("7-small-things-mic-asking", at(.smallThings, status: status()) { $0.mic = .asking }),
-            ("7-small-things-mic-refused", at(.smallThings, status: status()) {
-                $0.mic = .refused("Allow Boop in System Settings → Privacy & Security → Microphone.")
-            }),
-            ("7-small-things-login-approval", at(.smallThings, status: status()) {
-                $0.app.loginItem = LoginItem(state: { .needsApproval }, set: { _ in })
-                $0.app.refreshLoginItem()
-            }),
-            // Act 5's push-to-talk had the mic allowed: no card for it.
-            ("7-small-things-mic-allowed-before", at(.smallThings, status: status()) { $0.askMic = false }),
+            ("5-finale-no-agents", done(agents: false)),
+            ("5-finale-long", done([.mail, .talk], name: Long.name)),
+            ("5-finale-unbroken", done(name: Long.unbroken)),
             // `make dev`'s Boop, which never opens at login.
-            ("7-small-things-from-terminal", at(.smallThings, status: status()) {
+            ("5-finale-from-terminal", done {
                 $0.app.loginItem = .unavailable
                 $0.app.refreshLoginItem()
             }),
-            // The longest name wherever an act says it, and the longest words heard.
-            ("3-name-long", at(.makeMeYours) { $0.app.setup.editName(Long.name) }),
-            ("3-name-unbroken", at(.makeMeYours) { $0.app.setup.editName(Long.unbroken) }),
-            ("4-body-long", at(.body, status: status(connected: false, name: Long.name)) { $0.app.setup.name = Long.name }),
-            ("4-body-long-unbroken", at(.body, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
-            ("4-body-long-no-voice", at(.body, status: status(name: Long.name, voice: "none")) {
-                $0.app.setup.name = Long.name
-                $0.body = .joined
-            }),
-            ("5-how-to-long", at(.howTo, status: status(name: Long.name, brain: "rules")) {
-                $0.app.setup.name = Long.name
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber]
-                $0.talk = .heard(Long.thread + " " + Long.thread)
-            }),
-            ("5-how-to-long-unbroken", at(.howTo, status: status(name: Long.unbroken)) {
-                $0.app.setup.name = Long.unbroken
-                $0.body = .joined
-                $0.progress.lessons = [.tap, .button, .amber]
-            }),
-            // No name in acts 6 and 7: their longest words are errors.
-            ("6-agents-long", at(.agents, status: status(name: Long.name)) {
-                $0.app.setup.name = Long.name
-                $0.connected = true
-                $0.progress.heard = "claude"
-                $0.app.hookErrors[.codex] = Long.detail
-            }),
-            ("7-small-things-long", at(.smallThings, status: status(name: Long.name)) {
-                $0.app.setup.name = Long.name
-                $0.app.loginItemError = Long.detail
-                $0.mic = .refused(Long.detail)
-            }),
-            ("8-world", at(.world, status: status())),
-            ("8-world-long", at(.world, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
-            ("8-world-unbroken", at(.world, status: status(name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
-            // Who it should be: both tools here, one with another soul picked, and none.
-            ("9-mind", at(.mind, status: status()) { $0.app.status?.writerTools = [.claude, .codex] }),
-            ("9-mind-one-tool", at(.mind, status: status()) {
-                $0.app.status?.writerTools = [.claude]
-                $0.soul = "feral"
-            }),
-            // The one tool here is signed out: said before it's picked.
-            ("9-mind-claude", at(.mind, status: status()) { $0.app.status?.writerTools = [.claude] }),
-            ("9-mind-codex", at(.mind, status: status()) { $0.app.status?.writerTools = [.codex] }),
-            ("9-mind-signed-out", at(.mind, status: status()) {
-                $0.app.status?.writerTools = [.claude]
-                $0.app.status?.writerReady = [.claude: .signedOut]
-            }),
-            ("9-mind-none", at(.mind, status: status())),
-            ("9-mind-long", at(.mind, status: status(name: Long.name)) {
-                $0.app.setup.name = Long.name
-                $0.app.status?.writerTools = [.claude, .codex]
-                $0.soul = "hype"
-            }),
-            ("10-finale-long", at(.finale, status: status(name: Long.name)) { $0.app.setup.name = Long.name }),
-            ("10-finale-unbroken", at(.finale, status: status(connected: false, name: Long.unbroken)) { $0.app.setup.name = Long.unbroken }),
-            // A board: the drawer's tip.
-            ("10-finale", at(.finale, status: status())),
-            // A body on the screen: a click, and where to switch once a board comes.
-            ("10-finale-on-screen", at(.finale, status: status()) { $0.app.startOnSimulator = true }),
-            // After "I don't have my Boop yet": the Mac's way of each tip.
-            ("10-finale-no-board", at(.finale, status: status(connected: false))),
         ]
     }
 
@@ -773,13 +643,7 @@ enum Snapshots {
         guard published == 2 else { fail("snapshots: a closed popover's status changed") }
         model.onboardingShown = true
         guard published == 3, model.status == model.latest else { fail("snapshots: onboarding showed a stale status") }
-        // Onboarding's own slime is fed its snapshot, so it keeps the lanes:
-        // the agent's work shows on it after the hello.
-        model.take(lanes(4))
-        guard published == 4, model.status?.snapshot.calls.first?.count == 4 else {
-            fail("snapshots: onboarding's status lost the work stream's lanes")
-        }
-        print("status: published only when shown and changed, without the lanes but for onboarding")
+        print("status: published only when shown and changed, without the lanes")
     }
 
     /// One Boop for each feed, which every view showing it draws, as
@@ -1365,6 +1229,22 @@ enum Snapshots {
         one("full-screen", status(sessions: asking)) { state, _ in state.peeking = true }
         one("dragging", status(sessions: working)) { state, _ in state.dragging = true }
         one("long", status(sessions: [["claude", Long.project, "wait", Long.thread, Long.workspace], ["codex", Long.project, "work", Long.thread]])) { $0.saying = $1[0].key }
+    }
+
+    /// The card under the menu-bar icon that tells of a meeting, a reminder
+    /// or mail with no board, and where it stands on the screen.
+    static func renderAlerts(dark: Bool, to out: URL) {
+        for (name, heading, detail, color) in [("meeting", "In 5 minutes", "Design review with Sam", 0), ("mail", "2 new emails", "Check Mail when you’re ready.", 5),
+                                               ("long", Long.thread, Long.detail, 0)] {
+            render(AlertCardView(heading: heading, detail: detail, color: color, open: {}, close: {}).boopWindow(color)
+                .background(LinearGradient(colors: [Color(hex: "#D9CBD6"), Color(hex: "#7C74A0")], startPoint: .top, endPoint: .bottom)),
+                   "alert-\(name)-\(dark ? "dark" : "light")", dark: dark, to: out)
+        }
+        let screen = NSRect(x: 0, y: 0, width: 1440, height: 875), size = CGSize(width: 300, height: 80)
+        func x(_ icon: NSRect?) -> CGFloat { AlertCard.frame(size, under: icon, on: screen).minX }
+        guard x(NSRect(x: 1000, y: 875, width: 24, height: 25)) == 862, x(NSRect(x: 1400, y: 875, width: 24, height: 25)) == 1140,
+              x(nil) == 1140, x(NSRect(x: 5000, y: 875, width: 24, height: 25)) == 1140,
+              AlertCard.frame(size, under: nil, on: screen).maxY == 875 else { fail("snapshots: the alert card isn't under the icon, on the screen") }
     }
 
     // MARK: Long values

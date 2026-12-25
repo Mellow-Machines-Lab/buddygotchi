@@ -681,7 +681,7 @@ struct LitBoop: View {
 
 extension AppModel {
     /// Boop's colour, and the light it stands in by itself.
-    var color: Int { (status ?? latest)?.settings.color ?? 0 }
+    var color: Int { (status ?? latest)?.settings.color ?? setup.color }
     /// Pearl and graphite, near white and near black, would light nothing
     /// as themselves.
     var ownLight: Color { Self.ownLight(color) }

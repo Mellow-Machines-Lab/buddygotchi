@@ -189,7 +189,7 @@ public final class Pipeline {
             // Where it tickles, which gets a giggle (`MomentRule.touchWord`), or on the nose.
             row.way = way
             // One that setup asked you for.
-            if touch ? core.asksForPokes.screen : core.asksForPokes.button { row.asked = true }
+            if core.asksForTap { row.asked = true }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, row: row))
             endNaps(at: now)
             run(core.poke(at: now, seq: e.seq, finish: finish, touch: touch))

@@ -69,8 +69,7 @@ Other refs are checked on GitHub.
 | Run Boop and print everything it sees and decides | `make dev` |
 | The same, with the Character Studio and the live dashboard open | `make dev TOOLS=1` |
 | Go through the first launch's onboarding again, without touching your Boop | `make dev FRESH=1` |
-| Show Boop with no board: onboarding's "No board? Put me on your screen" gives it a body there | `make dev FRESH=1` |
-| Give someone without a board a Boop to try | `make bundle`, then zip and send `.build/Boop.app`: its onboarding offers the same |
+| Give someone without a board a Boop to try | `make bundle`, then zip and send `.build/Boop.app`: setup needs no board |
 | See what it did on a day, and why (`--date YYYY-MM-DD`) | `internal/tools/boopctl day --state-dir ~/Library/Application\ Support/Boop-dev` |
 | Check the brain against the eval scenarios | `.build/debug/boopdev eval` ([how](internal/EVALS.md#2-running-them)) |
 
@@ -79,10 +78,10 @@ Other refs are checked on GitHub.
 hears your agents' hooks too. It changes them only when you press Connect,
 Repair or Remove in its Settings, which also puts this build's hook helpers
 in place for both, and never the login item. It keeps a speech key of its
-own, which you give it once in its Settings. It starts on your board over
-Bluetooth; its Settings has **On your screen**, whose switch gives Boop a
-body on the Mac's screen and takes it back to the board, and onboarding
-offers it when there's no board. The choice is kept from launch to launch,
+own, which you give it once in its Settings. It looks for a board over
+Bluetooth only once you press Connect, in setup or in its Settings under
+More, where **Boop on this Mac** also gives it a body on the Mac's screen.
+The choice is kept from launch to launch,
 and on the screen it never uses Bluetooth. Only one Boop can have the board,
 so use the screen or quit the everyday Boop.
 Ctrl-C stops the app, the studio's server and the dashboard.

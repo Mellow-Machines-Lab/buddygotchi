@@ -37,6 +37,9 @@ final class SpeechListener: @unchecked Sendable {
         SFSpeechRecognizer.authorizationStatus() == .authorized && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
     }
 
+    /// You said no to the microphone.
+    static var micRefused: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .denied }
+
     /// macOS hasn't asked you yet, or is asking now.
     static var undecided: Bool {
         SFSpeechRecognizer.authorizationStatus() == .notDetermined || AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined

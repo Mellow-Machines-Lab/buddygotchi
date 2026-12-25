@@ -530,12 +530,12 @@ all. Every signal and every remark is in [the catalogue](signals.md#signals).
 
 ### <a id="alerts"></a>It can tell you of a meeting or mail
 
-If you connect your calendar, reminders or Apple Mail, Boop also tells you when something is due.
-It gives a hop and holds up a sign: "meeting in 5 min. ready?" or "psst. new mail". It says what
+Boop also tells you when something in your calendar, reminders or Apple Mail is due. On the board
+it gives a hop and holds up a sign: "meeting in 5 min. ready?" or "psst. new mail". It says what
 kind of thing it is, and never a title or a sender, because other people can see your desk.
 
-Each source is off until you turn it on. This is new on the board, and we have not yet tried it
-there with a real calendar. [The catalogue](signals.md#alerts-in) has every alert.
+With no board, a small card under the menu-bar icon says it, with its title. Setup turns the three on
+and macOS asks you about each. We have not yet tried the board's sign with a real calendar. [The catalogue](signals.md#alerts-in) has every alert.
 
 ## <a id="speaks"></a>When it speaks, and whose words
 

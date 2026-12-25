@@ -65,12 +65,14 @@ work must never turn the pet into a dashboard. Most design arguments end there. 
 principles settle the rest:
 
 - **Whole from the first minute.** You need no key and no new account. Plain rules on your Mac give
-  Boop its moods, its timing and its recorded voice. Words it makes up itself are an optional
-  extra, written by the Claude Code or Codex you already have. Only one thing uses your plan from
-  the start: once a night Boop asks that same tool to tidy its memory, and you can turn that off.
+  Boop its moods, its timing and its recorded voice. Words it makes up itself are an
+  extra, written by the Claude Code or Codex you already have. Setup picks that for you if you have
+  one. It uses a tiny bit of your plan, for its words and once a night to tidy its memory. Pick
+  Standard and Boop uses none.
 - **Calm.** If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
   Boop never nags and never scolds.
-- **Nothing to study.** Setup lets you try four gestures. After that the screen says what to do.
+- **Nothing to study.** Setup is five steps with everything on, so you can press Next all the way.
+  After that the screen says what to do.
 - **Private by design.** Boop never sends your code, your files or the commands that run.
   [What does leave your Mac](architecture.md#privacy) is a short list.
 - **Everything on the buddy.** No phone app, and no notifications in the corner of your screen.

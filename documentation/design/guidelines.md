@@ -122,15 +122,15 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 
 | Setting | What it does | At first |
 | --- | --- | --- |
-| **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More**, and that row says "Lively is on" | Off |
+| **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More**, and that row says "Lively is on" | On, if you have Claude Code or Codex |
 | **Show my agents** | On the side, or in the menu bar only | On the side |
 | **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
 | **Volume** | 0 to 10, for the Mac and the board | 6 |
-| **Name and colour** | Rename it, once a week. Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl | From setup, and blue |
+| **Name and colour** | Rename it, once a week (as often as you like in setup). Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Mochi, and blue |
 | **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
-| **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | Nothing |
+| **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | All, once macOS lets it |
 | **More → Board** | Connect, update or unpair the board | |
-| **More → In the world** | Join or leave | Off until you join |
+| **More → In the world** | Join or leave | On after setup |
 | **More → Where Boop sits** | Lets it look toward your screen and follow your pointer | Not set |
 | **More → Voice key** | Your ElevenLabs key, kept in the Keychain. Lively only | None |
 | **More → Open at login** | | On after setup |
@@ -156,35 +156,31 @@ In debug mode there is one more: **Boop on this Mac**, its body in a small windo
 
 ## <a id="setup"></a>Meeting Boop for the first time
 
-Setup is a small story in ten acts. Boop drops in and says "Hi! I'm a Boop." You give
-it a name and find its body on your desk. It teaches you four things by having you do them: tap
-it, press its button, answer an amber request, and talk to it. Then you connect your agents, and
-Boop waits until it really hears from one. "Heard you!"
+Setup is five short steps, and everything is already on. You can press Next all the way to the
+end. If you don't want something, you turn it off. Things that belong together share one row, with
+"Choose" for the parts.
 
-Each permission is asked at the moment it makes sense. Nothing goes to the world before you say
-yes to it. At the end the window shrinks into the menu bar, and the new face there blinks twice.
+macOS asks its own questions one after the other, when you press Next on step 4. A "no" is fine:
+that row says so and offers its place in System Settings, and Next goes on. Nothing goes to the
+world before "Let's go!". Then the window shrinks into the menu bar, and the new face there blinks
+twice.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm a Boop"> | **Act 1.** Hello. |
-| <img src="../media/setup-lessons.png" width="260" alt="Four lessons: tap my screen, press my button, when my top line turns amber tap me, hold my button and talk"> | **Act 5.** You learn it by doing it. |
-| <img src="../media/setup-soul.png" width="260" alt="Seven personalities to pick from: Classic, Menace, Softie, Grump, Hype Man, Smart Mouth, Drill Sergeant"> | **Act 9.** Who should it be? |
+| <img src="../media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm Mochi, over a name and eight colours"> | **Step 1.** Hello. |
+| <img src="../media/setup-manner.png" width="260" alt="Lively and Standard side by side, with a line each one says, and seven personalities under Lively"> | **Step 2.** Lively or Standard. |
+| <img src="../media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"> | **Step 4.** What it does. |
 
 <details>
-<summary>The ten acts</summary>
+<summary>The five steps</summary>
 
-| Act | What happens |
-| --- | --- |
-| 1. Hello | "Hi! I'm a Boop." |
-| 2. What I do | It plays its three jobs: working along, needs you, a big finish. It says that it never approves anything |
-| 3. Make me yours | A name |
-| 4. My body | Finds the board over Bluetooth. You tap it to choose it. Or "I don't have my Boop yet" |
-| 5. How we get along | The four lessons, done by hand |
-| 6. Your agents | Connects Claude Code and Codex, and waits to hear from one. Asks if Boop may learn at night |
-| 7. Small things | Open at login, volume, microphone |
-| 8. The world | Join, or "Not now" |
-| 9. Who should I be? | Lively and a personality, or "Not now" for Standard |
-| 10. All set | A few tips, and off it goes |
+| Step | What happens | If you change it |
+| --- | --- | --- |
+| 1. Hi! I'm Mochi. | A name and a colour, both filled in | Type another, or pick another |
+| 2. How should I be? | Lively, with the Classic personality. It says it uses a tiny bit of your plan | Another personality, or Standard. With no Claude Code or Codex it is Standard, and says what Lively needs |
+| 3. This is where I live | The app and the sidebar | Just the app. "Connect" is for people with the board: only then does it ask for Bluetooth |
+| 4. This is what I do | Watch your agents, help with your day (meetings, reminders, new mail) and talk with you | Turn a row off, or "Choose" to turn off a part |
+| 5. Mochi is all set! | What is on, what is off with "Turn on", the world, and opening at login | Turn either off |
 
 </details>
 

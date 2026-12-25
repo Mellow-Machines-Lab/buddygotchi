@@ -31,7 +31,7 @@ struct MorePane: View {
             OpensRow(title: "Board", value: board.words, trouble: board.trouble, tip: .board) { model.pane = .board }
         }
         // With no link there's no body to choose between.
-        if model.showsSimulatorSwitch, model.link != .none {
+        if model.showsSimulatorSwitch, model.seekable || model.usingSimulator {
             DeskRow(title: "\(model.name) on this Mac", tip: .mac) {
                 HStack(spacing: Theme.gapMid) {
                     if model.usingSimulator {
@@ -138,6 +138,10 @@ struct BoardPane: View {
                     firmware
                 } else if let version = model.status?.device?.fw {
                     DeskRow(title: "Firmware") { Text(version).font(.deskRow).foregroundStyle(Theme.inkSoft).textSelection(.enabled) }
+                }
+                // macOS asks about Bluetooth as it starts looking.
+                if model.seekable, !model.seeksBoard {
+                    DoRow(title: "Connect") { model.seekBoard(true) }
                 }
                 // Reconnecting can't help while Boop isn't running or Bluetooth is off.
                 if model.link != .none, let status = model.status, status.linkTrouble == nil {
