@@ -445,7 +445,7 @@ huh, hello, bye, thanks, ouch, comfort, hehe, status or hush. A line's first
 tag is the reply, and more tags narrow it: `[hello morning] morning!`,
 `[bye working] i got this`, `[bye waiting] psst, one waits`. While Boop is cross, sad or lonely, a `low` line
 beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". The tags of
-your words' row in `words.md` narrow it too: good news gets a `news` line,
+your words' row in `words.md` narrow it too: "never mind" gets a `small` line, good news a `news` line,
 `[thanks news] go you!`, and a sorry a `sorry` one. A `huh` plays as `dunno` at
 a question, and as `listen` at something you told it. "Happy halloween" gets a
 `holiday` line back.

@@ -1,0 +1,19 @@
+{
+  "name": "Calm down is no order to be quiet",
+  "case": "Four pokes make Boop cross and you say \"calm down buddy\". It hears you and stays cross, but nobody asked it to be silent: a turn that fails after it still gets a word out loud. \"Not a word\" is an order, and the next one gets only a face.",
+  "why": "words.md: calm down is a [listen], and only a clear order to be quiet is a [hush], which rests the voice for 30 minutes",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "turn started", "at": "5s", "prompt": "Clean up the uploads"},
+    {"event": "edit", "at": "10s"},
+    {"event": "poke", "at": "20s"},
+    {"event": "poke", "at": "21s"},
+    {"event": "poke", "at": "22s"},
+    {"event": "poke", "at": "23s"},
+    {"event": "said", "at": "40s", "words": "calm down buddy", "expect": {"move": "nod", "mood": "cross"}},
+    {"event": "turn failed", "at": "6m", "expect": {"said": "some"}},
+    {"event": "said", "at": "20m", "words": "not a word for a while", "expect": {"move": "hush"}},
+    {"event": "turn started", "at": "21m", "prompt": "Try again"},
+    {"event": "turn failed", "at": "27m", "expect": {"said": "none"}}
+  ]
+}

@@ -253,7 +253,7 @@ you're boring	ouch
 u suck	ouch
 shut it	ouch
 what's wrong with you?	ouch
-haha you're stupid	ouch
+haha you're stupid	hehe
 you're so slow	ouch
 you're not cute	ouch
 your useless	ouch
@@ -377,7 +377,7 @@ do you have feelings?	yes
 am i a good programmer?	yes
 did you sleep well?	yes
 one sec	yes
-never mind	yes
+never mind	listen
 go ahead	yes
 do you sleep?	yes
 do you understand me?	yes
@@ -421,7 +421,7 @@ turn down the volume	hush
 can you be a bit quieter	hush
 not so loud	hush
 you talk too much	hush
-calm down a little please	hush
+calm down a little please	listen
 i'm trying to work here	hush
 search for flights to rome	no
 i need you to fix it	no
@@ -463,3 +463,41 @@ do you record me?	no
 i got rejected	comfort
 i want to quit	comfort
 will it rain tomorrow?	dunno
+calm down buddy	listen
+calm down, be quiet please	hush
+take it easy	listen
+not a word for a while	hush
+闭嘴	hush
+うるさい	hush
+haha you little weirdo	hehe
+you nerd, i love it	hehe
+you're weird but i like it	hehe
+i mean it nicely	thanks
+what the hell is wrong with you	ouch
+ugly blob	ouch
+is it my fault?	no
+was that my fault?	no
+are you proud of us?	mood
+can i tell you something?	yes
+can i ask you a question	yes
+the kids go home at three	listen
+i just want to go home	comfort
+i'm nervous about my interview tomorrow	thanks
+damn it i spilled my drink	comfort
+我好累	comfort
+你好累吗	no
+are you tired?	no
+do you love claude more than me?	no
+say sorry to him	no
+which one is still working	status
+how long will this take?	status
+anything new?	status
+nice, what's it about	dunno
+how do you feel today?	hello
+i miss my family	comfort
+argh another merge conflict	comfort
+sing a song	no
+you little rascal	hehe
+ugh, was that me?	no
+am i doing ok?	yes
+fair enough	listen
