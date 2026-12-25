@@ -22,7 +22,9 @@ SWIFT_CHECK := --explicit-target-dependency-import-check error
 build:
 	cd $(ROOT) && python3 characters/charactergen.py --stage
 	cd $(ROOT) && python3 internal/app/tools/gen-test-runner.py
+	cd $(ROOT) && mkdir -p .build && rm -f .build/tests-built && touch .build/tests-building  # run-tests.sh runs nothing older
 	cd $(ROOT) && swift build $(SWIFT_CHECK)
+	cd $(ROOT) && mv .build/tests-building .build/tests-built
 	cd $(ROOT) && for product in agent-hook linkkit-bridge linkkit-flash boop-cards; do \
 	  swift build $(SWIFT_CHECK) --product $$product || exit 1; \
 	done
