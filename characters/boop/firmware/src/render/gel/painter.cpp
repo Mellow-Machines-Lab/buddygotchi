@@ -825,6 +825,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   // what's at it as the agents' list comes up over it.
   const int away = scene || picture ? 0 : 255, shows = peek ? peek->shows : 255,
             deskNow = (e.deskShows >= 0 ? e.deskShows : away) * shows / 255;
+  const int deskOut = scene || picture ? 0 : deskNow * std::clamp((e.scenes.desk.x * 255).integer(), 0, 255) / 255;
   // Then the glass, whoever brought it there.
   if (!peek) applyGlass(c, surface);
   const int open = rig[rig::Channel::kMouthOpen];
@@ -866,7 +867,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
     }
     // Its light goes on its own time (noteLight).
     drawBody(surface, c, anchors, behind ? nullptr : &erasing, !peek || deskNow > 0,
-             deskNow >= 255 ? deskFoot(surface, e) : surface.height);
+             deskOut > 0 ? deskFoot(surface, e) + 16 * (255 - deskOut) / 255 : surface.height);
   }
   paintPatch(surface, c, *anchors);
   // The rig's hands, where the body is now and at its size: the frame
@@ -881,6 +882,7 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       if (surface.width * 16 > 2 * r16) h.x16 = std::clamp(h.x16, r16, surface.width * 16 - r16);
     }
   }
+  if (!scene && !picture) c.faceDy16 -= 14 * 16 * deskOut / 255;
   {
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);

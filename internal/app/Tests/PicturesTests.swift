@@ -139,11 +139,11 @@ final class PicturesTests: XCTestCase {
         sends(rig, "3", job: "Rewrite the network guide for beginners", id: "a3")
         rig.send(.subagentStart, subagent: "a3")
         XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Review the diff", done: false),
-                                                         .init(job: "Rewrite the network..", done: false)]))
+                                                         .init(job: "Rewrite the network…", done: false)]))
         rig.send(.subagentEnd, subagent: "a1")
-        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Rewrite the network..", done: false),
+        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Rewrite the network…", done: false),
                                                          .init(job: "Review the diff", done: true)]))
-        XCTAssertTrue(rig.state.jsonLine.contains(#""Rewrite the network..",0,"Review the diff",1]"#), rig.state.jsonLine)
+        XCTAssertTrue(rig.state.jsonLine.contains(#""Rewrite the network…",0,"Review the diff",1]"#), rig.state.jsonLine)
         XCTAssertEqual(rig.state.pic?.agent, "landing", "the bar names the work, not the agent")
     }
 

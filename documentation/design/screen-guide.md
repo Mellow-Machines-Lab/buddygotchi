@@ -116,8 +116,7 @@ Another agent's finish never changes its words.
 - A work's term leaves the name 182 px, about 15 letters. It loses a file's
   extension first, then its "the" and "a", then is cut with "…". " · 3/7" is
   never cut. What the cut phrase leaves goes back to the name.
-- Over a lifted body, the group sits on a near-black
-  capsule, so it stays readable.
+- Over a lifted body, each letter has a thin dark edge, so it stays readable.
 
 From an older Mac that sends no agents, work still shows its term with no
 name, and a tap opens nothing.

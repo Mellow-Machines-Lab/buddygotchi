@@ -216,7 +216,7 @@ extension Core {
     /// What the board calls the agent `key` in the row: its project, else
     /// its agent. When another live agent works in the same project (every
     /// thread in one folder), its thread's name, so the two can be told
-    /// apart. Cut, it ends in the mark (".."), a project's as a thread's,
+    /// apart. Cut, it ends in the mark ("…"), a project's as a thread's,
     /// so the board draws "…" even where the cut fits its columns.
     /// Among `others`, one that a cut would make read the same is cut in its
     /// middle (`apart`).

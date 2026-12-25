@@ -2144,7 +2144,7 @@ static void test_a_reaction_holds_up_its_sign() {
   clockAt(r, 10000);
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 3, "react", "now", "{\"sign\":\"still broken after all that\"}");
-  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"still broken..\""));
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"still broken\xE2\x80\xA6\""));
   doLine(r, 4, "react", "now", "{\"sign\":\"caf\xC3\xA9\\nna\xC3\xAFve \xC2\xB7 \xE2\x9C\x93\"}");
   TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"cafe naive \xC2\xB7 ?\""));
   // Not a string, or nothing but spaces: no sign, and nothing to play.

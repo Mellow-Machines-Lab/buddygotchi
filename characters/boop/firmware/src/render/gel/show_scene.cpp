@@ -278,7 +278,7 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   raster.alpha = 255;
   raster.fade = c.sceneMs < whole ? part(c.sceneMs) * c.shows / 4096 : c.shows;
   if (pressedItem() == Face::kPressCard) raster.fade = raster.fade * kPressedDim / 255;
-  paintCardHead(raster, c.agent, nullptr, c.headline, lane);
+  if (!c.headless) paintCardHead(raster, c.agent, nullptr, c.headline, lane);
 }
 
 }  // namespace render::gel

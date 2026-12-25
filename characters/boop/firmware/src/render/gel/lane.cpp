@@ -119,7 +119,7 @@ struct Switching {
   int dragged = 0, held = 0, sprung = 0, from = 0;  // from: where it was as the switch came
 } gSwitch;
 // The top line as last drawn, its name its own, so it can go once the strip
-// names another: how much of it shows (0 to 255), and of the dark capsule
+// names another: how much of it shows (0 to 255), and of the dark edge
 // behind it.
 struct HeadNow {
   HeadLine line;
@@ -755,10 +755,10 @@ struct KeptRows {
 KeptRows keptHead, keptCapsule;
 
 // The top line: the front agent's lane dot, name and what it does now,
-// centred, on its capsule (needs you's, or the dark one over a picture or a
-// lifted body); the band of the push its rows are, when nothing else drew
+// centred, on its amber capsule when it needs you, or with a dark edge round
+// the words over a lifted body; the band of the push its rows are, when nothing else drew
 // in them.
-// `dark` of the dark one shows, 0 to 255.
+// `dark` of that edge shows, 0 to 255.
 void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
   const int bottom = surface.height * kHeadBottom / 410;
   const bool alone = !surface.rowsWritten(0, bottom);
@@ -781,17 +781,23 @@ void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
   r.limit = surface.height;
   r.alpha = alpha;
   const Box& c = head.capsule;
-  const bool capsule = head.asks || dark;
-  const uint16_t back = head.asks ? kAskBack : kHeadDark;
   auto draw = [&](const Box& within) {
     r.bounds = within;
-    if (capsule) {
-      r.alpha = head.asks ? alpha : alpha * dark / 255;
-      r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, back);
+    const int cy = head.textY + kLarge.h / 2 + 1;
+    const bool named = head.name && *head.name;
+    if (head.asks) {
+      r.round(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0, (c.y1 - c.y0) / 2, kAskBack);
+    } else if (dark) {
+      // A dark edge round the words, so they read over the body.
+      r.alpha = alpha * dark / 255;
+      if (named) r.disk(head.dotX, cy, 8, kHeadDark);
+      for (const Point d : {Point{-2, 0}, Point{2, 0}, Point{0, -2}, Point{0, 2}}) {
+        if (named) text(r, kLarge, head.nameX + d.x, head.textY + d.y, head.name, kHeadDark, head.nameFit);
+        text(r, kLarge, head.phraseX + d.x, head.textY + d.y, head.phrase, kHeadDark, head.phraseFit);
+      }
       r.alpha = alpha;
     }
-    const int cy = head.textY + kLarge.h / 2 + 1;
-    if (head.name && *head.name)
+    if (named)
       r.disk(head.dotX, cy, 5, head.dot),
           text(r, kLarge, head.nameX, head.textY, head.name, rgb565(kEyeRgb), head.nameFit);
     text(r, kLarge, head.phraseX, head.textY, head.phrase, head.phraseInk, head.phraseFit);
@@ -801,9 +807,8 @@ void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
   // and laid on again, the rest drawn round it.
   const int radius = (c.y1 - c.y0) / 2;
   const Box middle{c.x0 + radius, std::max(0, c.y0), c.x1 - radius, std::min(surface.height, c.y1)};
-  const bool keepsMiddle = !alone && capsule && (head.asks || dark >= 253) && alpha >= 253 && back &&
-                           middle.x0 < middle.x1 && middle.y0 < middle.y1;
-  if (keepsMiddle && keptCapsule.paste(surface, key, middle.y0, middle.y1, middle.x0, middle.x1, back)) {
+  const bool keepsMiddle = !alone && head.asks && alpha >= 253 && middle.x0 < middle.x1 && middle.y0 < middle.y1;
+  if (keepsMiddle && keptCapsule.paste(surface, key, middle.y0, middle.y1, middle.x0, middle.x1, kAskBack)) {
     draw({0, 0, middle.x0, surface.height});
     draw({middle.x1, 0, surface.width, surface.height});
     draw({middle.x0, 0, middle.x1, middle.y0});
@@ -811,7 +816,7 @@ void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
     return;
   }
   draw(Raster::kEverywhere);
-  if (keepsMiddle) keptCapsule.keep(surface, key, middle.y0, middle.y1, middle.x0, middle.x1, back);
+  if (keepsMiddle) keptCapsule.keep(surface, key, middle.y0, middle.y1, middle.x0, middle.x1, kAskBack);
   if (!alone) return;
   keptHead.keep(surface, key, 0, bottom, 0, surface.width, 0);
   surface.bands[0] = {key, 0, bottom};
@@ -942,6 +947,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       facts.term = term.text, facts.termInk = term.ink, facts.termSlot = term.slot;
       const HeadLine head = headLine(s, facts, surface.width, surface.height, surface.corner);
       if (head.shows) paintHead(surface, head, 0, pose.shows);
+      if (head.shows) gHead.keep(head), gSwitch.slid = false;
     }
     gHead.shows = carded ? 0 : pose.shows, gLane.shows = 255, gSign.up = false;
     return false;
@@ -1012,6 +1018,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // takes the lane from the row.
   const bool held = card && card->on && !low.shows();
   if (held && going && sameCard(*card, *going)) going = nullptr;
+  CardShow leaving;
+  if (going && s.agent) leaving = *going, leaving.headless = true, going = &leaving;
   // The light under Boop is the desk's: it goes as Boop leaves it.
   noteLight(held && (card->scene || cardPictured(*card)) ? -1 : gWatchSlot, now);
   if (held && !line && !note && card->pic == 's' && card->next[0]) note = card->next;
@@ -1097,9 +1105,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   paintInvite(surface, e.invite, at, spot, glowRadius);
   const int cardDx = s.pipCount > 1 ? gSwitchDx : 0;
   if (going && !going->scene) {
-    CardShow last = *going;
-    if (asks) last.agent = nullptr;  // its place is the request's
-    paintCard(surface, last, rowUp && rowTaken(s), cardDx);
+    paintCard(surface, *going, rowUp && rowTaken(s), cardDx);
   }
   if (held && !acts) paintCard(surface, *card, rowUp && rowTaken(s), cardDx);
   Measure measure(profile.lane);
@@ -1183,7 +1189,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       const int by = gSwitchDx - gSwitch.from;
       shown.dotX += by, shown.nameX += by, shown.phraseX += by, shown.capsule.x0 += by, shown.capsule.x1 += by;
     }
-    // Over the body lifted into it, on a dark capsule, which comes and goes in
+    // Over the body lifted into it, the words get a dark edge, which comes and goes in
     // its turn; sliding, faded by how far off it is.
     const int dark = at.crown.y / 16 < shown.capsule.y1 ? 255 : 0;
     const bool over = changed(gHead.darkAsked, dark > 0) && !dt;

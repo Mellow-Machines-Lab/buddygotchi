@@ -1262,13 +1262,13 @@ final class CoreNeedsYouTests: XCTestCase {
         var ask = rig.event(.needsYou, project: "landing", tool: "Bash")
         ask.data["name"] = "Thread name on \"needs you\" screen, with a sign on it"
         rig.send(ask)
-        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a..")
-        XCTAssertTrue(rig.state.jsonLine.contains(#""project":"landing","name":"Thread name on \"needs you\" screen, with a..","more":0"#))
+        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a…")
+        XCTAssertTrue(rig.state.jsonLine.contains(#""project":"landing","name":"Thread name on \"needs you\" screen, with a…","more":0"#))
         XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.name, "Thread name on \"needs you\" screen, with a sign on it",
                        "the popover shows it whole")
         rig.send(.activity, tool: "Bash")  // approved
         rig.send(.needsYou, tool: "Edit")  // a request that brings no name
-        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a..", "the session keeps it")
+        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a…", "the session keeps it")
         rig.send(.needsYou, session: "s2", project: "jetpack", tool: "Bash")
         rig.send(.activity)  // s1 answered: s2 is shown
         XCTAssertEqual(rig.state.attn?.project, "jetpack")
@@ -2473,18 +2473,18 @@ final class CoreRulesTests: XCTestCase {
     func testNamesAreClippedToTheDevicesFields() {
         let rig = CoreRig()
         rig.send(.needsYou, session: "s", project: "a-really-long-project-name-number-1-for-the-sign-too", tool: "Bash")
-        // A cut project name ends in "..", within the sign's 47 bytes.
-        XCTAssertEqual(rig.state.attn?.project, "a-really-long-project-name-number-1-for-the-s..")
+        // A cut project name ends in "…", within the sign's 47 bytes.
+        XCTAssertEqual(rig.state.attn?.project, "a-really-long-project-name-number-1-for-the-…")
         XCTAssertEqual(rig.state.attn?.project.utf8.count, 47)
         XCTAssertEqual(rig.sessions.first?[1], "a-really-long-project-name-number-1-for-the-sign-too", "the popover shows it whole")
         XCTAssertLessThanOrEqual(rig.state.jsonLine.utf8.count, 512, "a line is at most 512 bytes (linkkit/SPEC.md §2)")
         XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé"), "ünïcödé-ünïcödé")
-        XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé", marked: true), "ünïcödé-ünïcöd..")
+        XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé", marked: true), "ünïcödé-ünïcö…")
         XCTAssertEqual(BoardState.clip("a-23-byte-project-name!", marked: true), "a-23-byte-project-name!", "one that fits isn't marked")
         // What goes to the board is what its fonts draw: curly quotes, dashes
-        // and an ellipsis plain, emoji (with their joiners) left out, never "?".
+        // plain, a last ellipsis as one glyph, emoji (with their joiners) left out, never "?".
         XCTAssertEqual(BoardState.clip("Don\u{2019}t break it \u{2014} again\u{2026}", marked: true, max: 47),
-                       "Don't break it - again...")
+                       "Don't break it - again…")
         XCTAssertEqual(BoardState.clip("\u{2728} Fix nav \u{1F469}\u{200D}\u{1F4BB} now \u{2714}\u{FE0F}", marked: true), "Fix nav now")
         XCTAssertEqual(BoardState.clip("v2 #3 * 10", marked: true), "v2 #3 * 10", "digits and marks below U+2000 stay")
         // Finder names folders decomposed (e and U+0301), which the device
@@ -2495,30 +2495,30 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(finder.state.attn.map { Array($0.project.utf8) }, [0x63, 0x61, 0x66, 0xC3, 0xA9])
         XCTAssertEqual(finder.sessions.first?[1], "cafe\u{301}", "the popover shows it as it came")
         let resume = "re\u{301}sume\u{301}-re\u{301}sume\u{301}-re\u{301}sume\u{301}"
-        XCTAssertEqual(Array(BoardState.clip(resume, marked: true).utf8), Array("r\u{E9}sum\u{E9}-r\u{E9}sum\u{E9}-r\u{E9}..".utf8), "23 bytes")
+        XCTAssertEqual(Array(BoardState.clip(resume, marked: true).utf8), Array("r\u{E9}sum\u{E9}-r\u{E9}sum\u{E9}-r…".utf8), "22 bytes")
     }
 
     /// A cut name is cut where the board cuts its own text (render::cutAt,
     /// pinned with these examples in the firmware's test_face): at the end
     /// of its last word within the room, after the last "·", when that
     /// keeps at least half the room, else mid-word; never ending on a space
-    /// or a "·"; and "..", within the bytes.
+    /// or a "·"; and "…", within the bytes.
     func testACutNameEndsAtAWordAsTheBoardsTextDoes() {
-        // Cut to the room of `most` characters: their bytes, then "..".
+        // Cut to the room of `most` characters: their bytes, then "…".
         func cut(_ text: String, _ most: Int) -> String {
-            BoardState.clip(text, marked: true, max: String(text.prefix(most)).utf8.count + 2)
+            BoardState.clip(text, marked: true, max: String(text.prefix(most)).utf8.count + 3)
         }
-        XCTAssertEqual(cut("still broken after all", 16), "still broken..")
-        XCTAssertEqual(cut("what does the turn do", 14), "what does the..", "no space before the ..")
-        XCTAssertEqual(cut("a supercalifragilistic", 16), "a supercalifragi..", "\"a\" is under half: mid-word")
-        XCTAssertEqual(cut("claude · a-very-long-project", 16), "claude · a-very-..", "not \"claude..\"")
-        XCTAssertEqual(cut("claude · Make the device answer", 17), "claude · Make the..")
-        XCTAssertEqual(cut("hello · world", 7), "hello..", "not \"hello ·..\"")
-        XCTAssertEqual(cut("anything", 0), "..")
+        XCTAssertEqual(cut("still broken after all", 16), "still broken…")
+        XCTAssertEqual(cut("what does the turn do", 14), "what does the…", "no space before the …")
+        XCTAssertEqual(cut("a supercalifragilistic", 16), "a supercalifragi…", "\"a\" is under half: mid-word")
+        XCTAssertEqual(cut("claude · a-very-long-project", 16), "claude · a-very-…", "not \"claude…\"")
+        XCTAssertEqual(cut("claude · Make the device answer", 17), "claude · Make the…")
+        XCTAssertEqual(cut("hello · world", 7), "hello…", "not \"hello ·…\"")
+        XCTAssertEqual(cut("anything", 0), "…")
         // As the Mac sends a thread's name: at a word, within the sign's 47 bytes.
         let thread = BoardState.clip("Make the device answer when something needs you right away", marked: true,
                                         max: BoardState.maxSignBytes)
-        XCTAssertEqual(thread, "Make the device answer when something needs..")
+        XCTAssertEqual(thread, "Make the device answer when something needs…")
         XCTAssertLessThanOrEqual(thread.utf8.count, BoardState.maxSignBytes)
     }
 

@@ -471,8 +471,8 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
     if (!mo.sign[0]) copyStr(mo.sign, sizeof(mo.sign), mo.gold);
     mo.gold[0] = 0;
   }
-  // Why it plays, for the lane, cut the same.
-  render::foldText(args["reason"].as<const char*>(), kSignGlyphs, mo.reason, sizeof(mo.reason));
+  // Why it plays, for the lane, its own length.
+  render::foldText(args["reason"].as<const char*>(), kReasonGlyphs, mo.reason, sizeof(mo.reason));
   // What a face it brings replies to what you said, by name.
   if (mo.expr) copyStr(mo.reply, sizeof(mo.reply), args["reply"].as<const char*>());
   if (mo.expr) copyStr(mo.clip, sizeof(mo.clip), args["clip"].as<const char*>());

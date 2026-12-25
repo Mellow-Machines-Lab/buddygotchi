@@ -181,8 +181,11 @@ struct PlayedOut {
 };
 
 // A reaction's sign (`sign`): at most kSignGlyphs glyphs of the board's
-// fonts, cut with ".." past them (render::foldText), in kSignBytes.
+// fonts, cut with "…" past them (render::foldText), in kSignBytes.
 constexpr int kSignGlyphs = 18;
+// Why it plays, on a line of its own in smaller letters.
+constexpr int kReasonGlyphs = 27;
+constexpr size_t kReasonBytes = 3 * kReasonGlyphs + 1;
 constexpr size_t kSignBytes = 2 * kSignGlyphs + 1;
 // A low sign's (`low`, render/gel/low_sign.h): the Mac sends at most this many,
 // bytes of NFC UTF-8. A face that holds none cuts it as any other sign.
@@ -287,7 +290,7 @@ struct ReactionIn {
   bool greeting = false;
   // Why it plays, in a few words (`reason`: "away 12 h", "stroked"): the
   // lane shows it while it plays and no `say` fills the lane. "" for none.
-  char reason[kSignBytes] = "";
+  char reason[kReasonBytes] = "";
   // With an expression, the Mac's reply to what you said (`reply`): the
   // face plays its pack's clip for it as the expression starts. "" for none.
   char reply[kReplyBytes] = "";

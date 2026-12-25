@@ -9,7 +9,7 @@
 namespace render {
 
 // The glyph index of "…" (U+2026), the second extra after '~': the gel
-// ends a cut in it, one cell where ".." takes two.
+// ends a cut in it, one cell.
 constexpr int kEllipsis = 96;
 
 // A Latin glyph is as wide as its letter: its cell is its advance and `pad`
@@ -54,7 +54,7 @@ const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch);
 int cutAt(const char* text, int most);
 // Splits `text` into at most `maxLines` lines of at most `cols` columns,
 // breaking at spaces and after hyphens where it can and inside a word
-// only when the word is longer than a line; the last line ends "..", cut
+// only when the word is longer than a line; the last line ends "…", cut
 // as cutAt cuts it, when the text doesn't fit. Each line is written,
 // NUL-terminated, into `out` (`lineBytes` per line). Returns how many
 // lines.
@@ -65,7 +65,7 @@ int wrapText(const Font& f, const char* text, int room, int maxLines, char* out,
 // their plain letter, "·" kept, anything else unknown "?", a line break or
 // tab a space, and no spaces at either end. More than `maxGlyphs` columns,
 // or more bytes than `n` holds, are cut as cutAt cuts them to
-// maxGlyphs - 2, and "..", so it's at most maxGlyphs and never looks
+// maxGlyphs - 1, and "…", so it's at most maxGlyphs and never looks
 // whole when it isn't. Returns its width in columns.
 int foldText(const char* text, int maxGlyphs, char* out, size_t n);
 // A piece of work's name, folded, as a person would write it: a folder's or

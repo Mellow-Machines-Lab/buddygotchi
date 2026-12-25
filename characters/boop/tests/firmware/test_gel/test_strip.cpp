@@ -727,7 +727,9 @@ void test_kept_lines_are_the_lines_drawn() {
       paintFrame(laid.s, *e, false, dy, nullptr, sign, shown.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
       char msg[48];
       std::snprintf(msg, sizeof msg, "%s, the body %d px up", kinds, -dy);
-      TEST_ASSERT_TRUE_MESSAGE(lanePastes() > before, msg);
+      // Work's words over the body have only a dark edge: what's under them
+      // moves, so they're drawn.
+      if (kinds[0] == 'n' || !dy) TEST_ASSERT_TRUE_MESSAGE(lanePastes() > before, msg);
       TEST_ASSERT_TRUE_MESSAGE(sameRows(drawn.s, laid.s, 0, kH), msg);
     }
 }

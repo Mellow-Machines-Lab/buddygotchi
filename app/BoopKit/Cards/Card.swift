@@ -182,16 +182,16 @@ public struct Card: Equatable, Sendable {
     }
 
     /// `text` in at most `most` characters, cut after a whole word where one
-    /// ends in its second half, with ".." for what's gone, as the board
+    /// ends in its second half, with "…" for what's gone, as the board
     /// marks its own cuts.
     static func cut(_ text: String, to most: Int) -> String {
         guard text.count > most else { return text }
-        let kept = text.prefix(most - 2)
-        if text.dropFirst(most - 2).first == " " { return kept + ".." }
+        let kept = text.prefix(most - 1)
+        if text.dropFirst(most - 1).first == " " { return kept + "…" }
         if let space = kept.lastIndex(of: " "), kept.distance(from: kept.startIndex, to: space) >= most / 2 {
-            return kept[..<space] + ".."
+            return kept[..<space] + "…"
         }
-        return kept + ".."
+        return kept + "…"
     }
 
     /// A link a tap may open: an http or https page, or a path. Nothing
