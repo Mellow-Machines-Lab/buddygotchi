@@ -63,6 +63,8 @@ public struct PageFields: CheckedShape, Equatable {
         public var rows: [String] = []
         /// The same, with Boop's words in full.
         public var rowsWithBoopsWords: [String] = []
+        /// Boop's last lines today, quoted, for the next to be unlike them.
+        public var lastLines: String?
     }
 
     /// What the event's turn was about (`TurnDigest`), scrubbed, cut and
@@ -129,7 +131,8 @@ public struct PageFields: CheckedShape, Equatable {
                          callsThem: "Boop calls the person \"boss\" now and then: this line may, unless it's about sad news.", today: "2026-12-24", onCall: true, personSpeaks: true, hushed: true, raining: true, agentsWork: true,
                          waiting: "codex on \"api\" for an OK, claude on \"blog\" with a question (2 in all)", limits: ["Claude has 8% of its usage limit left. It starts over Saturday night."]),
         recent: Recent(rows: ["[13:27] Boop said something.", "[14:11] It started raining."],
-                       rowsWithBoopsWords: ["[13:27] Boop said: \"tests again? bold.\"", "[14:11] It started raining."]),
+                       rowsWithBoopsWords: ["[13:27] Boop said: \"tests again? bold.\"", "[14:11] It started raining."],
+                       lastLines: "\"tests again? bold.\" \"the lamp winked first\""),
         agentTalk: AgentTalk(youAsked: "Fix the checkout total.", steps: "finding the cause; fixing the tax", resultCard: "total fixed / tests green",
                              recap: "The checkout adds up again.", agentAnswered: "Fixed: the tax was added twice."),
         justHappened: JustHappened(text: "claude finished turn 3 on \"shop\": done, a long turn.", took: "It took 12 min.",

@@ -169,10 +169,23 @@ extension PageBuilder {
         page.fields.memory = words.memory()
         page.fields.agentTalk = words.agentTalk(event.seq) ?? PageFields.AgentTalk()
         page.fields.wish = wish
+        let day = max(0, log.now - words.dawn(log.now))
+        let lines = log.recent(within: day).reversed().lazy.compactMap(Self.wrote).prefix(Self.lastLines)
+        page.fields.recent.lastLines = lines.isEmpty ? nil : lines.reversed().map { "\"\($0)\"" }.joined(separator: " ")
         page.rows = writerRows(besides: event, words, log)
         page.end = log.events.last?.seq ?? event.seq
         page.fields.show(page.rows, around: event.seq)
         return page
+    }
+
+    /// How many of its last lines the writer is shown again beside the line
+    /// wanted: far up the page they are read, and copied.
+    static let lastLines = 5
+
+    /// The writer's line that `e` played, nil for anything else.
+    static func wrote(_ e: Event) -> String? {
+        guard e.kind == Event.did, e["by"]?.string == "mind", e.action == MomentOutput.outputName, let line = e["message"]?.string, !line.isEmpty else { return nil }
+        return line
     }
 
     /// The day's rows for the writer, oldest first: every line of the
