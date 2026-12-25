@@ -29,6 +29,11 @@ public enum MomentRule {
     /// Whether a turn was huge: it reached the last of the tiers (`Tags.tiers`).
     static func huge(_ facts: [String: JSONValue]) -> Bool { Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0) >= 3 }
 
+    /// A turn this long is epic: its win is a day's highlight, however many came before.
+    static let epicMs: Int64 = 45 * 60_000
+    /// From this many gold rushes in Boop's day, gold comes `often`.
+    static let goldsOften: Int64 = 3
+
     // MARK: The move
 
     /// The move a Moment plays at `e`, by its line's `facts`, or nil for
@@ -39,7 +44,7 @@ public enum MomentRule {
     /// | --- | --- |
     /// | A work turn finished, failed or its last message giving up | failure |
     /// | A chat turn finished, failed or its last message giving up | wince |
-    /// | A turn finished, done, its last message asking, or saying part of it isn't working | tilt: it turns to you, its head tilted |
+    /// | A turn finished, its last message only asking, or saying part of it isn't working, or its push rejected | tilt: it turns to you, its head tilted |
     /// | A chat turn finished, done | a nod, by its length (`nod`) |
     /// | A work turn finished, done | success |
     /// | A turn stopped | none |
@@ -63,7 +68,7 @@ public enum MomentRule {
     /// How a finished turn ended, for the move and the size. A reply, a
     /// chat turn done or a question back, plays no finish: a nod, or a
     /// tilt at a question. Only a work turn's success is a win, one that
-    /// made something and then asked too.
+    /// told what it made and then asked too.
     enum Finish { case success, failure, reply, stopped }
 
     /// The finish a line's `facts` tell, or nil when they tell none: the
@@ -73,17 +78,21 @@ public enum MomentRule {
     /// | The turn | Chat | Work |
     /// | --- | --- | --- |
     /// | done | reply | success |
-    /// | done, its last message asking | reply | success if it made something (`made`), else reply |
-    /// | done, its last message saying part of it isn't working | reply | reply: no win yet |
+    /// | done, its last message only asking | reply | reply |
+    /// | done, telling what it did and then asking | reply | success if it made something (`made`), else reply |
+    /// | done, but part of it isn't working (`partly`) | reply | reply: no win yet |
+    /// | its last check red, its last message saying part of it isn't working | reply | reply: no failure either |
     /// | failed, or its last message giving up | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
         guard let outcome = facts["outcome"]?.string else { return nil }
-        if outcome == "failed" { return .failure }
+        let says = (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:))
+        if outcome == "failed" { return says == .partly ? .reply : .failure }
         guard outcome == "done" else { return .stopped }
-        switch (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:)) {
+        switch says {
         case .stuck?: return .failure
-        case .question? where !made(facts): return .reply
-        case .partly?: return .reply
+        case .question?: return .reply
+        case _ where partly(facts): return .reply
+        case nil where asks(facts) && !made(facts): return .reply
         default: return TurnMode.of(facts) == .work ? .success : .reply
         }
     }
@@ -91,15 +100,26 @@ public enum MomentRule {
     /// Whether a turn made something, by its facts: lines changed, or a
     /// check or a deploy run.
     static func made(_ facts: [String: JSONValue]) -> Bool {
-        (facts["lines_added"]?.int ?? 0) + (facts["lines_removed"]?.int ?? 0) > 0 || facts["topics"]?.object?.isEmpty == false
+        changed(facts) || facts["topics"]?.object?.isEmpty == false
+    }
+    static func changed(_ facts: [String: JSONValue]) -> Bool {
+        (facts["lines_added"]?.int ?? 0) + (facts["lines_removed"]?.int ?? 0) > 0
     }
 
-    /// The class of a turn's error that says its agent can't use its account: signed out, most often
-    /// (`ErrorClass`), and whether a finish's line `facts` tell that.
+    /// The class of a turn's error that says its agent can't use its
+    /// account: signed out, most often (`ErrorClass`).
     static let signedOutError = "auth"
-    static func signedOut(_ facts: [String: JSONValue]) -> Bool {
-        facts["outcome"] != nil && facts["error"]?.string == signedOutError
+    /// The classes that cut a turn off from outside: nothing of the
+    /// agent's own went wrong, so its turn stopped and didn't fail.
+    static let cutOffErrors: Set<String> = [signedOutError, "rate_limit", "overloaded", "api_error", "network", "timeout"]
+    /// Which of them a finish's line `facts` tell, or nil.
+    static func cutOff(_ facts: [String: JSONValue]) -> String? {
+        guard facts["outcome"] != nil, let error = facts["error"]?.string, cutOffErrors.contains(error) else { return nil }
+        return error
     }
+    /// The face at it: a look up at you where that's yours to put right,
+    /// else a sorry one, for a moment only.
+    static func cutOffFace(_ error: String) -> String { error == signedOutError ? "curious" : "sad" }
 
     /// Whether a finished turn's last message asks you something.
     static func asks(_ facts: [String: JSONValue]) -> Bool {
@@ -107,10 +127,10 @@ public enum MomentRule {
         return message?["asks"]?.bool == true || message?["kind"]?.string == MessageText.Kind.question.rawValue
     }
 
-    /// Whether a finished turn's last message says part of it isn't
-    /// working, or that it can't tell.
+    /// Whether part of a finished turn's work isn't there: its last
+    /// message says so, or that it can't tell, or its last push failed.
     static func partly(_ facts: [String: JSONValue]) -> Bool {
-        facts["message"]?.object?["kind"]?.string == MessageText.Kind.partly.rawValue
+        facts["message"]?.object?["kind"]?.string == MessageText.Kind.partly.rawValue || facts[TranscriptView.pushFailedFact]?.bool == true
     }
 
     /// A chat turn that ends well nods, by how long it ran: one small nod
@@ -130,7 +150,7 @@ public enum MomentRule {
     /// Whether a finished turn's face names its thread on the board (the
     /// low sign): a work turn's, but a reply.
     static func namesTurn(_ facts: [String: JSONValue]) -> Bool {
-        finish(facts) != .reply && !signedOut(facts) && TurnMode.of(facts) == .work
+        finish(facts) != .reply && cutOff(facts) == nil && TurnMode.of(facts) == .work
     }
 
     // MARK: The agent's line
@@ -162,7 +182,8 @@ public enum MomentRule {
         let won = finish == .success, tier = Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0)
         let on: [(String, Bool)] = [
             ("win", won), ("loss", finish == .failure), ("stopped", finish == .stopped), ("chat", TurnMode.of(facts) == .chat),
-            ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2), ("huge", huge(facts)), ("hard", won && hardWon(facts)),
+            ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2), ("huge", huge(facts)),
+            ("epic", (facts["length_ms"]?.int ?? 0) >= epicMs), ("often", (facts[TranscriptView.goldsTodayFact]?.int ?? 0) >= goldsOften), ("hard", won && hardWon(facts)),
             ("fixed", facts["reacted_to_fix"]?.bool == true), ("pushed", facts["reacted_to_push"]?.bool == true)]
         let said: [(String, Bool)] = [("partly", partly(facts)), ("fedup", facts[TranscriptView.fedUpFact]?.bool == true)]
         return (on + said).filter(\.1).map(\.0)
@@ -180,8 +201,9 @@ public enum MomentRule {
     /// | A touch (a poke, a stroke, a shake…) | small |
     /// | Your prompt | medium when it sounds like something or says the buddy's name, else small |
     /// | A hello (`hello`) | small; medium after an hour away; big after a day |
-    /// | A check failing | small; medium from the 2nd in a row |
-    /// | A check passing after it failed, calls failing in a row, a push's result | medium |
+    /// | A check failing | small; medium the 2nd and the 3rd in a row |
+    /// | A check passing after it failed | medium the first time in a turn, and after `hardFrom` failures; else small |
+    /// | Calls failing in a row, a push's result | medium |
     /// | Anything else (an idle check-in, an answered ask…) | small |
     public static func size(_ e: Event, facts: [String: JSONValue], mood: String?, manners: Manners) -> Int {
         if finish(facts) != nil { return finishSize(facts, mood: mood, manners: manners) }
@@ -194,7 +216,8 @@ public enum MomentRule {
         case .tool?:
             if facts["failing"] != nil { return medium }
             let before = facts["failed_before"]?.int ?? 0
-            return before > 0 ? medium : small
+            if facts["result"]?.string == "failed" { return before > 0 && before < Skits.checkFailingFrom ? medium : small }
+            return before >= hardFrom || (before > 0 && (facts["fixes_before"]?.int ?? 0) == 0) ? medium : small
         case .act?: return medium
         default: return small
         }

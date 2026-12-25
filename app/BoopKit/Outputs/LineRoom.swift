@@ -90,8 +90,10 @@ extension MomentOutput {
             return room
         }
         if m.slot == .shipped { return lastShipSaidAt.map { about.at - $0 >= Asides.routineRestMs } ?? true ? room : nil }
+        // Past the 3rd in a row, a word only now and then.
         if m.slot == .checkFailed || m.slot == .checkFailing {
-            return says && !fadedOut(about) ? room : nil
+            let still = (m.facts["failed_before"]?.int ?? 0) >= Skits.checkFailingFrom
+            return says && (still ? winWordRoom(at: about) : !fadedOut(about)) ? room : nil
         }
         guard let touch = Touch(about),
               let fact = MomentRule.touchWord(touch, facts: Self.touchFacts(about, m.facts), hello: hello(about) != nil,
@@ -106,7 +108,7 @@ extension MomentOutput {
         return room
     }
 
-    /// Whether a win or a fix at `about` may say its one word.
+    /// Whether a win, a fix or a check that still fails at `about` may say its one word.
     private func winWordRoom(at about: Event) -> Bool {
         !holdsVoice && Asides.winWordSays(sinceSaidMs: lastSaidAt.map { about.at - $0 }, faded: fadedOut(about))
     }
@@ -211,9 +213,11 @@ extension MomentOutput {
         return room(about, m, log: at.log)
     }
 
-    /// An agent finishing while the Mac is locked is shown, never said aloud.
+    /// A thread's news while the Mac is locked is shown, never said aloud:
+    /// only its request rings, and that's no Moment.
     func unheard(_ about: Event?, _ facts: [String: JSONValue]) -> Bool {
-        !Self.isTalk(about) && MomentRule.finish(facts) != nil && macLocked()
+        guard let about, !Self.isTalk(about) else { return false }
+        return (about.agent != nil || TranscriptView.about(about, facts: facts) != nil) && macLocked()
     }
 
     /// The voice the answers ask for, or nil where they weren't asked.

@@ -311,6 +311,30 @@ final class LimitsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(Narration.finish("stopped", facts, agent: "Claude", on: " on checkout").cause, "Claude can't get into its account on checkout.")
     }
 
+    /// Pins `MomentRule.cutOff`: a limit, a busy server or a lost line is
+    /// a sorry face for a moment, its own sign and caption, and no upset.
+    @MainActor func testCutOffIsNoFailureOnTheBoard() throws {
+        let finish = Event(at: 0, source: .claude, type: .turn, phase: .end, specificType: "StopFailure", data: ["outcome": "failed"])
+        for (error, sign, cause) in [("rate_limit", "Claude hit its limit", "Claude hit its limit on checkout."),
+                                     ("overloaded", "Claude: too busy. Aw.", "Claude's servers were too busy on checkout."),
+                                     ("api_error", "Claude got cut off. Aw.", "Claude's servers had an error on checkout."),
+                                     ("timeout", "Claude heard nothing back", "Claude's servers didn't answer on checkout."),
+                                     ("network", "Claude lost the line", "Claude lost its connection on checkout.")] {
+            let rig = InviteRig()
+            let facts: [String: JSONValue] = ["outcome": "stopped", "error": .string(error), "mode": "work", "length_ms": .int(40 * minute), "length": "very long"]
+            rig.run(finish, facts, face: "grumpy")
+            let m = try XCTUnwrap(rig.sent.first, error)
+            XCTAssertEqual(m.mood, "sad", error)
+            XCTAssertEqual(m.sign, sign)
+            XCTAssertNil(m.anim, error)
+            XCTAssertEqual(m.say?.takes ?? [], [], error)
+            XCTAssertNil(MoodOutput.provocation(finish, facts: facts), error)
+            XCTAssertEqual(Narration.finish("stopped", facts, agent: "Claude", on: " on checkout").cause, cause)
+        }
+        XCTAssertNil(MomentRule.cutOff(["outcome": "failed", "error": "context_limit"]), "the agent's own")
+        XCTAssertNil(MomentRule.cutOff(["result": "failed", "error": "timeout"]), "a command's error, not a turn's")
+    }
+
     // MARK: The first line of the reply
 
     func testTheFirstLine() {

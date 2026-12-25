@@ -498,6 +498,13 @@
 {"line": "sentence.upset.damn", "words": "Damn it. Again!", "purpose": "complain", "needs": ["failed", "swears", "failed_again"], "say_when": "The same thing failed again, and Boop swears."}
 {"line": "sentence.upset.tests-grr", "words": "Not the tests again! Grr", "purpose": "complain", "subject": "tests", "needs": ["failed", "failed_again"], "say_when": "The tests failed again and again."}
 {"line": "sentence.upset.tests-oh-man", "words": "Oh man. The tests, again", "purpose": "complain", "subject": "tests", "needs": ["failed", "failed_again"], "say_when": "The tests failed again and again."}
+{"line": "skit.upset", "words": "Good grief", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
+{"line": "sentence.upset", "words": "Well, that went sideways", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
+{"line": "skit.upset", "words": "Plot twist", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
+{"line": "sentence.upset", "words": "That needs a rethink", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
+{"line": "skit.upset", "words": "Oh, come on", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
+{"line": "sentence.upset", "words": "That wasn't the plan", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
+{"line": "sentence.upset", "words": "That one's being stubborn", "purpose": "tease", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop teases the agent, never the person."}
 {"line": "sentence.oops.tests", "words": "Uh oh. The tests failed", "purpose": "surprise", "subject": "tests", "needs": ["check_failed"], "say_when": "The tests failed for the first time."}
 {"line": "sentence.oops.tests-no", "words": "Hmm. The tests said no", "purpose": "report", "subject": "tests", "needs": ["check_failed"], "say_when": "The tests failed for the first time."}
 {"line": "sentence.oops.tests-again", "words": "The tests failed again", "purpose": "report", "subject": "tests", "needs": ["check_failed", "failed_again"], "say_when": "The tests failed a second time."}
@@ -507,6 +514,14 @@
 {"line": "sentence.oops.again", "words": "Failed again. Hmm", "purpose": "report", "needs": ["check_failed", "failed_again"], "say_when": "A check failed a second time."}
 {"line": "sentence.ship.shipped", "words": "Shipped! Woo!", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
 {"line": "sentence.ship.out-the-door", "words": "It's out the door!", "purpose": "report", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "sentence.win", "words": "Look at us go!", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "sentence.win", "words": "Hey, we pulled it off", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "sentence.win", "words": "What a team!", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "sentence.win", "words": "Another one for us", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "sentence.win", "words": "Pop! Another one done", "purpose": "report", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "sentence.win", "words": "That's one wrapped!", "purpose": "report", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "reply.thanks", "words": "We did it", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
+{"line": "reply.thanks", "words": "Team effort", "purpose": "cheer", "subject": "ship", "needs": ["shipped"], "say_when": "The work went out: it is pushed or released."}
 {"line": "sentence.back", "words": "That was a quick lap!", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}
 {"line": "sentence.back", "words": "Back in a blink!", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}
 {"line": "sentence.back", "words": "I barely sat down", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}

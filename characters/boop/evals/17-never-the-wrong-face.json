@@ -11,6 +11,6 @@
     {"event": "turn finished", "at": "3m40s", "expect": {"react": "!annoyed|grumpy|angry|wounded|sad", "move": "none|success"}},
     {"event": "turn started", "at": "5m"},
     {"event": "command", "at": "5m"},
-    {"event": "turn failed", "at": "6m", "error": "api_error", "expect": {"react": "!happy|excited|proud|calm|focused|pleased|amused|mischievous|affectionate", "move": "none|failure"}}
+    {"event": "turn failed", "at": "6m", "expect": {"react": "!happy|excited|proud|calm|focused|pleased|amused|mischievous|affectionate", "move": "none|failure"}}
   ]
 }

@@ -324,7 +324,9 @@ agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 keeps a sad Boop's win small; take it out and a win of 15 minutes is a gold
 rush again. `[card chat other] nothing` leaves another agent's chat reply to
 the row. `partly` is a turn whose last message says part of it isn't
-working, and `fedup` one whose prompt of yours sounded fed up.
+working, or whose push failed, and `fedup` one whose prompt of yours sounded
+fed up. `often` is a day that had three gold rushes already, and `epic` a turn
+of 45 minutes or more: `[finish win huge often] medium` keeps gold rare.
 
 `lock` and `ask` keep it from nagging: `[lock said] slight` says good night
 once, and `[ask back] no` keeps a hello's ask to the day's first and to hours
@@ -520,8 +522,8 @@ rules' slots they play at (`RulesDecision.Slot`). Boop has four:
 | Skit | Plays when | Then it asks for |
 | --- | --- | --- |
 | `win` | A turn of a minute or more is done | A tap on its palm: a high five |
-| `upset` | A turn fails, the agent gives up, or a check fails a third time | A stroke on its back: a sigh |
-| `fix` | A check passes after it failed (with the clip `flop`) | A tap on its palm |
+| `upset` | A turn fails, the agent gives up, or a check fails the third time in a row | A stroke on its back: a sigh |
+| `fix` | A check passes after it failed, but for a small fix after another in the same turn (with the clip `flop`) | A tap on its palm |
 | `back` | You are back after a break | A stroke on its cheek: a purr |
 
 | Key | Holds |

@@ -192,7 +192,7 @@ final class ReplayTests: XCTestCase {
         let lines = Replay(agent: "claude").run(steps)
         XCTAssertFalse(lines.contains { $0.hasPrefix("# skipped") })
         XCTAssertTrue(lines.contains { $0.contains("view last_message") && $0.contains(": done, a ") }, "a finish with a message, in its reading")
-        XCTAssertTrue(lines.contains { $0.contains(": failed, a ") })
-        XCTAssertFalse(lines.contains { $0.contains(#"do {"name":"stopped""#) }, "a failed turn has no rule reaction")
+        XCTAssertTrue(lines.contains { $0.contains(": stopped, a ") }, "its last turn hit a rate limit: cut off, not failed")
+        XCTAssertFalse(lines.contains { $0.contains(#"do {"name":"stopped""#) }, "which has no rule reaction")
     }
 }

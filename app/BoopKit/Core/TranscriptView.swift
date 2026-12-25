@@ -88,6 +88,10 @@ public final class TranscriptView {
         var failRuns: [String: InARow] = [:]
         /// This turn's failed checks, which a failed finish counts.
         var checksFailed = 0
+        /// This turn's checks that passed after failing.
+        var fixes = 0
+        /// Whether this turn's last push failed (`pushFailedFact`).
+        var pushFailed = false
         /// Quick wins in a row on the thread, across turns: finishes done
         /// in under `quickWinMs`.
         var wins = InARow()
@@ -187,6 +191,8 @@ public final class TranscriptView {
         /// The turns that finished while you were away, for your coming back
         /// (`Notices.whileAway`).
         var whileAway: [(agent: String, thread: String, failed: Bool)] = []
+        /// The gold rushes that played on a Boop day.
+        var golds: (day: String, count: Int) = ("", 0)
         /// The threads with a prompt on Boop's day `promptedDay`.
         var promptedDay: String?
         var promptedToday: Set<String> = []
@@ -636,11 +642,15 @@ public final class TranscriptView {
     /// Moment that answered it is on the face, or only just gone.
     static let cheeredJustNowMs: Int64 = 60_000
 
-    /// Follows the Moment that answers a check passing after failing, or a
+    /// Counts a big win's Moment, and follows the Moment that answers a check passing after failing, or a
     /// push, as `played` follows the telling's: made, it stands for that
     /// win, unless it failed to play (cut by a needs-you, refused, never sent).
     func reactedToWin(_ e: Event) {
         guard e.fromHarness, e.action == MomentOutput.outputName, let about = e.about else { return }
+        if e.kind == Event.did, e[MomentOutput.goldFact]?.bool == true, e["ok"]?.bool != false {
+            let today = time.boopDay(e.at)
+            fold.golds = (today, (fold.golds.day == today ? fold.golds.count : 0) + 1)
+        }
         for (key, c) in fold.counts {
             guard let win = c.cheered else { continue }
             if e.kind == Event.did, about == win.seq {
@@ -751,7 +761,11 @@ public final class TranscriptView {
             guard let key = e["session"]?.string, let s = fold.sessions.sessions[key] else { return nil }
             let t = Thread(s), agent = t.agent.rawValue, thread = threadLine(t)
             let pack = CharacterPack.active
-            if MomentOutput.pushed(e) { fold.counts[key]?.cheered = (e.seq, e.at, nil, true) }
+            if e.phase == .end, e.specificType == "push" {
+                let out = MomentOutput.pushed(e)
+                fold.counts[key]?.cheered = out ? (e.seq, e.at, nil, true) : nil
+                fold.counts[key]?.pushFailed = !out
+            }
             let text = e.phase == .start
                 ? EventLine.actStarted(agent: agent, kind: WorkStream.actNamed(e), thread: thread, name: name, pack: pack)
                 : EventLine.actEnded(agent: agent, kind: WorkStream.actNamed(e), thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
@@ -874,8 +888,8 @@ public final class TranscriptView {
             guard t.turn > 0 else { return nil }
             let outcome: String
             switch step {
-            // Signed out, the turn couldn't go on: nothing went wrong in it.
-            case .turnFailed where a.error == MomentRule.signedOutError: outcome = "stopped"
+            // Cut off, the turn couldn't go on: nothing went wrong in it.
+            case .turnFailed where a.error.map(MomentRule.cutOffErrors.contains) == true: outcome = "stopped"
             case .turnFailed: outcome = "failed"
             case .turnStopped: outcome = "stopped"
             default: outcome = check?.failed == true ? "failed" : "done"
@@ -889,13 +903,15 @@ public final class TranscriptView {
             let mode = c.calls.mode(turn: started, at: started + worked)
             c.ended = mode
             if mode == .work {
-                if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), outcome == "failed")) }
-                if outcome == "done", worked < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
+                if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), step == .turnFailed || outcome == "failed")) }
+                if outcome == "done", !c.pushFailed, worked < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
             }
             var line = turnEnded(t, c, outcome: outcome, mode: mode, error: step == .turnFailed ? a.error : nil,
                                  lengthMs: worked, at: now)
             if elsewhere { line.facts[Core.elsewhere] = true }
             if c.fedUp { line.facts[Self.fedUpFact] = true }
+            if c.pushFailed { line.facts[Self.pushFailedFact] = true }
+            if fold.golds.day == time.boopDay(now), fold.golds.count > 0 { line.facts[Self.goldsTodayFact] = .int(Int64(fold.golds.count)) }
             if let hits = newHits(&c, name: name) { line.notes.append(hits) }
             return line
         case .sessionStart, .sessionEnd, .needsYou, .subagentStart, .subagentEnd:
@@ -916,6 +932,8 @@ public final class TranscriptView {
         c.cheered = nil
         c.check = nil
         c.checksFailed = 0
+        c.fixes = 0
+        c.pushFailed = false
         c.fedUp = false
         c.checkIns = 0
         c.hits = []
@@ -933,6 +951,7 @@ public final class TranscriptView {
         if failed != true { c.linesAdded += a.linesAdded ?? 0; c.linesRemoved += a.linesRemoved ?? 0 }
 
         var failedBefore = 0
+        let fixesBefore = c.fixes
         var notable = false
         var rung = 0
         if WorkStream.climbs(a) {
@@ -951,6 +970,7 @@ public final class TranscriptView {
                     if failedBefore > 0 {
                         notable = true
                         c.comeback = topic
+                        c.fixes += 1
                         c.cheered = (fold.at, a.at, nil, false)
                     }
                 }
@@ -969,7 +989,7 @@ public final class TranscriptView {
         var facts: [String: JSONValue] = [
             "thread": threadFacts(t), "tool": .string(category), "tool_name": .of(a.tool),
             "tool_use_id": .of(a.toolUseID), "topic": .of(topic), "result": .string(result),
-            "error": .of(a.error), "failed_before": .int(Int64(failedBefore)),
+            "error": .of(a.error), "failed_before": .int(Int64(failedBefore)), "fixes_before": .int(Int64(fixesBefore)),
         ]
         if rung > 0 { facts["failing"] = .int(Int64(rung)) }
         if elsewhere { facts[Core.elsewhere] = true }
@@ -1045,6 +1065,11 @@ public final class TranscriptView {
     /// A finish's fact: the prompt it answers sounded fed up, so its cheer
     /// is a modest one (`steering/manners.md`, `fedup`).
     public static let fedUpFact = "fed_up"
+    /// A finish's fact: its turn's last push failed, which Boop reacted to
+    /// already, and the turn is no win (`MomentRule.partly`).
+    public static let pushFailedFact = "push_failed"
+    /// A finish's fact: how many gold rushes Boop's day had before it, none for no fact.
+    public static let goldsTodayFact = "golds_today"
 
     /// Your prompt's reading, under its turn's thread: what you asked for,
     /// how long and how you sound, and your words for a sign as a note.

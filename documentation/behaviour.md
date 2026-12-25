@@ -154,9 +154,14 @@ not answered, one soft tap a minute later.
 
 How a turn came out is what the agent says of it at its end, not only that it ended. "I couldn't fix
 this" is a give-up, though no error came. "I fixed the layout, but the login test still fails" is
-neither: Boop tilts its head at it, with no cheer and no sulk. The story of a bug ("the login was
+neither: Boop tilts its head at it, with no cheer and no sulk, even if the last test run was red.
+So is a turn whose push was rejected: the work never went out. The story of a bug ("the login was
 still broken because...") is no give-up, and when Boop isn't sure, it takes a plain finish. Work that
-ends by asking what's next is still work done.
+says what it did and then asks what's next is still work done. A message that is only a question
+isn't: nothing is finished, so it gets the tilt.
+
+An agent that is cut off has not failed. A usage limit, a busy server or a lost connection gets a
+small sorry face and a sign that says which ("Claude hit its limit"). Boop's mood stays as it was.
 
 After a Moment that matters, Boop may ask for something. It holds up a palm for a high five,
 leans in its cheek, or turns its back until you stroke it. We call this an **invite**. Most are
@@ -172,11 +177,12 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | The turn | Size |
 | --- | --- |
 | A chat or a stopped turn | Small |
-| One that says part of it isn't working, or that it can't tell | Small, with no cheer, and "not all done yet". After 5 minutes of work, Lively says what is left |
-| A win after a prompt of yours that sounded fed up | Small |
+| One that says part of it isn't working, or that it can't tell, or whose push failed | Small, with no cheer, and "not all done yet" or "the push didn't go". After 5 minutes of work, Lively says what is left |
 | A win while Boop is sad or cross | Small, and grudging |
+| A win after a prompt of yours that sounded fed up | Small. Medium for a hard-won one of 5 minutes or more |
 | It ended by asking you | Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after |
-| A win of 15 minutes or more, or a hard-won one of 5 or more | Big: the gold |
+| A win of 45 minutes or more | Big: the gold |
+| A win of 15 minutes or more, or a hard-won one of 5 or more | Big: the gold. Medium once the day has had three |
 | A win just after a fix or a push that Boop already cheered | Small |
 | It failed | Big from 1 minute on, else medium |
 | A win of 5 minutes or more, or a hard-won one of 1 or more | Medium: confetti |
@@ -213,12 +219,13 @@ Where it asks for a stroke, a tap is a pat and counts.
 | --- | --- |
 | You unlock the Mac or come back | A small greeting after minutes, a real hello after an hour, a big one after a day. On the day's first, or after two hours or more, it may ask to be close. The day's first hello is never lost, even if an agent needs you at that moment |
 | You lock the Mac | A small silent wave. A real goodbye if the last lock was three hours ago or more, or you stop for the day about now. At night, one "good night", and it sleeps; if you are back and gone again soon, a small wave |
-| A check fails | Annoyed. The second in a row gets a deadpan stare, the third a silent scream |
-| A check passes after it failed | The flop against the glass, and "Phew... Fixed" |
+| A check fails | Annoyed. The second in a row gets a deadpan stare, the third a silent scream. From the fourth on, a small face, and a word only after ten quiet minutes |
+| A check passes after it failed | The flop against the glass, and "Phew... Fixed". In tests-first work only the turn's first one, and one that failed twice or more. The others get a small glad face |
 | A push goes through | A cheer with a "shipped" sign, and 10 XP. "Shipped! Woo!" at most once in half an hour. The turn that ends right after says nothing more |
-| A push fails | Annoyed |
+| A push fails | Annoyed. The turn that ends after it gets no cheer, unless a later push went out |
 | An agent runs low on its usage limit | The Mac says "Claude has 8% left" and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask "how much Claude is left?" and it answers |
-| An agent runs into its usage limit | The Mac says "Hit its limit", and later that the agent is back |
+| An agent runs into its usage limit | A small sorry face, "Claude hit its limit", and no upset. The Mac says "Hit its limit", and later that the agent is back |
+| An agent is cut off by its own servers or your connection | The same small face, and a sign that says what happened: "Claude lost the line" |
 | An agent stops because it can't use its account: you are signed out, most often | A curious look, "Claude can't get in", and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed |
 | You answer an agent quickly | "Quick! Thanks", then only a nod for ten minutes |
 | Another person's Boop sends a wave | A warm face, and who it was from |
@@ -561,7 +568,7 @@ word now and then, at most every 10 minutes, and fewer as the day fills up.
 | Volume 0 | No sound. The words still go on the sign |
 | Face down | Dark and silent. A request still lights the screen |
 | A call, or you dictating | Silent |
-| The Mac is locked | Finishes are shown and not spoken. A request still calls out |
+| The Mac is locked | Whatever the agents do is shown and not spoken. A request still calls out |
 | An agent needs you | Other words wait. Talk to Boop and it still answers, on the sign under the request |
 | Another agent's routine finish | A nod, no words. A chat reply, nothing |
 | You just had a spoken thank-you | The next answers get the nod, for ten minutes |
