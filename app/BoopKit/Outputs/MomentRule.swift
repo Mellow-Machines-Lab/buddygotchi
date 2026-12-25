@@ -21,8 +21,13 @@ public enum MomentRule {
     public static let longAwayMs: Int64 = 60 * 60_000
     public static let daysMs: Int64 = 24 * 60 * 60_000
 
-    /// A quick win from this one in a row is a step bigger.
-    public static let streakFrom = 3
+    /// A win is hard-won from this many failed checks on the way: one is
+    /// how work goes, and how a test written first starts.
+    public static let hardFrom: Int64 = 2
+    static func hardWon(_ facts: [String: JSONValue]) -> Bool { (facts["checks_failed"]?.int ?? 0) >= hardFrom }
+
+    /// Whether a turn was huge: it reached the last of the tiers (`Tags.tiers`).
+    static func huge(_ facts: [String: JSONValue]) -> Bool { Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0) >= 3 }
 
     // MARK: The move
 
@@ -57,7 +62,8 @@ public enum MomentRule {
 
     /// How a finished turn ended, for the move and the size. A reply, a
     /// chat turn done or a question back, plays no finish: a nod, or a
-    /// tilt at a question. Only a work turn's success is a win.
+    /// tilt at a question. Only a work turn's success is a win, one that
+    /// made something and then asked too.
     enum Finish { case success, failure, reply, stopped }
 
     /// The finish a line's `facts` tell, or nil when they tell none: the
@@ -67,7 +73,7 @@ public enum MomentRule {
     /// | The turn | Chat | Work |
     /// | --- | --- | --- |
     /// | done | reply | success |
-    /// | done, its last message asking | reply | reply |
+    /// | done, its last message asking | reply | success if it made something (`made`), else reply |
     /// | done, its last message saying part of it isn't working | reply | reply: no win yet |
     /// | failed, or its last message giving up | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
@@ -76,10 +82,16 @@ public enum MomentRule {
         guard outcome == "done" else { return .stopped }
         switch (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:)) {
         case .stuck?: return .failure
-        case .question?: return .reply
+        case .question? where !made(facts): return .reply
         case .partly?: return .reply
         default: return TurnMode.of(facts) == .work ? .success : .reply
         }
+    }
+
+    /// Whether a turn made something, by its facts: lines changed, or a
+    /// check or a deploy run.
+    static func made(_ facts: [String: JSONValue]) -> Bool {
+        (facts["lines_added"]?.int ?? 0) + (facts["lines_removed"]?.int ?? 0) > 0 || facts["topics"]?.object?.isEmpty == false
     }
 
     /// The class of a turn's error that says its agent can't use its account: signed out, most often
@@ -150,9 +162,8 @@ public enum MomentRule {
         let won = finish == .success, tier = Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0)
         let on: [(String, Bool)] = [
             ("win", won), ("loss", finish == .failure), ("stopped", finish == .stopped), ("chat", TurnMode.of(facts) == .chat),
-            ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2),
-            ("hard", won && (facts["checks_failed"]?.int ?? 0) > 0),
-            ("run", won && (facts["wins_in_a_row"]?.int ?? 0) >= Int64(streakFrom)), ("fixed", facts["reacted_to_fix"]?.bool == true)]
+            ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2), ("huge", huge(facts)), ("hard", won && hardWon(facts)),
+            ("fixed", facts["reacted_to_fix"]?.bool == true), ("pushed", facts["reacted_to_push"]?.bool == true)]
         let said: [(String, Bool)] = [("partly", partly(facts)), ("fedup", facts[TranscriptView.fedUpFact]?.bool == true)]
         return (on + said).filter(\.1).map(\.0)
     }
@@ -173,10 +184,7 @@ public enum MomentRule {
     /// | A check passing after it failed, calls failing in a row, a push's result | medium |
     /// | Anything else (an idle check-in, an answered ask…) | small |
     public static func size(_ e: Event, facts: [String: JSONValue], mood: String?, manners: Manners) -> Int {
-        if finish(facts) != nil {
-            let way = manners.way(.finish, finishTags(facts), mood: mood)
-            return MomentOutput.sizes.firstIndex { $0.name == way } ?? small
-        }
+        if finish(facts) != nil { return finishSize(facts, mood: mood, manners: manners) }
         if let hello = hello(e, facts: facts, mood: mood, manners: manners) { return hello.size }
         switch e.type {
         case .said?: return medium
@@ -190,6 +198,18 @@ public enum MomentRule {
         case .act?: return medium
         default: return small
         }
+    }
+
+    private static func finishSize(_ facts: [String: JSONValue], mood: String?, manners: Manners) -> Int {
+        let way = manners.way(.finish, finishTags(facts), mood: mood)
+        return MomentOutput.sizes.firstIndex { $0.name == way } ?? small
+    }
+
+    /// Whether a finish is a big win by the pack's manners, before a low
+    /// mood makes it small. It is never routine, and it has its own cheer
+    /// even just after its fix or its push (`RulesDecision.finish`).
+    static func bigWin(_ facts: [String: JSONValue], manners: Manners = CharacterPack.active.manners) -> Bool {
+        finish(facts) == .success && finishSize(facts, mood: nil, manners: manners) == big
     }
 
     /// Whether `e` is a win Boop cheers at, medium or bigger, before a low

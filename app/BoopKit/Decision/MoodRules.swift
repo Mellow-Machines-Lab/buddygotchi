@@ -39,6 +39,8 @@ public enum MoodRules {
         case checkFailedAgain = "a check failing again"
         /// A check passing after it failed.
         case checkFixed = "a check passing after it failed"
+        /// A check passing after it failed again and again (`MomentRule.hardFrom`).
+        case checkFixedAtLast = "a check passing after failing again"
         /// A turn short of very long finishing failed.
         case turnFailed = "a failed turn short of very long"
         /// A very long turn failing.
@@ -81,18 +83,17 @@ public enum MoodRules {
         return row("calm", [
             (.missesYou, "lonely"),
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
-            (.checkFixed, "proud"),
-            (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
-            // Two quick pokes are a habit, not an attack: an annoyed face,
-            // and the mood holds. The third is one too many, in any mood.
-            (.checkFailed, "cross"), (.turnFailed, "cross"), (.threePokes, "cross"),
+            (.checkFixedAtLast, "proud"),
+            (.checkFixed, "happy"), (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
+            // One failed check is how work goes, and how a test written
+            // first starts; two quick pokes are a habit, not an attack. Each
+            // gets a face, and the mood holds. The next is one too many.
+            (.checkFailedAgain, "cross"), (.turnFailed, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
         + row("happy", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
-            (.checkFixed, "proud"), (.longDone, "proud"), (.veryLongDone, "proud"),
-            // A good mood is a cushion: one failed check gets an annoyed
-            // face and the mood holds.
+            (.checkFixedAtLast, "proud"), (.longDone, "proud"), (.veryLongDone, "proud"),
             (.turnFailed, "cross"), (.checkFailedAgain, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
@@ -111,7 +112,8 @@ public enum MoodRules {
         + row("cross", [
             (.gaveUp, "sad"), (.veryLongFailed, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
         ])
-        + makeUp("cross", [(.checkFixed, 1), (.turnDone, 1)])
+        // A fix ends what failed checks alone made (`MoodOutput.checksMost`).
+        + makeUp("cross", [(.checkFixed, 2), (.turnDone, 1)])
         + row("cross", [
             (.frustrated, "focused"),
         ])

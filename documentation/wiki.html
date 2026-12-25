@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 94385701b704fae3 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 237d8140475b653a -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -650,7 +650,7 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 </thead>
 <tbody>
 <tr>
-<td class="wrap">A chat, a question, a stopped turn, or a finish just after a fix Boop already cheered</td>
+<td class="wrap">A chat or a stopped turn</td>
 <td>Small</td>
 </tr>
 <tr>
@@ -666,28 +666,32 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <td>Small, and grudging</td>
 </tr>
 <tr>
-<td class="wrap">5 minutes or more</td>
-<td>Big. A big win gets the gold</td>
+<td class="wrap">It ended by asking you</td>
+<td>Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after</td>
 </tr>
 <tr>
-<td class="wrap">1 to 5 minutes, and it failed, was hard-won, or is the third quick win in a row</td>
-<td>Big</td>
+<td class="wrap">A win of 15 minutes or more, or a hard-won one of 5 or more</td>
+<td>Big: the gold</td>
 </tr>
 <tr>
-<td class="wrap">1 to 5 minutes</td>
-<td>Medium</td>
+<td class="wrap">A win just after a fix or a push that Boop already cheered</td>
+<td>Small</td>
 </tr>
 <tr>
-<td class="wrap">Under a minute, and it failed, was hard-won, or is the third quick win in a row</td>
-<td>Medium</td>
+<td class="wrap">It failed</td>
+<td>Big from 1 minute on, else medium</td>
+</tr>
+<tr>
+<td class="wrap">A win of 5 minutes or more, or a hard-won one of 1 or more</td>
+<td>Medium: confetti</td>
 </tr>
 <tr>
 <td class="wrap">Anything else</td>
-<td>Small</td>
+<td>Small, however many came in a row</td>
 </tr>
 </tbody>
 </table></div>
-<p>&quot;Hard-won&quot; means that a check failed on the way.</p>
+<p>&quot;Hard-won&quot; means that checks failed twice or more on the way.</p>
 </details>
 <details>
 <summary>The six invites</summary>
@@ -766,7 +770,11 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 </tr>
 <tr>
 <td class="wrap">A push goes through</td>
-<td>A cheer, and 10 XP</td>
+<td>A cheer with a &quot;shipped&quot; sign, and 10 XP. &quot;Shipped! Woo!&quot; at most once in half an hour. The turn that ends right after says nothing more</td>
+</tr>
+<tr>
+<td class="wrap">A push fails</td>
+<td>Annoyed</td>
 </tr>
 <tr>
 <td class="wrap">An agent runs low on its usage limit</td>
@@ -893,7 +901,7 @@ confetti.</p>
 </tr>
 <tr>
 <td><strong>Happy</strong></td>
-<td>A long turn is done, you are kind, you come back</td>
+<td>A long turn is done, a check passes after it failed, you are kind, you come back</td>
 <td>After 30 minutes, to calm</td>
 </tr>
 <tr>
@@ -903,13 +911,13 @@ confetti.</p>
 </tr>
 <tr>
 <td><strong>Proud</strong></td>
-<td>While Boop is not cross: a check passes after it failed. Or another long win while happy</td>
+<td>While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy</td>
 <td>After 15 minutes, to happy</td>
 </tr>
 <tr>
 <td><strong>Cross</strong>, three levels</td>
-<td>A failed check or turn, pokes that keep coming, shaking</td>
-<td>One level every 6 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or any finished turn takes off one</td>
+<td>A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level</td>
+<td>One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks or any finished turn takes off one</td>
 </tr>
 <tr>
 <td><strong>Sad</strong>, three levels</td>
@@ -1311,12 +1319,12 @@ Codex plan. We have not yet measured how much.</p>
 </tr>
 <tr>
 <td>Always, the work</td>
-<td>A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix. A push. An agent that gives up</td>
+<td>A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up</td>
 <td>At once</td>
 </tr>
 <tr>
 <td>Cheer</td>
-<td>A win of a minute or more</td>
+<td>A win that is medium or bigger</td>
 <td>About 2 minutes</td>
 </tr>
 <tr>
@@ -1331,7 +1339,7 @@ Codex plan. We have not yet measured how much.</p>
 </tr>
 <tr>
 <td>Routine</td>
-<td>A small finish, a first or second failure, a short break</td>
+<td>A small finish, a first or second failure, a fix after one failure, a short break</td>
 <td>About 30 minutes</td>
 </tr>
 <tr>
@@ -1347,7 +1355,8 @@ Codex plan. We have not yet measured how much.</p>
 </tbody>
 </table></div>
 <p>In Standard, simpler rules do the same job: a win, a failure, a fix and your return may get a
-recorded word, and a routine one gets a full sentence at most every 30 minutes.</p>
+recorded word, and a routine one gets a full sentence at most every 30 minutes. A small win between them gets one
+word now and then, at most every 10 minutes, and fewer as the day fills up.</p>
 </details>
 <details>
 <summary>Everything that keeps Boop quiet</summary>

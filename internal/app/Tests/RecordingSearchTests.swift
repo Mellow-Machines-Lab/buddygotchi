@@ -55,7 +55,7 @@ final class RecordingSearchTests: XCTestCase {
                     for r in RecordingSearch.fitting(Wish(purpose: .report, length: .long, facts: facts, subject: subject, face: face), in: .active) {
                         XCTAssertTrue(facts.isSuperset(of: r.label.needs), "\(facts): \(r.label.words)")
                         XCTAssertTrue(r.label.subject == nil || r.label.subject == subject, r.label.words)
-                        XCTAssertTrue(r.take.moods.contains(face), r.take.id)
+                        XCTAssertTrue(r.take.moods.contains(face) || Fit.lends[face].map(r.take.moods.contains) == true, r.take.id)
                         XCTAssertNil(r.take.title, "no title nobody asked for")
                         XCTAssertNotEqual(r.take.kind, .swear, "a swear nobody asked for")
                     }

@@ -297,8 +297,8 @@ final class LineWriterTests: XCTestCase {
                        "an agent's turn failed after 12 minutes of work")
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(7, inARow: 4), name: "Pip")?.moment,
                        "an agent's turn failed, the 4th in a row on this thread. Say who and on what, never why")
-        // A hard-won win of any length over a minute.
-        XCTAssertNotNil(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 420_000, "checks_failed": 1],
+        // A hard-won win (two failed checks) of any length over a minute.
+        XCTAssertNotNil(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 420_000, "checks_failed": 2],
                                         name: "Pip"))
         XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 360_000], name: "Pip"))
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 2_520_000], name: "Pip")?.moment,

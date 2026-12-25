@@ -322,7 +322,8 @@ tag of any row: to have a sad Boop turn away at your lock too, add
 A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 (whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
-win small; take it out and a long win is a gold rush again. `partly` is a turn
+win small; take it out and a win of 15 minutes is a gold
+rush again. `partly` is a turn
 whose last message says part of it isn't working, and `fedup` one whose prompt
 of yours sounded fed up.
 

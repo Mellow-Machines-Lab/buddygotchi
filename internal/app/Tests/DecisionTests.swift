@@ -90,7 +90,7 @@ final class DecisionTests: XCTestCase {
     func testADecisionAddedToTheListReachesTheMoment() async throws {
         let (e, facts) = Self.events[0]
         let log = Transcript.log().view(now: e.at)
-        for (decisions, loops) in [(Decisions.all + [Self.size], 5), (Decisions.all, 2)] {
+        for (decisions, loops) in [(Decisions.all + [Self.size], 5), (Decisions.all, 1)] {
             var sent: [Moment] = []
             let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, speaks: { false },
                                      line: { _ in Line("x", facts: facts) })

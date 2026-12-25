@@ -181,7 +181,7 @@ final class HarnessTests: XCTestCase {
         // about; the device picks the variation.
         XCTAssertEqual(Set(MomentOutput.scenes.keys), ["success", "failure", "wake up", "notice"], "each plays a scene")
         queued.removeAll()
-        facts = finished("done", minutes: 9)
+        facts = finished("done", minutes: 20)
         starts(["react.face": a("proud")], at: finish,
                #"\#(creature) had a proud moment (big), playing a success, and said "SAID"."#, skit: "win")
         XCTAssertEqual(queued.last?.reaction.say?.takes.first?.kind, .phrase, "a proud phrase, at a big success")
@@ -192,6 +192,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertTrue(line.hasSuffix(#","mood":"proud","loops":3}}"#), line)
         // A quick win borrows one win word without starting the skit.
         facts = finished("done", minutes: 0)
+        react.lastSaidAt = nil
         starts(["react.face": a("pleased")], at: finish, #"\#(creature) had a pleased moment (small), playing a success, and said "SAID"."#)
         XCTAssertEqual(sent.last?.say?.takes.map { $0.says(.finished) }, [true])
         XCTAssertNil(sent.last?.invite)

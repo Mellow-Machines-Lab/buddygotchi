@@ -33,24 +33,26 @@ public enum Asides {
                          yoursFact: .bool(eased.yours)])
     }
     /// Whether the skit playing is a routine win: the `win` skit at a turn
-    /// that wasn't very long and failed no check on the way.
-    public static func routineWin(skit: Skits.Play?, slot: RulesDecision.Slot, facts: [String: JSONValue]) -> Bool {
-        skit?.skit.id == "win" && slot != .doneVeryLong && (facts["checks_failed"]?.int ?? 0) == 0
+    /// the pack doesn't make a big one (`MomentRule.bigWin`).
+    public static func routineWin(skit: Skits.Play?, facts: [String: JSONValue]) -> Bool {
+        skit?.skit.id == "win" && !MomentRule.bigWin(facts)
     }
 
     /// Whether the moment is routine, something that happens all day: a
-    /// routine win, a check failing the first or second time, a turn that
+    /// routine win, a check failing the first or second time, one passing
+    /// after a single failure, a turn that
     /// plainly failed, but for its thread's `failsWorthWords`th failure in
     /// a row (`TranscriptView.failsInARowFact`), and you back from a short
     /// break that isn't the first of the day (`MomentRule.backSpeaks`). It
     /// says its sentence only now and then (`routineSays`). What isn't
-    /// routine always may speak: a very long or hard-won win, a third
+    /// routine always may speak: a big win, a third
     /// failure in a row, an agent that gave up, a very long turn failing,
-    /// a fix, a long away. Of the rules' own Moments (`ruled`), small talk
+    /// a hard fix, a long away. Of the rules' own Moments (`ruled`), small talk
     /// is routine (`NoticingRules.small`).
     public static func routine(skit: Skits.Play?, slot: RulesDecision.Slot, facts: [String: JSONValue],
                                ruled: MomentOutput.Ruled? = nil) -> Bool {
-        ruled?.noticing?.small == true || routineWin(skit: skit, slot: slot, facts: facts) || slot == .checkFailed
+        ruled?.noticing?.small == true || routineWin(skit: skit, facts: facts) || slot == .checkFailed
+            || (slot == .checkFixed && (facts["failed_before"]?.int ?? 0) < MomentRule.hardFrom)
             || (slot == .failed && failsInARow(facts) < failsWorthWords)
             || (slot == .checkFailing && skit == nil)
             || (skit?.skit.id == "back" && !MomentRule.backSpeaks(facts))
@@ -71,7 +73,7 @@ public enum Asides {
     ///
     /// | Last routine moment that spoke | The day's fade | It says |
     /// | --- | --- | --- |
-    /// | under 30 min ago | any | no sentence: its text, and a skit's own take (a win's one word); you back, its move alone |
+    /// | under 30 min ago | any | no sentence: its text, and a skit's own take (a win's or a fix's one word by `winWordSays`); you back, its move alone |
     /// | 30 min or more ago, or none yet | faded | the same, no sentence |
     /// | 30 min or more ago, or none yet | not faded | its sentence, as any moment does |
     ///
@@ -82,12 +84,19 @@ public enum Asides {
         !faded && (sinceLastMs.map { $0 >= routineRestMs } ?? true)
     }
 
+    /// A win's or a fix's one word comes only after this long with nothing said, and
+    /// less often as the day's speech fades: now and then, not at each.
+    public static let winWordRestMs: Int64 = 10 * 60_000
+    public static func winWordSays(sinceSaidMs: Int64?, faded: Bool) -> Bool {
+        !faded && (sinceSaidMs.map { $0 >= winWordRestMs } ?? true)
+    }
+
     /// The moment an aside is for, by the skit playing (`Skits.play`) at
     /// `slot`, or nil for none.
     ///
     /// | The moment | When | `{what}` | `{n}` | Its tags, when true |
     /// | --- | --- | --- | --- | --- |
-    /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a very long turn, `hard` a check failed on the way; in a low mood (`Fit.low`: cross, sad, lonely) only `glum` |
+    /// | `win` | the `win` skit: a long turn done | the work (`work`) | failed checks on the way | `long` a huge turn (`MomentRule.huge`), `hard` a hard-won one (`hardWon`); in a low mood (`Fit.low`: cross, sad, lonely) only `glum` |
     /// | `upset` | the `upset` skit: a turn failed or gave up, or a check failing the 3rd time in a row | the work, or the check | the check's failures in a row, or the thread's failed turns | `check` a check, `stuck` gave up, `long` a very long turn, `again` the thread's `failsWorthWords`th failed turn in a row or later, `swear` when the skit swears |
     /// | `fix` | the `fix` skit: a check passing after it failed | the check | its failures before | `hard` after 2 or more |
     /// | `oops` | a check failing the 1st or 2nd time in a row, no skit | the check | its failures in a row | `again` the 2nd |
@@ -157,13 +166,13 @@ public enum Asides {
     /// The tags true of the moment `moment` at `slot`, its event's line
     /// having `facts`, in the lasting `mood`.
     static func tags(_ moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], mood: String, swears: Bool) -> Set<String> {
-        let checksFailed = facts["checks_failed"]?.int ?? 0, before = facts["failed_before"]?.int ?? 0
+        let before = facts["failed_before"]?.int ?? 0
         var on: Set<String> = []
         switch moment {
         case "win":
             if Fit.low(mood) { return ["glum"] }
-            if slot == .doneVeryLong { on.insert("long") }
-            if checksFailed > 0 { on.insert("hard") }
+            if MomentRule.huge(facts) { on.insert("long") }
+            if MomentRule.hardWon(facts) { on.insert("hard") }
         case "upset":
             if slot == .checkFailing { on.insert("check") }
             if slot == .gaveUp { on.insert("stuck") }

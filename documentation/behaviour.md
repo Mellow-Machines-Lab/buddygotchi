@@ -162,17 +162,18 @@ The first row that fits wins. The sizes are lines in the character's own file,
 
 | The turn | Size |
 | --- | --- |
-| A chat, a question, a stopped turn, or a finish just after a fix Boop already cheered | Small |
+| A chat or a stopped turn | Small |
 | One that says part of it isn't working, or that it can't tell | Small, with no cheer |
 | A win after a prompt of yours that sounded fed up | Small |
 | A win while Boop is sad or cross | Small, and grudging |
-| 5 minutes or more | Big. A big win gets the gold |
-| 1 to 5 minutes, and it failed, was hard-won, or is the third quick win in a row | Big |
-| 1 to 5 minutes | Medium |
-| Under a minute, and it failed, was hard-won, or is the third quick win in a row | Medium |
-| Anything else | Small |
+| It ended by asking you | Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after |
+| A win of 15 minutes or more, or a hard-won one of 5 or more | Big: the gold |
+| A win just after a fix or a push that Boop already cheered | Small |
+| It failed | Big from 1 minute on, else medium |
+| A win of 5 minutes or more, or a hard-won one of 1 or more | Medium: confetti |
+| Anything else | Small, however many came in a row |
 
-"Hard-won" means that a check failed on the way.
+"Hard-won" means that checks failed twice or more on the way.
 
 </details>
 
@@ -205,7 +206,8 @@ Where it asks for a stroke, a tap is a pat and counts.
 | You lock the Mac | A small wave. At night, "good night", and it sleeps |
 | A check fails | Annoyed. The second in a row gets a deadpan stare, the third a silent scream |
 | A check passes after it failed | The flop against the glass, and "Phew... Fixed" |
-| A push goes through | A cheer, and 10 XP |
+| A push goes through | A cheer with a "shipped" sign, and 10 XP. "Shipped! Woo!" at most once in half an hour. The turn that ends right after says nothing more |
+| A push fails | Annoyed |
 | An agent runs low on its usage limit | The Mac says "Claude has 8% left" and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask "how much Claude is left?" and it answers |
 | An agent runs into its usage limit | The Mac says "Hit its limit", and later that the agent is back |
 | An agent stops because it can't use its account: you are signed out, most often | A curious look, "Claude can't get in", and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed |
@@ -298,10 +300,10 @@ confetti.
 | Mood | Starts when | Ends or eases when |
 | --- | --- | --- |
 | **Calm** | Nothing much happens. The resting mood | |
-| **Happy** | A long turn is done, you are kind, you come back | After 30 minutes, to calm |
+| **Happy** | A long turn is done, a check passes after it failed, you are kind, you come back | After 30 minutes, to calm |
 | **Focused** | You sound frustrated, or a check fails while it is already a bit cross: it digs in | 3 minutes after the last agent stops |
-| **Proud** | While Boop is not cross: a check passes after it failed. Or another long win while happy | After 15 minutes, to happy |
-| **Cross**, three levels | A failed check or turn, pokes that keep coming, shaking | One level every 6 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or any finished turn takes off one |
+| **Proud** | While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy | After 15 minutes, to happy |
+| **Cross**, three levels | A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level | One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks or any finished turn takes off one |
 | **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or a win of a minute or more takes off one |
 | **Lonely**, three levels | Boop no longer feels close to you (see [closeness](#growth)) | As closeness grows. Kind words help at once |
 
@@ -510,16 +512,17 @@ Codex plan. We have not yet measured how much.
 | Kind | Which moments | After Boop's last sentence |
 | --- | --- | --- |
 | Always, you | Your words. A prompt that sounds fed up, or that names Boop. The day's first hello. You, back after days | At once |
-| Always, the work | A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix. A push. An agent that gives up | At once |
-| Cheer | A win of a minute or more | About 2 minutes |
+| Always, the work | A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up | At once |
+| Cheer | A win that is medium or bigger | About 2 minutes |
 | Company | A line about the work while an agent works, only with an ElevenLabs key | 8 to 12 minutes after the last one, none in a turn's first 5 |
 | Musing | A quiet moment | About 12 minutes |
-| Routine | A small finish, a first or second failure, a short break | About 30 minutes |
+| Routine | A small finish, a first or second failure, a fix after one failure, a short break | About 30 minutes |
 | Touch | Your hand | 3 seconds after its last sound |
 | Never | Tool calls, progress, plain prompts | |
 
 In Standard, simpler rules do the same job: a win, a failure, a fix and your return may get a
-recorded word, and a routine one gets a full sentence at most every 30 minutes.
+recorded word, and a routine one gets a full sentence at most every 30 minutes. A small win between them gets one
+word now and then, at most every 10 minutes, and fewer as the day fills up.
 
 </details>
 

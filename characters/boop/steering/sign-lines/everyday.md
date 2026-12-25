@@ -1,4 +1,4 @@
-<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing; {turns} is today's turns and {thread} the busiest thread. Tagged [notice waiting], what it may hold up for an agent that waits on you (Notices): at an idle check-in, as the idle beat, by name, {agent} being the agent's name. Tagged [special], what it holds up at the first hello of a special day (a holiday, a milestone, its birthday), {day} being the day's own words (happy holidays!, day 50!): more tags are the calendar's, or the moment's as in replies.md (low: Boop is cross, sad or lonely), and a low line beats the plain ones. A [special] line with no words holds up nothing: Boop lets the day go by. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard]…), Boop's aside: one short sentence about what just happened, held low after it where Boop doesn't say a sentence aloud (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 40 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside still_cross] and [aside still_sad], what Boop shows when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it shows when your stroke or your words ended the upset; and in all of these yours, when the upset was your own doing (pokes, a shake, rude words) and not a failure's: only then is there something to forgive. Tagged [aside signed_out], what it holds up when an agent's turn stops because you're signed out of it, {what} being the agent. Tagged [noticing <report> <pattern>], with any more tags each a value of the report's facts ([noticing focus long code]), the line Boop holds low when it notices something of your day (Noticings): the report is a signal's name and the pattern one of burst, again, late, ended_long, many, ended, first, started, arrived, longer, long and quiet; code picks one of the rows with the most tags that hold, each row at most once a Boop day, no brain, and a pattern with no row never plays; {n} is the count the pattern counts (the last 10 minutes for burst, this hour for again, today for many) or the report's own number (the degrees for hot and cold, the percent left for a limit); {back} and {gone} are when a limit starts over and when it runs out; up to 40 characters filled, in two rows of 26, written as said, with no capitals added. A remark's or a noticing's row may name the recording of its own words in its brackets, take=<id>, which is said with it; what Boop says at any other moment is found by its label (recordings.jsonl). A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
+<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing: [idle quiet] before 10 turns today, [idle busy] from then on. Tagged [notice waiting], what it may hold up for an agent that waits on you (Notices): at an idle check-in, as the idle beat, by name, {agent} being the agent's name. Tagged [special], what it holds up at the first hello of a special day (a holiday, a milestone, its birthday), {day} being the day's own words (happy holidays!, day 50!): more tags are the calendar's, or the moment's as in replies.md (low: Boop is cross, sad or lonely), and a low line beats the plain ones. A [special] line with no words holds up nothing: Boop lets the day go by. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard]…), Boop's aside: one short sentence about what just happened, held low after it where Boop doesn't say a sentence aloud (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 40 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside still_cross] and [aside still_sad], what Boop shows when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it shows when your stroke or your words ended the upset; and in all of these yours, when the upset was your own doing (pokes, a shake, rude words) and not a failure's: only then is there something to forgive. Tagged [aside signed_out], what it holds up when an agent's turn stops because you're signed out of it, {what} being the agent. Tagged [noticing <report> <pattern>], with any more tags each a value of the report's facts ([noticing focus long code]), the line Boop holds low when it notices something of your day (Noticings): the report is a signal's name and the pattern one of burst, again, late, ended_long, many, ended, first, started, arrived, longer, long and quiet; code picks one of the rows with the most tags that hold, each row at most once a Boop day, no brain, and a pattern with no row never plays; {n} is the count the pattern counts (the last 10 minutes for burst, this hour for again, today for many) or the report's own number (the degrees for hot and cold, the percent left for a limit); {back} and {gone} are when a limit starts over and when it runs out; up to 40 characters filled, in two rows of 26, written as said, with no capitals added. A remark's or a noticing's row may name the recording of its own words in its brackets, take=<id>, which is said with it; what Boop says at any other moment is found by its label (recordings.jsonl). A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
 - [frustrated] {words} :(
 - [frustrated] {words}?!
 - [frustrated] {words}. again.
@@ -6,7 +6,7 @@
 - [polite] {words} <3
 - [rushed] '{words}', sure
 - [careful] {words}...
-- [playful] {words} lol
+- [playful] {words} haha
 - [named] me?!
 - [named] you rang?
 - [fix frustrated] bug, again
@@ -29,9 +29,8 @@
 - [carry_on] onward!
 - [essay] reading...
 - {words}
-- [idle] quiet day...
-- [idle] {turns} turns today!
-- [idle] {thread} again?
+- [idle quiet] quiet day...
+- [idle busy] busy day...
 - [idle] still here, u?
 - [notice waiting] {agent}'s waiting
 - [notice waiting] {agent} sits idle
@@ -71,7 +70,6 @@
 - [aside win] {what}: nailed it.
 - [aside win night] {what}, done. Bedtime.
 - [aside win] Woo! {what}: a wrap.
-- [aside win] High five! {what}, done.
 - [aside win] Look! {what}, all done.
 - [aside win] {what}: done. Nice one.
 - [aside win] {what}: done!
@@ -96,7 +94,6 @@
 - [aside upset] {what}: broke. Aw.
 - [aside upset long] All that, and {what} broke.
 - [aside upset long] So close. {what} fell over.
-- [aside upset long] Hours in, and {what} broke.
 - [aside upset long] Long one. {what} broke.
 - [aside upset again] {what}, {n} flops. Go look.
 - [aside upset again] Strike {n}: {what}. Go peek.
@@ -129,8 +126,7 @@
 - [aside fix] Ahh. {what}, all good now.
 - [aside fix] Nice save on {what}.
 - [aside fix] {what}: back to green. Phew.
-- [aside fix hard] {n} tries. {what}, fixed!
-- [aside fix hard] Took {n} goes. {what}, fixed!
+- [aside fix hard] {n} fails, {what}: fixed!
 - [aside fix hard] Finally. {what}, fixed.
 - [aside signed_out] {what} can't get in
 - [aside oops] Uh oh. {what} failed.
@@ -263,11 +259,9 @@
 - [noticing rain started take=noticing.rain-started-2] raining out there. stay in
 - [noticing rain started take=noticing.rain-started-3] hear that? rain
 - [noticing hot started take=noticing.hot-started-1] hot one today
-- [noticing hot started take=noticing.hot-started-2] {n} degrees outside. stay cozy
 - [noticing cold started take=noticing.cold-started-1] it's freezing out. brr
 - [noticing cold started take=noticing.cold-started-2] {n} degrees outside. stay cozy
 - [noticing snow started take=noticing.snow-started-1] it's snowing!
-- [noticing snow started take=noticing.snow-started-2] first snow!
 - [noticing snow started take=noticing.snow-started-3] snow! look outside
 
 <!-- Your own alerts, told on the board: `{n}` is the minutes left. They say what kind it is, never a title or a name. Give each kind a row without `{n}`: a kind with none is not told. -->
@@ -303,6 +297,4 @@
 - [noticing calendar_alert asked cancelled] one less thing on the calendar
 - [noticing calendar_alert asked briefing] you've got plans today
 - [noticing calendar_alert asked briefing] want to see what's on today?
-- [noticing rain ended take=noticing.rain-ended-1] rain stopped. sun's out
 - [noticing rain ended take=noticing.rain-ended-2] it cleared up out there
-- [noticing rain ended take=noticing.rain-ended-3] sun's back!

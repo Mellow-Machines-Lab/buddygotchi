@@ -16,10 +16,10 @@ final class MomentRuleTests: XCTestCase {
 
     /// A finish's facts, as its line gives them.
     func finish(_ outcome: String = "done", minutes: Double = 0.5, tools: Int64 = 3, checksFailed: Int64 = 0, wins: Int64 = 1,
-                kind: String? = nil, afterFix: Bool = false, mode: TurnMode = .work) -> Facts {
+                kind: String? = nil, afterFix: Bool = false, afterPush: Bool = false, lines: Int64 = 0, mode: TurnMode = .work) -> Facts {
         var f: Facts = ["outcome": .string(outcome), "mode": .string(mode.rawValue), "length_ms": .int(Int64(minutes * 60_000)),
                         "tools": .int(tools), "checks_failed": .int(checksFailed), "wins_in_a_row": .int(wins),
-                        "reacted_to_fix": .bool(afterFix)]
+                        "reacted_to_fix": .bool(afterFix), "reacted_to_push": .bool(afterPush), "lines_added": .int(lines)]
         if let kind { f["message"] = .object(["kind": .string(kind)]) }
         return f
     }
@@ -44,6 +44,10 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(move(finish(minutes: 9, kind: "question")), "tilt", "however long it ran")
         XCTAssertFalse(MomentRule.namesTurn(finish(kind: "question")), "no pill after work")
         XCTAssertEqual(move(finish(minutes: 9, kind: "partly")), "tilt", "part of it isn't working: no win yet, look at it")
+        // Work that made something and then asks is still its win; the
+        // needs-you's soft tap brings the question.
+        XCTAssertEqual(move(finish(minutes: 9, kind: "question", lines: 40)), "success")
+        XCTAssertTrue(MomentRule.namesTurn(finish(minutes: 9, kind: "question", lines: 40)))
         XCTAssertTrue(MomentRule.namesTurn(finish("stopped")), "a stopped work turn's face still does")
         // A chat turn done: a nod, however it ends its message, sized by
         // how long it ran; failed or giving up, a wince; neither names its
@@ -112,26 +116,33 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(Skits.play(slot: .failed, facts: finish("failed"), swears: false, in: skits)?.skit.id, "upset")
     }
 
-    /// Pins a finish's size: by its turn's length (small under a minute,
-    /// medium to 5, big from there, as the board sizes it); a step up, big
-    /// at most, when it failed, was hard-won or is the 3rd or later of a
-    /// streak (`streakFrom`); small for a reply, a chat turn, a stopped turn, one just
-    /// after its fix, and a win in a sad or cross mood.
+    /// Pins a finish's size: a win by its turn's length (small under 5
+    /// minutes, medium to 15, big from there), a hard-won one (`hardFrom`)
+    /// a step up from a minute on, however many came in a row; a failure
+    /// medium, big from a minute on; one that asks medium at most; small for a
+    /// reply, a chat turn, a stopped turn, one just after its fix or its
+    /// push but for a big one, and a win in a sad or cross mood.
     func testAFinishIsAsBigAsItsTurn() {
         let end = event(.turn, .end, "Stop")
         func size(_ facts: Facts, mood: String = "calm") -> String { MomentOutput.sizes[MomentRule.size(end, facts: facts, mood: mood)].name }
         XCTAssertEqual(size(finish(minutes: 0.9)), "small")
-        XCTAssertEqual(size(finish(minutes: 1)), "medium")
-        XCTAssertEqual(size(finish(minutes: 4.9)), "medium")
-        XCTAssertEqual(size(finish(minutes: 5)), "big")
+        XCTAssertEqual(size(finish(minutes: 4.9)), "small")
+        XCTAssertEqual(size(finish(minutes: 5)), "medium")
+        XCTAssertEqual(size(finish(minutes: 14.9)), "medium")
+        XCTAssertEqual(size(finish(minutes: 15)), "big")
         XCTAssertEqual(size(finish(minutes: 40)), "big")
         XCTAssertEqual(size(finish("failed", minutes: 0.5)), "medium", "a failure is a step bigger")
         XCTAssertEqual(size(finish("failed", minutes: 2)), "big")
         XCTAssertEqual(size(finish("failed", minutes: 20)), "big", "big at most")
-        XCTAssertEqual(size(finish(minutes: 2, checksFailed: 2)), "big", "hard-won")
-        XCTAssertEqual(MomentRule.streakFrom, 3)
-        XCTAssertEqual((1...6).map { size(finish(wins: Int64($0))) }, ["small", "small", "medium", "medium", "medium", "medium"],
-                       "from the 3rd quick win in a row")
+        XCTAssertEqual(MomentRule.hardFrom, 2)
+        XCTAssertEqual(size(finish(minutes: 2, checksFailed: 2)), "medium", "hard-won")
+        XCTAssertEqual(size(finish(minutes: 9, checksFailed: 1)), "medium", "one failed check is how work goes")
+        XCTAssertEqual(size(finish(minutes: 9, checksFailed: 2)), "big")
+        XCTAssertEqual(size(finish(minutes: 9, checksFailed: 2, afterFix: true)), "big", "the fix was the relief, this is the party")
+        XCTAssertEqual(size(finish(minutes: 20, afterPush: true)), "big")
+        XCTAssertEqual(size(finish(minutes: 9, afterPush: true)), "small", "the push was the win")
+        XCTAssertEqual(size(finish(wins: 6)), "small", "a run of quick wins stays small")
+        XCTAssertEqual(size(finish(minutes: 40, checksFailed: 3, kind: "question", lines: 40)), "medium", "a win that asks")
         XCTAssertEqual(size(finish(minutes: 9, kind: "question")), "small", "a question back")
         XCTAssertEqual(size(finish(minutes: 9, kind: "partly")), "small", "not all of it works")
         XCTAssertEqual(size(finish(minutes: 9).merging([TranscriptView.fedUpFact: true]) { $1 }), "small", "a win you were fed up waiting for")
@@ -144,7 +155,7 @@ final class MomentRuleTests: XCTestCase {
             XCTAssertEqual(size(finish(minutes: 9, checksFailed: 3), mood: mood), "small", "even hard-won, in \(mood)")
             XCTAssertEqual(size(finish("failed", minutes: 9), mood: mood), "big", "a failure is as big as any, in \(mood)")
         }
-        XCTAssertEqual(size(finish(minutes: 9), mood: "lonely"), "big")
+        XCTAssertEqual(size(finish(minutes: 9), mood: "lonely"), "medium")
     }
 
     /// Pins that the pack's file decides a finish (`Manners`): the first
@@ -271,7 +282,7 @@ final class MomentRuleTests: XCTestCase {
     /// Every row of Boop's manners can happen and says a way there is, each
     /// moment ends in a plain row, and another file does otherwise.
     func testTheMannersAreThePacks() {
-        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "hard", "run", "fixed", "partly", "fedup"]
+        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "huge", "hard", "fixed", "pushed", "partly", "fedup"]
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "while"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright"], .idle: ["waiting", "remembered", "musing"],

@@ -240,7 +240,7 @@ extension MomentOutput {
         case .turns where d.reaction.who != nil:
             d.reflex.xp = xp
         case .ships where d.reaction.who == nil && !d.reaction.low, .fixes where d.reaction.who == nil && !d.reaction.low:
-            d.earnedSign = source == .ships ? Self.shippedSign : Self.fixedSign
+            d.earnedSign = source == .ships ? Self.shippedSign : Self.fixedSign(d.m.facts["topic"]?.string)
             d.reflex.low = true
             d.reflex.sign = d.earnedSign
             d.thought.sign = nil
@@ -421,7 +421,7 @@ extension MomentOutput {
             } else {
                 d.earnedSign
             }
-            let voiced = !d.unheard && (!d.said.isEmpty || (d.reaction.sign != nil && d.reaction.sign != status))
+            let voiced = !d.unheard && !pushJustSpoke(about, d.m) && (!d.said.isEmpty || (d.reaction.sign != nil && d.reaction.sign != status))
             // The everyday wakes the writer only as often as it would speak.
             // What Boop noticed of your day (`NoticingRules`): the rules chose
             // that it notices, and its face, move and clip; its words are
@@ -441,6 +441,8 @@ extension MomentOutput {
                 // Only words that will come start the rest: a win the head
                 // keeps quiet at mustn't hold back the next.
                 if voiced, room { d.routineSaid = routineLike && writerSpeaks(noticing?.wordsKind ?? .routine, d.log) }
+                // The writer's words at a push rest the next push's, as the pack's do.
+                if Self.pushed(about) { spoke(at: about.at, about: about) }
                 let context = d.notice.map { "\(pack.name) noticed: \($0.fact)" }
                     ?? d.remembering.map { "\(pack.name) remembers: \($0.note)" }
                 var left = Withheld(about: about, routine: routineLike && !highFive, context: context,
@@ -496,6 +498,7 @@ extension MomentOutput {
         let pending = Pending()
         lately.say(d.said)
         if d.routineSaid, let about = d.about { lastRoutineSaidAt = about.at }
+        if !d.said.isEmpty, let about = d.about { spoke(at: about.at, about: about) }
         // A skit's invite, whose pose comes once the rest has played.
         if case .asks(let invite) = d.invited { d.thought.invite = invite }
         var invitedFacts: [String: JSONValue] = [:]

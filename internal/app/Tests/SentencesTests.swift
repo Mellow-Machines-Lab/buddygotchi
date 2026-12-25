@@ -24,6 +24,7 @@ import XCTest
     private func said(_ rig: InviteRig, _ event: Event, _ facts: Facts, face: String = "happy") throws -> Recording {
         rig.sent = []
         rig.react.lastRoutineSaidAt = nil
+        rig.react.lastSaidAt = nil
         rig.run(event, facts, face: face)
         let takes = rig.sent.flatMap { $0.say?.takes ?? [] }
         XCTAssertEqual(takes.count, 1, "said whole, no sound before it")
@@ -102,6 +103,44 @@ import XCTest
         XCTAssertEqual(Set(all).count, all.count, "\(all)")
     }
 
+    /// A push that went out has a line of its own, once in half an hour,
+    /// and the turn that ends with it says nothing more, even a big one.
+    func testAPushIsSaidOnceAndNotAgainAtItsFinish() throws {
+        let rig = rig()
+        func push(_ minute: Int64) -> [Recording] {
+            var e = Event(at: minute * 60_000, source: .claude, type: .act, phase: .end, specificType: "push", data: ["passed": true])
+            e.seq = Int(minute) + 1
+            rig.sent = []
+            rig.run(e, ["act": "push"], face: "proud")
+            XCTAssertFalse(rig.sent.isEmpty, "each has its cheer")
+            return rig.sent.flatMap { $0.say?.takes ?? [] }
+        }
+        let said = push(1)
+        XCTAssertEqual(said.map { $0.says(.shipped) }, [true])
+        rig.sent = []
+        var end = AsidesTests.finish
+        end.at = 80_000
+        rig.run(end, win().merging(["reacted_to_push": true]) { $1 }, face: "proud")
+        XCTAssertFalse(rig.sent.isEmpty, "the big finish keeps its party")
+        XCTAssertEqual(rig.sent.flatMap { $0.say?.takes ?? [] }, [], "without a second line")
+        XCTAssertEqual(push(20), [], "nor does each push shout")
+        XCTAssertEqual(push(32).count, 1)
+    }
+
+    /// A quick win's one word comes now and then: not within ten minutes of
+    /// anything Boop said.
+    func testAQuickWinsWordRests() throws {
+        let rig = rig()
+        var end = AsidesTests.finish
+        let words = [1, 4, 8, 12, 15].map { (minute: Int64) -> Int in
+            end.at = minute * 60_000
+            rig.sent = []
+            rig.run(end, AsidesTests().win(minutes: 0), face: "happy")
+            return rig.sent.flatMap { $0.say?.takes ?? [] }.count
+        }
+        XCTAssertEqual(words, [1, 0, 0, 1, 0])
+    }
+
     /// What it said before a launch counts too: no other language again soon.
     func testALaunchKeepsBorrowedPhrasesApart() throws {
         let rig = rig(), log = Transcript.log()
@@ -166,7 +205,7 @@ import XCTest
         late.days[late.days.count - 1].spoken = 100_000
         let faded = RemarksTests().rig(late)
         faded.run(AsidesTests.finish, facts)
-        XCTAssertEqual(faded.sent.first?.say?.takes.map(\.kind), [.word], "the remark gives way to a short word")
+        XCTAssertEqual(faded.sent.first?.say?.takes.map(\.id) ?? [], [], "the remark gives way to its sign")
         XCTAssertEqual(faded.sent.last?.sign, "that was fast")
     }
 
@@ -182,6 +221,7 @@ import XCTest
             facts["length_ms"] = .int(ms)
             facts["length"] = .string(Band.length(ms: ms))
             rig.sent = []
+            rig.react.lastSaidAt = nil
             let record = try XCTUnwrap(rig.run(AsidesTests.finish, facts, face: "none"))
             XCTAssertEqual(rig.sent.count, 1)
             let finish = try XCTUnwrap(rig.sent.first)

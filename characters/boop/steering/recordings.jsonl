@@ -5,9 +5,9 @@
 {"line": "skit.win", "words": "Boom shakalaka", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Oh yeah", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Winner winner", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "skit.win", "words": "Eureka", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "skit.win", "words": "Eureka", "purpose": "cheer", "needs": ["fixed"], "say_when": "A check that failed passes again, and Boop is delighted."}
 {"line": "skit.win", "words": "Touchdown", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "skit.win", "words": "High five", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "skit.win", "words": "High five", "purpose": "cheer", "needs": ["high_five"], "say_when": "The person gave Boop a high five."}
 {"line": "skit.win", "words": "Huzzah", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Yes indeed", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Look at us", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
@@ -44,14 +44,14 @@
 {"line": "skit.win", "words": "Beautiful", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Splendid", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Big tiny win", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "skit.win", "words": "Game on", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "skit.win", "words": "Game on", "purpose": "cheer", "needs": ["luck"], "say_when": "The person hopes for luck, and Boop cheers them on."}
 {"line": "skit.win", "words": "Bada bing", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "skit.win", "words": "Nailed it", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "Nailed that", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "Easy peasy", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "Tiny genius", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "Smooth operator", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
-{"line": "skit.win", "words": "Behold", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
+{"line": "skit.win", "words": "Behold", "purpose": "brag", "needs": ["retired"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "A little magic", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "Spot on", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "skit.win", "words": "Winner", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
@@ -88,12 +88,12 @@
 {"line": "skit.win", "words": "Job done", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "And done", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Ready", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
-{"line": "skit.win", "words": "And away", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "skit.win", "words": "And away", "purpose": "report", "needs": ["retired"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Donezo", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Sorted", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Wrapped", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
-{"line": "skit.win", "words": "Ready here", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
-{"line": "skit.win", "words": "For you", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "skit.win", "words": "Ready here", "purpose": "report", "needs": ["retired"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "skit.win", "words": "For you", "purpose": "report", "needs": ["retired"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Across the line", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Neat", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Tick", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
@@ -101,7 +101,7 @@
 {"line": "skit.win", "words": "Solid", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Tidy", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "skit.win", "words": "Finished up", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
-{"line": "skit.win", "words": "One small step", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "skit.win", "words": "One small step", "purpose": "report", "needs": ["retired"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "There. Take a look!", "purpose": "report", "subject": "result", "needs": ["finished"], "say_when": "Something is ready for the person to look at."}
 {"line": "sentence.win", "words": "Ready for a peek", "purpose": "report", "subject": "result", "needs": ["finished"], "say_when": "Something is ready for the person to look at."}
 {"line": "sentence.win", "words": "Go on, take a peek", "purpose": "report", "subject": "result", "needs": ["finished"], "say_when": "Something is ready for the person to look at."}
@@ -128,7 +128,7 @@
 {"line": "sentence.win", "words": "Done. I need a cushion", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
 {"line": "sentence.win", "words": "Whew. That was a hike", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
 {"line": "sentence.win", "words": "Done. I need a minute", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
-{"line": "sentence.win", "words": "At last. Tea sounds good", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
+{"line": "sentence.win", "words": "At last. Tea sounds good", "purpose": "relief", "needs": ["retired"], "say_when": "A long task is done at last, after a lot of time."}
 {"line": "sentence.win", "words": "Finally! Have a peek", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
 {"line": "sentence.win", "words": "Climbed that mountain", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
 {"line": "sentence.win", "words": "Big sigh. It's ready", "purpose": "relief", "needs": ["finished", "finished_long"], "say_when": "A long task is done at last, after a lot of time."}
@@ -216,10 +216,10 @@
 {"line": "sentence.win", "words": "Big finish, little arms", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win", "words": "Tiny victory!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Hey, we pulled it off", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "sentence.win", "words": "You and me. High five!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "sentence.win", "words": "You and me. High five!", "purpose": "cheer", "needs": ["high_five"], "say_when": "The person gave Boop a high five."}
 {"line": "sentence.win", "words": "That deserves a wiggle", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Look at us go!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "sentence.win", "words": "Little fist bump!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "sentence.win", "words": "Little fist bump!", "purpose": "cheer", "needs": ["high_five"], "say_when": "The person gave Boop a high five."}
 {"line": "sentence.win", "words": "Brought you a little win", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Done. Jelly jiggle!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Tiny confetti time!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
@@ -246,14 +246,14 @@
 {"line": "sentence.win", "words": "Finished. Still bouncy", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win", "words": "Done, and still round", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
 {"line": "sentence.win", "words": "Finished. Tea time!", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
-{"line": "sentence.win", "words": "One down, ears up!", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
-{"line": "sentence.win", "words": "Just in time for tea", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
+{"line": "sentence.win", "words": "One down, ears up!", "purpose": "tease", "needs": ["retired"], "say_when": "A task is done, and Boop jokes about itself."}
+{"line": "sentence.win", "words": "Just in time for tea", "purpose": "tease", "needs": ["retired"], "say_when": "A task is done, and Boop jokes about itself."}
 {"line": "sentence.win", "words": "Done. Scooting over", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
 {"line": "sentence.win", "words": "It's ready. Pinky promise", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
 {"line": "sentence.win", "words": "Psst. It's ready", "purpose": "tease", "needs": ["finished"], "say_when": "A task is done, and Boop jokes about itself."}
 {"line": "sentence.win", "words": "Gao ding!", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "Listo!", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
-{"line": "sentence.win", "words": "Pronto!", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
+{"line": "sentence.win", "words": "Pronto!", "purpose": "report", "needs": ["retired"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "All yours now", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "One down!", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win", "words": "Tied it with a bow", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
@@ -282,7 +282,7 @@
 {"line": "sentence.win.ta-da", "words": "Ta-da! Finished", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win.wrap", "words": "Woo, that's a wrap!", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win.nice-one", "words": "And... done. Nice one", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
-{"line": "sentence.win.high-five", "words": "High five! Done", "purpose": "cheer", "needs": ["finished"], "say_when": "A task finished well, and Boop is delighted."}
+{"line": "sentence.win.high-five", "words": "High five! Done", "purpose": "cheer", "needs": ["retired"], "say_when": "A task finished well, and Boop is delighted."}
 {"line": "sentence.win.look", "words": "Look at that. Done!", "purpose": "brag", "needs": ["finished"], "say_when": "A task finished well, and Boop is proud of itself."}
 {"line": "sentence.win.dusted", "words": "Done and dusted", "purpose": "report", "needs": ["finished"], "say_when": "A task is done, and Boop says so plainly."}
 {"line": "sentence.win.next", "words": "Nailed it. Next!", "purpose": "brag", "needs": ["finished"], "say_when": "A task went well, and Boop is ready for the next one."}
@@ -427,13 +427,13 @@
 {"line": "skit.upset", "words": "Tricky", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "A snag", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "A wobble", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
-{"line": "skit.upset", "words": "Missed", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
+{"line": "skit.upset", "words": "Missed", "purpose": "report", "needs": ["retired"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Bumpy", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Little bump", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Hmm, stuck", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Hiccup", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Rough landing", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
-{"line": "skit.upset", "words": "Tangled", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
+{"line": "skit.upset", "words": "Tangled", "purpose": "report", "needs": ["retired"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Not good", "purpose": "report", "needs": ["failed"], "say_when": "Something failed, and Boop says so plainly."}
 {"line": "skit.upset", "words": "Not again", "purpose": "complain", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop is annoyed."}
 {"line": "skit.upset", "words": "Again", "purpose": "complain", "needs": ["failed", "failed_again"], "say_when": "The same thing failed again, and Boop is annoyed."}
@@ -469,8 +469,8 @@
 {"line": "sentence.upset", "words": "Oops, a loose end", "purpose": "surprise", "needs": ["failed"], "say_when": "Something failed, and Boop did not expect it."}
 {"line": "sentence.upset", "words": "Oh. That came apart", "purpose": "surprise", "needs": ["failed"], "say_when": "Something failed, and Boop did not expect it."}
 {"line": "sentence.upset", "words": "Aiya!", "purpose": "surprise", "needs": ["failed"], "say_when": "Something failed, and Boop did not expect it."}
-{"line": "sentence.upset", "words": "Yare yare...", "purpose": "complain", "needs": ["failed"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
-{"line": "sentence.upset", "words": "Uffa...", "purpose": "complain", "needs": ["failed"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
+{"line": "sentence.upset", "words": "Yare yare...", "purpose": "complain", "needs": ["retired"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
+{"line": "sentence.upset", "words": "Uffa...", "purpose": "complain", "needs": ["retired"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
 {"line": "sentence.upset", "words": "That one's being stubborn", "purpose": "complain", "needs": ["failed"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
 {"line": "sentence.upset", "words": "Oh, bother", "purpose": "complain", "needs": ["failed"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
 {"line": "sentence.upset", "words": "That's a sticky one", "purpose": "complain", "needs": ["failed"], "say_when": "Something failed, and Boop is annoyed on the person's side."}
@@ -535,7 +535,7 @@
 {"line": "sentence.back", "words": "I counted a lot of pixels", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I was starting to melt", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I'm glad you came back", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "Long time, little me", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "Long time, little me", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "Ah, company at last", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I saved you the comfy spot", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I missed your typing", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
@@ -579,7 +579,7 @@
 {"line": "sentence.back", "words": "My little world's brighter", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "It's you. Hi!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Just the person!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Hello, stranger!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Hello, stranger!", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away."}
 {"line": "sentence.back", "words": "Hey, I saved you a seat", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "There's that face!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Perfect timing!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -608,7 +608,7 @@
 {"line": "sentence.back", "words": "Hi. I've got the wiggles", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Welcome to my desk!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Nice of you to pop in", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.back", "words": "Time for our little duet", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "sentence.back", "words": "Time for our little duet", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Well, look at you!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "I was just thinking of you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "sentence.back", "words": "Squish! That's a hello", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -642,15 +642,15 @@
 {"line": "skit.back", "words": "Hey hey", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Salut", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Back", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Present", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Present", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Back again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "At last", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Reunited", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "At last", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Reunited", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more away."}
 {"line": "skit.back", "words": "Hi again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hello again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Oh hey", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Psst, here", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Over here", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Over here", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Welcome home", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hi there, you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Welcome in", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -671,17 +671,17 @@
 {"line": "skit.back", "words": "Well, well", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hello, hello there", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hello you", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Happy reunion", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Happy reunion", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more away."}
 {"line": "skit.back", "words": "Hullo again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "In you come", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "In you come", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Big hello", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Greetings, friend", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "There's my buddy", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Fresh start", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Fresh start", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hey, desk mate", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Buddy", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "Together again", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "skit.back", "words": "I'm here too", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
+{"line": "skit.back", "words": "Together again", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more away."}
+{"line": "skit.back", "words": "I'm here too", "purpose": "greet", "needs": ["retired"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Ohh!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Ta daaa!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Ps-ps!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
@@ -744,7 +744,7 @@
 {"line": "sentence.lifted", "words": "Fei la!", "purpose": "surprise", "needs": ["retired"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Hello up here!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "I'm flying!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
-{"line": "sentence.lifted", "words": "Wobbly landing!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
+{"line": "sentence.lifted", "words": "Wobbly landing!", "purpose": "surprise", "needs": ["retired"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Oh, we're moving!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Nice view up here!", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
 {"line": "sentence.lifted", "words": "Careful, I'm jelly", "purpose": "surprise", "needs": ["lifted"], "say_when": "The person picks Boop up."}
@@ -810,8 +810,7 @@
 {"line": "sentence.quick", "words": "Got it. Thank you!", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Right. Thank you", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Thanks for getting back", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
-{"line": "sentence.quick", "words": "I got your reply", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
-{"line": "sentence.quick", "words": "Message received!", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
+{"line": "sentence.quick", "words": "Message received!", "purpose": "thanks", "subject": "question", "needs": ["answered", "answered_question"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Much appreciated", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Thank you kindly!", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Aha! Thank you", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
@@ -1655,15 +1654,15 @@
 {"line": "sentence.noticing.rain-started-2", "words": "Raining out there. Stay in", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain started."}
 {"line": "sentence.noticing.rain-started-3", "words": "Hear that? Rain", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain started."}
 {"line": "sentence.noticing.hot-started-1", "words": "Hot one today", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: hot started."}
-{"line": "sentence.noticing.hot-started-2", "words": "Hot outside. Stay cozy", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: hot started."}
+{"line": "sentence.noticing.hot-started-2", "words": "Hot outside. Stay cozy", "purpose": "notice", "subject": "weather", "needs": ["retired"], "say_when": "Boop notices this: hot started."}
 {"line": "sentence.noticing.cold-started-1", "words": "It's freezing out. Brr", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: cold started."}
 {"line": "sentence.noticing.cold-started-2", "words": "Cold outside. Stay cozy", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: cold started."}
 {"line": "sentence.noticing.snow-started-1", "words": "It's snowing!", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: snow started."}
-{"line": "sentence.noticing.snow-started-2", "words": "First snow!", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: snow started."}
+{"line": "sentence.noticing.snow-started-2", "words": "First snow!", "purpose": "notice", "subject": "weather", "needs": ["retired"], "say_when": "Boop notices this: snow started."}
 {"line": "sentence.noticing.snow-started-3", "words": "Snow! Look outside", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: snow started."}
-{"line": "sentence.noticing.rain-ended-1", "words": "Rain stopped. Sun's out", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain ended."}
+{"line": "sentence.noticing.rain-ended-1", "words": "Rain stopped. Sun's out", "purpose": "notice", "subject": "weather", "needs": ["retired"], "say_when": "Boop notices this: rain ended."}
 {"line": "sentence.noticing.rain-ended-2", "words": "It cleared up out there", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain ended."}
-{"line": "sentence.noticing.rain-ended-3", "words": "Sun's back!", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain ended."}
+{"line": "sentence.noticing.rain-ended-3", "words": "Sun's back!", "purpose": "notice", "subject": "weather", "needs": ["retired"], "say_when": "Boop notices this: rain ended."}
 {"line": "sentence.noticing.app-first-design-1", "words": "Ooh, design time", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first design."}
 {"line": "sentence.noticing.app-first-design-2", "words": "Making something pretty?", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first design."}
 {"line": "sentence.noticing.app-first-design-3", "words": "Drawing? Show me", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first design."}
