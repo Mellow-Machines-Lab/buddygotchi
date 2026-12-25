@@ -119,24 +119,30 @@ extension BoardPage.Picture {
 /// has, and what it's at.
 struct SmallBoop: Hashable {
     var doing = "idle"
+    /// At its desk, what it's at there.
+    var act: Act?
     var mood: String
 
     static let awake = SmallBoop(mood: "happy"), happy = SmallBoop(mood: "excited"), asking = SmallBoop(mood: "curious")
     static let asleep = SmallBoop(doing: "asleep", mood: "calm")
+    /// At its desk: at the keys with its eyes on them, or calm at the rest.
+    static let desks = Act.allCases.map { desk($0) }
+    static func desk(_ act: Act?) -> SmallBoop { SmallBoop(doing: "working", act: act ?? .typing, mood: act == nil || act == .typing ? "focused" : "calm") }
 
     func snapshot(color: Int) -> BoardState {
-        BoardState(doing: doing, mood: mood, attn: nil, working: 0, vol: 6, color: color)
+        BoardState(doing: doing, activity: act?.rawValue, mood: mood, attn: nil, working: doing == "working" ? 1 : 0, vol: 6, color: color)
     }
 }
 
 extension SmallBoop {
     /// The look an agent has: asking while it needs you, asleep while it
-    /// rests, and as its finish went while that is news.
-    init(_ session: SessionSummary, finished: Bool = false, now: Date = Date()) {
+    /// rests, and as its finish went while that is news. `atDesk`, one at
+    /// work is at its desk, doing it; with no room for a desk, it's awake.
+    init(_ session: SessionSummary, finished: Bool = false, atDesk: Bool = false, now: Date = Date()) {
         guard !session.wantsSignIn else { self = .asking; return }
         self = switch session.status {
         case .waiting: .asking
-        case .working: .awake
+        case .working: atDesk ? .desk(session.act) : .awake
         case .idle: finished ? Self.finished(session.finish?.how) : session.isResting(at: now) ? .asleep : .awake
         }
     }
@@ -157,6 +163,8 @@ struct CutBoop: View {
     var look: SmallBoop
     var color: Int
     var width: CGFloat
+    /// With this, it fits in that much too, on its foot.
+    var height: CGFloat?
     @ObservedObject private var stills = SlimeStills.shared
 
     var body: some View {
@@ -167,10 +175,10 @@ struct CutBoop: View {
             } else if SlimeFeed.canShow {
                 Color.clear.aspectRatio(1.25, contentMode: .fit)
             } else {
-                BoopFace(mood: look == .asleep ? .asleep : look == .asking ? .needsYou : .idle, size: width * 0.8)
+                BoopFace(mood: look == .asleep ? .asleep : look == .asking ? .needsYou : .idle, size: min(width * 0.8, height ?? .infinity))
             }
         }
-        .frame(width: width)
+        .frame(width: width, height: height, alignment: .bottom)
         .animation(.easeOut(duration: SlimeFaceView.fadeIn), value: image != nil)
         .onAppear { stills.want([look.snapshot(color: color)]) }
         .onChange(of: look) { stills.want([look.snapshot(color: color)]) }

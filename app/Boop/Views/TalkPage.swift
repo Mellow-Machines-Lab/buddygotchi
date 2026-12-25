@@ -98,7 +98,7 @@ final class VoiceLevels: ObservableObject {
 /// Your voice, the latest last.
 private struct VoiceBars: View {
     @ObservedObject var voice: VoiceLevels
-    let color: Color
+    let color: Tone
 
     var body: some View {
         HStack(spacing: 3) {
@@ -112,7 +112,7 @@ private struct VoiceBars: View {
     }
 }
 
-/// The whole window while you talk to Boop, all glass: Boop, your words or
+/// The whole window while you talk to Boop, all scene: Boop, your words or
 /// its answer under it, and one field that does everything: type in it, or
 /// use its mic.
 struct TalkPage: View {
@@ -129,7 +129,7 @@ struct TalkPage: View {
         GlassPage(model: model, look: look) {
             ZStack(alignment: .top) {
                 DeskHeader(title: "Talk", back: leave) {
-                    if let doing { Text(doing).font(.deskRow).foregroundStyle(Theme.nightSoft) }
+                    if let doing { Text(doing).font(.deskRow).foregroundStyle(Theme.skySoft) }
                 }
                 said.padding(.top, 350)
                 VStack(spacing: Theme.gapMid) {
@@ -159,11 +159,11 @@ struct TalkPage: View {
     /// Your words where Boop's answer will be; once it answers, they're over it.
     private var said: some View {
         VStack(spacing: 6) {
-            Text(talk.phase.answered ? talk.words : " ").font(.deskSub).foregroundStyle(Theme.nightSoft)
+            Text(talk.phase.answered ? talk.words : " ").font(.deskSub).foregroundStyle(Theme.skySoft)
                 .lineLimit(1)  // cut: what you said yourself, a moment ago
             if trouble == nil {
                 switch talk.phase {
-                case .thinking: line(talk.words).foregroundStyle(Theme.nightSoft)
+                case .thinking: line(talk.words).foregroundStyle(Theme.skySoft)
                 case .answer(let words): line(words)
                 case .nothing: line("Didn’t catch that")
                 case .typing: if !typed { hint }
@@ -175,7 +175,7 @@ struct TalkPage: View {
         .animation(.boopSettle, value: talk.phase)
     }
 
-    private var hint: some View { line("Ask how your agents are doing").foregroundStyle(Theme.nightSoft) }
+    private var hint: some View { line("Ask how your agents are doing").foregroundStyle(Theme.skySoft) }
 
     private func line(_ words: String) -> some View {
         Text(words).font(words.count > 90 ? .boop(14) : .boop(18))
@@ -192,29 +192,29 @@ struct TalkPage: View {
             Text(page == nil ? trouble : "The microphone is off for Boop.").fixedSize(horizontal: false, vertical: true)
             if let page {
                 Button("Turn it on") { Outside.open(page) }.buttonStyle(.plain)
-                    .fontWeight(.semibold).foregroundStyle(Color(hex: Palette.ringDark))
+                    .fontWeight(.semibold).foregroundStyle(Tone.ring)
             }
         }
-        .font(.deskRow).foregroundStyle(Theme.nightSoft).multilineTextAlignment(.center)
+        .font(.deskRow).foregroundStyle(Theme.skySoft).multilineTextAlignment(.center)
     }
 
     /// Has the focus as the page opens, so you can just start to type: the
     /// first letter turns the mic off.
     private var field: some View {
         HStack(spacing: Theme.gapSnug) {
-            if listening, !typed { VoiceBars(voice: talk.voice, color: Color(hex: Palette.ringDark)) }
+            if listening, !typed { VoiceBars(voice: talk.voice, color: Tone.ring) }
             TextField("", text: Binding(get: { talk.draft }, set: { new in
                 guard new != talk.draft else { return }
                 talk.draft = new
                 if typed { model.startTyping() }
             }))
-                // The system's own prompt is too dark on the glass.
+                // The system's own prompt is too dark on the scene.
                 .background(alignment: .leading) {
-                    if talk.draft.isEmpty { Text("\(listening ? "Or type" : "Type") to \(model.name)").foregroundStyle(Theme.nightSoft).accessibilityHidden(true) }
+                    if talk.draft.isEmpty { Text("\(listening ? "Or type" : "Type") to \(model.name)").foregroundStyle(Theme.skySoft).accessibilityHidden(true) }
                 }
                 // And its selection's colours are for paper.
                 .environment(\.colorScheme, .dark)
-                .textFieldStyle(.plain).font(.deskRow).foregroundStyle(.white).tint(Color(hex: Palette.ringDark))
+                .textFieldStyle(.plain).font(.deskRow).foregroundStyle(.white).tint(Tone.ring)
                 .focused($writing)
                 .onSubmit(next)
                 .accessibilityLabel("Type to \(model.name)")
@@ -229,19 +229,19 @@ struct TalkPage: View {
                 button("mic", "Talk", quiet: trouble != nil, act: model.startTalking)
             }
         }
-        // On the glass by day too: selected text stays readable.
+        // On the scene by day too: selected text stays readable.
         .environment(\.colorScheme, .dark)
         .padding(.leading, Theme.gap).padding(.trailing, 6)
         .frame(height: 44)
-        .background(Theme.nightButton, in: Capsule())
+        .background(Theme.skyButton, in: Capsule())
     }
 
     private func button(_ symbol: String, _ label: String, quiet: Bool = false, act: @escaping () -> Void) -> some View {
         Button(action: act) {
             Image(systemName: symbol).font(.system(size: 13, weight: .bold))
-                .foregroundStyle(quiet ? .white : Color(hex: Palette.inkLight))
+                .foregroundStyle(quiet ? .white : Theme.night)
                 .frame(width: 32, height: 32)
-                .background(quiet ? Color(hex: "#2D3548") : .white, in: Circle())
+                .background(quiet ? Theme.skyButton : .white, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

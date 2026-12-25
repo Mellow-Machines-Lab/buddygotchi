@@ -140,7 +140,7 @@ private struct NoteRow: View {
         }
         .padding(.vertical, 9)
         .frame(minHeight: Theme.row)
-        .background { if pointed { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
+        .background { if pointed { Rectangle().fill(Theme.raised).padding(.horizontal, -Theme.deskGutter) } }
         .overlay(alignment: .top) { Hairline() }
         .contentShape(Rectangle())
         .onHover { pointed = $0 }

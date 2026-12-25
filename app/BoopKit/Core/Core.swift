@@ -1273,7 +1273,7 @@ public final class Core {
             summary.since = since.map { Date(timeIntervalSince1970: (Double(wall($0)) / 1000).rounded()) }
             if config.workStream { summary.slot = slot(of: s.key) }
             if status == .waiting { (summary.wants, summary.request) = (wants(s), s.request) }
-            if status == .working { summary.saying = cards.held[s.key]?.status?.text }
+            if status == .working { (summary.saying, summary.act) = (cards.held[s.key]?.status?.text, held[s.key]?.act) }
             if status == .idle {
                 summary.finish = finishes[s.key]
                 summary.wantsSignIn = summary.finish?.how == .signedOut && signedOut[s.agent] == .some(.some(s.key))
@@ -1737,6 +1737,8 @@ public struct SessionSummary: Equatable, Sendable {
     /// lane's slot there, whose colour it wears on the board.
     public var word: String?
     public var slot: Int?
+    /// And its pose at the desk, as the board would show it.
+    public var act: Act?
     /// Its to-do list, as counts.
     public var todo: BoardState.Todo?
     /// Waiting, with its request dismissed: it no longer shows on Boop.

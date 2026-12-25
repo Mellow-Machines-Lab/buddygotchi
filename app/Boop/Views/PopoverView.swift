@@ -2,11 +2,11 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// The popover. One column on warm paper, at one height; the
+/// The popover. One column in your Boop's colour, at one height; the
 /// overview's three tabs (Now, Boop and World), Settings and What Boop knows
 /// open inside it. A tab's long lists fold to fit it, so an everyday tab
 /// opens whole, and what's still taller scrolls. It never changes size
-/// while it's open: a short tab leaves paper under it, where a popover that
+/// while it's open: a short tab leaves page under it, where a popover that
 /// fitted each tab shrank and grew as tabs changed and the world loaded.
 /// Setup is onboarding's, in its own window.
 struct PopoverView: View {
@@ -46,6 +46,7 @@ struct PopoverView: View {
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
+        .boopWindow(model.color)
         .animation(.boopSettle, value: model.pane)
         // Closed, it's out of sight but not gone: nothing loops, for nobody.
         .environment(\.stillMotion, still || !model.shown)
@@ -126,7 +127,7 @@ struct FittedScroll<Content: View>: View {
                         GeometryReader { g in
                             // While more is below: a fade into the footer,
                             // so the last row isn't cut through its words.
-                            LinearGradient(colors: [Theme.paper.opacity(0), Theme.paper], startPoint: .top, endPoint: .bottom)
+                            PageFade()
                                 .frame(height: Theme.deskGutter)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
                                 .opacity(bottom > g.size.height + 1 ? 1 : 0)
@@ -136,6 +137,17 @@ struct FittedScroll<Content: View>: View {
                     }
                 }
             }
+    }
+}
+
+/// Into the page's own colour, from nothing.
+private struct PageFade: View {
+    @Environment(\.boopColor) private var color
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let page = Tone.paper.color(color, scheme)
+        LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom)
     }
 }
 

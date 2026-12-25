@@ -12,13 +12,13 @@ struct WorldScene: View {
                       size: CGSize(width: Theme.width, height: 216), offline: offline, wave: model.worldWave) { id in
                 withAnimation(.boopSettle) { model.worldPick = id }
             }
-            DeskHeader(title: model.name) {
+            DeskHeader(title: model.name, mood: place.map { ($0, nil) }) {
                 HStack(spacing: Theme.gapSnug) {
                 if offline {
-                    Text("Offline").font(.boop(14)).foregroundStyle(Theme.nightSoft)
+                    Text("Offline").font(.boop(14)).foregroundStyle(Theme.skySoft)
                         .help(world?.link.trouble ?? "The world isn’t reachable from here")
                 } else if model.worldWave != nil {
-                    Text("Sent").font(.boop(14)).foregroundStyle(Theme.nightSoft)
+                    Text("Sent").font(.boop(14)).foregroundStyle(Theme.skySoft)
                 } else if let (from, kind) = model.owedGesture {
                     Button("\(WorldPane.verb(kind)) back") { model.sendGesture(kind, to: from) }.buttonStyle(.desk(.glass))
                 }
@@ -28,6 +28,13 @@ struct WorldScene: View {
         }
         .onAppear { turn(to: boops.first, gently: false) }
         .onChange(of: boops.first?.spot) { turn(to: boops.first, gently: true) }
+    }
+
+    /// "3rd today", once it has a place.
+    private var place: String? {
+        guard model.isInWorld, let league = model.status?.world?.link.league else { return nil }
+        if let me = league.today?.me { return me.xp > 0 ? "\(World.ordinal(me.place)) today" : nil }
+        return league.today == nil ? league.me.map { "\(World.ordinal($0.place)) this week" } : nil
     }
 
     /// What its first open would wait on: the land, and everyone's Boops.
@@ -297,7 +304,7 @@ private struct WorldSheet: View {
         let league = world.link.league, offline = world.link.trouble != nil
         // A server with no Today board has the week's alone.
         let board = model.worldBoard == .today && league != nil && league?.today == nil ? .week : model.worldBoard
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             titles(board, league: league, world: world)
             switch board {
             case .arrivals: arrivals(world.link.today)
@@ -327,17 +334,16 @@ private struct WorldSheet: View {
     }
 
     private func title(_ words: String, _ board: WorldPane.Board, _ shown: WorldPane.Board, news: Bool = false) -> some View {
-        let on = board == shown, shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        let on = board == shown
         return Button {
             withAnimation(.boopSettle) { model.worldBoard = board }
         } label: {
             HStack(spacing: 5) {
-                Text(words).font(.system(size: 12, weight: on ? .semibold : .regular)).fixedSize()
+                Text(words).font(.boop(13, on ? .bold : .medium)).fixedSize()
                 if news { Circle().fill(Theme.careSignal).frame(width: 6, height: 6).accessibilityLabel("Something new") }
             }
             .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
-            .frame(maxWidth: .infinity).frame(height: 24)
-            .background { if on { shape.fill(Theme.lifted).shadow(color: .black.opacity(0.16), radius: 1, y: 0.5) } }
+            .frame(maxWidth: .infinity).frame(height: 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -356,12 +362,12 @@ private struct WorldSheet: View {
         }
         return VStack(alignment: .leading, spacing: 0) {
             if top.isEmpty {
-                Text(today ? "No XP yet today" : "No XP yet this week").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 38)
+                Text(today ? "No XP yet today" : "No XP yet this week").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 44)
             }
             ForEach(Array(top.enumerated()), id: \.element.id) { i, row in
                 if i > 0 { Hairline() }
                 LeagueRow(model: model, pointing: model.globe.pointing, row: row, you: row.id == world.link.id, crowned: row.id == crown, today: today,
-                          height: whole ? 26 : 38)
+                          height: whole ? 28 : 44)
             }
             if whole || rows.count > top.count {
                 Hairline()
@@ -398,7 +404,7 @@ private struct WorldSheet: View {
                 if arrival.id != today.first?.id { Hairline() }
                 HStack(spacing: Theme.gapMid) {
                     Text(arrival.at.formatted(.short)).font(.deskLine).monospacedDigit().foregroundStyle(Theme.inkSoft)
-                        .frame(width: 34, alignment: .leading)
+                        .fixedSize().frame(width: 40, alignment: .leading)
                     (Text(who).fontWeight(.semibold) + Text(" " + did)).font(.deskRow)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -437,6 +443,8 @@ private struct LeagueRow: View {
             HStack(spacing: 0) {
                 Text("\(row.place)").font(.deskSub).monospacedDigit().foregroundStyle(Theme.inkSoft)
                     .frame(minWidth: 22, alignment: .leading)
+                CutBoop(look: row.activity == .asleep ? .asleep : .happy, color: row.color, width: height * 0.8, height: height * 0.72)
+                    .padding(.trailing, 10)
                 (Text(row.name).fontWeight(.semibold) + Text(crowned ? " \(Image(systemName: "crown.fill"))" : "").font(.caption).foregroundStyle(Theme.medal(0))
                     + Text(" " + WorldPane.doing(row.activity)).foregroundStyle(Theme.inkSoft))
                     .font(.deskRow)
@@ -446,7 +454,7 @@ private struct LeagueRow: View {
             }
             .foregroundStyle(Theme.ink)
             .frame(height: height)
-            .background { if lit { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
+            .background { if lit { Rectangle().fill(Theme.well).padding(.horizontal, -Theme.deskGutter) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -482,7 +490,7 @@ struct LeaguePlaceholder: View {
                     Spacer()
                     Capsule().fill(Theme.well).frame(width: 26, height: 12)
                 }
-                .frame(height: 38)
+                .frame(height: 44)
             }
         }
         .accessibilityElement()

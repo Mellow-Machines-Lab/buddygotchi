@@ -2,8 +2,8 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// Where Boop stands in the window: on black glass over the sheet, with a
-/// soft light on the ground under it. A page says how tall its scene is,
+/// Where Boop stands in the window: in front of its own colour, over the
+/// page, with a soft light behind it. A page says how tall its scene is,
 /// how big Boop is and where its foot is. On a tab it stands in one place
 /// whatever the tab shows, so the tabs never move; on a page of Settings it
 /// sits on the paper's edge.
@@ -16,6 +16,8 @@ struct DeskLook: Equatable {
     var foot: CGFloat = 186
     var middle: CGFloat = Theme.width / 2
     var light: Color
+    /// An agent needs you: the scene is amber.
+    var needsYou = false
     /// The light's middle, and how strong it is.
     var glow: CGFloat = 182
     var glowWidth: CGFloat = 340
@@ -47,16 +49,17 @@ struct Glow: View {
     }
 }
 
-/// The window's black glass, and the light on its ground.
-private struct DeskGlass: View {
+/// The scene behind Boop, and the light it stands in.
+private struct DeskScene: View {
     let look: DeskLook
+    var deep = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Theme.night
-            Glow(color: look.light).frame(width: look.glowWidth, height: 106)
-                .opacity(look.boop > 0 ? look.strength : 0)
-                .position(x: look.middle, y: look.glow)
+            Sky(needsYou: look.needsYou, deep: deep, foot: max(205, look.height - DeskLook.overlap))
+            Glow(color: look.light).frame(width: look.glowWidth * 1.3, height: 230)
+                .opacity(look.boop > 0 ? look.strength * 0.7 : 0)
+                .position(x: look.middle, y: look.glow - 12)
         }
         .frame(width: Theme.width, height: look.height)
         .clipped()
@@ -178,8 +181,8 @@ struct FreeBoop: View {
     }
 }
 
-/// A page of the window: a scene, what's written on it, and the sheet of
-/// paper over its foot.
+/// A page of the window: a scene, what's written on it, and the page over
+/// its foot.
 struct DeskPage<OnGlass: View, OnPaper: View>: View {
     @ObservedObject var model: AppModel
     let look: DeskLook
@@ -188,7 +191,7 @@ struct DeskPage<OnGlass: View, OnPaper: View>: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            DeskGlass(look: look)
+            DeskScene(look: look)
             glass.frame(width: Theme.width, height: look.height, alignment: .top)
                 .foregroundStyle(.white)
                 // Over Boop, whose hop can reach the buttons; with no Boop,
@@ -205,11 +208,11 @@ struct DeskPage<OnGlass: View, OnPaper: View>: View {
     }
 
     static var sheet: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20, style: .continuous)
+        UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22, style: .continuous)
     }
 }
 
-/// A page that's all glass: Boop, and what's written round it.
+/// A page that's all scene: Boop, and what's written round it.
 struct GlassPage<OnGlass: View>: View {
     @ObservedObject var model: AppModel
     let look: DeskLook
@@ -217,12 +220,11 @@ struct GlassPage<OnGlass: View>: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            DeskGlass(look: look)
+            DeskScene(look: look, deep: true)
             DeskBoop(model: model, look: look)
             glass.foregroundStyle(.white)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.night)
     }
 }
 
@@ -233,6 +235,8 @@ struct DeskHeader<Trailing: View>: View {
     var back: (() -> Void)?
     /// How Boop feels, and why.
     var mood: (String, why: String?)?
+    /// Under the title instead, on the amber scene: who needs you.
+    var note: String?
     /// Boop stands at its right, on a page of Settings.
     var besideBoop = false
     @ViewBuilder var trailing: Trailing
@@ -257,13 +261,15 @@ struct DeskHeader<Trailing: View>: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // Its longest name fits, smaller.
                         Text(title).lineLimit(2).minimumScaleFactor(0.7)  // cut: never, at 23 letters
-                        if let mood { feeling(mood.0, mood.why) }
+                        if let note {
+                            Text(note).font(.deskSub).foregroundStyle(Color(hex: Palette.amberSkySoft)).lineLimit(2).help(note)  // cut: whole in .help
+                        } else if let mood { feeling(mood.0, mood.why) }
                     }
                 }
             }
             .font(.deskTitle)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, minHeight: Theme.buttonTall, alignment: back == nil && mood != nil ? .topLeading : .leading)
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonTall, alignment: back == nil && (mood != nil || note != nil) ? .topLeading : .leading)
             trailing.fixedSize().frame(minHeight: Theme.buttonTall)
         }
         .foregroundStyle(.white)
@@ -277,9 +283,8 @@ extension DeskHeader {
     private func feeling(_ mood: String, _ why: String?) -> some View {
         // The core's words are the board's too, which has only straight ones.
         let why = why?.replacingOccurrences(of: "'", with: "\u{2019}")
-        return (Text(mood).fontWeight(.semibold).foregroundStyle(.white)
-            + Text(why.map { " \u{00B7} \($0)" } ?? "").foregroundStyle(Theme.nightSoft))
-            .font(.deskSub)
+        return (Text(mood).fontWeight(.bold) + Text(why.map { " \u{00B7} \($0)" } ?? ""))
+            .font(.deskSub).foregroundStyle(Theme.skySoft)
             .lineLimit(2)  // cut: whole in .help
             .help([mood, why].compactMap { $0 }.joined(separator: " \u{00B7} "))
     }
@@ -309,18 +314,18 @@ struct DeskButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let small = height <= Theme.button
-        let (fill, label): (Color, Color) = switch kind {
-        case .glass: (Theme.nightButton, .white)
-        case .white: (.white, Color(hex: Palette.inkLight))
-        case .amber: (Theme.amber, Theme.onAmber)
+        let (fill, label): (AnyShapeStyle, AnyShapeStyle) = switch kind {
+        case .glass: (.init(Theme.skyButton), .init(.white))
+        case .white: (.init(.white), .init(Theme.night))
+        case .amber: (.init(Theme.amber), .init(Theme.onAmber))
         // Off, the soft capsule with a soft label, as setup's main button.
-        case .ink: enabled ? (Theme.fill, Theme.fillLabel) : (Theme.well, Theme.inkSoft)
-        case .onAmber: (Theme.onAmber, Theme.onAmberLabel)
-        case .soft: (Theme.well, Theme.ink)
-        case .danger: (Theme.well, Theme.clayInk)
+        case .ink: enabled ? (.init(Theme.fill), .init(Theme.fillLabel)) : (.init(Theme.well), .init(Theme.inkSoft))
+        case .onAmber: (.init(Theme.onAmber), .init(Theme.onAmberLabel))
+        case .soft: (.init(Theme.well), .init(Theme.ink))
+        case .danger: (.init(Theme.well), .init(Theme.clayInk))
         }
         return configuration.label
-            .font(small ? .boop(12) : .deskButton)
+            .font(small ? .boop(12, .bold) : .deskButton)
             .foregroundStyle(label)
             .fixedSize()
             .padding(.horizontal, small ? 11 : 14)
@@ -396,7 +401,7 @@ struct DeskRow<Trailing: View, Below: View>: View {
         let lit = tip != nil && pointed.tip == tip
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
             HStack(spacing: Theme.gapMid) {
-                if let face { face.frame(width: 32) }
+                if let face { face.frame(width: 44) }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.deskRow).foregroundStyle(Theme.ink)
                     if let sub {
@@ -416,7 +421,7 @@ struct DeskRow<Trailing: View, Below: View>: View {
         .padding(.vertical, sub == nil ? 0 : fold == 0 ? Theme.gapSnug : Theme.gapTight)
         .frame(minHeight: (sub == nil ? Theme.row : Theme.rowTall) - (fold == 0 ? 0 : 8))
         // From one edge of the window to the other.
-        .background { if lit { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
+        .background { if lit { Rectangle().fill(Theme.raised).padding(.horizontal, -Theme.deskGutter) } }
         .overlay(alignment: .top) { Hairline() }
         .contentShape(Rectangle())
         .explains(tip)
@@ -448,7 +453,7 @@ struct OpensRow: View {
     }
 }
 
-/// A row that does something here: blue words, and what it does beside them.
+/// A row that does something here: its words in Boop's colour, and what it does beside them.
 struct DoRow: View {
     let title: String
     var note = ""
@@ -563,7 +568,7 @@ extension View {
     func deskCard() -> some View { background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)) }
 
     /// Reaches past the page's sides, from one edge of the window to the other.
-    func edgeToEdge(_ fill: Color) -> some View {
+    func edgeToEdge(_ fill: some ShapeStyle) -> some View {
         padding(.horizontal, Theme.deskGutter).background { Rectangle().fill(fill) }.padding(.horizontal, -Theme.deskGutter)
     }
 }
@@ -573,36 +578,39 @@ extension FormatStyle where Self == Date.FormatStyle {
     static var short: Date.FormatStyle { Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute() }
 }
 
-/// The window's three tabs, the one open raised on the well. ⌘1, ⌘2 and ⌘3
-/// open them too.
+/// The window's three tabs: Now, your Boop by its name, and World. ⌘1, ⌘2
+/// and ⌘3 open them too.
 struct TabBar: View {
     @Binding var tab: Tab
+    let name: String
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Theme.gapTight) {
             ForEach(Array(Tab.allCases.enumerated()), id: \.element) { i, each in
                 let on = each == tab
                 Button { withAnimation(.boopSettle) { tab = each } } label: {
-                    Text(each.title)
-                        .font(.deskButton)
+                    ViewThatFits(in: .horizontal) {
+                        ForEach(words(each), id: \.self) { Text($0).fixedSize() }
+                    }
+                        .font(.deskTab.weight(on ? .bold : .semibold))
                         .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 28)
-                        .background {
-                            if on {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.lifted)
-                                    .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
-                            }
-                        }
-                        .contentShape(Rectangle())
+                        .padding(.horizontal, Theme.gapSnug)
+                        .frame(maxWidth: .infinity).frame(height: Theme.buttonTall)
+                        .chosen(on)
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                .accessibilityLabel(each.title(name))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(Theme.hair)
-        .background(Theme.well, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    /// A long name's first word, or only "Boop", where the name has no room.
+    private func words(_ each: Tab) -> [String] {
+        guard each == .boop else { return [each.title(name)] }
+        return [name] + name.split(separator: " ").prefix(1).map(String.init).filter { $0 != name } + (name == "Boop" ? [] : ["Boop"])
     }
 }
 
@@ -643,19 +651,22 @@ struct LitBoop: View {
     let color: Int
     let light: Color
     var width: CGFloat = 38
-    /// Brighter on black than on paper.
+    /// The most room it has up and down, for one with things round it.
+    var height: CGFloat?
     var strength = 0.95
+    /// On the page, its light is a pool on the ground; on black it glows.
+    var onPage = false
     /// It isn't there, or it rests.
     var faint = false
 
     var body: some View {
-        CutBoop(look: look, color: color, width: width)
-            .padding(.horizontal, width * 0.16)
+        CutBoop(look: look, color: color, width: width, height: height)
+            .padding(.horizontal, onPage ? 0 : width * 0.16)
             .background(alignment: .bottom) {
                 Glow(color: light)
-                    .frame(width: width * 1.6, height: width * 0.8)
-                    .opacity(strength)
-                    .offset(y: width * 0.28)
+                    .frame(width: width * (onPage ? 1.1 : 1.6), height: width * (onPage ? 0.2 : 0.8))
+                    .opacity(onPage ? strength * 0.7 : strength)
+                    .offset(y: width * (onPage ? 0.08 : 0.28))
             }
             .dimmed(faint)
     }

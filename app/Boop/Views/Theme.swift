@@ -2,51 +2,33 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// The app's palette: black glass at the top, where Boop lives, and a sheet
-/// of paper over its foot for words, warm in light and slate in dark. A
-/// tint on the paper is a step darker than it in light, lighter in dark: it
-/// marks a row, and boxes only an offer or a choice. Blue is what's on or
-/// chosen. One filled button, and one amber, for needs you only. Sage means
-/// connected and done, and clay means trouble. It's hand-set rather than the
-/// system's greys, because the window belongs to an object on your desk.
-/// Every `*Ink` tone clears 4.5:1 on its paper, cards, the well and its own
+/// The colours that are the same whatever colour Boop is. The window's own
+/// (its scene, page and ink) turn with Boop: `Tone`. Amber means needs you
+/// and nothing else, sage connected and done, and clay trouble.
+/// Every `*Ink` tone clears 4.5:1 on the page, cards, the well and its own
 /// chip (`Boop --snapshots` checks); `inkFaint` doesn't and is for
 /// decoration and disabled things only, never text. A colour that carries
 /// meaning as a shape (a dot, a bar, a ring, a switch) clears 3:1 on what
 /// it's drawn on: the device's bright colours have a darker partner on
-/// light paper.
+/// a light page.
 enum Palette {
-    static let paperLight = "#FFFEFB", paperDark = "#14171E"
-    static let raisedLight = "#F6F0E5", raisedDark = "#20242E"
-    static let wellLight = "#EAE2D5", wellDark = "#2B303C"
-    static let hairlineLight = "#EDE6DA", hairlineDark = "#2C313D"
-    static let hairlineStrongLight = "#D6C8B2", hairlineStrongDark = "#434B5C"
-    static let inkLight = "#221D16", inkDark = "#F4F1EA"
-    static let inkSoftLight = "#665D4F", inkSoftDark = "#A9AFBD"
-    static let inkFaintLight = "#A29888", inkFaintDark = "#6D7486"
-
     /// The device's amber (firmware `palette.h`).
     static let amber = "#FFB000"
     /// The menu-bar icon's amber on a light menu bar, where the device's is
-    /// 1.7:1; also needs you's dot and bar on light paper.
+    /// 1.7:1; also needs you's dot and bar on a light page.
     static let menuAmberLight = "#B87400"
     /// Under the picture of an agent that needs you.
     static let amberWashLight = "#FFF1D0", amberWashDark = "#352A14"
+    /// The scene behind Boop while an agent needs you, and soft words on it.
+    static let amberSkyTop = "#5B3300", amberSkyFoot = "#C67B06", amberSkySoft = "#FFE3AE"
     static let sage = "#6E9B5E", sageInkLight = "#466638", sageInkDark = "#A3CC90"
-    /// Sage as a shape on light paper (a full ring, a switch that's on),
-    /// where the device's is 2.8:1 on a card.
+    /// Sage as a shape on a light page (a full ring, a done step), where the
+    /// device's is 2.8:1 on a card.
     static let sageSignalLight = "#5E8C4F"
-    /// What's chosen, on, or filling: Boop's blue, in a tone that reads on each paper.
-    static let ringLight = "#2B7FD8", ringDark = "#4AA3F2"
-    /// A switch's track while it's off.
-    static let controlOffLight = "#877D6E", controlOffDark = "#7A8296"
-    /// What's chosen in a segmented control, raised off its well: the card's
-    /// own white in light, a step lighter than the well in dark.
-    static let liftedLight = "#FFFFFF", liftedDark = "#454D5E"
     static let clayInkLight = "#9C3B2E", clayInkDark = "#F09384"
 
-    /// Where Boop lives, a breath off black, and what's written on it.
-    static let night = "#05070D", nightButton = "#1B2130", nightSoft = "#C9CEDE"
+    /// The stack's and the menu bar's black, and what's written on it.
+    static let night = "#05070D", nightSoft = "#C9CEDE"
     /// Needs you's ink on its amber, the softer one, and a button's label on
     /// the ink.
     static let onAmber = "#221700", onAmberSoft = "#4A3300", onAmberLabel = "#FFF6E0"
@@ -59,66 +41,46 @@ enum Palette {
     /// The light each kind of agent has in Settings: Claude Code, Codex.
     static let claude = "#D97757", codex = "#8B6CF0"
 
-    /// The device's black glass, the oat of its text, and the designs' coral
-    /// cheeks. Glass with an oat label is the filled button on light
-    /// paper; on dark paper it's the other way round.
-    static let glass = "#000000", glassPressed = "#2A2620", oat = "#E8DCC4", oatPressed = "#CFC2A8"
+    /// The device's black glass, and the designs' coral cheeks.
+    static let glass = "#000000"
     static let blush = "#F1787D"
-    /// The blush as a shape on light paper: the "something new" dot. The
+    /// The blush as a shape on a light page: the "something new" dot. The
     /// face's own is 2.3:1 there.
     static let careSignalLight = "#D9536A"
-    /// The medals' gold, silver and bronze, and their partners on light paper,
-    /// where silver is 1.3:1.
+    /// The medals' gold, silver and bronze, and their partners on a light
+    /// page, where silver is 1.3:1.
     static let medals = ["#E9BD5A", "#CFD5DC", "#D39A6A"], medalsLight = ["#A57A1B", "#7A8899", "#B5713A"]
 }
 
 enum Theme {
-    private static func adaptive(_ light: String, _ dark: String) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            NSColor(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
-        })
-    }
-
-    static let paper = adaptive(Palette.paperLight, Palette.paperDark)
-    static let raised = adaptive(Palette.raisedLight, Palette.raisedDark)
-    static let well = adaptive(Palette.wellLight, Palette.wellDark)
-    static let hairline = adaptive(Palette.hairlineLight, Palette.hairlineDark)
-    static let hairlineStrong = adaptive(Palette.hairlineStrongLight, Palette.hairlineStrongDark)
-
-    static let ink = adaptive(Palette.inkLight, Palette.inkDark)
-    static let inkSoft = adaptive(Palette.inkSoftLight, Palette.inkSoftDark)
-    static let inkFaint = adaptive(Palette.inkFaintLight, Palette.inkFaintDark)
+    static let paper = Tone.paper, raised = Tone.raised, well = Tone.well, field = Tone.field
+    static let hairline = Tone.hairline, hairlineStrong = Tone.hairlineStrong
+    static let ink = Tone.ink, inkSoft = Tone.inkSoft, inkFaint = Tone.inkFaint
+    static let ring = Tone.ring, controlOff = Tone.controlOff
+    static let skySoft = Tone.skySoft
 
     static let amber = Color(hex: Palette.amber)
-    /// Needs you as a shape: a dot or a bar, which must read on light paper.
-    static let amberSignal = adaptive(Palette.menuAmberLight, Palette.amber)
-    /// Good as a shape: a full ring, a switch that's on.
-    static let sageSignal = adaptive(Palette.sageSignalLight, Palette.sage)
-    static let ring = adaptive(Palette.ringLight, Palette.ringDark)
-    /// Something new came for Boop: the face's blush.
-    static let careSignal = adaptive(Palette.careSignalLight, Palette.blush)
-    /// Gold, silver and bronze, by place.
-    static func medal(_ place: Int) -> Color { adaptive(Palette.medalsLight[place], Palette.medals[place]) }
-    static let controlOff = adaptive(Palette.controlOffLight, Palette.controlOffDark)
-    static let lifted = adaptive(Palette.liftedLight, Palette.liftedDark)
-    static let amberWash = adaptive(Palette.amberWashLight, Palette.amberWashDark)
+    /// Needs you as a shape: a dot or a bar, which must read on a light page.
+    static let amberSignal = Tone.amberSignal, amberWash = Tone.amberWash
+    /// Good as a shape: a full ring, a done step.
+    static let sageSignal = Tone.sageSignal
     static let sage = Color(hex: Palette.sage)
-    static let sageInk = adaptive(Palette.sageInkLight, Palette.sageInkDark)
-    static let clayInk = adaptive(Palette.clayInkLight, Palette.clayInkDark)
+    static let sageInk = Tone.sageInk, clayInk = Tone.clayInk
+    /// Something new came for Boop: the face's blush.
+    static let careSignal = Tone.careSignal
+    /// Gold, silver and bronze, by place.
+    static func medal(_ place: Int) -> Tone { [.gold, .silver, .bronze][place] }
 
     static let glass = Color(hex: Palette.glass)
     static let night = Color(hex: Palette.night)
-    static let nightButton = Color(hex: Palette.nightButton)
     static let nightSoft = Color(hex: Palette.nightSoft)
+    /// A button on the scene, clear enough to take its colour.
+    static let skyButton = Color.white.opacity(0.14)
     static let onAmber = Color(hex: Palette.onAmber)
     static let onAmberSoft = Color(hex: Palette.onAmberSoft)
     static let onAmberLabel = Color(hex: Palette.onAmberLabel)
-    /// The filled button: black glass with an oat label on light paper. On
-    /// dark paper glass would read as a hole, no heavier than an outlined
-    /// button, so there it's oat with a glass label.
-    static let fill = adaptive(Palette.inkLight, Palette.oat)
-    static let fillPressed = adaptive(Palette.glassPressed, Palette.oatPressed)
-    static let fillLabel = adaptive(Palette.oat, Palette.glass)
+    /// The filled button: ink, with the page's own colour for its label.
+    static let fill = Tone.ink, fillPressed = Tone.fillPressed, fillLabel = Tone.paper
     /// What's disabled, at this opacity.
     static let disabled = 0.5
     static let blush = Color(hex: Palette.blush)
@@ -166,8 +128,8 @@ enum Theme {
 }
 
 extension Font {
-    /// Rounded for names, titles and numbers: the friendly voice. Body text
-    /// stays the system face. Prefer the named styles below.
+    /// Rounded, the app's one typeface: each window sets it for all its words
+    /// (`boopWindow`). Prefer the named styles below.
     static func boop(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
         .system(size: size, weight: weight, design: .rounded)
     }
@@ -175,16 +137,18 @@ extension Font {
     // The type scale, by what the text is. Nothing a person reads is under 11 pt.
     /// Onboarding's titles.
     static let boopDisplay = boop(26, .bold)
-    /// The desk window's words: what Boop says large, its sheet's headings,
-    /// buttons and tabs, a row's title, its line, and the soft line under a
-    /// headline.
-    static let deskTitle = boop(18, .bold)
-    static let deskHeading = Font.system(size: 14, weight: .semibold)
-    static let deskButton = boop(13)
-    static let deskRow = Font.system(size: 13)
-    static let deskRowStrong = Font.system(size: 13, weight: .semibold)
-    static let deskLine = Font.system(size: 12)
-    static let deskSub = Font.system(size: 12)
+    /// The desk window's words: its name large, a page's one number, its
+    /// headings, buttons and tabs, a row's title, its line, and the soft
+    /// line under a headline.
+    static let deskTitle = boop(19, .bold)
+    static let deskLead = boop(26, .bold)
+    static let deskHeading = boop(15, .bold)
+    static let deskButton = boop(13, .bold)
+    static let deskTab = boop(14)
+    static let deskRow = boop(14, .medium)
+    static let deskRowStrong = boop(14, .bold)
+    static let deskLine = boop(12.5, .medium)
+    static let deskSub = boop(12.5, .medium)
     /// Text. A row's title is medium; a card's title is semibold.
     static let body = Font.system(size: 13)
     static let bodyMedium = Font.system(size: 13, weight: .medium)
@@ -318,23 +282,25 @@ extension View {
 }
 
 extension View {
-    /// The chosen option of a segmented row, raised off its well.
-    func liftedChip(_ on: Bool) -> some View {
-        background {
-            if on {
-                RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).fill(Theme.lifted)
-                    .shadow(color: .black.opacity(0.1), radius: 1.5, y: 0.5)
-            }
-        }
+    /// The chosen one of a few words in a row: a soft capsule of Boop's
+    /// colour, the only sign of chosen a row of words has.
+    func chosen(_ on: Bool) -> some View {
+        background { if on { Capsule().fill(Theme.well) } }
+    }
+
+    /// What a window of Boop's sets for everything in it: the one typeface,
+    /// and your Boop's colour.
+    func boopWindow(_ color: Int) -> some View {
+        fontDesign(.rounded).environment(\.boopColor, color)
     }
 }
 
 extension View {
-    /// A plain text field in a box of `fill`, whose edge is blue and thicker
+    /// A plain text field in a box, whose edge is Boop's colour and thicker
     /// while it has the focus.
-    func fieldBox(_ fill: Color, radius: CGFloat, focus: FocusState<Bool>.Binding) -> some View {
+    func fieldBox(radius: CGFloat, focus: FocusState<Bool>.Binding) -> some View {
         textFieldStyle(.plain)
-            .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background(Theme.field, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(focus.wrappedValue ? Theme.ring : Theme.hairlineStrong, lineWidth: focus.wrappedValue ? 2 : 1))
             .focused(focus)
@@ -343,7 +309,7 @@ extension View {
 
 /// A status dot.
 struct StateDot: View {
-    var tone: Color
+    var tone: Tone
 
     var body: some View {
         Circle().fill(tone).frame(width: 7, height: 7).accessibilityHidden(true)
@@ -362,7 +328,7 @@ struct QuietButtonStyle: ButtonStyle {
             .foregroundStyle(!enabled ? Theme.inkFaint : lit ? Theme.ink : Theme.inkSoft)
             .padding(.horizontal, 8).padding(.vertical, 4)
             .background(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-                .fill(!lit ? .clear : configuration.isPressed ? Theme.hairline : Theme.well))
+                .fill(configuration.isPressed ? Theme.hairline : Theme.well).opacity(lit ? 1 : 0))
             .contentShape(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
             .onHover { hovering = $0 }
             .animation(.boopSettle, value: hovering)
@@ -408,7 +374,7 @@ struct SwitchStyle: ToggleStyle {
 /// A slider in whole steps from 0 to `most`, drawn here for the reason the
 /// switch is: the system's draws grey in the popover's inactive window,
 /// and its tick under every step crowds a short track. A groove filled in
-/// blue up to a small Boop, which glides from step to step and sleeps at 0.
+/// Boop's colour up to a small Boop, which glides from step to step and sleeps at 0.
 struct StepSlider: View {
     @Binding var value: Int
     let most: Int
@@ -476,7 +442,7 @@ struct QuietIconButtonStyle: ButtonStyle {
             .foregroundStyle(!enabled ? Theme.inkFaint : lit ? Theme.ink : Theme.inkSoft)
             .frame(width: Theme.target, height: Theme.target)
             .background(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-                .fill(!lit ? .clear : configuration.isPressed ? Theme.hairline : Theme.well))
+                .fill(configuration.isPressed ? Theme.hairline : Theme.well).opacity(lit ? 1 : 0))
             .contentShape(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
             .onHover { hovering = $0 }
             .animation(.boopSettle, value: hovering)

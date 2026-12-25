@@ -22,11 +22,11 @@ struct OverviewPane: View {
             DeskPage(model: model, look: model.tab == .world ? DeskLook(boop: 0, light: model.ownLight) : now.look) {
                 switch model.tab {
                 case .now, .boop:
-                    Feeling(slime: model.slime, model: model, mood: mood)
+                    Feeling(slime: model.slime, model: model, asking: now.asking, mood: mood)
                 case .world: WorldScene(model: model)
                 }
             } paper: {
-                TabBar(tab: $model.tab)
+                TabBar(tab: $model.tab, name: model.name)
                 Group {
                     switch model.tab {
                     case .now: NowSheet(model: model, now: now)
@@ -52,15 +52,23 @@ struct OverviewPane: View {
     }
 }
 
-/// Its name and how it feels; while it holds up words on its board, those.
+/// Its name and how it feels, or who needs you; while it holds up words on
+/// its board, those.
 private struct Feeling: View {
     @ObservedObject var slime: SlimeFeed
     let model: AppModel
+    let asking: [SessionSummary]
     let mood: (String, why: String?)?
 
     var body: some View {
-        DeskHeader(title: model.name, mood: slime.words.map { ($0, nil) } ?? mood) { DeskControls(model: model) }
+        DeskHeader(title: asking.isEmpty ? model.name : asking.count == 1 ? asking[0].callsYou : "\(asking.count) need you",
+                   mood: slime.words.map { ($0, nil) } ?? mood, note: note) { DeskControls(model: model) }
             .animation(.boopSettle, value: slime.words)
+    }
+
+    /// Who they are, when there's more than one; one is named already.
+    private var note: String? {
+        asking.isEmpty ? nil : asking.count == 1 ? "" : asking.map(\.title).formatted(.list(type: .and).locale(Locale(identifier: "en_GB")))
     }
 }
 
@@ -86,7 +94,7 @@ struct Now {
             else { connected ? .empty : .connect }
 
         let light = sessions.first { $0.status == .working }.map(AgentLights.shared.light) ?? model.ownLight
-        look = if !asking.isEmpty { DeskLook(light: Theme.amber) }
+        look = if !asking.isEmpty { DeskLook(light: Color(hex: "#FFC94D"), needsYou: true) }
             else if case .connect = kind, model.tab == .now { DeskLook(light: light, mood: "lonely") }
             else { DeskLook(light: light) }
     }
@@ -103,7 +111,7 @@ struct DeskControls: View {
             }
             SettingsButton(model: model)
             if model.status != nil {
-                Button(action: model.startTalking) { Self.label("mic", Text("Talk")) }.buttonStyle(.desk(.glass))
+                Button(action: model.startTalking) { Text("Talk") }.buttonStyle(.desk(.glass))
                     .help("Talk to \(model.name) with the Mac’s mic. Try “how many agents are running?”")
                     .accessibilityLabel("Talk to \(model.name)")
             }
@@ -202,7 +210,7 @@ private struct NowSheet: View {
                 if now.kind == .agents || now.kind == .empty { LimitRows(limits: model.status?.limits ?? []) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, Theme.gapMid)
+            .padding(.bottom, Theme.gapTight)
             .animation(.boopPop, value: now.asking.map(\.key))
         }
     }
@@ -225,7 +233,7 @@ private struct NowSheet: View {
         if let turns = model.status?.earlier, !turns.isEmpty {
             Text("Earlier").font(.deskHeading).accessibilityAddTraits(.isHeader)
             ForEach(Array(turns.prefix(3).enumerated()), id: \.element.key) { i, turn in
-                if i > 0 { Hairline() }
+                if i > 0 { AgentLine() }
                 AgentRow(model: model, session: turn, earlier: true)
             }
         } else {
@@ -276,13 +284,11 @@ private struct AskRows: View {
         let sub = session.target == nil ? session.askLine : session.ask
         let title = session.wantsSignIn ? session.callsYou : session.title
         return HStack(spacing: Theme.gapSnug) {
-            HStack(spacing: 4) {
-                // Its middle is over the rows' Boops', and so is its text.
-                CutBoop(look: .asking, color: model.color, width: 44)
+            HStack(spacing: Theme.gapMid) {
+                CutBoop(look: .asking, color: model.color, width: AgentRow.boop, height: 46)
                     .shadow(color: Color(hex: "#5A3200").opacity(0.35), radius: 3, y: 3)
-                    .padding(.leading, -4)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.onAmber)
+                    Text(title).font(.deskRowStrong).foregroundStyle(Theme.onAmber)
                         .lineLimit(2)  // cut: whole in .help
                     Text(sub).font(.deskSub).foregroundStyle(Theme.onAmberSoft)
                         .lineLimit(2)  // cut: whole in .help
@@ -306,13 +312,14 @@ private struct AskRows: View {
             }
         }
         .padding(.vertical, Theme.gapSnug)
-        .frame(minHeight: 68)
+        .frame(minHeight: 64)
     }
 }
 
-/// Your agents, a row each: its Boop on its own light, its name, what it's
-/// at in a few words, and for how long. A long list folds under "5 more",
-/// which opens it in place.
+/// Your agents, a row each: its Boop at its desk, on its own light, its name,
+/// what it's at in a few words, and for how long. The ones that rest share
+/// a line while others work, and a long list folds under "5 more"; a click
+/// on either opens it all in place.
 struct AgentList: View {
     @ObservedObject var model: AppModel
     let sessions: [SessionSummary]
@@ -326,35 +333,83 @@ struct AgentList: View {
 
     var body: some View {
         let most = Self.steps[min(fold, Self.steps.count - 1)]
-        let folds = sessions.count > most
         let all = open.texts.contains(Self.moreKey)
-        let rows = folds && !all ? Array(sessions.prefix(most)) : sessions
+        let (up, resting) = parts
+        let folds = up.count + (resting.isEmpty ? 0 : 1) > most
+        let rows = all ? sessions : folds ? Array(up.prefix(most)) : up
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.key) { i, session in
                 VStack(spacing: 0) {
-                    if i > 0 { Hairline() }
+                    if i > 0 { AgentLine() }
                     AgentRow(model: model, session: session)
                 }
             }
-            if folds {
-                Hairline()
-                MoreButton(words: all ? "Show fewer" : "\(sessions.count - most) more") { open.toggle(Self.moreKey) }
+            if folds || (all && !resting.isEmpty) {
+                AgentLine()
+                MoreButton(words: all ? "Show fewer" : "\(sessions.count - rows.count) more", inset: AgentRow.text) { open.toggle(Self.moreKey) }
+            } else if !resting.isEmpty {
+                AgentLine()
+                RestingRow(sessions: resting, color: model.color) { open.toggle(Self.moreKey) }
             }
         }
         // Rows coming, going and changing places spring into place; the
         // words change with every call an agent makes, so they just change.
         .animation(.boopPop, value: rows.map { [$0.key, "\($0.status)"] })
     }
+
+    /// The ones with a row each, and the ones that share the last line: two
+    /// or more at rest, while another does something.
+    private var parts: ([SessionSummary], [SessionSummary]) {
+        let now = Date(), unseen = model.news.unseen
+        let resting = sessions.filter { $0.isResting(at: now) && !$0.needsYou && !unseen.contains($0.key) }
+        guard resting.count > 1, resting.count < sessions.count else { return (sessions, []) }
+        let keys = Set(resting.map(\.key))
+        return (sessions.filter { !keys.contains($0.key) }, resting)
+    }
+}
+
+/// Between two agents: from where their words start.
+struct AgentLine: View {
+    var body: some View { Hairline().padding(.leading, AgentRow.text) }
+}
+
+/// The agents at rest, on one line: asleep side by side, and their names.
+private struct RestingRow: View {
+    let sessions: [SessionSummary]
+    let color: Int
+    let open: () -> Void
+
+    var body: some View {
+        let names = sessions.map(\.title).joined(separator: ", ")
+        Button { withAnimation(.boopSettle) { open() } } label: {
+            HStack(spacing: Theme.gapMid) {
+                HStack(spacing: -4) { ForEach(sessions.prefix(2), id: \.key) { _ in CutBoop(look: .asleep, color: color, width: 28) } }
+                    .dimmed(true)
+                    .frame(width: AgentRow.boop)
+                Text(names).font(.deskLine).foregroundStyle(Theme.inkSoft)
+                    .lineLimit(1).truncationMode(.tail)  // cut: whole in .help
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowButtonStyle())
+        .help(names)
+        .accessibilityLabel("Resting: \(names)")
+        .accessibilityHint("Shows each")
+    }
 }
 
 /// "5 more", under a list that's folded.
 struct MoreButton: View {
     let words: String
+    var inset: CGFloat = 0
     let act: () -> Void
 
     var body: some View {
         Button { withAnimation(.boopSettle) { act() } } label: {
             Text(words).font(.deskRow).foregroundStyle(Theme.inkSoft)
+                .padding(.leading, inset)
                 .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
                 .contentShape(Rectangle())
         }
@@ -370,15 +425,19 @@ struct AgentRow: View {
     var earlier = false
     @ViewState private var hovering = false
 
+    /// Its Boop's room, desk and all, and where its words start.
+    static let boop: CGFloat = 62, text = boop + Theme.gapMid
+
     var body: some View {
         let opens = session.target, pointed = hovering && opens != nil
         let fresh = !earlier && model.news.unseen.contains(session.key)
         Button { model.open(session) } label: {
             Ticking(.periodic(from: .now, by: 30)) { date in
-                let look = earlier ? .asleep : SmallBoop(session, finished: fresh, now: date)
-                HStack(spacing: Theme.gapSnug) {
-                    LitBoop(look: look, color: model.color, light: AgentLights.shared.light(session), width: 32, faint: look == .asleep)
-                        .frame(width: 36)
+                let look = earlier ? .asleep : SmallBoop(session, finished: fresh, atDesk: true, now: date)
+                HStack(spacing: Theme.gapMid) {
+                    LitBoop(look: look, color: model.color, light: AgentLights.shared.light(session), width: look.doing == "working" ? Self.boop : 46, height: 42,
+                            onPage: true, faint: look == .asleep)
+                        .frame(width: Self.boop)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(session.title).font(.deskRowStrong).foregroundStyle(Theme.ink)
                             .lineLimit(1).truncationMode(.tail)  // cut: whole in .help
@@ -388,7 +447,7 @@ struct AgentRow: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if pointed {
-                        Text("Open").font(.boop(12)).foregroundStyle(Theme.fillLabel)
+                        Text("Open").font(.boop(12, .bold)).foregroundStyle(Theme.fillLabel)
                             .padding(.horizontal, 11).frame(height: Theme.button)
                             .background(Theme.fill, in: Capsule())
                     } else if fresh, let how = session.finish?.how, how != .limit, how != .signedOut {
@@ -401,8 +460,8 @@ struct AgentRow: View {
                         Text(when(date)).font(.deskLine.monospacedDigit()).foregroundStyle(Theme.inkSoft).fixedSize()
                     }
                 }
-                .frame(height: 48)
-                .background { if pointed { Theme.raised.padding(.horizontal, -Theme.deskGutter) } }
+                .frame(height: 54)
+                .background { if pointed { Rectangle().fill(Theme.raised).padding(.horizontal, -Theme.deskGutter) } }
                 .contentShape(Rectangle())
             }
         }
@@ -581,16 +640,17 @@ struct NoticeBox: View {
     }
 }
 
-/// A bar filled so far, in Boop's blue.
+/// A bar filled so far, in Boop's colour.
 struct LevelBar: View {
     let part: Double
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { g in
             Capsule().fill(Theme.well)
-            if part > 0 { Capsule().fill(Theme.ring).frame(width: max(6, g.size.width * min(1, part))) }
+            if part > 0 { Capsule().fill(Theme.ring).frame(width: max(height, g.size.width * min(1, part))) }
         }
-        .frame(height: 6)
+        .frame(height: height)
         .accessibilityElement()
         .accessibilityValue(Text(part, format: .percent.precision(.fractionLength(0))))
     }

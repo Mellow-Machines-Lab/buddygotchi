@@ -89,7 +89,7 @@ enum WindowCheck {
         hand((0..<12).map { (middle - 55 + CGFloat($0) * 10, 150) }, every: 0.06, "a stroke", ["gesture stroke"])
         hand(Array(repeating: (middle, 100), count: 30), every: 0.1, "a hold", ["gesture lean"])
         hand([(40, 150)], every: 0.1, "a click beside it", [])
-        hand([(244, 32)], every: 0.1, "the Settings button", [])
+        hand([(259, 32)], every: 0.1, "the Settings button", [])
         guard model.pane == .settings else { fail("window: the Settings button didn't open Settings") }
         // On that page Boop is another size, in another place.
         model.status = Snapshots.status(base: "idle")
@@ -134,7 +134,9 @@ enum WindowCheck {
     private static func crown(_ image: CGImage) -> CGFloat? {
         let bitmap = NSBitmapImageRep(cgImage: image), scale = CGFloat(image.width) / Theme.width
         return (0..<Int(180 * scale)).first { y in
-            (bitmap.colorAt(x: image.width / 2, y: y)?.usingColorSpace(.sRGB)?.blueComponent ?? 0) > 0.5
+            // Its bright blue rim: lighter than the scene, and not white, as words are.
+            guard let c = bitmap.colorAt(x: image.width / 2, y: y)?.usingColorSpace(.sRGB) else { return false }
+            return c.blueComponent > 0.72 && c.redComponent < 0.6
         }.map { CGFloat($0) / scale }
     }
 

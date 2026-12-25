@@ -88,7 +88,7 @@ struct WhatIDoAct: View {
             clicks += 1
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                LitBoop(look: look, color: 0, light: light, width: 64).frame(height: 50)
+                LitBoop(look: look, color: 0, light: light, width: 64, onPage: true).frame(height: 50)
                 Text(title).font(.leadStrong).padding(.top, Theme.gapSnug)
                 Text(detail).font(.note).foregroundStyle(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
@@ -122,7 +122,7 @@ struct WhatIDoAct: View {
 
 extension View {
     /// A choice, or a picture, in a box of its own: ringed once it's the one.
-    func tile(_ fill: Color = Theme.raised, on: Bool, edge: Color = Theme.ring) -> some View {
+    func tile(_ fill: Tone = Theme.raised, on: Bool, edge: Tone = Theme.ring) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return background(fill, in: shape)
             .overlay { if on { shape.strokeBorder(edge, lineWidth: 2) } }
@@ -158,7 +158,7 @@ struct MakeMeYoursAct: View {
                 .textFieldStyle(.plain)
                 .padding(.horizontal, Theme.gap)
                 .frame(width: width, height: 46)
-                .fieldBox(Theme.lifted, radius: Theme.cardRadius, focus: $nameFocused)
+                .fieldBox(radius: Theme.cardRadius, focus: $nameFocused)
                 .overlay {
                     if issue != nil { RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.clayInk, lineWidth: 2) }
                 }

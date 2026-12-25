@@ -90,6 +90,7 @@ struct BugReportView: View {
         .padding(.horizontal, Theme.deskGutter).padding(.top, 14).padding(.bottom, 18)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
         .background(Theme.paper)
+        .boopWindow(model.app.color)
     }
 
     private var busy: Bool { model.phase == .working }
@@ -118,7 +119,7 @@ struct BugReportView: View {
                 .foregroundStyle(Theme.ink)
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, 7).padding(.vertical, 10)
-                .fieldBox(Theme.lifted, radius: Theme.wellRadius, focus: $writing)
+                .fieldBox(radius: Theme.wellRadius, focus: $writing)
                 .frame(height: 112)
                 .accessibilityLabel("What went wrong")
             VStack(spacing: 0) {
