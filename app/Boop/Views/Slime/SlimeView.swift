@@ -104,6 +104,8 @@ struct SlimeView: NSViewRepresentable {
     let feed: SlimeFeed
     let snapshot: BoardState
     let visible: Bool
+    /// The mood it has on, whatever its board shows.
+    var mood: String?
     /// It feels your mouse as the board feels a finger.
     var feels = false
 
@@ -114,7 +116,7 @@ struct SlimeView: NSViewRepresentable {
     }
     func updateNSView(_ view: SlimeFaceView, context: Context) {
         view.touch = feels ? { [weak feed] in feed?.touch($0) } : nil
-        feed.update(snapshot, visible: visible, from: view)
+        feed.update(snapshot, mood: mood, visible: visible, from: view)
     }
     func makeCoordinator() -> SlimeFeed { feed }
     static func dismantleNSView(_ view: SlimeFaceView, coordinator: SlimeFeed) { coordinator.remove(view) }

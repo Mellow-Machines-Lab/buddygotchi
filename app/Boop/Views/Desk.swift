@@ -24,6 +24,8 @@ struct DeskLook: Equatable {
     var sits = false
     /// It's in a picture of its board.
     var onBoard = false
+    /// Its live self with this mood on, whatever its board shows.
+    var mood: String?
     /// A still look in Boop's place: one the board would draw with words
     /// of its own over it.
     var still: SmallBoop?
@@ -94,7 +96,7 @@ private struct DeskBoop: View {
         // Its live self stays, held, behind a still look: it's one page,
         // slow to make again.
         if model.showsSlime {
-            LiveBoop(model: model, width: look.boop, held: still != nil)
+            LiveBoop(model: model, width: look.boop, held: still != nil, mood: look.mood)
                 .stands(at: look.middle, look.foot, foot: FreeBoop.foot)
                 .opacity(still == nil ? 1 : 0)
         }
@@ -127,12 +129,19 @@ struct LiveBoop: View {
     @ObservedObject var model: AppModel
     let width: CGFloat
     var held = false
+    var mood: String?
 
+    /// What it shows, with its page's mood on.
+    static func snapshot(_ status: Runtime.Status?, _ mood: String?) -> BoardState {
+        var state = status?.snapshot ?? waking
+        if let mood { (state.mood, state.doing) = (mood, "idle") }
+        return state
+    }
     /// The slime while the runtime starts, before its first status.
     static let waking = BoardState(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
 
     var body: some View {
-        FreeBoop(feed: model.slime, snapshot: model.status?.snapshot ?? Self.waking, visible: model.shown && !held, width: width, feels: !held)
+        FreeBoop(feed: model.slime, snapshot: Self.snapshot(model.status, mood), visible: model.shown && !held, width: width, mood: mood, feels: !held)
     }
 }
 
@@ -143,6 +152,8 @@ struct FreeBoop: View {
     let snapshot: BoardState
     let visible: Bool
     let width: CGFloat
+    /// The mood it has on, whatever its board shows.
+    var mood: String?
     var feels = false
     @Environment(\.stillMotion) private var still
 
@@ -160,7 +171,7 @@ struct FreeBoop: View {
             if still, let image = feed.stillStage?(snapshot) {
                 Image(nsImage: image).resizable()
             } else {
-                SlimeView(feed: feed, snapshot: snapshot, visible: visible && !still, feels: feels)
+                SlimeView(feed: feed, snapshot: snapshot, visible: visible && !still, mood: mood, feels: feels)
             }
         }
         .frame(width: SlimeFaceView.stage.width * k, height: SlimeFaceView.stage.height * k)

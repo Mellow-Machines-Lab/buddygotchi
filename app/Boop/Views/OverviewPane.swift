@@ -87,7 +87,7 @@ struct Now {
 
         let light = sessions.first { $0.status == .working }.map(AgentLights.shared.light) ?? model.ownLight
         look = if !asking.isEmpty { DeskLook(light: Theme.amber) }
-            else if case .connect = kind, model.tab == .now { DeskLook(light: light, still: SmallBoop(mood: "lonely")) }
+            else if case .connect = kind, model.tab == .now { DeskLook(light: light, mood: "lonely") }
             else { DeskLook(light: light) }
     }
 }

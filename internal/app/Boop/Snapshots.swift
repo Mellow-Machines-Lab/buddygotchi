@@ -74,7 +74,7 @@ enum Snapshots {
                     guard wants("\(name)-\(dark ? "dark" : "light")") else { return }
                     (model.pane, model.tab) = (pane, tab)
                     PointedTip.shared.tip = tip
-                    do { try stage(model.status?.snapshot) } catch { fail("snapshots: \(name): \(error)") }
+                    do { try stage(LiveBoop.snapshot(model.status, Now(model).look.mood)); try stage(model.status?.snapshot) } catch { fail("snapshots: \(name): \(error)") }
                     let rep = render(PopoverView(model: model, height: height), "\(name)-\(dark ? "dark" : "light")", dark: dark, to: out, whole: whole)
                     guard rep.size == NSSize(width: Theme.width, height: height) else {
                         fail("snapshots: \(name) is \(rep.size), not the window's one size")
@@ -890,7 +890,7 @@ enum Snapshots {
             NSError(domain: "Snapshots", code: 2, userInfo: [NSLocalizedDescriptionKey: "typing to Boop: \(what)"])
         }
         let model = model(installer, status: status(sessions: [["claude", "jetpack", "work"]]))
-        try stage(model.status?.snapshot)
+        try stage(LiveBoop.snapshot(model.status, Now(model).look.mood)); try stage(model.status?.snapshot)
         model.pane = .overview
         model.talk.start()
         let window = KeyWindow(contentRect: NSRect(x: -4000, y: -4000, width: Theme.width, height: Theme.height),

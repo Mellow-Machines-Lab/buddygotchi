@@ -37,6 +37,8 @@ final class SlimeFeed: NSObject, ObservableObject {
     private var visible = false
     /// The latest `state` sent, a quiet board's first message.
     private var state: String?
+    /// The mood its page gives it, awake, whatever its board's lines say.
+    private var mood: String?
     /// A quiet board off screen draws nothing, so it's sent no `state`: the
     /// latest waits, and goes before the next other line or as it's shown.
     private(set) var stateHeld = false
@@ -173,19 +175,31 @@ final class SlimeFeed: NSObject, ObservableObject {
         guard body == nil else { return }
         if isState, mirrorsBoard, picture != nil, !visible { return stateHeld = true }
         if isState { stateHeld = false } else { sendHeld() }
-        call("window.boop.send(line)", ["line": line])
+        call("window.boop.send(line)", ["line": isState ? dressed(line) : line])
     }
 
     private func sendHeld() {
         guard stateHeld, let state else { return }
         stateHeld = false
-        call("window.boop.send(line)", ["line": state])
+        call("window.boop.send(line)", ["line": dressed(state)])
+    }
+
+    /// A `state` with its page's mood on. A quote in a name is escaped, so
+    /// only the keys themselves match.
+    private func dressed(_ state: String) -> String {
+        guard let mood else { return state }
+        return state.replacingOccurrences(of: #""mood":"[^"]*""#, with: #""mood":"\#(mood)""#, options: .regularExpression)
+            .replacingOccurrences(of: #""base":"asleep""#, with: #""base":"idle""#)
     }
 
     /// What `view` shows, and whether it's on screen. A board's Boop shows
     /// what the board's lines say instead, once there are any.
-    func update(_ snapshot: BoardState, visible: Bool, from view: SlimeFaceView) {
+    func update(_ snapshot: BoardState, mood: String? = nil, visible: Bool, from view: SlimeFaceView) {
         guard holder === view else { return }
+        if self.mood != mood {
+            self.mood = mood
+            if let state { post(state) }
+        }
         if !mirrorsBoard || !heardBoard, state != snapshot.jsonLine { post(snapshot.jsonLine) }
         show(visible)
     }

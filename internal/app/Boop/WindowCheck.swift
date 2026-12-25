@@ -38,7 +38,7 @@ enum WindowCheck {
             if let pictures { save(picture, pictures.appendingPathComponent("\(name).png")) }
         }
         let cost = cost(model)
-        touch(window, model)
+        touch(window, model, pictures)
         print("window: ok, \(cost)")
         exit(0)
     }
@@ -57,13 +57,11 @@ enum WindowCheck {
 
     /// A mouse on Boop is a finger on its board, and beside it nothing; the
     /// buttons stay the window's.
-    private static func touch(_ window: NSWindow, _ model: AppModel) {
+    private static func touch(_ window: NSWindow, _ model: AppModel, _ pictures: URL?) {
         var felt: [String] = []
         model.slime.onTouched = { line in
             if case .event(let ev) = Wire.decode(line) { felt.append("\(ev.kind) \(ev.did ?? "")") }
         }
-        model.slime.send(state(#""base":"idle","busy":0"#))
-        pause(2)
         func hand(_ path: [(CGFloat, CGFloat)], every: TimeInterval = 0.03, _ what: String, _ wants: [String]) {
             felt = []
             for (i, p) in path.enumerated() {
@@ -76,6 +74,17 @@ enum WindowCheck {
             pause(3)
         }
         let middle = Theme.width / 2
+        // With no agents connected it's lonely, whatever its board shows, and as live.
+        model.status = Snapshots.status(base: "asleep")
+        model.slime.send(state(#""base":"asleep","busy":0"#))
+        pause(3)
+        if let pictures, let picture = shot(window) { save(picture, pictures.appendingPathComponent("lonely.png")) }
+        hand([(middle, 100)], every: 0.1, "a poke at a lonely one", ["tap poked"])
+        if let pictures, let picture = shot(window) { save(picture, pictures.appendingPathComponent("lonely-again.png")) }
+        model.status = Snapshots.status(sessions: [["claude", "jetpack", "work"]])
+        model.slime.send(state(#""base":"idle","busy":0"#))
+        pause(2)
+        if let pictures, let picture = shot(window) { save(picture, pictures.appendingPathComponent("cheered.png")) }
         hand([(middle, 100)], every: 0.1, "a poke", ["tap poked"])
         hand((0..<12).map { (middle - 55 + CGFloat($0) * 10, 150) }, every: 0.06, "a stroke", ["gesture stroke"])
         hand(Array(repeating: (middle, 100), count: 30), every: 0.1, "a hold", ["gesture lean"])
