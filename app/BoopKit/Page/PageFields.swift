@@ -49,7 +49,7 @@ public struct PageFields: CheckedShape, Equatable {
         public var onCall = false, personSpeaks = false, hushed = false, raining = false
         /// An agent works, or waits on the person.
         public var agentsWork = false
-        /// The agent that waits on the person, and where.
+        /// The agents that wait on the person, where, and for what.
         public var waiting: String?
         /// What's left of each agent's usage limit, a sentence each.
         public var limits: [String] = []
@@ -124,7 +124,7 @@ public struct PageFields: CheckedShape, Equatable {
                    missesYou: true, minutesSinceBoopSpoke: 47),
         trueNow: TrueNow(clock: "Thursday, 14:14", doing: "Boop is watching claude work on \"shop\".",
                          callsThem: "Boop calls the person \"boss\" now and then: this line may, unless it's about sad news.", today: "2026-12-24", onCall: true, personSpeaks: true, hushed: true, raining: true, agentsWork: true,
-                         waiting: "codex on \"api\"", limits: ["Claude has 8% of its usage limit left. It starts over Saturday night."]),
+                         waiting: "codex on \"api\" for an OK, claude on \"blog\" with a question (2 in all)", limits: ["Claude has 8% of its usage limit left. It starts over Saturday night."]),
         recent: Recent(rows: ["[13:27] Boop said something.", "[14:11] It started raining."],
                        rowsWithBoopsWords: ["[13:27] Boop said: \"tests again? bold.\"", "[14:11] It started raining."]),
         agentTalk: AgentTalk(youAsked: "Fix the checkout total.", steps: "finding the cause; fixing the tax", resultCard: "total fixed / tests green",

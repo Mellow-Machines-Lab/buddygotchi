@@ -89,8 +89,13 @@ head, one soft tap and a short call.
 
 Press the button on the board, tap the request, or click it on the Mac, and that agent's thread
 opens. You answer *there*, in Claude or Codex. If you are quick, Boop says thanks. If you want
-the request off the screen, hold a finger still on it for a second. The agent still waits, and
-Boop says so.
+the request off the screen, hold a finger still on it for a second. That means "later", not "no":
+the agent still waits, in a dim amber, and is in front again once nothing works. The request comes
+back by itself one time, with one ring: when you return to the Mac after ten minutes or more, or
+after half an hour. Hold it off again and it only waits.
+
+A request that comes while Boop is hushed shows in amber and makes no sound. It rings once when the
+hush ends.
 
 Being away changes nothing: a request still rings when the Mac is locked, so you can hear it from
 the kitchen. It is silent only if you hushed Boop, turned it down to zero, laid it on its face, or
@@ -394,7 +399,7 @@ Your speech becomes text on the Mac itself, and Boop keeps no audio.
 | Press its button | Opens the next agent on the Mac: whoever needs you, then whoever finished last. Press again for the one after. With nobody waiting, a poke |
 | Hold its button | Talk, for up to 30 seconds |
 | Tap a request, a finish, a card or the top line | That thread opens on the Mac |
-| Hold still on a request | Puts it off. The agent still waits |
+| Hold still on a request | Puts it off. The agent still waits, and asks once more later |
 | Swipe across the row | The next agent |
 | Pull up from the row, or tap "+N" | The list of all agents |
 | Swipe a card down, or tap its × | Puts it away |

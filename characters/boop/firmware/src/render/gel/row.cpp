@@ -106,7 +106,7 @@ MiniPose miniPose(char kind) {
   if (pipWorks(kind)) return MiniPose::kWorking;
   if (pipAsks(kind)) return MiniPose::kAsking;
   if (kind == 'd' || kind == 'a') return MiniPose::kDone;
-  return kind == 'f' ? MiniPose::kFailed : MiniPose::kIdle;
+  return kind == 'f' ? MiniPose::kFailed : kind == 'l' ? MiniPose::kWaiting : MiniPose::kIdle;
 }
 
 RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
@@ -245,6 +245,7 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
       phrase = "replied";
   } else if (kind == 'l') {
     phrase = kStillWaiting;
+    l.phraseInk = l.dot = kPutOffInk;
   } else if (pipWorks(kind) || (!watched && (s.busy > 0 || workAlone))) {
     work = true;
     if (facts.term && *facts.term)

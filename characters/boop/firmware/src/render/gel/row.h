@@ -6,7 +6,8 @@
 //                   what it does now; in an amber capsule while it needs you
 //   rows 328 … 410  the row: every agent, a small Boop and a name each, in
 //                   the order sent, at even places; one that needs you in
-//                   amber with a dot, "+N" at the end
+//                   amber with a dot, one you put off in a dim amber, "+N"
+//                   at the end
 //
 // Rows are the AMOLED's 410, in proportion on any other panel.
 #pragma once
@@ -15,6 +16,7 @@
 #include "render/font.h"
 #include "render/gel/lane.h"
 #include "render/gel/mini.h"
+#include "render/palette.h"
 #include "render/screens.h"
 #include "render/surface.h"
 #include "render/types.h"
@@ -41,6 +43,8 @@ constexpr int kMoreW = 56, kMoreH = 36;
 // from either side. One that needs you has an amber dot at its top right,
 // this big, rimmed black.
 constexpr int kMiniSide = 3, kAskDot = 14, kAskDotRim = 3;
+// A request you put off: needs you's amber, dimmed, as it asks no more.
+constexpr uint16_t kPutOffInk = rgb565(168, 116, 8);
 // How far in from the panel's rounded edge anything stands (Surface::inset).
 constexpr int kEdgeGap = 4;
 

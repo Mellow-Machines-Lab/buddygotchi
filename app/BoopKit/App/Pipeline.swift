@@ -158,9 +158,11 @@ public final class Pipeline {
     func emit(_ heard: PromptIntake.Heard, about turn: Event, at now: Int64) {
         harness.emit(Event(at: now, source: turn.from ?? .mac, type: heard.kind, specificType: "reading", session: turn.session,
                            data: heard.facts))
-        // A last message asking you something: the core keeps when, for its tap.
-        if case .message(let reading) = heard, reading.asksYou, let key = TranscriptView.about(turn, facts: nil) {
-            core.asked(key, at: now)
+        // A last message: how its turn came out, for its pip; and one asking
+        // you something, the core keeps when, for its tap.
+        if case .message(let reading) = heard, let key = TranscriptView.about(turn, facts: nil) {
+            if reading.asksYou { core.asked(key, at: now) }
+            if let kind = reading.kind { run(core.endingRead(key, as: kind, at: now)) }
         }
     }
 

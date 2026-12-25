@@ -94,7 +94,7 @@ The phrase is the first of these that applies:
 | Needs you | "needs your OK", "has a question", "has a plan", or "needs you" when the kind is not known | Amber, in a dark amber capsule from y 13 to 57, 18 px wider than the group at each end |
 | A turn finished | "done", "failed", or "replied" for a chat | Green, clay, grey |
 | Work | The work's term (The strip's words), then " · 3/7" when the agent has a to-do. "working" with no term yet | Grey. Clay for a failed call |
-| Put off | "still waiting": you held a finger on its request, which answered nothing | Grey |
+| Put off | "still waiting": you held a finger on its request, which answered nothing. It is the front agent once nothing works | A dim amber (`kPutOffInk`), its small Boop awake in the row with a dim amber dot |
 | Rest | "resting" | Grey |
 
 **When it hides:**

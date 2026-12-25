@@ -24,21 +24,23 @@ extension Core {
     /// The sessions the pips show, in the order Boop first saw them
     /// (`rows`), so the row on the board keeps its places as agents change
     /// state or you pick one: the first `maxPips`, and with more than that,
-    /// those the last `state` showed (`pipsShown`), each one that needs you
-    /// and the watched one in place of the last that doesn't.
+    /// those the last `state` showed (`pipsShown`), each one that needs you,
+    /// the watched one, then each you put off, in place of the last that
+    /// doesn't.
     func pipOrder(at now: Int64) -> [String] {
         let (shown, dismissed, working, idle) = groups(at: now)
         func first(_ a: String, _ b: String) -> Bool { (rows[a] ?? .max, a) < (rows[b] ?? .max, b) }
         let all = (shown + dismissed + working + idle).map(\.key).sorted(by: first)
         guard all.count > Self.maxPips else { return all }
-        var must = Set(shown.map(\.key))
-        if let w = watched(at: now) { must.insert(w) }
+        let asking = Set(shown.map(\.key) + (watched(at: now).map { [$0] } ?? [])), putOff = Set(dismissed.map(\.key)).subtracting(asking)
         // Those the row showed last stay while they can, then the earliest.
         let kept = all.filter(pipsShown.contains)
         var pips = Array((kept + all.filter { !pipsShown.contains($0) }).prefix(Self.maxPips))
-        for key in all where must.contains(key) && !pips.contains(key) {
-            guard let at = pips.lastIndex(where: { !must.contains($0) }) else { break }
-            pips[at] = key
+        for (some, over) in [(asking, asking), (putOff, asking.union(putOff))] {
+            for key in all where some.contains(key) && !pips.contains(key) {
+                guard let at = pips.lastIndex(where: { !over.contains($0) }) else { break }
+                pips[at] = key
+            }
         }
         return pips.sorted(by: first)
     }
@@ -50,8 +52,9 @@ extension Core {
     /// pick, kept while that agent still works or holds a card, or for a
     /// minute; the front agent whose work turn just ended, while its
     /// finish plays (`finishHoldMs`); else the one Boop holds a card for (a picture beats plain
-    /// work); else the working one you last prompted; else the one whose
-    /// turn ended last.
+    /// work); else the working one you last prompted or answered; else,
+    /// nothing at work, the oldest whose request you put off, as it waits
+    /// still; else the one whose turn ended last.
     func watched(at now: Int64) -> String? {
         let (shown, dismissed, working, idle) = groups(at: now)
         let all = shown + dismissed + working + idle
@@ -72,9 +75,9 @@ extension Core {
         // the one that finished last.
         if let held = finishHold, now - held.at >= Self.finishHoldMs, !boardBusy { finishHold = nil }
         if let focus = cards.focus, all.contains(where: { $0.key == focus }) { return focus }
-        if let prompted = working.max(by: { ($0.turn.startedAt ?? 0, $0.order) < ($1.turn.startedAt ?? 0, $1.order) }) {
-            return prompted.key
-        }
+        func yours(_ s: Session) -> Int64 { max(s.turn.startedAt ?? 0, answered[s.key] ?? 0) }
+        if let latest = working.max(by: { (yours($0), $0.order) < (yours($1), $1.order) }) { return latest.key }
+        if let putOff = dismissed.first { return putOff.key }
         return all.max { ($0.turn.lastEndedAt ?? $0.lastEventAt, $0.order) < ($1.turn.lastEndedAt ?? $1.lastEventAt, $1.order) }?.key
     }
 
@@ -168,8 +171,23 @@ extension Core {
         if watched(at: now) != key || screenLocked || awayFromMac { unseen[key] = Unseen(at: now, kind: kind) }
     }
 
+    /// The last message of `key`'s turn, just ended, reads as giving up, or
+    /// as only part of it working: no win, whatever its hook said, so its
+    /// pip isn't green, nor "done" on the Mac for a give-up.
+    @discardableResult
+    func endingRead(_ key: String, as kind: MessageText.Kind, at now: Int64) -> [CoreEffect] {
+        guard kind == .stuck || kind == .partly, endings[key]?.kind == "d" || endings[key]?.kind == "a" else { return [] }
+        let pip: Character = kind == .stuck ? "f" : "s"
+        endings[key]?.kind = pip
+        unseen[key]?.kind = pip
+        if kind == .stuck { gaveUp(key) }
+        var fx: [CoreEffect] = []
+        publish(now, &fx)
+        return fx
+    }
+
     /// News from an agent you weren't watching: when its turn ended, and
-    /// its pip's kind, `d` done, `f` failed, `s` stopped (no success: the
+    /// its pip's kind, `d` done, `f` failed, `s` stopped or only part done (no success: the
     /// board draws a kind it doesn't know as idle) or `a` a chat's reply.
     struct Unseen: Equatable {
         var at: Int64
@@ -185,6 +203,10 @@ extension Core {
     /// follows, in bytes; the board cuts it shorter, with "…", where the
     /// line needs the room.
     static let maxWatchNameBytes = 28
+    /// The columns a waiting one's name is told apart in: the row shows the
+    /// same name, and has room for this many with up to three agents, and
+    /// with more, so the board cuts it no second time.
+    static let waitingColumns = 10, tightWaitingColumns = 8
 
     /// What the board calls the agent `key` in the row: its project, else
     /// its agent. When another live agent works in the same project (every
@@ -201,16 +223,28 @@ extension Core {
 
     /// `name` cut in its middle to `columns` and `max` bytes, "bud…i-api"
     /// beside "bud…i-web", when one of `others` starts the same as far as
-    /// a plain cut would show; else nil, for a plain cut. Plain ASCII only:
-    /// the board's columns are characters then.
+    /// a plain cut, at a word, would show; else nil, for a plain cut. Plain
+    /// ASCII only: the board's columns are characters then.
     static func apart(_ name: String, among others: [String], columns: Int, max: Int) -> String? {
-        let start = name.prefix(columns - 1)
-        guard name.count > columns, name.utf8.allSatisfy({ (0x20..<0x7F).contains($0) }),
+        let start = name.prefix(BoardState.cutAt(Array(name), columns - 1))
+        guard name.count > columns, !start.isEmpty, name.utf8.allSatisfy({ (0x20..<0x7F).contains($0) }),
               others.contains(where: { $0 != name && $0.hasPrefix(start) }) else { return nil }
         let head = 3, ellipsis = "\u{2026}"
         let tail = min(columns - head - 1, max - head - ellipsis.utf8.count)
         guard tail > 0 else { return nil }
         return name.prefix(head) + ellipsis + name.suffix(tail)
+    }
+
+    /// `name` for a place with room for `columns`, cut once, in a "…": in its
+    /// middle where one of `others` starts the same (`apart`), else at a word.
+    static func shortName(_ name: String, among others: [String], columns: Int) -> String {
+        let text = BoardState.drawable(name)
+        guard BoardState.width(text) > columns else { return text }
+        if let cut = apart(text, among: others, columns: columns, max: .max) { return cut }
+        let chars = Array(text)
+        var fit = 0
+        while fit < chars.count, BoardState.width(String(chars[...fit])) < columns { fit += 1 }
+        return String(chars[..<BoardState.cutAt(chars, fit)]) + "\u{2026}"
     }
 
     /// The same name, as the board's top line shows the agent the screen
@@ -235,6 +269,8 @@ extension Core {
     /// `key`'s name, uncut, as the row would show it: its project, or its
     /// thread's where two share a project.
     func threadName(of key: String) -> String { name(of: key)?.0 ?? "" }
+    /// Every live thread's.
+    var threadNames: [String] { visibleSessions.keys.map(threadName(of:)) }
 
     /// `key`'s name, uncut, and whether it's its thread's.
     private func name(of key: String) -> (String, Bool)? {
@@ -325,7 +361,12 @@ extension Core {
         snapshot.everyAgent = every > order.count ? every : nil
         if let w = watching, let at = order.firstIndex(of: w), visibleSessions[w] != nil {
             snapshot.watch = at
-            snapshot.watchName = watchLabel(of: w)
+            // One that waits on you has long words after its name, which
+            // the board would cut: told apart from the others here.
+            let waits = visibleSessions[w]?.needsSince != nil
+            let columns = order.count > 3 ? Self.tightWaitingColumns : Self.waitingColumns
+            snapshot.watchName = (waits ? Self.apart(threadName(of: w), among: names, columns: columns, max: Self.maxWatchNameBytes) : nil)
+                ?? watchLabel(of: w)
         }
     }
 }

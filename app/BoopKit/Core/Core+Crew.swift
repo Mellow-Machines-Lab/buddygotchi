@@ -174,6 +174,14 @@ extension Core {
         for key in finishes.keys where sessions[key] == nil { finishes[key] = nil }
     }
 
+    /// Session `key`'s turn, just ended, said it couldn't finish: not done, for the Mac.
+    func gaveUp(_ key: String) {
+        guard finishes[key]?.how == .done else { return }
+        finishes[key]?.how = .failed
+        if let i = earlier.firstIndex(where: { $0.key == key }) { earlier[i].finish?.how = .failed }
+        if let finish = crewFinishes[key] { crewFinishes[key] = CrewFinish(at: finish.at, status: .failed) }
+    }
+
     /// You put off signing in to `agent`: no one asks for it again until
     /// you've been back in.
     public func putOffSignIn(_ agent: Agent) {

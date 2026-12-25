@@ -9,9 +9,10 @@ namespace render::gel {
 // What a small Boop does: types, bobbing and looking down at its keys, a
 // blink now and then, and every so often a fidget (looks round, hops, yawns
 // or wiggles) that says nothing of the work; asks, taller, its eyes wide, bouncing a little; is
-// done, content, its eyes shut in a smile; failed, drooping and sad; or
-// rests, asleep, breathing slowly and now and then turning over.
-enum class MiniPose : uint8_t { kWorking, kAsking, kDone, kFailed, kIdle };
+// done, content, its eyes shut in a smile; failed, drooping and sad;
+// rests, asleep, breathing slowly and now and then turning over; or waits,
+// put off, awake and still but for a look round.
+enum class MiniPose : uint8_t { kWorking, kAsking, kDone, kFailed, kIdle, kWaiting };
 // Sprites kept at once.
 constexpr int kMinis = 8;
 // The sprite's box on a panel of this size, px: 58 × 44 on the AMOLED's

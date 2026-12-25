@@ -75,9 +75,10 @@ public enum Signs {
     /// the last one held up while another fits.
     public static func notice(_ lines: [TaggedLine], _ kind: String, thread: String? = nil, avoiding: String? = nil) -> [String] {
         let pool = lines.filter { $0.tags == ["notice", kind] }.compactMap { line -> String? in
-            if line.text.contains("{thread}"), thread == nil { return nil }
-            return drawn(line.text.replacingOccurrences(of: "{thread}", with: thread ?? "")).flatMap { fits($0) ? $0 : nil }
-        }
+            if line.text.contains("{thread}"), thread.flatMap(drawn) == nil { return nil }
+            // The name as it came: its "…" is one mark, not three dots.
+            return drawn(line.text)?.replacingOccurrences(of: "{thread}", with: thread ?? "")
+        }.filter(fits)
         return pool.count > 1 ? pool.filter { $0 != avoiding } : pool
     }
 

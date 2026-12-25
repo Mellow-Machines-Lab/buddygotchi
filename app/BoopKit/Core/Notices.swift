@@ -21,8 +21,8 @@ public enum Notices {
     public static let waitingMs: ClosedRange<Int64> = (15 * 60_000)...(60 * 60_000)
     /// At most this many a day, whichever the threads.
     public static let waitingPerDay = 3
-    /// The longest name a notice's sign has room for.
-    static let maxNameBytes = 10
+    /// The longest name a notice's sign has room for, in columns.
+    static let maxNameColumns = 10
 
     /// A thread at rest: its session, what the row calls it, and since when.
     public struct Thread: Equatable, Sendable {
@@ -40,6 +40,8 @@ public enum Notices {
         public var wall: Int64
         public var time: LocalTime
         public var resting: [Thread] = []
+        /// What every live thread is called, so a cut name is still its own.
+        public var names: [String] = []
         /// Whether an agent's request shows: nothing comes then.
         public var needsYou = false
         /// When each notice was last played, by its key (`Notice.key`).
@@ -90,7 +92,7 @@ public enum Notices {
         return m.resting.filter { waitingMs.contains(m.at - $0.since) && !rests(prefix + $0.key, kind, m) }
             .min { ($0.since, $0.key) < ($1.since, $1.key) }
             .map { t in
-                let span = Narration.span(ms: m.at - t.since).short, name = BoardState.clip(t.name, marked: true, max: maxNameBytes)
+                let span = Narration.span(ms: m.at - t.since).short, name = Core.shortName(t.name, among: m.names, columns: maxNameColumns)
                 return Notice(kind: kind, key: prefix + t.key,
                               fact: "\(t.agent)'s turn on \"\(BoardState.clip(t.name))\" ended \(span) ago, and nothing has happened there since",
                               short: "\(name) idle \(span)", thread: name)

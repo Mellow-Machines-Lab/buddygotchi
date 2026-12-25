@@ -71,16 +71,17 @@ extension Core {
         /// Advance by actual playback opportunities. A missed call never
         /// leaves a pointing phrase behind, and a long tick never catches up.
         /// `aside`: you put it behind another agent. `busy`: you're on a
-        /// call or speaking. Both pause it.
+        /// call, speaking, or asked for quiet. Both pause it. `once`: one
+        /// round is all it has left.
         mutating func due(_ id: Int?, kind: BoardState.Attention.Kind?, at now: Int64,
-                          aside: Bool, busy: Bool = false, audible: Bool, onScreen: Bool = false) -> Cue? {
+                          aside: Bool, busy: Bool = false, once: Bool = false, audible: Bool, onScreen: Bool = false) -> Cue? {
             if request != id {
                 request = id
                 self.kind = kind
                 since = now
                 roundStart = now
                 // The board's own opening ding is the first round.
-                round = aside || busy ? 0 : 1
+                round = aside || busy ? 0 : once ? Self.maxRounds : 1
                 paused = false
                 seenTo = false
                 next = .call
@@ -101,6 +102,7 @@ extension Core {
             guard id != nil, kind != nil, let cue = next else { return nil }
             if aside || busy {
                 paused = true
+                if once { round = max(round, Self.maxRounds - 1) }
                 // Back in front of the others, it rings afresh.
                 if aside { (next, deadline) = (.ring, 0) }
                 return nil
@@ -143,9 +145,16 @@ extension Core {
         }
     }
 
+    /// Whether Boop keeps its reminders to itself now: you're on a call or
+    /// speaking, or asked for quiet, by the setting or for a while.
+    func hearsNoReminder(at now: Int64) -> Bool { along.onCall || along.speaking || hushed(at: now) }
+    private func hushed(at now: Int64) -> Bool { nudgeTalk().map { talk($0, at: now) == .quiet } == true }
+
     /// The reminders of `front`'s request. `aside`: it waits while the
     /// screen follows another agent you picked, which pauses them, as a
-    /// call or your own voice does: they ring once that's over. Being
+    /// call, your own voice or a "shh" does: they ring once that's over,
+    /// after a "shh" one time only, as does a request you put off that came
+    /// back (`recall`). Being
     /// away from the Mac never does: a request calls you back to it.
     func nudge(_ front: Session?, aside: Bool = false, at now: Int64, _ fx: inout [CoreEffect]) {
         let eligible = front.flatMap { session -> Int? in
@@ -156,10 +165,10 @@ extension Core {
         }
         let audible = eligible != nil && config.volume > 0 &&
             (nudges.lastSpoken.map { now - $0 >= Nudges.speechGapMs } ?? true) &&
-            !showsListening(at: now) && nudgeTalk().map { talk($0, at: now) != .quiet } == true
+            !showsListening(at: now) && nudgeTalk() != nil
         let kind = eligible == nil ? nil : front.map { Self.kind(of: $0) }
-        guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, busy: along.onCall || along.speaking,
-                                   audible: audible, onScreen: onScreen()),
+        guard let cue = nudges.due(eligible, kind: kind, at: now, aside: aside, busy: hearsNoReminder(at: now),
+                                   once: hushed(at: now) || eligible.map(recalled.contains) == true, audible: audible, onScreen: onScreen()),
               let id = eligible, let kind else { return }
         // The clock's, not an event's: each round has its own.
         var reaction = Moment(reflex: Moment.Reflex(request: id))

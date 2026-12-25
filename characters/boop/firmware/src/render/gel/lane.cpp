@@ -400,17 +400,20 @@ bool rowTaken(const Strip& s) { return rowHasAgents(s) && std::max(s.total, s.pi
 // One of the row's items, sprite `slot`: a small Boop and its name under it.
 // The front one is whole and its name warm white; one that needs you is
 // whole too, its name amber, an amber dot at its shoulder; the others are
-// dim, their names grey, or green or clay for a turn that finished or failed.
+// dim, their names grey, or green or clay for a turn that finished or failed,
+// or with the dot, both a dim amber, for one you put off.
 void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
   const RowLayout::Item& it = layout.items[slot];
   const char kind = s.pipKind[it.pip];
   const Font& f = nameFont();
   Raster& r = l.r;
   paintMini(r.s, slot, it.miniX, it.miniY, it.front || it.asks ? 255 : kMiniDim, s.pipSlot[it.pip], 0, r.bounds);
-  if (it.asks) {
+  const bool putOff = kind == 'l';
+  const uint16_t amber = putOff ? kPutOffInk : rgb565(kAmberRgb);
+  if (it.asks || putOff) {
     const int x = it.miniX + layout.miniW - kMiniSide - 2, y = it.miniY + kAskDot / 2 + kAskDotRim;
     r.disk16(x * 16, y * 16, (kAskDot / 2 + kAskDotRim) * 16, rgb565(kGlass));
-    r.disk16(x * 16, y * 16, kAskDot * 8, rgb565(kAmberRgb));
+    r.disk16(x * 16, y * 16, kAskDot * 8, amber);
   }
   if (it.pip == s.wonPip && s.wonXp > 0) {
     // Its turn just finished: what it earned, in the name's place.
@@ -419,11 +422,11 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
     text(r, f, it.miniX + (layout.miniW - glyphCount(won) * f.w) / 2, it.nameY, won, rgb565(kXpRgb));
     return;
   }
-  const uint16_t ink = it.asks       ? rgb565(kAmberRgb)
-                       : it.front    ? rgb565(kEyeRgb)
-                       : kind == 'd' ? rgb565(kSageRgb)
-                       : kind == 'f' ? rgb565(kClayRgb)
-                                     : rgb565(kGreyRgb);
+  const uint16_t ink = it.asks || putOff ? amber
+                       : it.front        ? rgb565(kEyeRgb)
+                       : kind == 'd'     ? rgb565(kSageRgb)
+                       : kind == 'f'     ? rgb565(kClayRgb)
+                                         : rgb565(kGreyRgb);
   text(r, f, it.nameX, it.nameY, rowName(s, it.pip), ink, it.name);
 }
 
