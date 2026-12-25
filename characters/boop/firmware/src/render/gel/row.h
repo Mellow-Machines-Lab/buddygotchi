@@ -68,6 +68,8 @@ const char* askWords(char kind);
 // What a request you put off says, on the top line and in the list: your
 // hold answered nothing, so its agent waits still.
 inline constexpr const char* kStillWaiting = "still waiting";
+// And a turn that ended with no win, cut off or only partly done.
+inline constexpr const char* kStoppedShort = "stopped short";
 // The name the row shows for pip `i`: the front one's is the strip's `who`
 // (the Mac sends it no pip name).
 inline const char* rowName(const Strip& s, int i) {

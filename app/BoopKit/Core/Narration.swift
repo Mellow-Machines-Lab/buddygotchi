@@ -342,8 +342,11 @@ public struct Narration: Equatable, Sendable {
     /// for none.
     static func place(_ thread: [String: JSONValue]?) -> String? {
         guard let thread else { return nil }
-        if let w = thread["workspace"]?.string, !w.isEmpty, !looksLikeAnID(w) { return w }
-        return thread["project"]?.string.flatMap { $0 == "unknown" || $0.isEmpty ? nil : $0 }
+        return place(workspace: thread["workspace"]?.string, project: thread["project"]?.string ?? "")
+    }
+    static func place(workspace: String?, project: String) -> String? {
+        if let w = workspace, !w.isEmpty, !looksLikeAnID(w) { return w }
+        return project == "unknown" || project.isEmpty ? nil : project
     }
 
     /// Whether a name reads as an id, not a name: a part of it, split at

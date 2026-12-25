@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "render/gel/card.h"
+#include "render/gel/drawer.h"
 #include "render/gel/engine.h"
 #include "render/gel/face.h"
 #include "render/gel/finish.h"
@@ -64,15 +65,11 @@ void test_the_top_line_says_each_state() {
     uint16_t ink;
   };
   const uint16_t amber = rgb565(kAmberRgb), grey = rgb565(kNarrationRgb);
-  const Case cases[] = {{"nw", "needs your OK", amber},
-                        {"qw", "has a question", amber},
-                        {"pw", "has a plan", amber},
-                        {"dw", "done", rgb565(kSageRgb)},
-                        {"fw", "failed", rgb565(kClayRgb)},
-                        {"aw", "replied", grey},
-                        {"lw", "still waiting", kPutOffInk},
-                        {"iw", "resting", grey},
-                        {"ww", "working", grey}};
+  const Case cases[] = {
+      {"nw", "needs your OK", amber},   {"qw", "has a question", amber},     {"pw", "has a plan", amber},
+      {"dw", "done", rgb565(kSageRgb)}, {"fw", "failed", rgb565(kClayRgb)},  {"aw", "replied", grey},
+      {"sw", kStoppedShort, grey},      {"lw", "still waiting", kPutOffInk}, {"iw", "resting", grey},
+      {"ww", "working", grey}};
   for (const Case& c : cases) {
     const HeadLine l = head(Several(c.kinds).s);
     TEST_ASSERT_TRUE(l.shows);
@@ -292,13 +289,13 @@ void test_two_askers_never_read_the_same() {
   };
   const Case cases[] = {
       {"nnw", "two-askers-docs", "two-askers",
-       "two-\xE2\x80\xA6"
-       "-docs",
+       "two-a\xE2\x80\xA6"
+       "docs",
        "two-askers"},
       {"nnw", "two-askers", "two-askers..", "two-askers", "two-asker\xE2\x80\xA6"},
       {"nnw", "two-askers-docs", "landing-page",
-       "two-\xE2\x80\xA6"
-       "-docs",
+       "two-a\xE2\x80\xA6"
+       "docs",
        "landing-pa\xE2\x80\xA6"},
   };
   for (const Case& c : cases) {
@@ -311,6 +308,64 @@ void test_two_askers_never_read_the_same() {
     for (int i = 0; i < 2; ++i)
       TEST_ASSERT_TRUE(fitWidth(nameFont(), i ? c.other : c.who, l.items[i].name) <= kNameRoom);
   }
+  // Named by the Mac, three and four in the row: a name it cut in its middle
+  // loses letters before the "…" and never the end that tells it apart, and the
+  // front one's, whole on the top line, ends at a word as theirs do.
+  struct Crew {
+    const char *who, *names[3], *seen[4];
+  };
+  const Crew crews[] = {{"Search page empty state",
+                         {"Sear\xE2\x80\xA6tweak", "Se\xE2\x80\xA6rebuild", nullptr},
+                         {"Searc\xE2\x80\xA6state", "Sear\xE2\x80\xA6tweak", "Se\xE2\x80\xA6rebuild", nullptr}},
+                        {"Update dashboard charts",
+                         {"Upd\xE2\x80\xA6"
+                          "filters",
+                          "Upd\xE2\x80\xA6"
+                          "colors",
+                          "Docs"},
+                         {"U\xE2\x80\xA6"
+                          "charts",
+                          "Up\xE2\x80\xA6"
+                          "filters",
+                          "Up\xE2\x80\xA6"
+                          "colors",
+                          "Docs"}}};
+  for (const Crew& c : crews) {
+    const int n = c.names[2] ? 4 : 3;
+    Several several(n == 4 ? "wwww" : "www", 0, c.who);
+    for (int i = 1; i < n; ++i) several.s.pipName[i] = c.names[i - 1];
+    const RowLayout l(several.s, kW, kH, kCorner);
+    for (int i = 0; i < n; ++i) {
+      const char* name = i ? c.names[i - 1] : c.who;
+      TEST_ASSERT_EQUAL_STRING(c.seen[i], seen(name, l.items[i].name).c_str());
+      TEST_ASSERT_TRUE(fitWidth(nameFont(), name, l.items[i].name) <= (n == 4 ? kTightNameRoom : kNameRoom));
+    }
+  }
+  // One the Mac cut for the top line (`Core.lineColumns`) is whole beside its
+  // words, and one it cut for the list (`cellColumns`) in its cell.
+  int miniW, miniH;
+  miniSize(Surface{kW, kH, nullptr, kCorner}, miniW, miniH);
+  const int cell = DrawerLayout(kW, kH, kCorner).cellW() - miniW - 24;
+  const auto whole = [](const char* who, const char* kinds) {
+    for (; *kinds; ++kinds) {
+      Several several("www", 0, who);
+      several.s.pipKind[0] = *kinds;
+      TEST_ASSERT_FALSE_MESSAGE(head(several.s).nameFit.cut, who);
+    }
+  };
+  for (const char* who : {"Refac\xE2\x80\xA6webhooks",
+                          "Upd\xE2\x80\xA6"
+                          "dark mode",
+                          "Se\xE2\x80\xA6"
+                          "empty state",
+                          "Refactor\xE2\x80\xA6tests"}) {
+    whole(who, "nqpls");
+    TEST_ASSERT_LESS_OR_EQUAL_INT_MESSAGE(cell, stringWidth(nameFont(), who), who);
+  }
+  for (const char* who : {"Refactor\xE2\x80\xA6webhooks",
+                          "Search\xE2\x80\xA6"
+                          "empty state"})
+    whole(who, "ls");
   // Double-width letters are never halved.
   const Fit wide = fitMiddle(kLarge, "网站网站", stringWidth(kLarge, "网…站") + 2);
   TEST_ASSERT_EQUAL_INT(2, wide.keep);

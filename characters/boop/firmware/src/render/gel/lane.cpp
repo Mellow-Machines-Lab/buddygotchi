@@ -464,7 +464,8 @@ bool rowTaken(const Strip& s) { return rowHasAgents(s) && std::max(s.total, s.pi
 // The front one is whole and its name warm white; one that needs you is
 // whole too, its name amber, an amber dot at its shoulder; the others are
 // dim, their names grey, or green or clay for a turn that finished or failed,
-// or with the dot, both a dim amber, for one you put off.
+// lighter for one that replied or stopped short, or with the dot, both a dim
+// amber, for one you put off.
 void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
   const RowLayout::Item& it = layout.items[slot];
   const char kind = s.pipKind[it.pip];
@@ -491,7 +492,9 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
                        : it.front        ? rgb565(kEyeRgb)
                        : kind == 'd'     ? rgb565(kSageRgb)
                        : kind == 'f'     ? rgb565(kClayRgb)
-                                         : rgb565(kGreyRgb);
+                       // A reply, or a turn that stopped short: news too.
+                       : kind == 'a' || kind == 's' ? rgb565(kNarrationRgb)
+                                                    : rgb565(kGreyRgb);
   text(r, f, it.nameX, it.nameY, rowName(s, it.pip), ink, it.name);
 }
 

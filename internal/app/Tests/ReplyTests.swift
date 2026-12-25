@@ -358,10 +358,10 @@ final class ReplyTests: XCTestCase {
         let working = Agent(agent: "claude", places: ["landing"], workingSince: now - 4 * min)
         func sign(_ s: [Agent], _ words: String = "how's it going?") -> String { StatusReply.answer(s, words: words, at: now).sign }
         XCTAssertEqual(sign([working]), "claude: 4 min in")
-        XCTAssertEqual(sign([Agent(agent: "claude", places: [], workingSince: now - 20_000)]), "just started", "the agent left off: it won't fit")
+        XCTAssertEqual(sign([Agent(agent: "claude", places: [], workingSince: now - 20_000)]), "claude: just started")
         var checked = working
         checked.result = Result(topic: "build", outcome: "failed", at: now - min)
-        XCTAssertEqual(sign([checked], "did it work?"), "build failed", "a result of its turn, whatever it checks")
+        XCTAssertEqual(sign([checked], "did it work?"), "claude: build failed", "a result of its turn, whatever it checks")
         checked.result?.outcome = "passed"
         for words in ["is claude done?", "is it finished?", "did it finish?", "how much longer?", "is it stuck?", "how long has it been running?"] {
             XCTAssertEqual(sign([checked], words), "claude: 4 min in", "\(words): a passed check isn't a yes")
@@ -420,13 +420,13 @@ final class ReplyTests: XCTestCase {
         XCTAssertNil(answer([working, done, idle], "how's the api going?").show)
         XCTAssertEqual(answer([working, done, idle], "is codex done?").sign, "codex: resting")
         let many = (0..<120).map { Agent(agent: "claude", places: [], workingSince: $0 < 100 ? now : nil) }
-        XCTAssertLessThanOrEqual(answer(many).sign.count, Signs.maxLength)
-        XCTAssertEqual(answer(many).sign, "100 working", "both won't fit: the work alone")
+        XCTAssertLessThanOrEqual(answer(many).sign.count, StatusReply.maxLength)
+        XCTAssertEqual(answer(many).sign, "100 working, 20 idle")
     }
 
     /// Say an agent or a place and only those sessions count, the places
     /// matched as you'd say them; an agent that isn't there says so; and
-    /// every sign fits `Signs.maxLength`.
+    /// every sign fits `StatusReply.maxLength`.
     func testNamingAnAgentOrAPlace() {
         let now: Int64 = 100 * min
         let claude = Agent(agent: "claude", places: ["landing-page"], workingSince: now - 4 * min)
@@ -447,9 +447,9 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(StatusReply.shortestPlace, 3)
         XCTAssertFalse(StatusReply.mentions(StatusReply.tokens("a b c"), "ab"), "too short to match")
         XCTAssertFalse(StatusReply.mentions(StatusReply.tokens("rapid"), "api"), "a word, not part of one")
-        let long = Agent(agent: "claude", places: [], workingSince: now, result: Result(topic: "deploy", outcome: "passed", at: now))
-        XCTAssertLessThanOrEqual(StatusReply.answer([long], words: "did it work?", at: now).sign.count, Signs.maxLength)
-        XCTAssertEqual(StatusReply.answer([long], words: "did it work?", at: now).sign, "deploy passed", "the agent left off when it won't fit")
+        let long = Agent(agent: "claude", places: [], workingSince: now, result: Result(topic: "accessibility", outcome: "passed", at: now))
+        XCTAssertLessThanOrEqual(StatusReply.answer([long], words: "did it work?", at: now).sign.count, StatusReply.maxLength)
+        XCTAssertEqual(StatusReply.answer([long], words: "did it work?", at: now).sign, "accessibility passed", "the agent left off when it won't fit")
     }
 
     /// A thread is named by a word of its own too, never by an ordinary
@@ -463,8 +463,8 @@ final class ReplyTests: XCTestCase {
         }
         let form = thread("checkout-form", 2), docs = thread("docs-page", 5)
         func sign(_ words: String, _ s: [Agent]) -> String { StatusReply.answer(s, words: words, at: now).sign }
-        XCTAssertEqual(sign("how's the checkout going?", [form, docs]), "checkout: 2 min in")
-        XCTAssertEqual(sign("is the docs one done?", [form, docs]), "docs: 5 min in")
+        XCTAssertEqual(sign("how's the checkout going?", [form, docs]), "checkout-form: 2 min in")
+        XCTAssertEqual(sign("is the docs one done?", [form, docs]), "docs-page: 5 min in")
         XCTAssertEqual(sign("does the page work?", [form, docs]), "2 working", "ordinary words name none")
         XCTAssertEqual(StatusReply.naming("does the page work?", ["docs-page"]), [])
         XCTAssertEqual(StatusReply.naming("what about the form", ["checkout-form"]), ["form"])
@@ -545,8 +545,38 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(sign([working, docs, billing], "what should i look at?"), "billing needs you")
         var long = thread("landing-page-redesign")
         long.needsYou = true
-        XCTAssertEqual(sign([working, long], "who needs me?"), "landing needs you")
+        XCTAssertEqual(sign([working, long], "who needs me?"), "landing-page-re\u{2026} needs you")
+        // Two that start alike read apart, and two that ask are both named.
+        var tests = thread("Refactor payment tests"), hooks = thread("Refactor payment webhooks")
+        tests.needsYou = true
+        XCTAssertEqual(sign([tests, hooks], "who needs me?"), "Refactor\u{2026}tests needs you")
+        hooks.needsYou = true
+        XCTAssertEqual(sign([tests, hooks], "who needs me?"), "Refactor\u{2026}tests and Refacto\u{2026}webhooks need you")
+        XCTAssertEqual(sign([tests, hooks, billing], "who needs me?"), "3 need you")
+        XCTAssertLessThanOrEqual(sign([tests, hooks], "who needs me?").utf8.count, Asides.maxLength)
         XCTAssertEqual(sign([long], "who needs me?"), "claude needs you", "the only one: its agent's name will do")
+    }
+
+    /// What came while you were gone is news from your return, as in the row;
+    /// and "did anything fail?" never forgets one that did.
+    func testWhatYouMissedIsNewsWhenYouReturn() {
+        let now: Int64 = 100 * min
+        func thread(_ name: String, _ outcome: String, ago: Int64) -> Agent {
+            var s = Agent(agent: "claude", places: [name], result: Result(topic: nil, outcome: outcome, at: now - ago * min))
+            s.name = name
+            return s
+        }
+        let these = [thread("docs", "done", ago: 30), thread("nav", "failed", ago: 25)]
+        func answer(_ words: String, _ away: StatusReply.Away?) -> StatusReply.Answer {
+            StatusReply.answer(these, words: words, at: now, away: away)
+        }
+        let away = StatusReply.Away(left: now - 40 * min, back: now - min)
+        XCTAssertEqual(answer("what did i miss?", away), .init(sign: "nav: failed :(", show: .drawer))
+        XCTAssertEqual(answer("which ones finished?", away).sign, "docs: done!")
+        XCTAssertEqual(answer("how many finished?", away).sign, "1 done")
+        XCTAssertEqual(answer("how many finished?", nil).sign, "none done yet", "here all along: old news")
+        XCTAssertEqual(answer("did anything fail?", nil).sign, "nav: failed :(", "old, and still the answer")
+        XCTAssertEqual(answer("how many finished?", .init(left: now - 40 * min, back: now - StatusReply.recentMs)).sign, "none done yet")
     }
 
     /// A check asked for by its name is answered by it, with other agents
@@ -557,8 +587,8 @@ final class ReplyTests: XCTestCase {
         api.checks = ["tests": Result(topic: "tests", outcome: "failed", at: now - 3 * min), "build": Result(topic: "build", outcome: "passed", at: now - 2 * min)]
         let other = Agent(agent: "codex", places: ["web"], workingSince: now - min)
         func sign(_ words: String) -> String { StatusReply.answer([api, other], words: words, at: now).sign }
-        XCTAssertEqual(sign("did the tests pass?"), "tests failed")
-        XCTAssertEqual(sign("is the build green?"), "build passed")
+        XCTAssertEqual(sign("did the tests pass?"), "claude: tests failed")
+        XCTAssertEqual(sign("is the build green?"), "claude: build passed")
         XCTAssertEqual(sign("is codex done?"), "codex: 1 min in")
         XCTAssertEqual(sign("how many are working?"), "1 working, 1 idle")
     }

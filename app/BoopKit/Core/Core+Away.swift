@@ -26,7 +26,18 @@ extension Core {
             // Your hands brought you back, whatever the Mac's idle time says yet.
             lastInputAt = max(lastInputAt ?? .min, now)
         }
+        newsWaits(from: away, at: now)
         awayFromMac = away
         return []
+    }
+
+    /// You go (`leaving`), from your last touch of the Mac, or come back:
+    /// what comes in between is news as you return. Gone again while the last
+    /// time's is still news, it's both times'.
+    func newsWaits(from leaving: Bool, at now: Int64) {
+        if leaving, !awayFromMac, !screenLocked, newsWaitsFrom.map({ now - $0 >= StatusReply.recentMs }) ?? true {
+            newsWaitsSince = min(lastInputAt ?? now, now)
+        }
+        newsWaitsFrom = now
     }
 }

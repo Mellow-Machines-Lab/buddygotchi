@@ -1570,12 +1570,11 @@ public final class TranscriptView {
     static let instantFact = "instant"
     static let instantMs: Int64 = 1500
 
-    /// The thread `key` names: its agent, its name as its agent's app shows
-    /// it once an event brought one, else as its lines name it (its
-    /// workspace, else its project), and where it opens on the Mac.
+    /// The thread `key` names: its agent, what Boop calls it
+    /// (`SessionTracker.Session.called`), and where it opens on the Mac.
     public func who(about key: String, _ log: LogView) -> (agent: String, thread: String, opens: ThreadRef)? {
         catchUp(log)
-        return fold.sessions.sessions[key].map { ($0.agent.rawValue, BoardState.boardName($0.name) ?? Thread($0).name, $0.thread) }
+        return fold.sessions.sessions[key].map { ($0.agent.rawValue, $0.called, $0.thread) }
     }
 
     /// Each session's latest check or finished turn, caught up to `log`:

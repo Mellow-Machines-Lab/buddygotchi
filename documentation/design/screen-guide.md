@@ -92,7 +92,7 @@ The phrase is the first of these that applies:
 | Case | Says | Looks |
 | --- | --- | --- |
 | Needs you | "needs your OK", "has a question", "has a plan", or "needs you" when the kind is not known | Amber, in a dark amber capsule from y 13 to 57, 18 px wider than the group at each end |
-| A turn finished | "done", "failed", or "replied" for a chat | Green, clay, grey |
+| A turn finished | "done", "failed", "replied" for a chat, or "stopped short" for one cut off or only partly done | Green, clay, grey |
 | Work | The work's term (The strip's words), then " · 3/7" when the agent has a to-do. "working" with no term yet | Grey. Clay for a failed call |
 | Put off | "still waiting": you held a finger on its request, which answered nothing. It is the front agent once nothing works | A dim amber (`kPutOffInk`), its small Boop awake in the row with a dim amber dot |
 | Rest | "resting" | Grey |
@@ -160,8 +160,14 @@ agents, they go into "+N" in this order:
 
 So an agent that needs you never hides while a plain one shows. A name is cut
 with "…", at a word's end only when that keeps two thirds of the room. Two
-names that start the same are cut in the middle, in the row and the list
-("two-…-docs" beside "two-askers").
+names that start the same are cut in the middle, on the top line, in the row
+and the list, and keep the end that tells them apart, at a word where it fits
+("Refactor…tests" beside "Refactor…webhooks"). The Mac makes that cut, and only
+where the name is too long for its place. The board measures the letters, and
+what more it must cut comes off before the "…".
+
+An agent goes by its thread's own title, everywhere, whatever else is open. With
+no title, by its branch or worktree, else its project.
 
 ### The spacing
 

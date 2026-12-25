@@ -109,7 +109,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "b", project: "internal-tools-marketing-suite")
         let b = key(rig, "b"), order = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-…", "the row keeps its short name, cut with its mark (R3A-7)")
+        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal…", "the row keeps its short name, cut with its mark (R3A-7)")
 
         let full = CoreRig(workStream: true)
         let quotes = String(repeating: "\"", count: 40)
@@ -124,9 +124,9 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(state.fits, "\(state.jsonLine.utf8.count) \(state.jsonLine)")
     }
 
-    /// The board names an agent by its project; when two work in the same
-    /// project, by its thread's name, so "src" and "src" can be told apart.
-    func testTwoAgentsInOneFolderGoByTheirThreads() {
+    /// The board names an agent by its thread's own title, whatever else is
+    /// open: a name never changes as others in its folder open and close.
+    func testAnAgentGoesByItsThreadsTitle() {
         let rig = CoreRig(workStream: true)
         func start(_ session: String, _ project: String, _ name: String) {
             var e = rig.event(.turnStart, session: session, project: project)
@@ -136,9 +136,9 @@ final class WatchTests: XCTestCase {
         }
         start("a", "src", "Fix the login bug")
         start("b", "api", "Write the docs")
-        XCTAssertEqual(rig.state.watchName, "api", "folders apart: the folder")
+        XCTAssertEqual(rig.state.watchName, "Write the docs", "folders apart too")
         start("c", "src", "Test and polish Boop")
-        XCTAssertEqual(rig.state.watchName, "Test and polish Boop", "one folder: the thread's name, whole on the line")
+        XCTAssertEqual(rig.state.watchName, "Test and polish Boop", "whole on the line")
         XCTAssertLessThanOrEqual(rig.state.watchName?.utf8.count ?? 99, Core.maxWatchNameBytes)
         let a = key(rig, "a")
         func kind() -> Character? {
@@ -479,9 +479,12 @@ final class WatchTests: XCTestCase {
         for name in ["Checkout overflow fix", "Checkout tax rounding", "Checkout copy pass"] { send(.turnStart, name) }
         XCTAssertEqual(rig.state.watchName, "Checkout copy pass")
         send(.needsYou, "Checkout copy pass", tool: "Bash")
-        XCTAssertEqual(rig.state.watchName, "Che\u{2026}y pass", "as many columns as the row has, so it is cut once")
+        XCTAssertEqual(rig.state.watchName, "Checkout copy pass", "it fits beside the phrase, so it's whole")
         rig.note(Fx(rig.pipeline.dismiss(key(rig, "Checkout copy pass"), request: try XCTUnwrap(rig.state.attn).id, at: rig.now)))
-        XCTAssertEqual(rig.state.pipNames.last, "Che\u{2026} pass")
+        XCTAssertEqual(rig.state.pipNames.last, "\u{2026}copy pass", "in the row, from the first word the others don't share")
+        send(.turnStart, "Checkout address validation fix")
+        send(.needsYou, "Checkout address validation fix", tool: "Bash")
+        XCTAssertEqual(rig.state.watchName, "address\u{2026}", "another ends in fix, so from the word that is its own")
         let alone = CoreRig(workStream: true)
         var e = alone.event(.turnStart, project: "shop")
         e.data["name"] = "Checkout copy pass"

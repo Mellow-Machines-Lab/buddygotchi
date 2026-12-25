@@ -296,6 +296,11 @@ public final class Core {
     /// When you were last known gone (locked or away): `unseenMs` counts
     /// from there.
     var newsWaitsFrom: Int64?
+    /// Since when, for what you ask as you come back (`StatusReply.Away`).
+    var newsWaitsSince: Int64?
+    var awaySpan: StatusReply.Away? {
+        newsWaitsSince.flatMap { left in newsWaitsFrom.map { StatusReply.Away(left: left, back: $0) } }
+    }
     /// How each agent's last turn ended, for the top line while it's the
     /// front agent (`pipKind`), until it works again or `unseenMs` passes.
     var endings: [String: Unseen] = [:]
@@ -1024,6 +1029,7 @@ public final class Core {
         guard locked != screenLocked else { return [] }
         var fx: [CoreEffect] = []
         advance(to: now)
+        newsWaits(from: locked, at: now)
         screenLocked = locked
         if !locked {
             touched(at: now)
@@ -1088,11 +1094,7 @@ public final class Core {
                          restingSince: works.contains(s.key) || needs.contains(s.key) ? nil : s.turn.lastEndedAt ?? s.lastEventAt,
                          todo: works.contains(s.key) ? s.todos.map { BoardState.Todo(done: $0.done, total: $0.total) } : nil,
                          result: results[s.key], asked: asked[s.key], desk: rows[s.key])
-            // As the row has it; its folder's where it has no name of its own in a project two share.
             agent.name = threadName(of: s.key)
-            if (s.name ?? "").isEmpty, let folder = s.workspace, visibleSessions.contains(where: { $0.key != s.key && $0.value.project == s.project }) {
-                agent.name = folder
-            }
             agent.askedYou = asking[s.key] != nil
             agent.checks = checks[s.key] ?? [:]
             return agent
@@ -1102,7 +1104,8 @@ public final class Core {
     /// The threads at rest at `now`, for what Boop notices of them.
     func resting(at now: Int64) -> [Notices.Thread] {
         nativeGroups(at: now).idle.map {
-            Notices.Thread(key: $0.key, agent: $0.agent.rawValue, name: threadName(of: $0.key), since: $0.turn.lastEndedAt ?? $0.lastEventAt)
+            Notices.Thread(key: $0.key, agent: $0.agent.rawValue, name: threadName(of: $0.key), since: $0.turn.lastEndedAt ?? $0.lastEventAt,
+                           asked: asking[$0.key] != nil)
         }
     }
 
@@ -1140,7 +1143,7 @@ public final class Core {
         // The front one's as its top line says it: the list opens over it.
         let front = watched(at: now)
         let all = (shown + dismissed + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
-        let titles = all.map { BoardState.boardName($0.0.name) ?? $0.0.project }
+        let names = threadNames
         let given = snapshot
         // The rows from `skip`: as many of the window as fit the line.
         func listed(from skip: Int) -> BoardState {
@@ -1164,17 +1167,15 @@ public final class Core {
                 snapshot.list = []
                 snapshot.unlisted = all.count - skip
                 for (s, status) in window {
-                    let name = BoardState.boardName(s.name)
-                    let named = name != nil
+                    let title = s.called
                     // The row's second line: its card's words while it has one,
-                    // else the project under a thread's name.
-                    let under = cards.shown(s.key, at: now)?.text ?? (named ? s.project : nil)
+                    // else the project under a thread's own name.
+                    let under = cards.shown(s.key, at: now)?.text ?? (title == s.project ? nil : s.project)
                     let doing = busy.contains(s.key) ? stream.lanes[s.key]?.shown(at: now) ?? "" : ""
-                    let title = name ?? s.project
                     let row = BoardState.Row(
                         id: rows[s.key] ?? 0, status: status,
                         slot: config.workStream ? slot(of: s.key) : -1, agent: s.agent.rawValue,
-                        title: Self.apart(title, among: titles, columns: Self.cellColumns, max: cut.title)
+                        title: Self.apart(title, among: names, columns: Self.cellColumns, max: cut.title, spare: 1)
                             ?? BoardState.clip(title, marked: true, max: cut.title),
                         project: under.map { cut.project > 0 ? BoardState.clip($0, marked: true, max: cut.project) : "" } ?? "",
                         doing: cut.doing > 0 ? WorkStream.clip(BoardState.drawable(doing), cut.doing) : "")
@@ -1201,7 +1202,7 @@ public final class Core {
     }
 
     /// About how many columns a cell of the list has for a name.
-    static let cellColumns = 12
+    static let cellColumns = 14
 
     /// The longest title, project and doing a drawer's row carries, in
     /// bytes, each tried in turn till its rows all fit the line: as the

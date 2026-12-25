@@ -210,11 +210,11 @@ final class DrawerTests: XCTestCase {
         let rig = CoreRig(workStream: true)
         for p in ["buddygotchi-api", "buddygotchi-web", "landing"] { rig.send(.turnStart, session: p, project: p) }
         XCTAssertEqual(Set(rig.state.pipNames.filter { !$0.isEmpty }).count, 2)
-        XCTAssertEqual(Core.apart("buddygotchi-api", among: ["buddygotchi-web"], columns: 9, max: 12), "bud…i-api")
+        XCTAssertEqual(Core.apart("buddygotchi-api", among: ["buddygotchi-web"], columns: 9, max: 12), "buddy…api")
         XCTAssertNil(Core.apart("buddygotchi-api", among: ["landing"], columns: 9, max: 12))
         XCTAssertNil(Core.apart("buddygotchi-api", among: ["buddygotchi-api"], columns: 9, max: 12), "one project, two agents")
         rig.pipeline.drawer(open: true, at: rig.now)
-        XCTAssertEqual(rig.state.list?.map(\.title), ["bud…tchi-api", "bud…tchi-web", "landing"])
+        XCTAssertEqual(rig.state.list?.map(\.title), ["buddygotchi-api", "buddygotchi-web", "landing"], "a cell has room for them whole")
     }
 
     /// The board's `open`: the row it asks for from, 0 for none.

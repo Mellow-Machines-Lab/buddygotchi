@@ -316,7 +316,7 @@ public final class MomentOutput: Output {
 
     /// What the pack's table makes of what you said at `e` (`steering/words.md`).
     func heard(_ e: Event) -> SaidWords.Reading {
-        RulesDecision.Words.reading(e["words"]?.string ?? "", facts: line(e)?.facts ?? [:])
+        Self.heldOff(e) ? RulesDecision.Words.heldOff : RulesDecision.Words.reading(e["words"]?.string ?? "", facts: line(e)?.facts ?? [:])
     }
 
     /// The board's reply for a slight wave, a small hello or bye: a
@@ -358,6 +358,8 @@ public final class MomentOutput: Output {
     /// Whether `e` is something you said on push-to-talk, which a reply
     /// answers.
     static func isTalk(_ e: Event?) -> Bool { e?.type == .said }
+    /// You held a request away: answered as "not now" is (`Words.heldOff`), in the rules' own nod.
+    static func heldOff(_ e: Event?) -> Bool { e?.type == .gesture && e?.specificType == Core.dismissGesture }
 
     /// What a pass is about: its event, or for one forced from outside
     /// (a demo's), the latest that happened, but for push-to-talk's own
@@ -809,7 +811,7 @@ public final class MomentOutput: Output {
     /// The calendar's and the moment's tags a reply's sign may have at
     /// `said`: `working` and `waiting`, `low`, and what your words were.
     func replyTags(_ said: Event, _ log: LogView) -> [String] {
-        calendar(said) + moment(said) + (Fit.low(moodID(log)) ? [Self.lowTag] : []) + (Self.isTalk(said) ? heard(said).tags.sorted() : [])
+        calendar(said) + moment(said) + (Fit.low(moodID(log)) ? [Self.lowTag] : []) + (Self.isTalk(said) || Self.heldOff(said) ? heard(said).tags.sorted() : [])
     }
 
     /// The fact of the writer's line, or its silence, as company while the

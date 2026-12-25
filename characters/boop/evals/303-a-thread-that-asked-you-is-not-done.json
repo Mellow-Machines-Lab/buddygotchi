@@ -1,0 +1,13 @@
+{
+  "name": "A thread that ended with a question asked you",
+  "case": "Claude ends its turn by asking whether to open a pull request, and the person stays at the Mac but works on something else. Within the hour Boop's sign says that this thread asked them, never that it is done.",
+  "why": "Notices.Thread.asked and sign-lines' [notice waiting asked]",
+  "here": true,
+  "checks": {"signs_seen": "landing asked u|landing: ur turn"},
+  "steps": [
+    {"event": "turn started", "at": "0s", "workspace": "landing", "prompt": "write the FAQ page"},
+    {"event": "edit", "at": "10s", "workspace": "landing"},
+    {"event": "turn finished", "at": "6m", "workspace": "landing", "message": "The FAQ page answers all nine questions now. Should I open a pull request?"},
+    {"event": "wait", "at": "1h5m"}
+  ]
+}
