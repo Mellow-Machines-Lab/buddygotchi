@@ -65,7 +65,7 @@ extension MomentOutput {
     /// | anything else | nothing |
     func room(_ about: Event, _ m: MomentReading, log: LogView) -> LineRoom? {
         recall(log)
-        if m.skit == nil, Touch(about) != nil || Self.isTalk(about), let eased = eased(about, log) { return room(easing: eased) }
+        if m.skit == nil, m.slot != .wordsNews, Touch(about) != nil || Self.isTalk(about), let eased = eased(about, log) { return room(easing: eased) }
         if Self.isTalk(about) { return nil }
         if m.acknowledge {
             guard inviting?.onCall() != true, !["nod", "nothing"].contains(thanks(about, m, face: nil, log)) else { return nil }

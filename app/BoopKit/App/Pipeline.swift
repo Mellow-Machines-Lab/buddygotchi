@@ -364,6 +364,8 @@ public final class Pipeline {
             let event = harness.emit(Event(at: now, source: .mic, type: .said, row: SaidRow(specificType: by, words: cut)))
             core.replyDesk = core.listeningDesk.map { (event.seq, $0) }
             core.listeningDesk = nil
+            // "Not now" to a request that waits: its next ring leaves you time.
+            if RulesDecision.Words.read(cut, facts: [RulesDecision.Words.waitsFact: true]).putOff { core.onIt(at: now) }
             endNaps(at: now)
         }
     }

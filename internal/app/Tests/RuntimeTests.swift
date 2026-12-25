@@ -1873,7 +1873,7 @@ final class RuntimeTests: XCTestCase {
     /// with each talk's pace laid over them (`Talk.pace`), are the ones below.
     func testTheSteeringFitsItsBudgetsAndSettings() throws {
         let files = try XCTUnwrap(FileManager.default.subpaths(atPath: Self.steeringDir.path)).filter { $0.hasSuffix(".md") }.sorted()
-        XCTAssertEqual(files, (["decision/page-template.md", "feelings.md", "manners.md", "memory/nightly-instructions.md", "sign-lines/dreams.md", "writer/instructions.md", "writer/page-template.md"] + MoodOutput.moods.map { "moods/\($0.name).md" }
+        XCTAssertEqual(files, (["decision/page-template.md", "feelings.md", "manners.md", "memory/nightly-instructions.md", "sign-lines/dreams.md", "words.md", "writer/instructions.md", "writer/page-template.md"] + MoodOutput.moods.map { "moods/\($0.name).md" }
                                + ["souls/classic.md", "sign-lines/replies.md", "sign-lines/everyday.md", "souls/feral.md", "souls/gentle.md", "souls/grumpy.md", "souls/hype.md", "souls/provocative.md",
                                   "souls/sergeant.md"]).sorted())
         XCTAssertEqual(Self.steering.overBudget(), [])

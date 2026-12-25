@@ -383,14 +383,14 @@ final class RulesDecisionTests: XCTestCase {
         }
     }
 
-    /// Words it doesn't know may be bad news: it looks curious, never happy.
+    /// Words it doesn't know may be bad news: it looks curious or calm, never happy.
     func testAHuhNeverBeams() async throws {
         let said = event(.said, data: ["words": "the weather is purple"])
         for mood in ["calm", "happy", "proud"] {
             let brain = brain(mood: mood, facts: ["words": "the weather is purple"])
             for _ in 0..<6 {
-                let a = try await answers(brain, said, [question(MomentOutput.emotionKey, ["none", "curious", "happy", "pleased"])])
-                XCTAssertEqual(a[MomentOutput.emotionKey]?.choice, "curious", mood)
+                let a = try await answers(brain, said, [question(MomentOutput.emotionKey, ["none", "curious", "calm", "happy", "pleased"])])
+                XCTAssertTrue(["curious", "calm"].contains(a[MomentOutput.emotionKey]?.choice ?? ""), mood)
             }
         }
     }
@@ -478,16 +478,6 @@ final class RulesDecisionTests: XCTestCase {
         XCTAssertEqual(a[Signs.questionKey]?.choice, "hi!")
         let s = try await answers(brain(facts: ["words": "is claude done"]), event(.said, data: ["words": "is claude done"]), [sign])
         XCTAssertEqual(s[Signs.questionKey]?.choice, "facts")
-        // A sorry gets the thanks reply's words, never a thanks sign.
-        let thanks = Question(key: Signs.questionKey, text: "?", about: "x", judgeBy: "x",
-                              options: [Option("facts", "With a status reply."), Option("we rock", "With a thanks reply."),
-                                        Option("love u too", "With a thanks reply."), Option("yay!", "With a thanks reply.")])
-        for words in ["sorry, I didn't mean it", "my bad boop"] {
-            let r = try await answers(brain(facts: ["words": .string(words)]), event(.said, data: ["words": .string(words)]), [thanks])
-            XCTAssertEqual(r[Signs.questionKey]?.choice, "facts", "\(words): no sign of its own")
-        }
-        let t = try await answers(brain(facts: ["words": "thank you"]), event(.said, data: ["words": "thank you"]), [thanks])
-        XCTAssertNotEqual(t[Signs.questionKey]?.choice, "facts", "thanks keeps its signs")
     }
 
     /// The owner's rule, owned whole: "we don't get into states where the
@@ -526,7 +516,7 @@ final class RulesDecisionTests: XCTestCase {
             let react = MomentOutput(queue: { _, _ in }, blocked: { nil }, signs: RuntimeTests.steering.signs, swears: { false }, line: { _ in Line("", facts: f) },
                                      moodID: { _ in mood })
             let read = RulesDecision.read(e, facts: f), log = Transcript.log().view(now: e.at)
-            let room = read.reply.map { react.room(reply: $0, tags: [], words: f["words"]?.string ?? "", night: false) }
+            let room = read.reply.map { react.room(reply: $0, tags: RulesDecision.Words.reading(f["words"]?.string ?? "").tags.sorted(), night: false) }
                 ?? react.room(e, react.reading(e, now: e, ruled: nil), log: log)
             guard let room else { return [] }
             return RecordingSearch.fitting(Wish(purpose: .report, length: .long, facts: room.facts, subject: room.subject, face: face, mood: mood), in: .active)
@@ -611,9 +601,10 @@ final class RulesDecisionTests: XCTestCase {
     /// A wish for luck and good news get a cheer, on the sign and aloud,
     /// and praise still gets a thank-you.
     func testLuckAndNewsGetACheer() throws {
-        XCTAssertEqual(RulesDecision.Words.cheer("wish me luck!"), "luck")
-        for said in ["we shipped it!", "I got the job", "good news, I passed"] { XCTAssertEqual(RulesDecision.Words.cheer(said), "news", said) }
-        for said in ["good job", "thank you", "you're cute", "is it shipped?", "hello"] { XCTAssertNil(RulesDecision.Words.cheer(said), said) }
+        func tags(_ said: String) -> Set<String> { RulesDecision.Words.reading(said).tags }
+        XCTAssertEqual(tags("wish me luck!"), ["luck"])
+        for said in ["we shipped it!", "I got the job", "good news, I passed"] { XCTAssertTrue(tags(said).contains("news"), said) }
+        for said in ["good job", "thank you", "you're cute", "is it shipped?", "hello"] { XCTAssertTrue(tags(said).isDisjoint(with: ["luck", "news"]), said) }
         let lines = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering")).replies
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["luck"])), ["good luck!", "go go go!", "you got this!"])
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["news"])), ["yay!!", "woohoo!", "go you!"])
@@ -621,7 +612,7 @@ final class RulesDecisionTests: XCTestCase {
         let react = MomentOutput(queue: { _, _ in }, blocked: { nil })
         var rng = SplitMix64(seed: 5)
         for tag in ["luck", "news"] {
-            let room = react.room(reply: "thanks", tags: [tag], words: "", night: false)
+            let room = react.room(reply: "thanks", tags: [tag], night: false)
             for face in ["affectionate", "happy", "pleased"] {
                 let wish = Wish(purpose: try XCTUnwrap(room.purpose), length: .short, facts: room.facts, face: face)
                 let found = try XCTUnwrap(RecordingSearch.find(wish, rng: &rng), "\(tag) \(face)")

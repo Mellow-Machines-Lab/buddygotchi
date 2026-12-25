@@ -284,6 +284,7 @@ place and size.
 | personality | Who Boop is, temperament included ([CHARACTER.md](../characters/CHARACTER.md) §7) | nature | |
 | steering | The pack's text files that shape Boop's words, and what it does at the small moments | | |
 | manners | What Boop does at the small moments no brain is asked about, and how it takes a finish, one row for each case (`steering/manners.md`, `Manners`) | | |
+| what you said | The pack's table of what you may say to Boop and the reply each phrase gets (`steering/words.md`, `SaidWords`) | keywords, intents | |
 | learned feelings | The feelings' numbers, which a trainer learns from the pack's words (`steering/feelings.json`, `FeelingsNet`) | the model, the AI | `FeelingsNet` |
 | liveliness | How readily Boop asks, moves and talks, over what it learned: -1 to 1, 0 as learned, lower at work, late or lonely (`steering/feelings.json`) | energy, the Lively tier | `liveliness` |
 | tag | A fact that is true now, sent to the board | flag, label | `when` |

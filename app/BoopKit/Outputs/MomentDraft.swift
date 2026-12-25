@@ -103,8 +103,8 @@ extension MomentOutput {
         let base = ruled?.size ?? about.map { MomentRule.size($0, facts: m.facts, mood: moodID(log), manners: manners) } ?? MomentRule.small
         let replied: Reply?
         if talk {
-            let word = Self.played(Self.reply(answers), words: about?["words"]?.string ?? "")
-            replied = Reply(word: word, played: word, did: ", replying \(word)")
+            let word = Self.played(Self.reply(answers), as: about.map(heard) ?? SaidWords.Reading(reply: "huh"))
+            replied = Reply(word: word, played: word == Self.listenReply ? Self.listenClip : word, did: ", replying \(word)")
         } else {
             replied = ruled?.wave
         }
@@ -133,11 +133,13 @@ extension MomentOutput {
         let (m, ruled, talk, reply, log, choice) = (d.m, d.ruled, d.talk, d.reply, d.log, d.face)
         let strong = moodLevel(log) >= 2 || ["angry", "grumpy", "wounded", "silent_scream", "excited"].contains(choice)
         guard speaks(), !d.silent, !MomentRule.signedOut(m.facts), let about = d.about else { return }
+        // "I'm on a call" is answered with no sound.
+        if talk, replyTags(about, log).contains(Self.silentTag) { return }
         var room = ruled == nil ? self.room(about, m, log: log) : nil
         if room == nil, let reply, talk || ruled?.saysWave == true {
             let target = talk ? MomentRule.replySize(reply, base: d.base, quiet: self.talk() == .quiet, strong: strong, rng: &takes) : d.base
             let night = ruled?.night == true
-            var word = self.room(reply: reply, tags: night ? ["night"] : replyTags(about, log), words: about["words"]?.string ?? "", night: night)
+            var word = self.room(reply: reply, tags: night ? ["night"] : replyTags(about, log), night: night)
             word.length = night ? .long : Self.sizes[target].length
             if talk, self.talk() == .quiet || reply == Self.hushReply { word.atMost = .short }
             room = word
@@ -335,7 +337,8 @@ extension MomentOutput {
     /// first time in an upset the line says what would help. On Quiet the
     /// sign says it alone, or you'd never know what helps.
     func makeUp(_ d: inout Draft) {
-        if d.ruled == nil, d.asided == nil, !d.offered, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
+        // Good news or a wish for luck is no making up: its own answer stays.
+        if d.m.slot != .wordsNews, d.ruled == nil, d.asided == nil, !d.offered, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
            d.talk || Touch(about) != nil, let eased = eased(about, d.log) {
             let (moment, made) = Asides.makingUp(eased)
             if let text = aside(moment, slot: d.m.slot ?? .other, facts: d.m.facts.merging(made) { _, new in new }, calendar: calendar(about),

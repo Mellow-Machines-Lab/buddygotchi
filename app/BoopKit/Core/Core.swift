@@ -162,7 +162,9 @@ public final class Core {
     /// or away (`updateActs`).
     var chatRests = false
     /// The sessions whose turn ended asking you something, and when
-    /// (`asked`): a minute on, unanswered, Boop taps the glass once.
+    /// (`asked`): a minute on, unanswered, Boop taps the glass once. Kept
+    /// after the tap too, until you answer: what "who needs me?" says when
+    /// no request waits.
     var asking: [String: Int64] = [:]
     /// Those whose question it has tapped the glass for: once each.
     var askTapped: Set<String> = []
@@ -1061,7 +1063,8 @@ public final class Core {
     /// you; one that shows holds every reaction back, the screen answering
     /// for it.
     public func status(at now: Int64, results: [String: StatusReply.Result],
-                       asked: [String: PromptReading.Kind] = [:], forLocalReply: Bool = false) -> [StatusReply.Agent] {
+                       checks: [String: [String: StatusReply.Result]] = [:], asked: [String: PromptReading.Kind] = [:],
+                       forLocalReply: Bool = false) -> [StatusReply.Agent] {
         let (shown, dismissed, working, idle) = nativeGroups(at: now)
         // Only the local answer to "what are you doing?" includes visible
         // approvals. The model's status and history remain hook-only.
@@ -1069,11 +1072,19 @@ public final class Core {
         if forLocalReply { needs.formUnion(desktopApprovals.compactMap { $0.value.display == nil ? nil : $0.key }) }
         let works = Set(working.map(\.key)).subtracting(needs)
         return (shown + working + dismissed + idle).map { s in
-            StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
+            var agent = StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
                          needsYou: needs.contains(s.key), workingSince: works.contains(s.key) ? s.turn.startedAt ?? now : nil,
                          restingSince: works.contains(s.key) || needs.contains(s.key) ? nil : s.turn.lastEndedAt ?? s.lastEventAt,
                          todo: works.contains(s.key) ? s.todos.map { BoardState.Todo(done: $0.done, total: $0.total) } : nil,
                          result: results[s.key], asked: asked[s.key], desk: rows[s.key])
+            // As the row has it; its folder's where it has no name of its own in a project two share.
+            agent.name = threadName(of: s.key)
+            if (s.name ?? "").isEmpty, let folder = s.workspace, visibleSessions.contains(where: { $0.key != s.key && $0.value.project == s.project }) {
+                agent.name = folder
+            }
+            agent.askedYou = asking[s.key] != nil
+            agent.checks = checks[s.key] ?? [:]
+            return agent
         }
     }
 

@@ -245,8 +245,8 @@ final class LimitsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(ask("how much claude is left?", [claude, codex]), "claude: 8% left")
         XCTAssertEqual(ask("what's my usage?", [claude, codex]), "claude 8% codex 60%")
         XCTAssertEqual(ask("what's the codex limit", [claude]), "i can't see that")
-        for words in ["how much claude is left?", "what's my usage?"] { XCTAssertTrue(StatusReply.isWorkQuestion(words), words) }
-        XCTAssertFalse(StatusReply.asksLimits(StatusReply.tokens("how much is left to do?")))
+        for words in ["how much claude is left?", "what's my usage?"] { XCTAssertEqual(RulesDecision.Words.reading(words), .init(reply: "status", tags: ["limits"], miss: "dunno"), words) }
+        XCTAssertFalse(RulesDecision.Words.reading("how much is left to do?").tags.contains("limits"))
     }
 
     func testTheNewsOfALimitShowsOnce() {

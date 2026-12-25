@@ -66,7 +66,8 @@ extension Decision {
     /// rule's reading of that: change them together.
     private static func fitsReplies(_ replies: [String]) -> String {
         "With \(MomentOutput.article(replies[0])) \(replies.joined(separator: " or ")) reply"
-            + (replies.contains("dunno") ? " (dunno, a huh to a question)." : ".")
+            + (replies.contains("dunno") ? " (dunno, a huh to a question)."
+                : replies.contains(MomentOutput.listenReply) ? " (listen, a huh to something it was told)." : ".")
     }
     private static func fits(_ caption: Option, _ reply: String) -> Bool {
         caption.what.contains(" \(reply) reply") || caption.what.contains(" \(reply) or")
@@ -80,10 +81,8 @@ extension Decision {
         let none = q.options.first { $0.name == "none" || $0.name == "facts" }?.name
         if q.options.contains(where: { $0.name == "facts" }) {
             guard let reply = call.read.reply, reply != "status" else { return "facts" }
-            // A sorry is answered by the thanks reply's words, but no
-            // thanks sign answers a sorry ("we rock", "yay!"): none.
-            if call.read.slot == .wordsSorry { return none }
-            let fits = captions.filter { Self.fits($0, reply) }
+            let plays = reply == "huh" ? call.read.plays ?? reply : reply
+            let fits = captions.filter { Self.fits($0, plays) }
             return fits.isEmpty ? none : fits[Int(call.roll % UInt64(fits.count))].name
         }
         guard !captions.isEmpty else { return none }

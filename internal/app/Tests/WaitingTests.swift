@@ -94,6 +94,20 @@ final class WaitingTests: XCTestCase {
         XCTAssertEqual(tick(rig, 2 * minute).filter(\.ring).count, 1, "once a request")
     }
 
+    func testPuttingItOffInWordsLeavesYouTimeToo() {
+        let rig = rig()
+        ask(rig)
+        _ = tick(rig, 3000)
+        rig.said("not now")
+        XCTAssertTrue(tick(rig, 140_000).isEmpty, "as opening its thread does")
+        XCTAssertEqual(tick(rig, 20_000).filter(\.ring).count, 1, "then it asks once more")
+        let asked = self.rig()
+        ask(asked)
+        _ = tick(asked, 3000)
+        asked.said("who needs me?")
+        XCTAssertFalse(tick(asked, 60_000).filter(\.ring).isEmpty, "a question puts nothing off")
+    }
+
     // MARK: Your answer
 
     /// Your coming back to a request plays its hello once you've answered,

@@ -880,32 +880,39 @@
 {"line": "sentence.madeup.feel-better", "words": "Okay. I feel better", "purpose": "relief", "needs": ["made_up_sad"], "say_when": "Boop was sad, and the person made it feel better."}
 {"line": "sentence.madeup.feel-better", "words": "Okay. I feel better", "purpose": "relief", "needs": ["made_up_cross"], "say_when": "Boop is no longer cross."}
 {"line": "reply.yes", "words": "Mhm", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Mhm", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.yes", "words": "Mm-hm!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Mm-hm!", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.yes", "words": "Uh-huh", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Uh-huh", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.yes", "words": "Yes", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Yup", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Sure", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Okay", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "You bet", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "You bet", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.yes", "words": "Of course", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Of course", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.yes", "words": "Yes yes", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Sure thing", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Sure thing", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.yes", "words": "Yep", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
-{"line": "reply.yes", "words": "Got it", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Got it", "purpose": "yes", "needs": ["requested"], "say_when": "The person wants Boop to do something."}
 {"line": "reply.yes", "words": "Naturally, naturally", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
-{"line": "reply.yes", "words": "At your service", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "At your service", "purpose": "yes", "needs": ["requested"], "say_when": "The person wants Boop to do something."}
 {"line": "reply.yes", "words": "Mm-hm", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Mm-hm", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.yes", "words": "Certo!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Claro!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Oui oui!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
-{"line": "reply.yes", "words": "Hai!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "Hai!", "purpose": "yes", "needs": ["you_spoke", "retired"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Jawohl!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Absolutely!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Definitely", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Indeed!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Totally", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Oh, yes", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
-{"line": "reply.yes", "words": "You got it", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
+{"line": "reply.yes", "words": "You got it", "purpose": "yes", "needs": ["requested"], "say_when": "The person wants Boop to do something."}
 {"line": "reply.yes", "words": "Right you are", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Oh, for sure", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
 {"line": "reply.yes", "words": "Yes, exactly!", "purpose": "yes", "needs": ["you_spoke"], "say_when": "Boop agrees with the person."}
@@ -936,30 +943,30 @@
 {"line": "reply.no", "words": "No", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Never", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "No way", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Not today", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Not today", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
 {"line": "reply.no", "words": "Nope nope", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Not me", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Not me", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
 {"line": "reply.no", "words": "Not quite", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Easy there", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Personal space", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Easy there", "purpose": "no", "needs": ["you_spoke", "retired"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Personal space", "purpose": "no", "needs": ["you_spoke", "retired"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Pfft", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Tsk...", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Hmph", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Basta", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Basta", "purpose": "no", "needs": ["you_spoke", "retired"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Negative", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Nay", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Nope, sorry", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Not really", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "No, thank you", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "No can do", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "No can do", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
 {"line": "reply.no", "words": "No dice", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "I think not", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Afraid not", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Afraid not", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
 {"line": "reply.no", "words": "Sorry, no", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Nice try, though", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "Count me out", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "Nice try, though", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
+{"line": "reply.no", "words": "Count me out", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
 {"line": "reply.no", "words": "A little nope", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
-{"line": "reply.no", "words": "No deal", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
+{"line": "reply.no", "words": "No deal", "purpose": "no", "needs": ["requested"], "say_when": "The person wants Boop to do something. Boop says no."}
 {"line": "reply.no", "words": "Nuh uh uh", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Uh uh", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
 {"line": "reply.no", "words": "Mm mm mm", "purpose": "no", "needs": ["you_spoke"], "say_when": "Boop does not agree with the person."}
@@ -985,7 +992,7 @@
 {"line": "reply.huh", "words": "Say what?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "One more time?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Missed a bit", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
-{"line": "reply.huh", "words": "Wait a second", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
+{"line": "reply.huh", "words": "Wait a second", "purpose": "unsure", "needs": ["you_spoke", "misheard", "retired"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Which bit?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Who, me?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "What was that?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
@@ -996,15 +1003,15 @@
 {"line": "reply.huh", "words": "Hang on, what?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Did I mishear?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Was that for me?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
-{"line": "reply.huh", "words": "Oh, wait", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
-{"line": "reply.huh", "words": "Wait, wait", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
+{"line": "reply.huh", "words": "Oh, wait", "purpose": "unsure", "needs": ["you_spoke", "misheard", "retired"], "say_when": "Boop did not understand what the person said."}
+{"line": "reply.huh", "words": "Wait, wait", "purpose": "unsure", "needs": ["you_spoke", "misheard", "retired"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Hmm, what", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Uh, again", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Sorry, one more", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "A little clearer", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Try once more", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
-{"line": "reply.huh", "words": "Hold on", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
-{"line": "reply.huh", "words": "Just a second", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
+{"line": "reply.huh", "words": "Hold on", "purpose": "unsure", "needs": ["you_spoke", "misheard", "retired"], "say_when": "Boop did not understand what the person said."}
+{"line": "reply.huh", "words": "Just a second", "purpose": "unsure", "needs": ["you_spoke", "misheard", "retired"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "My little ears", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Another go", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Once more", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
@@ -1025,6 +1032,7 @@
 {"line": "reply.dunno", "words": "Who knows?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Hmm, perhaps", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Hm?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
+{"line": "reply.dunno", "words": "Hm?", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.dunno", "words": "Boh?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Eeto...", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Unsure", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
@@ -1050,6 +1058,7 @@
 {"line": "reply.dunno", "words": "Um, uh...", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Uhhh...", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.hello", "words": "Oh!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
+{"line": "reply.hello", "words": "Oh!", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.hello", "words": "Heyy", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Hiya", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Yo", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
@@ -1157,7 +1166,7 @@
 {"line": "reply.thanks", "words": "Team effort", "purpose": "cheer", "needs": ["good_news", "shipped"], "say_when": "The person says that the work went out or that they won together."}
 {"line": "reply.thanks", "words": "Love you too", "purpose": "thanks", "needs": ["praised", "loved"], "say_when": "The person says that they love Boop."}
 {"line": "reply.thanks", "words": "Love", "purpose": "thanks", "needs": ["praised", "loved"], "say_when": "The person says that they love Boop."}
-{"line": "reply.thanks", "words": "Forgiven", "purpose": "thanks", "needs": ["praised", "sorry"], "say_when": "The person says sorry to Boop."}
+{"line": "reply.thanks", "words": "Forgiven", "purpose": "thanks", "needs": ["sorry"], "say_when": "The person says sorry to Boop."}
 {"line": "reply.thanks", "words": "Heh, obviously", "purpose": "brag", "needs": ["praised", "sassy"], "say_when": "The person praises Boop, and it is smug about it."}
 {"line": "reply.thanks", "words": "Yay", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Woo", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
@@ -1166,28 +1175,35 @@
 {"line": "reply.thanks", "words": "Good stuff", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Hehe", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Aww", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "Aww", "purpose": "thanks", "needs": ["sorry"], "say_when": "The person says sorry to Boop."}
+{"line": "reply.thanks", "words": "Aww", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.thanks", "words": "Aw, shucks", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
-{"line": "reply.thanks", "words": "Anytime", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "Aw, shucks", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
+{"line": "reply.thanks", "words": "Anytime", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.thanks", "words": "We rock", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Mmm", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Hug", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "Hug", "purpose": "thanks", "needs": ["sorry"], "say_when": "The person says sorry to Boop."}
 {"line": "reply.thanks", "words": "Aww, you", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Big hug", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "Big hug", "purpose": "thanks", "needs": ["sorry"], "say_when": "The person says sorry to Boop."}
 {"line": "reply.thanks", "words": "Sweet", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Boop", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Happy circuits", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
-{"line": "reply.thanks", "words": "No biggie", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "No biggie", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
+{"line": "reply.thanks", "words": "No biggie", "purpose": "thanks", "needs": ["sorry"], "say_when": "The person says sorry to Boop."}
 {"line": "reply.thanks", "words": "Boop back", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Eep!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
-{"line": "reply.thanks", "words": "Prego!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
-{"line": "reply.thanks", "words": "De rien!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
-{"line": "reply.thanks", "words": "De nada!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "Prego!", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
+{"line": "reply.thanks", "words": "De rien!", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
+{"line": "reply.thanks", "words": "De nada!", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.thanks", "words": "Ehehe, kawaii!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Hehe, joa!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Lovely!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Blushing!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Warm fuzzies", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Right back atcha!", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
+{"line": "reply.thanks", "words": "Right back atcha!", "purpose": "thanks", "needs": ["thanked"], "say_when": "The person thanks Boop."}
 {"line": "reply.thanks", "words": "You got me smiling", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "You make me glow", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
 {"line": "reply.thanks", "words": "Aw, my heart", "purpose": "thanks", "needs": ["praised"], "say_when": "The person is kind to Boop or thanks it."}
@@ -1291,17 +1307,18 @@
 {"line": "reply.comfort", "words": "Mm...", "purpose": "complain", "needs": ["poked", "boop_low"], "say_when": "Someone pokes a cross or sad Boop, once."}
 {"line": "reply.comfort", "words": "Aww", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Mm...", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "There", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "There", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Hug", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Okay", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Okay", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "I'm here", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "It's okay", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "It's okay", "purpose": "thanks", "needs": ["sorry"], "say_when": "The person says sorry to Boop."}
 {"line": "reply.comfort", "words": "Deep breath", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "There there", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Oh dear", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Aww...", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Jia you!", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Gwaenchana", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Jia you!", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Gwaenchana", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Breathe", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "One little breath", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Right beside you", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
@@ -1312,6 +1329,7 @@
 {"line": "reply.comfort", "words": "No rush", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Sending a squeeze", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "I hear you", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "I hear you", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.comfort", "words": "One step together", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Stay a moment", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "You matter", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
@@ -1324,14 +1342,14 @@
 {"line": "reply.comfort", "words": "Bit by bit", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Steady now", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Tiny steps", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "One thing", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "One thing", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Small steps", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "One little step", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Deep breaths", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "One breath at a time", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Together", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Together", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "No hurry", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Soft landing", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Soft landing", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Safe here", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Easy now", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Lean a little", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
@@ -1404,7 +1422,7 @@
 {"line": "reply.status", "words": "Peek", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}
 {"line": "reply.status", "words": "Looky look", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}
 {"line": "reply.status", "words": "Peep!", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}
-{"line": "reply.status", "words": "Ta-daah!", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}
+{"line": "reply.status", "words": "Ta-daah!", "purpose": "report", "needs": ["retired"], "say_when": "Never: a sound does not answer a question."}
 {"line": "reply.status", "words": "Look here", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}
 {"line": "reply.status", "words": "This bit here", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}
 {"line": "reply.status", "words": "A little peek", "purpose": "report", "needs": ["asked_status"], "say_when": "The person asks how the agents are doing."}

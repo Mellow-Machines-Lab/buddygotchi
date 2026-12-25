@@ -423,8 +423,8 @@ final class LineWriterTests: XCTestCase {
 
     func testAHeardEventStandsInForTheKeyWords() {
         let log = Log()
-        let said = log.append(Event(at: 1000, source: .mac, type: .said, specificType: "typed", data: ["words": "you're not stupid at all"]), now: 1000)
-        let rules = RulesDecision(facts: { $0 == said.seq ? ["words": "you're not stupid at all"] : nil }, mood: { _, _ in ("calm", 1) })
+        let said = log.append(Event(at: 1000, source: .mac, type: .said, specificType: "typed", data: ["words": "your stupid jokes are the best"]), now: 1000)
+        let rules = RulesDecision(facts: { $0 == said.seq ? ["words": "your stupid jokes are the best"] : nil }, mood: { _, _ in ("calm", 1) })
         XCTAssertEqual(rules.tokens(log.view(now: 2000)).map(\.what), [.rudeWords])
         _ = log.append(Event(at: 1500, source: .boop, type: .heard, specificType: "kind",
                              data: ["about": .int(Int64(said.seq)), "at": "boop"]), now: 1500)
@@ -470,11 +470,11 @@ final class LineWriterTests: XCTestCase {
         defer { run.stop() }
         try run.start()
         settle(run)
-        run.said("you're not stupid at all")
+        run.said("your stupid jokes are the best")
         settle(run)
         XCTAssertEqual(stub.texts.count, 1)
         let wake = try XCTUnwrap(stub.texts.first)
-        XCTAssertTrue(wake.contains("you're not stupid at all"), wake)
+        XCTAssertTrue(wake.contains("your stupid jokes are the best"), wake)
         XCTAssertTrue(wake.hasSuffix("HEARD? AT? SAY? FACE?"), wake)
         let events = run.home.sync { Array(run.harness.log.events) }
         let said = try XCTUnwrap(events.last { $0.type == .said })
