@@ -94,11 +94,12 @@ public enum RecordingSearch {
             && (!facts.contains(.boopLow) || r.label.needs[0] != .finished || r.label.needs.contains(.boopLow))
     }
 
-    /// Every line that could be said: true, and recorded for the face.
-    static func fitting(_ wish: Wish, in pack: CharacterPack) -> [LabelledRecording] {
+    /// Every line that could be said: true, and recorded for the face, or
+    /// with `anyFace` for any.
+    static func fitting(_ wish: Wish, anyFace: Bool = false, in pack: CharacterPack) -> [LabelledRecording] {
         let byFact = LabelledRecording.byFact(pack)
         return wish.allFacts.flatMap { byFact[$0] ?? [] }.filter {
-            $0.take.title == wish.title && $0.length <= wish.atMost && $0.take.ms <= wish.maxMs && Fit.voices($0.take, face: wish.face, mood: wish.mood)
+            $0.take.title == wish.title && $0.length <= wish.atMost && $0.take.ms <= wish.maxMs && (anyFace || Fit.voices($0.take, face: wish.face, mood: wish.mood))
                 && isTrue($0, wish.allFacts, subject: wish.subject, mood: wish.mood)
         }
         // In one order, so a seed repeats a run.

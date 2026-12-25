@@ -516,15 +516,22 @@ void Kit::pump(uint32_t t) {
       continue;
     }
     JsonDocument doc;  // owns the args while the hooks run
-    deserializeJson(doc, args_[w.slot], w.len);
-    removeWaiting(0);
     Do c;
-    c.key = w.key, c.id = w.id, c.what = w.what, c.name = nameOf(w.what);
-    c.play = Play::kNext, c.ttl = w.ttl, c.from = w.from;
-    c.args = doc.as<JsonObjectConst>();
+    first(c, doc);
+    removeWaiting(0);
     take(c, t);
   }
   pumping_ = false;
+}
+
+bool Kit::first(Do& c, JsonDocument& doc) const {
+  if (!nWaiting_) return false;
+  const Waiting& w = waiting_[0];
+  deserializeJson(doc, args_[w.slot], w.len);
+  c.key = w.key, c.id = w.id, c.what = w.what, c.name = nameOf(w.what);
+  c.play = Play::kNext, c.ttl = w.ttl, c.from = w.from;
+  c.args = doc.as<JsonObjectConst>();
+  return true;
 }
 
 void Kit::expire(uint32_t t) {

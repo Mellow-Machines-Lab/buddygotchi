@@ -258,7 +258,7 @@ place and size.
 | the speaking head | The rule for whether a moment gets words (`Feelings.Speaking`) | | `react.speak` |
 | turn digest | What only the writer is told about a turn: your prompt's start, the agent's last words, its recap (`TurnDigest`) | turn summary | |
 | Standard, Lively | Who writes the words: the rules, with recorded takes, or the writer, in the soul you pick (`Tier`) | premium, plus, tier, thinks with (as a setting) | `mind` |
-| the ladder | How a recorded take is found for the writer's line: a close match, a plain line, a sound (`NearestRecording`) | fallback voice | `ladder`, `ladder_score` |
+| the ladder | How a recorded take is found for the writer's line: one that means it, else a sound (`NearestRecording`); `plain` is the rules' own, when the writer has no line | fallback voice | `ladder`, `ladder_score` |
 | full voice | Lively with a speech key: the writer's line said aloud in the made voice (`LiveSpeaker`). In the UI, "Live voice" | spoken mode | `speaksLive` |
 | soul | Who Boop is in words, one of seven you choose from (`Soul`) | profile, persona, character | `soul` |
 | temperament | The lean a soul may give the rules: gentle, grumpy or provocative (`Temperament`) | heart | `temperament` |

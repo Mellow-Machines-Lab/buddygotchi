@@ -12,6 +12,7 @@ TRUE NOW
 Thursday, 14:04. Today is 2026-12-10.
 Boop is happy, level 1 of 3.
 Feels: happy 0.6, proud 0.5
+Boop is awake at its desk; no agent is working.
 It is raining.
 
 RECENTLY

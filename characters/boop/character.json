@@ -17,23 +17,23 @@
   "acts": {
     "build": {
       "start": "{name} is watching the build run.",
-      "pass": "{name} hops: the strip says build passed.",
-      "fail": "{name} flinches: the strip says build failed."
+      "pass": "{name} hops: the screen says build passed.",
+      "fail": "{name} flinches: the screen says build failed."
     },
     "tests": {
       "start": "{name} is watching the tests run.",
-      "pass": "{name} hops: the strip says tests passed.",
-      "fail": "{name} flinches: the strip says tests failed."
+      "pass": "{name} hops: the screen says tests passed.",
+      "fail": "{name} flinches: the screen says tests failed."
     },
     "push": {
       "start": "{name} is watching the push go.",
-      "pass": "{name} hops: the strip says push passed.",
-      "fail": "{name} flinches: the strip says push failed."
+      "pass": "{name} hops: the screen says push passed.",
+      "fail": "{name} flinches: the screen says push failed."
     },
     "deploy": {
       "start": "{name} is watching the deploy go.",
-      "pass": "{name} hops: the strip says deploy passed.",
-      "fail": "{name} flinches: the strip says deploy failed."
+      "pass": "{name} hops: the screen says deploy passed.",
+      "fail": "{name} flinches: the screen says deploy failed."
     }
   },
   "lasting": [

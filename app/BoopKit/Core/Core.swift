@@ -588,16 +588,18 @@ public final class Core {
     /// line said aloud that no sign draws), in `face` or the mood's own,
     /// and `words` said aloud in live speech (`sound`), or by the board with
     /// the recording nearest to them (`said`, `NearestRecording`), or only
-    /// shown; `saidBy` keeps which (`DidRow.saidBy`). Nothing while
-    /// something needs you or Boop listens. Said aloud, its record counts
+    /// shown; `saidBy` keeps which (`DidRow.saidBy`). Nothing while Boop
+    /// listens, or something needs you, but for an answer to your words
+    /// (`reply`), whose sign shows under the request. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't. `facts` go on its record: the
     /// idle beat it brought up.
     public func writerSays(_ words: String, sign: String?, face: String?, sound: Sound? = nil, said: NearestRecording.Pick? = nil, saidBy: String? = nil, touch: Bool = false, work: Bool = false,
-                         waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
-        guard !needsYouShowing, !showsListening(at: now) else { return [] }
+                         reply: String? = nil, show: Moment.Screen? = nil, waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
+        guard !needsYouShowing || reply != nil, !showsListening(at: now) else { return [] }
         let face = face ?? mood()
         var thought = Moment.Thought(face: face, loops: 1, sign: sign, low: true)
+        (thought.reply, thought.show) = (reply, needsYouShowing ? nil : show)
         thought.waitsMs = waitsMs
         var facts = facts
         facts[MomentOutput.saidByFact] = saidBy.map { .string($0) }
@@ -623,10 +625,12 @@ public final class Core {
     /// are said after all, so a writer in trouble costs no moment its voice.
     /// `sign` and `show` are the status card's, for a question it left
     /// unanswered (`Runtime.writerStatus`).
-    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: Moment.Screen? = nil, for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
-        guard !takes.isEmpty || sign != nil, !needsYouShowing, !showsListening(at: now) else { return [] }
+    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: Moment.Screen? = nil, reply: String? = nil, for seq: Int?, about: Int? = nil,
+                         at now: Int64) -> [CoreEffect] {
+        guard !takes.isEmpty || sign != nil, !needsYouShowing || reply != nil, !showsListening(at: now) else { return [] }
         var thought = Moment.Thought(face: mood(), loops: sign == nil ? 1 : 2, voice: .recorded(takes), sign: sign)
-        thought.show = sign == nil ? nil : show
+        thought.reply = reply
+        thought.show = sign == nil || needsYouShowing ? nil : show
         let m = Moment(about: about ?? seq, thought: thought)
         var did = Event.did("", for: seq, action: m.name, by: "rule",
                             facts: ["takes": .array(takes.map { .string($0.id) }), NearestRecording.stepFact: .string(NearestRecording.Step.plain.rawValue)], at: now)

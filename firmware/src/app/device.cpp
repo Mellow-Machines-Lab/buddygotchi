@@ -524,8 +524,9 @@ const char* Device::refuse(const Do& c, uint32_t t) {
   if (c.what == kCall) return b_.callShows(t) ? nullptr : "hidden";
   live_.parsed = parse(c, t);
   const char* why = b_.admit(live_.parsed, t);
-  // It cuts the invite waiting, before its reaction's `ended`.
-  if (!why) b_.dropInvite(t);
+  // It cuts the invite waiting, before its reaction's `ended`; a line goes
+  // over it.
+  if (!why && !Behaviour::isLine(live_.parsed)) b_.dropInvite(t);
   drain();  // a listening reaction the reply ended
   if (why) live_.parsed = ReactionIn{};
   return why;
@@ -613,6 +614,13 @@ void Device::onDo(const Do& c, uint32_t t) {
 void Device::advance(uint32_t t) {
   b_.advance(t, kit().rng());
   drain();
+  // A line that waits goes up over the pose, which holds: behind it, the line
+  // would be old by the time the pose is over.
+  if (const uint32_t posing = b_.posing()) {
+    JsonDocument doc;
+    Do next;
+    if (kit().first(next, doc) && next.what == kReact && Behaviour::isLine(parse(next, t))) kit().rest(posing);
+  }
   if (live_.restKey && !after(live_.restAt, t)) kit().rest(live_.restKey), live_.restKey = 0;
 }
 
@@ -1470,7 +1478,7 @@ void Device::render(uint32_t t) {
     b_.face().color(b_.model().color);
     b_.face().card(cardShow(t));
     b_.face().swipe(live_.swipeDx);
-    if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.bubble(t), b_.caption(t),
+    if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.words(t), b_.caption(t),
                         b_.sign(t), b_.done(t), b_.strip(t), dirty_))
       return;
   }

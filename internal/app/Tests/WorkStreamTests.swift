@@ -43,7 +43,7 @@ final class WorkStreamTests: XCTestCase {
         return sent
     }
 
-    /// A word that comes forward says what the strip says, cut to 14
+    /// A word that comes forward says what the screen says, cut to 14
     /// bytes at a word; a big edit lands as its file and lines.
     func testEachCallsWord() {
         let rig = CoreRig(workStream: true)
@@ -503,7 +503,7 @@ final class WorkStreamTests: XCTestCase {
     func testADeployIsCalledADeploy() {
         let pack = CharacterPack.active
         XCTAssertEqual(EventLine.actEnded(agent: "claude", kind: "deploy", thread: "\"api\"", passed: false, name: "Boop", pack: pack),
-                       "claude's deploy failed on \"api\". Boop flinches: the strip says deploy failed.")
+                       "claude's deploy failed on \"api\". Boop flinches: the screen says deploy failed.")
         XCTAssertEqual(Narration.actEnded("deploy", passed: true, on: " on api", name: "Boop").cause, "The deploy on api went out.")
         XCTAssertEqual(Narration.act("deploy", agent: "claude", on: "", name: "Boop").cause, "claude is deploying.")
         XCTAssertEqual(WorkStream.actNamed(Event(at: 0, source: .boop, type: .act, row: ActRow(specificType: "push", session: "claude/a", words: "deploy"))), "deploy")
@@ -564,9 +564,9 @@ final class WorkStreamTests: XCTestCase {
             return rig.views[before...].filter(\.wakesBrain).map(\.line)
         }
         XCTAssertEqual(woke("1", program: "git push"), [], "the start")
-        XCTAssertEqual(woke("1", program: "git push", failed: false), [#"claude's push went through on "landing", and the turn goes on. Boop hops: the strip says push passed."#])
+        XCTAssertEqual(woke("1", program: "git push", failed: false), [#"claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed."#])
         XCTAssertEqual(woke("2", program: "git push"), [])
-        XCTAssertEqual(woke("2", program: "git push", failed: true), [#"claude's push failed on "landing". Boop flinches: the strip says push failed."#])
+        XCTAssertEqual(woke("2", program: "git push", failed: true), [#"claude's push failed on "landing". Boop flinches: the screen says push failed."#])
         XCTAssertEqual(woke("3", topic: "tests", program: "make test"), [])
         XCTAssertEqual(woke("3", topic: "tests", program: "make test", failed: false), [], "a check passing is no news")
     }

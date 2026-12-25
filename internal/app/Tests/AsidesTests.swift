@@ -206,7 +206,7 @@ final class AsidesTests: XCTestCase {
     /// pack fits two rows of 26 with a short fill and a two-digit `{n}`,
     /// and a row too long for a long fill is left out, never cut.
     func testEveryAsideFitsTheLowSign() throws {
-        XCTAssertEqual(Asides.maxLength, 40)
+        XCTAssertEqual(Asides.maxLength, 50)
         XCTAssertEqual(Asides.rowLength, 26)
         XCTAssertEqual(Asides.whatLength, 24)
         let asides = rows.filter { $0.tags.first == "aside" }

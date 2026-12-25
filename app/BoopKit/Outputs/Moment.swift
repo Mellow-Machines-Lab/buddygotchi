@@ -228,8 +228,9 @@ public struct Moment: Equatable, Sendable {
 
     /// What it tells you, read rather than seen: its words, and under them
     /// the fact a status reply holds up, which is the answer. With no words,
-    /// its sign.
+    /// its sign; and a written line's own, whatever take goes with it.
     var answer: String? {
+        if reflex == nil, low, let sign, case .recorded = voice { return sign }
         guard let words else { return sign }
         guard reply == "status", let sign, !words.localizedCaseInsensitiveContains(sign) else { return words }
         return words + "\n" + sign

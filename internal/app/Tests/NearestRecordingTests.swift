@@ -6,7 +6,7 @@ import XCTest
 /// Lively with a live voice and without on one path: the rules decide, the
 /// writer writes, asked the same, and the speech key picks only what says the
 /// line (`Runtime.speaksLive`). With no live speech the recorded takes say it
-/// (`NearestRecording`): a close match, else the rules' own line, else a sound.
+/// (`NearestRecording`): one that means it, else a little sound.
 final class NearestRecordingTests: XCTestCase {
     /// Words as numbers, for a test: one place for each word it knows, so
     /// two lines are as near as the words they share.
@@ -20,10 +20,10 @@ final class NearestRecordingTests: XCTestCase {
         }
     }
 
-    private func pick(_ line: String, sign: String? = nil, _ wish: Wish?, rules: [Recording] = [], title: AddressTitle? = nil,
-                      match: Bool = true) -> NearestRecording.Pick {
+    private func pick(_ line: String, sign: String? = nil, _ wish: Wish, words: Bool = false, gentle: Bool = false, title: AddressTitle? = nil,
+                      lately: RecordingSearch.Lately = .init(), match: Bool = true) -> NearestRecording.Pick {
         var rng = SplitMix64(seed: 7)
-        return NearestRecording.pick(line: line, sign: sign, wish: wish, rules: rules, title: title,
+        return NearestRecording.pick(line: line, sign: sign, wish: wish, words: words, gentle: gentle, title: title, lately: lately,
                                      match: match ? RecordingMatch(WordVectors()) : nil, rng: &rng)
     }
 
@@ -99,20 +99,60 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertFalse(pick("hey boss, there you are", wish(.greet, [.youBack])).takes.contains { $0.title != nil })
     }
 
-    /// Then: a line no recording is near is said by the one the rules chose,
-    /// or the search's for the same wish. With no wish (a musing), only the
-    /// rules' could be said.
-    func testALineNoTakeIsNearGetsTheRulesOwn() throws {
-        let far = pick("zebra quantum marmalade", wish(.cheer, [.finished]))
-        XCTAssertEqual(far.step, .plain)
-        XCTAssertNil(far.score)
-        try XCTAssertTrue(XCTUnwrap(far.takes.first).says(.finished))
-        let ruled = Recording.named("word.success.done__happy")
-        XCTAssertEqual(pick("zebra quantum marmalade", wish(.cheer, [.finished]), rules: [ruled]), NearestRecording.Pick(takes: [ruled], step: .plain))
-        XCTAssertEqual(pick("hey, there you are", wish(.greet, [.youBack]), match: false).step, .plain, "no matcher on this Mac")
-        XCTAssertEqual(pick("thinking, or napping?", nil), NearestRecording.Pick())
-        XCTAssertEqual(pick("thinking, or napping?", nil, rules: [ruled]).takes, [ruled])
+    /// Then: a line no recording is near goes with a little sound for its
+    /// face, never with a take that says something else.
+    func testALineNoTakeIsNearGetsASound() throws {
+        for face in WriterAnswer.faces {
+            for gentle in [false, true] {
+                let far = pick("zebra quantum marmalade", wish(.cheer, [.finished], face: face), gentle: gentle)
+                XCTAssertEqual(far.step, .sound, face)
+                XCTAssertNil(far.score)
+                try XCTAssertEqual(XCTUnwrap(far.takes.first, face).kind, .sound, face)
+            }
+        }
+        XCTAssertEqual(pick("hey hey, look who it is", wish(.greet, [.youBack]), match: false).step, .sound, "no matcher on this Mac")
         XCTAssertEqual(NearestRecording.cleaned("Claude failed 3 times. Ugh, AGAIN"), "failed times. ugh, again", "no agent's name, no number")
+    }
+
+    /// The writer reads a few recordings that are true at the moment, and
+    /// the one it copies is said, whatever the vectors think.
+    func testTheWriterPicksFromWhatItIsShown() throws {
+        var rng = SplitMix64(seed: 3)
+        let failed = NearestRecording.offer(wish(.complain, [.failed], face: "annoyed"), words: false, rng: &rng)
+        XCTAssertTrue((4...NearestRecording.offered).contains(failed.count), "\(failed)")
+        XCTAssertEqual(Set(failed).count, failed.count)
+        var said = 0
+        for text in failed {
+            let it = pick(text, sign: "codex tripped on its own feet", wish(.complain, [.failed], face: "annoyed"), match: false)
+            if it.step == .match { said += 1; XCTAssertEqual(it.takes.first?.text, text) }
+        }
+        XCTAssertGreaterThanOrEqual(said, failed.count / 2, "most have a voice for an annoyed face: \(failed)")
+        // Your words may mean anything, so all their answers are shown, but
+        // never one that fits the rules' own answer alone.
+        let words = NearestRecording.offer(wish(.report, [.youSpoke, .askedStatus]), words: true, rng: &rng)
+        XCTAssertFalse(words.isEmpty || words.contains("Take a look!"), "\(words)")
+    }
+
+    /// What was just said rests: the same line again gets another take, or a sound.
+    func testATakeJustSaidRests() throws {
+        let first = try XCTUnwrap(pick("hey, there you are", wish(.greet, [.youBack])).takes.first)
+        var lately = RecordingSearch.Lately()
+        lately.say([first])
+        XCTAssertNotEqual(pick("hey, there you are", wish(.greet, [.youBack]), lately: lately).takes.first?.text, first.text)
+        XCTAssertNotEqual(pick(first.text, wish(.greet, [.youBack]), lately: lately).takes.first?.text, first.text)
+    }
+
+    /// A no and a yes about one thing are near by the vectors, never one line.
+    func testANoIsNeverSaidByAYes() {
+        XCTAssertTrue(NearestRecording.disagree("not done yet", "Done"))
+        XCTAssertTrue(NearestRecording.disagree("that wasn't it", "That was it"))
+        XCTAssertFalse(NearestRecording.disagree("no, not again", "Not again!"))
+        XCTAssertFalse(NearestRecording.disagree("finally done", "Done"))
+        XCTAssertTrue(NearestRecording.contradict("robot? nope. a pet", "Yep"))
+        XCTAssertFalse(NearestRecording.contradict("yes! no secrets, sorry", "Yes"))
+        // Nor when the writer picked it itself: a sound goes with the sign.
+        XCTAssertEqual(pick("Yep", sign: "a robot? nope", wish(.yes, [.youSpoke]), words: true, match: false).step, .sound)
+        XCTAssertEqual(pick("Yep", sign: "a pet? of course", wish(.yes, [.youSpoke]), words: true, match: false).step, .match)
     }
 
     /// The writer may name every face the rules show and the history rows
@@ -135,7 +175,7 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertTrue(near.takes.first?.text.lowercased().contains("there you are") == true, "\(near)")
         let far = NearestRecording.pick(line: "the changelog shows up in search now, after the index stopped hating dates",
                                         wish: wish(.cheer, [.finished], face: "proud"), match: match, rng: &rng)
-        XCTAssertEqual(far.step, .plain, "\(far)")
+        XCTAssertEqual(far.step, .sound, "\(far)")
     }
 
     // MARK: Through the runtime
@@ -186,7 +226,7 @@ final class NearestRecordingTests: XCTestCase {
         let wake = try XCTUnwrap(stub.texts.last)
         XCTAssertTrue(wake.contains(WriterAnswer.recorded), wake)
         let said = try XCTUnwrap(writers(run).last)
-        XCTAssertEqual(said["message"]?.string, "nice one! love it")
+        XCTAssertEqual(said["message"]?.string, "nice one, demo luck", "its line is the sign's")
         XCTAssertNil(said[MomentOutput.writerAloudFact], "not said in live speech")
         XCTAssertEqual(said["takes"]?.array?.count, 1)
         XCTAssertEqual(said[NearestRecording.stepFact]?.string, NearestRecording.Step.match.rawValue)
@@ -245,7 +285,7 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual(late[MomentOutput.saidByFact]?.string, MomentOutput.SaidBy.sign)
         XCTAssertNil(late["takes"])
         XCTAssertNil(late[MomentOutput.writerAloudFact])
-        for e in [spoken, broke, late] { XCTAssertEqual(e["message"]?.string, "nice one! love it") }
+        XCTAssertEqual([spoken, broke, late].map { $0["message"]?.string }, ["nice one! love it", "nice one, demo luck", "nice one! love it"])
     }
 
     /// The two wakes differ in that one line and nothing else: one path.
@@ -256,6 +296,9 @@ final class NearestRecordingTests: XCTestCase {
         XCTAssertEqual(a.count, b.count)
         XCTAssertEqual(zip(a, b).filter { $0 != $1 }.count, 1)
         XCTAssertEqual(a.last, "HEARD? AT? SAY? FACE?")
+        // The recordings it may pick from are on that same line.
+        XCTAssertTrue(WriterAnswer.wish("m", words: true, maySpeak: true, aloud: true, recorded: true, takes: ["Yay!", "Oh no"]).goesOut
+            .hasSuffix(" \"Yay!\" \"Oh no\""))
         // Kept quiet or muted, the voice changes nothing at all.
         for (speak, aloud) in [(false, true), (true, false)] {
             XCTAssertEqual(WriterAnswer.wish("m", words: false, maySpeak: speak, aloud: aloud, recorded: true),
@@ -264,23 +307,26 @@ final class NearestRecordingTests: XCTestCase {
     }
 
     /// What the soul calls you is on the writer's page, and only its own.
+    /// It rests while a line that used it is one of the last few.
     func testTheWriterIsToldWhatToCallYou() throws {
-        let run = try runtime(LineWriterTests.Stub([]), soul: "gentle")
-        defer { run.stop() }
-        try run.start()
-        run.said("hi")
-        settle(run)
-        func page() throws -> String {
-            try run.home.sync {
+        func told(_ soul: String?, after line: String) throws -> String {
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let run = try runtime(LineWriterTests.Stub([.success(#"{"say": "\#(line)", "face": "happy"}"#)]), soul: soul)
+            defer { run.stop() }
+            try run.start()
+            settle(run)
+            run.said("hi")
+            settle(run)
+            XCTAssertEqual(writers(run).last?["message"]?.string, line)
+            return try run.home.sync {
                 let e = try XCTUnwrap(run.harness.log.events.last)
                 return run.writerPrompt(e, WriterAnswer.wish("m", words: false, maySpeak: true), at: run.options.clock()).page.text(for: .writer)
             }
         }
-        let told = try page()
-        XCTAssertTrue(told.contains(#"Pip calls the person "Bestie" now and then"#), told)
-        run.change { $0.soul = nil }
-        settle(run)
-        try XCTAssertFalse(page().contains("calls the person"))
+        let may = try told("gentle", after: "oh, hello you")
+        XCTAssertTrue(may.contains(#"Pip calls the person "Bestie" now and then: this line may"#), may)
+        try XCTAssertTrue(told("gentle", after: "oh, hello bestie").contains("this line calls them nothing"))
+        try XCTAssertFalse(told(nil, after: "oh, hello you").contains("calls the person"))
     }
 
     /// Whether Boop swears is the soul's: Menace does, and the others'

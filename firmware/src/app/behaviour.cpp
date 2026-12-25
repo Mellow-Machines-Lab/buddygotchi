@@ -411,11 +411,11 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
   const Sign ownUp = own && within(t, reason_.at, reason_.ms) ? reason_ : Sign{};
   change(t, [&] {
     // A newer reaction takes the face from another's invite and from a
-    // late payoff.
+    // late payoff. A line goes over them.
     const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
     lastWasFinish_ = anim && finish;
     if (lastWasFinish_) turnSinceFinish_ = false;
-    if (invite_.stage != Invite::kHeld && invite_.key != in.key) cutInvite(CutBy::kNone, t);
+    if (invite_.stage != Invite::kHeld && invite_.key != in.key && !isLine(in)) cutInvite(CutBy::kNone, t);
     // An ask held is taken back by the next finished turn: the news is that
     // turn's now.
     if (invite_.stage == Invite::kHeld && anim && finish) invite_ = Invite{};
@@ -484,8 +484,9 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       if (in.expr) sign_.ms = std::max(sign_.ms, exprMs_);
       sign_.key = in.key;
       // It waits until the words end, which have the same place on the
-      // screen, and the face it came with holds while it's read.
-      if (say) {
+      // screen, and the face it came with holds while it's read. A line's
+      // own sign is what is read, from the start (`words`).
+      if (say && !isLine(in)) {
         sign_.at = say_.at + say_.ms;
         sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
         if (in.expr) exprMs_ = std::max(exprMs_, sign_.at + sign_.ms - exprAt_);
@@ -686,6 +687,11 @@ void Behaviour::setReason(const char* text, uint32_t t) {
 
 bool Behaviour::noteOnly(const ReactionIn& in) {
   return in.reason[0] && in.anim == render::SceneState::kNone && !in.expr && !in.said && !in.empty && !in.sign[0] &&
+         in.invite.pose == render::InvitePose::kNone;
+}
+
+bool Behaviour::isLine(const ReactionIn& in) {
+  return in.anim == render::SceneState::kNone && in.low && in.sign[0] && !in.whoAgent &&
          in.invite.pose == render::InvitePose::kNone;
 }
 
@@ -980,6 +986,10 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
 // With no app, no `say` shows: it outranks the reactions.
 const char* Behaviour::bubble(uint32_t t) const { return sayOn(t) && !noApp(t) ? say_.text : nullptr; }
 
+const char* Behaviour::words(uint32_t t) const {
+  return signOn(t) && sign_.low && sign_.key == say_.key ? nullptr : bubble(t);
+}
+
 const char* Behaviour::caption(uint32_t t) const {
   if (!reason_.text[0] || !within(t, reason_.at, reason_.ms) || noApp(t)) return nullptr;
   if (model_.attn && !reason_.reply) return nullptr;
@@ -996,6 +1006,7 @@ bool Behaviour::inviteHolds(uint32_t key) const {
 }
 
 bool Behaviour::invites(uint32_t key) const { return inviteHolds(key); }
+uint32_t Behaviour::posing() const { return invite_.stage == Invite::kPose ? invite_.key : 0; }
 
 void Behaviour::endInvite(const char* did, uint32_t at, bool injected) {
   if (invite_.told) return;  // one end for one invite
