@@ -43,7 +43,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 5 min ago: claude finished turn 2 on "api" (landing): failed, a very long turn, 1 tool call, after a failed check.
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "Hmm, stuck".
+  Boop had an annoyed moment (big), playing a failure, and said "Not good".
 
 NOW (15:45)
 You stroked Boop.
@@ -52,7 +52,7 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: claude finished turn 2 on "api" (landing): failed, a very long turn, 1 tool call, after a failed check.
   Boop's mood changed: calm → cross.
-  Boop had an annoyed moment (big), playing a failure, and said "Hmm, stuck".
+  Boop had an annoyed moment (big), playing a failure, and said "Not good".
 5 min ago: You stroked Boop.
   Boop had a focused moment (small).
   Boop's mood settled: cross → calm.
