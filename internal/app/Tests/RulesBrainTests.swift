@@ -384,9 +384,9 @@ final class RulesDecisionTests: XCTestCase {
             XCTAssertEqual(words(w).cues, [.goodNews], w)
         }
         for w in ["brb", "I'll be right back", "going to lunch"] { XCTAssertEqual(words(w).reply, "bye", w) }
-        for w in ["let's go", "wait", "never mind", "did you miss me?", "wake up"] { XCTAssertEqual(words(w).reply, "yes", w) }
+        for w in ["let's go", "wait", "did you miss me?", "wake up"] { XCTAssertEqual(words(w).reply, "yes", w) }
         XCTAssertEqual(words("how old are you?").reply, "hehe", "an answer of its own")
-        for w in ["be nice", "i missed the bus", "it's nice outside"] { XCTAssertEqual(words(w).reply, "huh", w) }
+        for w in ["never mind", "be nice", "i missed the bus", "it's nice outside"] { XCTAssertEqual(words(w).reply, "huh", w) }
         for w in ["did it work?", "what happened?"] { XCTAssertEqual(words(w).reply, "status", w) }
         // Hard words for a thing aren't for Boop.
         for w in ["this bug is so annoying", "stupid test", "this sucks", "fuck", "ugh"] { XCTAssertEqual(words(w).reply, "comfort", w) }
