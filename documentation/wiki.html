@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 9795be697e830523 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 46e35cdc7c6359ff -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -755,8 +755,16 @@ a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 <td>A cheer, and 10 XP</td>
 </tr>
 <tr>
+<td class="wrap">An agent runs low on its usage limit</td>
+<td>The Mac says &quot;Claude has 8% left&quot; and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask &quot;how much Claude is left?&quot; and it answers</td>
+</tr>
+<tr>
 <td class="wrap">An agent runs into its usage limit</td>
 <td>The Mac says &quot;Hit its limit&quot;, and later that the agent is back</td>
+</tr>
+<tr>
+<td class="wrap">An agent stops because you are signed out of it</td>
+<td>A curious look, &quot;Claude is signed out&quot;, and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed</td>
 </tr>
 <tr>
 <td class="wrap">You answer an agent quickly</td>
@@ -1532,8 +1540,13 @@ to the agent.</p>
 </tr>
 <tr>
 <td>Just finished</td>
-<td>&quot;Done&quot;, or what it said</td>
-<td>&quot;… is done&quot;, then a green tick</td>
+<td>What it said: its own words for the result, else the first line of its reply. &quot;Done&quot; with neither</td>
+<td>&quot;… is done&quot; and the same words, then a green tick</td>
+</tr>
+<tr>
+<td>Is signed out</td>
+<td>&quot;Claude is signed out&quot;, &quot;Sign in to carry on&quot;, in amber, on one agent for all of them</td>
+<td>As one that needs you</td>
 </tr>
 <tr>
 <td>Failed or stopped</td>
@@ -1547,6 +1560,9 @@ to the agent.</p>
 </tr>
 </tbody>
 </table></div>
+<p>An agent low on its limit gets two lines: &quot;Claude has 8% left&quot; over &quot;Back Saturday night&quot;, or
+&quot;Codex has 25% left&quot; over &quot;Out Saturday at this pace&quot;. They show once beside the stack, for 8 seconds, and stay
+under the agents in the window until the limit starts over.</p>
 <p>The stack has six places, then &quot;+N&quot;. Point at a Boop for its name, click it to go to its agent, and
 drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
 full-screen app it hides, and one that needs you peeks in.</p>
@@ -1555,9 +1571,10 @@ full-screen app it hides, and one that needs you peeks in.</p>
 <summary>What the menu bar can say (with the stack off)</summary>
 <p>One thing at a time, the first that applies:</p>
 <ol>
-<li>&quot;Landing page needs you&quot;, &quot;has a question&quot;, &quot;has a plan&quot;, or &quot;3 need you&quot;</li>
+<li>&quot;Landing page needs you&quot;, &quot;has a question&quot;, &quot;has a plan&quot;, &quot;Claude is signed out&quot;, or &quot;3 need you&quot;</li>
 <li>A sound wave while you talk, then &quot;Thinking&quot;</li>
 <li>&quot;Landing page is done&quot; or &quot;hit its limit&quot;, for 5 seconds; &quot;stopped&quot; stays until you look</li>
+<li>&quot;Claude has 8% left&quot;, once, for 8 seconds</li>
 <li>The name of the one agent at work, with a dot for each step of its plan</li>
 </ol>
 <p>A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.</p>
@@ -2565,6 +2582,8 @@ our server has guessed your city, the weather has no off switch.</p>
 </tr>
 </tbody>
 </table></div>
+<p>Boop also asks your own Claude Code how much of its limit is left, if you let it. That is a request
+Claude Code makes to its own maker, as when you open its usage page. Boop adds nothing to it.</p>
 <p>The promise in full, in words for users, is in the <a href="../README.md#what-leaves-your-mac">README</a>. If
 you change this table, change the README too.</p>
 </details>
@@ -2787,7 +2806,7 @@ usual.</p>
 <tbody>
 <tr>
 <td>Codex's own local files</td>
-<td>Desktop chats that send no hooks, as &quot;Chat&quot; and four characters. Only ids, times, status and tool types are read. No alerts, finishes or XP</td>
+<td>Desktop chats that send no hooks, as &quot;Chat&quot; and four characters. Only ids, times, status and tool types are read. No alerts, finishes or XP. From its session logs, only the lines that count its limit: percent and times</td>
 <td>On, once Codex is connected</td>
 </tr>
 <tr>
@@ -3081,7 +3100,7 @@ Boop behaves</a>.</p>
 </table></div>
 </details>
 <h3 id="day-in">Your day</h3>
-<p>Six small <strong>sources</strong> watch one thing each, such as the weather. What a source reports is a
+<p>Seven small <strong>sources</strong> watch one thing each, such as the weather. What a source reports is a
 <strong>signal</strong>. When one is news, Boop looks in its character's file for a line that fits, and if
 there is none it stays quiet. So that file,
 <a href="../characters/boop/steering/sign-lines/everyday.md"><code>everyday.md</code></a>, decides what Boop cares about.</p>
@@ -3116,7 +3135,7 @@ there is none it stays quiet. So that file,
 <text class="s" x="666" y="78.5">writing at once&quot;</text>
 </svg></div>
 <details>
-<summary>All 16 signals, from 6 sources</summary>
+<summary>All 22 signals, from 7 sources</summary>
 <div class="table"><table>
 <thead>
 <tr>
@@ -3223,6 +3242,24 @@ there is none it stays quiet. So that file,
 <td>0 °C or less</td>
 <td>The same</td>
 </tr>
+<tr>
+<td><strong>Limits</strong></td>
+<td><code>claude_low</code>, <code>codex_low</code></td>
+<td>10% or less of its plan's limit is left</td>
+<td>Codex's own logs, each minute it works. Claude Code itself, asked at most every 10 minutes while it works</td>
+</tr>
+<tr>
+<td></td>
+<td><code>claude_fast</code>, <code>codex_fast</code></td>
+<td>At this pace a weekly limit runs out well before it starts over, with half or less left</td>
+<td>The same</td>
+</tr>
+<tr>
+<td></td>
+<td><code>claude_out</code>, <code>codex_out</code></td>
+<td>Nothing left, until it starts over</td>
+<td>The same</td>
+</tr>
 </tbody>
 </table></div>
 <p>The kinds of app are code, terminal, writing, design, numbers, video, social, game, photos, music,
@@ -3230,6 +3267,12 @@ chat, meeting, mail, calendar and learning. A browser is always &quot;other&quot
 browser is never noticed.</p>
 <p>The calendar source reads the calendars you pick in <strong>Settings → Mail and calendar</strong>. The weather
 needs a city, typed under <strong>What Boop knows</strong> or guessed when you join the world.</p>
+<p><strong>An agent's limit.</strong> Codex writes its count in its logs on this Mac. For Claude, Boop runs your own
+Claude Code, which answers with its count. No turn is spent, and Boop never sees your sign-in.
+Codex's is read from the start. Claude's is read once Claude Code is what Boop thinks with (Lively), or once you
+switch it on. Each has its switch under <strong>Settings → Agents</strong>. A limit for one model is not counted.
+The percents that count as low are the pack's, in
+<a href="../characters/boop/steering/manners.md"><code>manners.md</code></a>.</p>
 <p>Something Boop did not see happen, such as rain that was already falling when it started, is
 marked <code>unseen</code> and never remarked on.</p>
 </details>
@@ -3300,6 +3343,14 @@ marked <code>unseen</code> and never remarked on.</p>
 <td>&quot;snow! look outside&quot;</td>
 </tr>
 <tr>
+<td class="wrap">An agent is low on its limit, or going through it fast</td>
+<td>&quot;claude has 8% left. easy now&quot;, &quot;codex runs out Saturday at this pace&quot;</td>
+</tr>
+<tr>
+<td class="wrap">An agent's limit starts over after it ran out</td>
+<td>&quot;claude's back! where were we?&quot;</td>
+</tr>
+<tr>
 <td class="wrap">It turns hot, or cold</td>
 <td>&quot;hot one today&quot;, &quot;it's freezing out. brr&quot;</td>
 </tr>
@@ -3312,7 +3363,7 @@ marked <code>unseen</code> and never remarked on.</p>
 <p><strong>The limits.</strong> Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
 day. None on a call, while you speak, on a hush, face down, away, or while an agent needs you.
 Most remarks wait for a quiet check-in. It comes every 15 to 30 minutes with an agent open, and
-half as often with none. Rain, snow and the end of a break are looked at sooner. In Lively the
+half as often with none. Rain, snow, a limit and the end of a break are looked at sooner. In Lively the
 writer makes up the line, and Boop's sense of when to talk sets the pace.</p>
 </details>
 <h3 id="alerts-in">Your alerts</h3>
@@ -3807,7 +3858,7 @@ belong to one of them.</p>
 <tbody>
 <tr>
 <td>signal</td>
-<td>Something of your day that a source reports: a call, mail, a meeting, the weather. Facts only</td>
+<td>Something of your day that a source reports: a call, mail, a meeting, the weather, an agent's limit. Facts only</td>
 <td>noticing, event (fine in code)</td>
 <td><code>signal</code>, <code>signal_start</code>, <code>signal_end</code></td>
 </tr>
@@ -3858,6 +3909,18 @@ belong to one of them.</p>
 <td>A start or an end Boop did not see happen, so it is no news. The value says why (<code>Signal.unseen</code>)</td>
 <td>closed</td>
 <td><code>unseen</code></td>
+</tr>
+<tr>
+<td>limit</td>
+<td>How much of a plan an agent may use in a stretch of time. Boop says what is left, never what is used (<code>LimitsSource</code>)</td>
+<td>quota, usage, budget (that is the writer's)</td>
+<td>the signals <code>claude_low</code>, <code>codex_out</code> and others</td>
+</tr>
+<tr>
+<td>signed out</td>
+<td>An agent's turn stopped because you are not signed in to it (<code>Finish.How.signedOut</code>)</td>
+<td>failed, logged out</td>
+<td><code>error</code> <code>auth</code></td>
 </tr>
 <tr>
 <td>app category</td>
@@ -5038,7 +5101,12 @@ place and size.</p>
 <tr>
 <td class="wrap">Boop notices you (signals)</td>
 <td><span class="tag">built, check in the app</span></td>
-<td>Six sources and their noticings, with recorded lines; the alerts report as signals, and with a board Boop tells of them itself. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alerts in the running app and on the board, and a day of noticings beside real work.</td>
+<td>Seven sources and their noticings, with recorded lines; the alerts report as signals, and with a board Boop tells of them itself. Run headless with dev lines; the badges' parse and Open-Meteo checked live. Open: the readers and the alerts in the running app and on the board, and a day of noticings beside real work.</td>
+</tr>
+<tr>
+<td class="wrap">Limits, signed out, the reply's first line</td>
+<td><span class="tag">built, check in the app</span></td>
+<td>New on 2026-12-24. Claude's count was read live from Claude Code. Codex's was read live too, but its last count was weeks old. Open: neither compared with the agent's own usage page; no real signed-out turn seen yet, and an account on hold or not verified would read as signed out too.</td>
 </tr>
 <tr>
 <td class="wrap">Face and shape passes</td>

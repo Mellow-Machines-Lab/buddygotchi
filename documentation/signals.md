@@ -65,7 +65,7 @@ Codex has no hook for a turn that failed or for helpers, so Boop can't show thos
 
 | Extra source | What it adds | At first |
 | --- | --- | --- |
-| Codex's own local files | Desktop chats that send no hooks, as "Chat" and four characters. Only ids, times, status and tool types are read. No alerts, finishes or XP | On, once Codex is connected |
+| Codex's own local files | Desktop chats that send no hooks, as "Chat" and four characters. Only ids, times, status and tool types are read. No alerts, finishes or XP. From its session logs, only the lines that count its limit: percent and times | On, once Codex is connected |
 | Codex's sidebar | "Needs approval" beside a chat's name. It needs Accessibility, one Codex window and a visible sidebar. Not yet seen with a real approval | Off |
 
 </details>
@@ -184,7 +184,7 @@ A call with no camera looks like dictation to Boop. It is silent in both.
 
 ## <a id="day-in"></a>Your day
 
-Six small **sources** watch one thing each, such as the weather. What a source reports is a
+Seven small **sources** watch one thing each, such as the weather. What a source reports is a
 **signal**. When one is news, Boop looks in its character's file for a line that fits, and if
 there is none it stays quiet. So that file,
 [`everyday.md`](../characters/boop/steering/sign-lines/everyday.md), decides what Boop cares about.
@@ -192,7 +192,7 @@ there is none it stays quiet. So that file,
 ![A source reports a bare fact. It becomes a signal with labels. Rules ask if it is news. If the character has a line for it, Boop remarks on it.](media/diagrams/noticing.svg)
 
 <details>
-<summary>All 16 signals, from 6 sources</summary>
+<summary>All 22 signals, from 7 sources</summary>
 
 | Source | Signal | Means | Reads |
 | --- | --- | --- | --- |
@@ -212,6 +212,9 @@ there is none it stays quiet. So that file,
 | | `snow` | Snow, start and end | The same |
 | | `hot` | 30 °C or more | The same |
 | | `cold` | 0 °C or less | The same |
+| **Limits** | `claude_low`, `codex_low` | 10% or less of its plan's limit is left | Codex's own logs, each minute it works. Claude Code itself, asked at most every 10 minutes while it works |
+| | `claude_fast`, `codex_fast` | At this pace a weekly limit runs out well before it starts over, with half or less left | The same |
+| | `claude_out`, `codex_out` | Nothing left, until it starts over | The same |
 
 The kinds of app are code, terminal, writing, design, numbers, video, social, game, photos, music,
 chat, meeting, mail, calendar and learning. A browser is always "other", so a feed or a film in a
@@ -219,6 +222,13 @@ browser is never noticed.
 
 The calendar source reads the calendars you pick in **Settings → Mail and calendar**. The weather
 needs a city, typed under **What Boop knows** or guessed when you join the world.
+
+**An agent's limit.** Codex writes its count in its logs on this Mac. For Claude, Boop runs your own
+Claude Code, which answers with its count. No turn is spent, and Boop never sees your sign-in.
+Codex's is read from the start. Claude's is read once Claude Code is what Boop thinks with (Lively), or once you
+switch it on. Each has its switch under **Settings → Agents**. A limit for one model is not counted.
+The percents that count as low are the pack's, in
+[`manners.md`](../characters/boop/steering/manners.md).
 
 Something Boop did not see happen, such as rain that was already falling when it started, is
 marked `unseen` and never remarked on.
@@ -244,13 +254,15 @@ marked `unseen` and never remarked on.
 | A free afternoon | "free afternoon. nice" |
 | Rain starts, rain stops | "hear that? rain", "sun's back!" |
 | Snow starts | "snow! look outside" |
+| An agent is low on its limit, or going through it fast | "claude has 8% left. easy now", "codex runs out Saturday at this pace" |
+| An agent's limit starts over after it ran out | "claude's back! where were we?" |
 | It turns hot, or cold | "hot one today", "it's freezing out. brr" |
 | The first time today in a kind of app (small talk) | "ooh, hacker mode", "movie? i'm in" |
 
 **The limits.** Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
 day. None on a call, while you speak, on a hush, face down, away, or while an agent needs you.
 Most remarks wait for a quiet check-in. It comes every 15 to 30 minutes with an agent open, and
-half as often with none. Rain, snow and the end of a break are looked at sooner. In Lively the
+half as often with none. Rain, snow, a limit and the end of a break are looked at sooner. In Lively the
 writer makes up the line, and Boop's sense of when to talk sets the pace.
 
 </details>

@@ -180,6 +180,15 @@ This is everything that does leave, and what turns it on:
 | **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
 | **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
 
+Boop can also ask your own Claude Code how much of its limit is left. Claude
+Code gets that from its maker, as when you look at its usage yourself. Boop adds
+nothing to it, and never sees your sign-in. It does this in Lively with Claude
+Code, or once you switch on **Warn when Claude runs low** in Settings, under Agents. Codex's
+is read from its logs on your Mac: the percent and the times, nothing else.
+
+The first line of an agent's reply shows on your Mac as it finishes. It goes to
+no board and is not kept.
+
 ### In Lively
 
 At a moment worth words, Boop sends a text to the agent tool you picked, on

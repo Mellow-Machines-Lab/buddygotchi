@@ -197,7 +197,9 @@ a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 | A check fails | Annoyed. The second in a row gets a deadpan stare, the third a silent scream |
 | A check passes after it failed | The flop against the glass, and "Phew... Fixed" |
 | A push goes through | A cheer, and 10 XP |
+| An agent runs low on its usage limit | The Mac says "Claude has 8% left" and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask "how much Claude is left?" and it answers |
 | An agent runs into its usage limit | The Mac says "Hit its limit", and later that the agent is back |
+| An agent stops because you are signed out of it | A curious look, "Claude is signed out", and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed |
 | You answer an agent quickly | "Quick! Thanks" |
 | Another person's Boop sends a wave | A warm face, and who it was from |
 | A holiday | A sign at your first hello, unless Boop is in a low mood |

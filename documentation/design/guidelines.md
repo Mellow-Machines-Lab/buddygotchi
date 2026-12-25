@@ -82,9 +82,14 @@ You can also talk or type to Boop from here, hush it for half an hour, or read w
 | --- | --- | --- |
 | Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Larger, amber light, a bubble |
 | Works | Its current step, or "Working for 12 minutes" | Awake on its own light |
-| Just finished | "Done", or what it said | "… is done", then a green tick |
+| Just finished | What it said: its own words for the result, else the first line of its reply. "Done" with neither | "… is done" and the same words, then a green tick |
+| Is signed out | "Claude is signed out", "Sign in to carry on", in amber, on one agent for all of them | As one that needs you |
 | Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
 | Rests | "Resting for 2 hours" | Asleep |
+
+An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturday night", or
+"Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8 seconds, and stay
+under the agents in the window until the limit starts over.
 
 The stack has six places, then "+N". Point at a Boop for its name, click it to go to its agent, and
 drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
@@ -97,10 +102,11 @@ full-screen app it hides, and one that needs you peeks in.
 
 One thing at a time, the first that applies:
 
-1. "Landing page needs you", "has a question", "has a plan", or "3 need you"
+1. "Landing page needs you", "has a question", "has a plan", "Claude is signed out", or "3 need you"
 2. A sound wave while you talk, then "Thinking"
 3. "Landing page is done" or "hit its limit", for 5 seconds; "stopped" stays until you look
-4. The name of the one agent at work, with a dot for each step of its plan
+4. "Claude has 8% left", once, for 8 seconds
+5. The name of the one agent at work, with a dot for each step of its plan
 
 A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.
 

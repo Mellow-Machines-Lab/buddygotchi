@@ -93,7 +93,7 @@ belong to one of them.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| signal | Something of your day that a source reports: a call, mail, a meeting, the weather. Facts only | noticing, event (fine in code) | `signal`, `signal_start`, `signal_end` |
+| signal | Something of your day that a source reports: a call, mail, a meeting, the weather, an agent's limit. Facts only | noticing, event (fine in code) | `signal`, `signal_start`, `signal_end` |
 | source | A small plug-in that reports signals of one thing on the Mac (`SignalSource`) | provider, sensor, feed | `by` |
 | report | One signal as its source hands it over (`Signal.Report`) | reading, message | `specific_type` |
 | label | Each of a report's three: its sort, what it is about, its weight (`Signal.Labels`) | tag, size | `sort`, `about`, `weight` |
@@ -102,6 +102,8 @@ belong to one of them.
 | derived fact | What the transcript adds when a signal is read: how many today, how long it lasted (`Derived`) | stat, metric | `count_today`, `count_hour`, `lasted_ms` and others |
 | condition | A signal that is still true, from its start to its end: raining, on a call | state, status | `signals.open` |
 | unseen | A start or an end Boop did not see happen, so it is no news. The value says why (`Signal.unseen`) | closed | `unseen` |
+| limit | How much of a plan an agent may use in a stretch of time. Boop says what is left, never what is used (`LimitsSource`) | quota, usage, budget (that is the writer's) | the signals `claude_low`, `codex_out` and others |
+| signed out | An agent's turn stopped because you are not signed in to it (`Finish.How.signedOut`) | failed, logged out | `error` `auth` |
 | app category | The kind of app in front: code, writing, video, social and others. Never its name (`FrontAppSource`) | app, front app | the signal `app`, `category` |
 | focus | Your work kept up as the main thing, short looks elsewhere included | deep work, flow | the signal `focus` |
 | work stretch, break | Your time at the Mac with no real break, and the rest after an hour or more of it (`StretchSource`) | session, streak | the signals `stretch`, `break` |

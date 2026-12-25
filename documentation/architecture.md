@@ -389,6 +389,9 @@ our server has guessed your city, the weather has no off switch.
 | **Open-Meteo**, for the weather | Once Boop has a city: one you type, or the world's guess after you join | The city's name once, then its rough position every 15 minutes | Clear the city you typed. If the world has guessed one, Boop uses that, and there is no switch for it yet |
 | **The people who make Boop** | Only if you email a bug report yourself | The file Boop made and showed you | Don't send it |
 
+Boop also asks your own Claude Code how much of its limit is left, if you let it. That is a request
+Claude Code makes to its own maker, as when you open its usage page. Boop adds nothing to it.
+
 The promise in full, in words for users, is in the [README](../README.md#what-leaves-your-mac). If
 you change this table, change the README too.
 
