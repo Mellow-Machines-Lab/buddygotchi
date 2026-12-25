@@ -247,7 +247,7 @@ public final class Core {
     /// Until when Boop is quiet for a while (`quietUntil(at:)`), or nil.
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
-    var awayFromMac = false
+    public internal(set) var awayFromMac = false
     /// What setup asks you to poke now, Boop's screen or its button: such
     /// a poke is what it wanted, never one too many (`Runtime.asksForPokes`).
     var asksForPokes = (screen: false, button: false)
@@ -1032,13 +1032,13 @@ public final class Core {
 
     /// Whether Boop has dozed off at `now` though sessions are open: it
     /// went for a nap, or they all rest, the latest since `rests.max()`
-    /// (or since you last showed up, when that is later),
+    /// (or since you last showed up or touched the Mac, when that is later),
     /// with no music on; and nothing waits on you.
     func dozedOff(at now: Int64, rests: [Int64], waiting: Bool) -> Bool {
         guard !waiting else { return false }
         if napping { return true }
         guard !along.music, let rested = rests.max() else { return false }
-        return now - max(rested, shownUpAt ?? .min) >= dozeMs(at: now)
+        return now - max(rested, shownUpAt ?? .min, lastInputAt ?? .min) >= dozeMs(at: now)
     }
 
     /// The sessions as a `status` reply reads them at `now`, with each

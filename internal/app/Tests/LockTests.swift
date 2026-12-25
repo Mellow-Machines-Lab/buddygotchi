@@ -32,13 +32,12 @@ final class LockTests: XCTestCase {
     }
 
     /// The lines give facts only: a lock says how long since the last, in
-    /// minutes under an hour (`lockWhileMs`), and an unlock how long it was
+    /// hours from `lockWhileMs` and in minutes under it, and an unlock how long it was
     /// locked.
     func testTheLinesSayHowLong() {
-        XCTAssertEqual(EventLine.lockWhileMs, 60 * minute)
+        XCTAssertEqual(EventLine.lockWhileMs, 180 * minute)
         XCTAssertEqual(EventLine.locked(sinceLastMs: nil), "You locked the Mac, first time in a while.")
         XCTAssertEqual(EventLine.locked(sinceLastMs: 3 * 60 * minute), "You locked the Mac, first time in 3 h.")
-        XCTAssertEqual(EventLine.locked(sinceLastMs: 60 * minute), "You locked the Mac, first time in 1 h.")
         XCTAssertEqual(EventLine.locked(sinceLastMs: 59 * minute), "You locked the Mac again, 59 min after the last time.")
         XCTAssertEqual(EventLine.locked(sinceLastMs: 1000), "You locked the Mac again, under a minute after the last time.")
         XCTAssertEqual(EventLine.unlocked(afterMs: 2 * minute), "You unlocked the Mac after 2 min.")
@@ -85,11 +84,11 @@ final class LockTests: XCTestCase {
 
     /// Pins `MomentRule.bye` and an unlock's `hello`, the whole table: a
     /// snub when cross; good night and the nap at a night lock with no
-    /// agent working; a real wave at the first lock or one an hour or more
+    /// agent working, once; a real wave at the first lock or one 3 hours or more
     /// (`lockWhileMs`) after the last; a slight wave at any other lock, and
     /// at every unlock.
     func testTheWaveIsARule() {
-        XCTAssertEqual(MomentRule.lockWhileMs, 60 * minute)
+        XCTAssertEqual(MomentRule.lockWhileMs, 180 * minute)
         let unlock = Event(at: 0, source: .mac, type: .lock, phase: .end, specificType: "screen")
         func wave(lock: Bool = true, since: Int64? = nil, night: Bool = false, working: Bool = false, mood: String = "calm") -> MomentRule.Wave? {
             lock ? MomentRule.bye(sinceLastMs: since, night: night, working: working, mood: mood)
@@ -97,11 +96,12 @@ final class LockTests: XCTestCase {
         }
         XCTAssertEqual(MomentRule.hello(unlock, facts: [:], mood: "calm")?.asksBrain, false, "an unlock's hello is the rule's")
         XCTAssertEqual(wave(), .wave, "the first lock")
-        XCTAssertEqual(wave(since: 60 * minute), .wave, "an hour on")
-        XCTAssertEqual(wave(since: 60 * minute - 1), .slight, "within the hour")
+        XCTAssertEqual(wave(since: 180 * minute), .wave, "3 hours on")
+        XCTAssertEqual(wave(since: 180 * minute - 1), .slight, "each coffee is no goodbye")
         XCTAssertEqual(wave(lock: false), .slight, "an unlock is routine")
         XCTAssertEqual(wave(lock: false, night: true), .slight, "an unlock never naps")
         XCTAssertEqual(wave(since: minute, night: true), .nap, "a night lock naps, however soon after the last")
+        XCTAssertEqual(MomentRule.bye(sinceLastMs: minute, night: true, working: false, mood: "calm", said: true, manners: MomentRule.own), .slight, "good night is said once")
         XCTAssertEqual(wave(since: minute, night: true, working: true), .slight, "it keeps watching")
         XCTAssertEqual(wave(night: true, working: true), .wave)
         for mood in ["cross"] {

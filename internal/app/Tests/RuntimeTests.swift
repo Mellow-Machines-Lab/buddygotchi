@@ -2021,8 +2021,8 @@ final class RuntimeTests: XCTestCase {
         eventually("a session") { transport.sent.contains { $0.contains("\"base\":\"idle\"") } }
         XCTAssertTrue(HookSocket.send(Data(#"{"dev":"advance","ms":4200000}"#.utf8), to: socketPath))
         eventually("clock moved") { skew.now == 4_200_000 }
-        dev(#"{"dev":"answer","answers":{"react.face":"curious","react.sign":"quiet day..."}}"#)
-        eventually("the musing", timeout: 4) { transport.dos("react").contains { $0.contains(#""sign":"quiet day...""#) } }
+        dev(#"{"dev":"answer","answers":{"react.face":"curious","react.sign":"quiet now..."}}"#)
+        eventually("the musing", timeout: 4) { transport.dos("react").contains { $0.contains(#""sign":"quiet now...""#) } }
     }
 
     /// A long turn, finished after `{"dev":"advance"}`: no rule plays its

@@ -175,7 +175,7 @@ public struct Scenario: Sendable {
         /// counts.
         public var moodsSeen: [String] = []
         /// `signs_seen`: signs the run must hold up at some pass, any one
-        /// of them (`"quiet day...|still here, u?"`): for what the brain does now and
+        /// of them (`"quiet now...|still here, u?"`): for what the brain does now and
         /// then, not at a given step.
         public var signsSeen: [String] = []
 
@@ -254,6 +254,10 @@ public struct Scenario: Sendable {
     /// Whether the board plays invites, the newer asks too, so a decision
     /// point asks which action (`Actions`): off by default.
     public var invites = false
+    /// Whether your hands are on the Mac all through it, but while you're
+    /// away or it's locked (`Core.lastInputAt`): off by default, so nothing
+    /// says when you last touched it.
+    public var here = false
     /// How close Boop feels, 0 to 100 (`Closeness`), for the whole scenario:
     /// none by default, so lonely is never offered.
     public var closeness: Double?
@@ -289,7 +293,7 @@ public struct Scenario: Sendable {
         guard let name = o["name"] as? String, let story = brief?.judge ?? (o["case"] as? String),
               let why = brief != nil ? "" : (o["why"] as? String), let raw = o["steps"] as? [[String: Any]]
         else { throw bad("needs name, case, why and steps") }
-        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "invites", "closeness"])
+        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "invites", "here", "closeness"])
         guard unknownKeys.isEmpty else { throw bad("unknown key \(unknownKeys.sorted().joined(separator: ", "))") }
         self.name = name
         self.story = story
@@ -322,6 +326,10 @@ public struct Scenario: Sendable {
         if let v = o["invites"] {
             guard let on = v as? Bool else { throw bad("invites is true or false") }
             invites = on
+        }
+        if let v = o["here"] {
+            guard let on = v as? Bool else { throw bad("here is true or false") }
+            here = on
         }
         if let v = o["closeness"] {
             guard let n = (v as? NSNumber)?.doubleValue, (0...100).contains(n) else { throw bad("closeness is a number from 0 to 100") }
@@ -824,6 +832,8 @@ public struct Eval {
         let reactions = Reactions()
         // The conditions open, from the scenario's signals.
         var conditions = OpenConditions()
+        // An alert's Moment is Boop's own to tell, as on a Mac with no card.
+        var alerting = false
         // Memory, in memory: the day's tallies and the dream of everything
         // since the last, on the virtual clock, told the next time you show up.
         let remembers = Memory(store: try KeyValueStore(directory: nil), time: time)
@@ -853,7 +863,7 @@ public struct Eval {
             // Its own words' order by its file, so a rerun says the same, and
             // no two scenarios open on the same word.
             remembers: remembers, seed: SplitMix64.seed(of: scenario.file), felt: { _ in scenario.felt }, digests: { scenario.days },
-            invites: scenario.invites, open: { conditions.open },
+            invites: scenario.invites, open: { conditions.open }, tellsAlert: { alerting ? .aloud : nil },
             speak: { n, at, log in smallTalk?.speaks(n, at: at.seq, log: log) })
         if let url = debugLog {
             let writer = Runtime.debugLines(pipeline: pipeline, emit: { LineFile.append($0, to: url) })
@@ -952,6 +962,7 @@ public struct Eval {
             scripted?.willRun(step)
             while clock.now < start + step.atMs {
                 clock.now = min(start + step.atMs, clock.now + 1000)
+                if scenario.here { home.sync { if !core.awayFromMac, !core.screenLocked { core.lastInputAt = clock.now } } }
                 await respond(home.sync { pipeline.tick(at: clock.now) })
             }
             // Each input's view events get their passes before the next, as
@@ -959,7 +970,9 @@ public struct Eval {
             for input in Eval.inputs(step, at: clock.now) { await respond(home.sync { input(pipeline) }) }
             // A signal, its condition kept open or closed as the runtime keeps it.
             if let report = step.signal, let r = home.sync(execute: { conditions.take(report, at: clock.now) }) {
+                alerting = r.labels.sort == .alert
                 await respond(home.sync { pipeline.signal(r, at: clock.now) })
+                alerting = false
             }
             scripted?.willRun(nil)
             let session = step.session ?? "s1"

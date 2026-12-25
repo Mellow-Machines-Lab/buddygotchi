@@ -39,7 +39,7 @@ get a party.
 | <img src="../characters/boop/tests/golden-gel/acts/build-fail.png" width="170" alt="Boop winces at a red monitor; the top line says build failed"> | **A failure.** A red monitor and a wince. |
 
 With no agent at work, Boop rests: it breathes, blinks, looks around, and now and then stretches
-or sneezes. After an hour of nothing (ten minutes at night) it dozes off. If you come back, touch
+or sneezes. After an hour of nothing, from an agent or your hands (ten minutes at night), it dozes off. If you come back, touch
 it or speak to it, it wakes.
 
 If the Mac app goes away, Boop shows a small plug and "no Mac". It still answers your hand, and
@@ -192,8 +192,8 @@ a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 
 | Event | Boop |
 | --- | --- |
-| You unlock the Mac or come back | A small greeting after minutes, a real hello after an hour, a big one after a day. The day's first hello is never lost, even if an agent needs you at that moment |
-| You lock the Mac | A small wave. At night, "good night", and it sleeps |
+| You unlock the Mac or come back | A small greeting after minutes, a real hello after an hour, a big one after a day. On the day's first, or after two hours or more, it may ask to be close. The day's first hello is never lost, even if an agent needs you at that moment |
+| You lock the Mac | A small silent wave. A real goodbye if the last lock was three hours ago or more, or you stop for the day about now. At night, one "good night", and it sleeps; if you are back and gone again soon, a small wave |
 | A check fails | Annoyed. The second in a row gets a deadpan stare, the third a silent scream |
 | A check passes after it failed | The flop against the glass, and "Phew... Fixed" |
 | A push goes through | A cheer, and 10 XP |
@@ -417,7 +417,9 @@ Boop can tell *that* you type or that music plays. It can't tell what.
 When little is happening, Boop does small things of its own accord. Mostly these are silent
 **whims**: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
 fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
-something it remembers about you, or reminds you of an agent that has waited for a while.
+something it remembers about you, or reminds you of an agent that has waited for a while. What it
+brings up rests for two weeks. A day at the Mac with no agent goes the same way, only quieter.
+Nothing plays to a locked Mac.
 
 ### <a id="noticings"></a>It notices your day
 
@@ -590,4 +592,5 @@ Your coding agents read it too. When a session starts, Claude or Codex gets a sh
 Boop, with these notes in it, so they can use what Boop has learned.
 
 Boop also learns your usual: how long your turns run, when you start, when you stop. That is where
-remarks like "that was fast" and "you're early" come from.
+remarks like "that was fast" and "you're early" come from. It counts wins in a row only at 3,
+5, 10 and 25, and says none of the others again for two days.

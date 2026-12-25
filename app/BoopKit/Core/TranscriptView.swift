@@ -254,7 +254,8 @@ public final class TranscriptView {
     /// go from glad to miffed to grumpy.
     public static let answersRunFrom = 3
     /// For this long after the last agent event, poke, thing you said or
-    /// coming back, while a session is open and you're at the Mac, the
+    /// coming back, or your last key or mouse where that is known
+    /// (`lastInputAt`), while you're at the Mac, the
     /// idle check-in comes at the personality's `idle_heartbeat` pace
     /// instead: an idle check-in, so Boop has something to fidget at
     /// while you're around.
@@ -421,6 +422,10 @@ public final class TranscriptView {
     /// Whether a signal's end, by its name, is a rest, whose derived
     /// facts count what had you during it: the app's to say.
     public var rest: (String) -> Bool = { _ in false }
+
+    /// When you last touched the Mac, or nil while nothing has said so
+    /// (`Core.lastInputAt`): the app's to say.
+    public var lastInputAt: () -> Int64? = { nil }
 
     /// How many signals' derived facts are kept before the old are let go.
     static let derivedKept = 512
@@ -1264,7 +1269,7 @@ public final class TranscriptView {
     /// emit: while threads work, once the personality's wait has passed
     /// with no reaction from Boop; while none works and you're at the Mac,
     /// an idle one at the personality's pace, for `idleWindowMs` after the
-    /// last agent event, poke, thing you said or coming back.
+    /// last agent event, poke, thing you said, coming back or touch of the Mac.
     public func checkIn(at now: Int64, _ log: LogView) -> Event? {
         catchUp(log)
         // Boop started a reaction: the working check-in starts its wait
@@ -1289,23 +1294,18 @@ public final class TranscriptView {
         nextWorkBeatAt = nil
         guard !working, let last = fold.lastActivityAt else { return nil }
         // An idle check-in, at the personality's pace: you're at the Mac,
-        // and it's within `idleWindowMs` of the last activity. With no
-        // session open it comes `noAgentsGapTimes` as far apart, which spares
-        // The brain. Once you're away, or it's been quiet longer than that, as over
-        // a night or a weekend, none comes: moods fade by the clock
-        // (`MoodOutput.fade`), and nothing reads the time of day.
-        guard let idle = rules.idleCheckInMs, fold.away.since == nil, now - last < Self.idleWindowMs else { return nil }
-        let times = fold.sessions.sessions.isEmpty ? Self.noAgentsGapTimes : 1
-        let gap = (idle.lowerBound * times)...(idle.upperBound * times)
-        if idleBeat?.after != last { idleBeat = (last, last + Int64(rng.int(in: gap))) }
+        // it isn't locked, and it's within `idleWindowMs` of the last
+        // activity, or of your hands: a day at the Mac with no agent is
+        // quiet, not empty. Once you're away, or it's been quiet longer
+        // than that, as over a night or a weekend, none comes: moods fade
+        // by the clock (`MoodOutput.fade`), and nothing reads the time of day.
+        guard let idle = rules.idleCheckInMs, fold.away.since == nil, !fold.locked,
+              now - max(last, lastInputAt() ?? last) < Self.idleWindowMs else { return nil }
+        if idleBeat?.after != last { idleBeat = (last, last + Int64(rng.int(in: idle))) }
         guard let beat = idleBeat, now >= beat.due else { return nil }
-        idleBeat = (last, now + Int64(rng.int(in: gap)))
+        idleBeat = (last, now + Int64(rng.int(in: idle)))
         return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .checkIn))
     }
-
-    /// How many times the personality's gap an idle check-in waits with no
-    /// session open.
-    public static let noAgentsGapTimes = 2
 
     /// Whether you're away from the Mac, as the presence events say.
     public var away: Bool { fold.away.since != nil }

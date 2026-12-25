@@ -620,9 +620,11 @@ final class RulesDecisionTests: XCTestCase {
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["luck"])), ["good luck!", "go go go!", "you got this!"])
         XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["news"])), ["yay!!", "woohoo!", "go you!"])
         XCTAssertFalse(Signs.replies(lines, "thanks", calendar: []).contains("good luck!"))
+        XCTAssertEqual(RulesDecision.Words.cheer("happy halloween!"), "holiday")
+        XCTAssertEqual(Set(Signs.replies(lines, "thanks", calendar: ["holiday", "halloween"])), ["to u too!", "u too!!"], "the day's greeting, back")
         let react = MomentOutput(queue: { _, _ in }, blocked: { nil })
         var rng = SplitMix64(seed: 5)
-        for tag in ["luck", "news"] {
+        for tag in ["luck", "news", "holiday"] {
             let room = react.room(reply: "thanks", tags: [tag], words: "", night: false)
             for face in ["affectionate", "happy", "pleased"] {
                 let wish = Wish(purpose: try XCTUnwrap(room.purpose), length: .short, facts: room.facts, face: face)

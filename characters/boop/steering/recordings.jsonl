@@ -1544,7 +1544,7 @@
 {"line": "sentence.noticing.mail-many-2", "words": "So many messages today. Popular!", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail many."}
 {"line": "sentence.noticing.mail-many-3", "words": "Your inbox is on fire", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail many."}
 {"line": "sentence.noticing.mail-burst-1", "words": "Someone really wants you", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail burst."}
-{"line": "sentence.noticing.mail-burst-2", "words": "So many messages, just now!", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail burst."}
+{"line": "sentence.noticing.mail-burst-2", "words": "So many messages, just now!", "purpose": "notice", "subject": "mail", "needs": ["noticed", "retired"], "say_when": "Boop notices this: mail burst."}
 {"line": "sentence.noticing.mail-burst-3", "words": "They're all writing at once", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail burst."}
 {"line": "sentence.noticing.mail-quiet-1", "words": "Quiet inbox today. Nice", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail quiet."}
 {"line": "sentence.noticing.mail-quiet-2", "words": "No mail. Peaceful", "purpose": "notice", "subject": "mail", "needs": ["noticed"], "say_when": "Boop notices this: mail quiet."}
@@ -1580,15 +1580,15 @@
 {"line": "sentence.noticing.rain-started-2", "words": "Raining out there. Stay in", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain started."}
 {"line": "sentence.noticing.rain-started-3", "words": "Hear that? Rain", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain started."}
 {"line": "sentence.noticing.hot-started-1", "words": "Hot one today", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: hot started."}
-{"line": "sentence.noticing.hot-started-2", "words": "Hot outside. Stay cozy", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: hot started."}
+{"line": "sentence.noticing.hot-started-2", "words": "Hot outside. Stay cozy", "purpose": "notice", "subject": "weather", "needs": ["noticed", "retired"], "say_when": "Boop notices this: hot started."}
 {"line": "sentence.noticing.cold-started-1", "words": "It's freezing out. Brr", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: cold started."}
 {"line": "sentence.noticing.cold-started-2", "words": "Cold outside. Stay cozy", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: cold started."}
 {"line": "sentence.noticing.snow-started-1", "words": "It's snowing!", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: snow started."}
-{"line": "sentence.noticing.snow-started-2", "words": "First snow!", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: snow started."}
+{"line": "sentence.noticing.snow-started-2", "words": "First snow!", "purpose": "notice", "subject": "weather", "needs": ["noticed", "retired"], "say_when": "Boop notices this: snow started."}
 {"line": "sentence.noticing.snow-started-3", "words": "Snow! Look outside", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: snow started."}
-{"line": "sentence.noticing.rain-ended-1", "words": "Rain stopped. Sun's out", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain ended."}
+{"line": "sentence.noticing.rain-ended-1", "words": "Rain stopped. Sun's out", "purpose": "notice", "subject": "weather", "needs": ["noticed", "retired"], "say_when": "Boop notices this: rain ended."}
 {"line": "sentence.noticing.rain-ended-2", "words": "It cleared up out there", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain ended."}
-{"line": "sentence.noticing.rain-ended-3", "words": "Sun's back!", "purpose": "notice", "subject": "weather", "needs": ["noticed"], "say_when": "Boop notices this: rain ended."}
+{"line": "sentence.noticing.rain-ended-3", "words": "Sun's back!", "purpose": "notice", "subject": "weather", "needs": ["noticed", "retired"], "say_when": "Boop notices this: rain ended."}
 {"line": "sentence.noticing.app-first-design-1", "words": "Ooh, design time", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first design."}
 {"line": "sentence.noticing.app-first-design-2", "words": "Making something pretty?", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first design."}
 {"line": "sentence.noticing.app-first-design-3", "words": "Drawing? Show me", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first design."}

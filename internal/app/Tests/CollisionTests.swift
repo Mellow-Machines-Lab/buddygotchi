@@ -107,7 +107,7 @@ final class CollisionTests: XCTestCase {
         XCTAssertEqual(moment.clip, MomentOutput.rememberClip)
         XCTAssertNil(moment.reason, "the board shows the line")
         XCTAssertEqual(moment.say?.takes, [], "no word of its own")
-        XCTAssertEqual(result?.facts["felt"], .string(felt.line))
+        XCTAssertEqual(result?.facts["felt"], .string(felt.note), "the note rests, whatever its line")
         XCTAssertEqual(result?.facts[IdleBeat.fact], "remembered")
         XCTAssertEqual(result?.facts["reason"]?.string, "\(CharacterPack.active.name) is amused. \(CharacterPack.active.name) remembers you stay up late on Fridays.")
     }

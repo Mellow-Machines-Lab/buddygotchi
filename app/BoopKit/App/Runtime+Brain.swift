@@ -12,6 +12,7 @@ extension Runtime {
         let h = pipeline.harness
         // Which signals' ends are rests, for their derived facts: the noticings' say.
         pipeline.view.rest = NoticingRules.rests
+        pipeline.view.lastInputAt = { [core = pipeline.core] in core.lastInputAt }
         let parts = BrainParts(pipeline, m)
         let mood = parts.moodOutput()
         moodRules(mood, on: h, view: parts.view, pack: parts.pack, closeness: { parts.core.closeness() })
@@ -59,6 +60,7 @@ struct BrainParts {
     /// rhythm, and a noticing never cuts a sign short.
     func ownStartHeld(_ now: Int64, _ log: LogView, _ noticing: Bool) -> String? {
         if core.awayFromMac { return "you're away" }
+        if core.screenLocked { return "the Mac is locked" }
         if let why = core.needsYouBlock { return why }
         if core.listening != nil { return "\(pack.name) is listening" }
         if core.dozes(at: now) { return "\(pack.name) dozes" }
@@ -221,8 +223,9 @@ struct BrainParts {
             let line = h.line(about.seq)
             let why = Narration.of(about, line: line, untouchedMs: m.company()?.untouchedMs(at: h.clock.now()),
                                    name: pack.name)
-            // Your goodnight says the day's turns, on the board too.
+            // Your goodnight says the day's turns, on the board too, once.
             if about.type == .lock, about.phase == .start, core.calendar(at: about.at).contains("night"),
+               !MomentOutput.saidGoodNight(at: about.at, h.log.view(now: h.clock.now())),
                let turns = Notices.goodnight(turns: m.company()?.turns ?? 0), let why {
                 return Narration(cause: why.cause + " " + turns, fact: String(turns.dropLast()))
             }

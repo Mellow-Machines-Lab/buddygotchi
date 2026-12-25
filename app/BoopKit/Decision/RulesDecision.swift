@@ -644,8 +644,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
                            "it's ok", "its ok", "it's alright", "don't worry", "dont worry",
                            "no worries", "not your fault", "you tried", "did your best", "hang in there",
                            "missed you", "miss you", "high five", "a hug", "hug me", "a kiss",
-                           "merry christmas", "happy new year", "happy holidays", "happy birthday", "happy halloween",
-                           "yay", "woohoo", "woo hoo", "hooray", "good news", "great news", "got the job", "promoted", "i passed",
+                           "happy birthday", "yay", "woohoo", "woo hoo", "hooray", "good news", "great news", "got the job", "promoted", "i passed",
                            "i won", "we won", "my birthday", "i'm happy", "im happy", "so happy", "it's friday", "its friday"]
         /// Praise for the work: Boop's, an agent's or the day's.
         static let praise = ["good job", "great job", "nice job", "well done", "good work", "great work", "nice work", "proud of you",
@@ -656,12 +655,17 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         static let news = ["shipped", "we did it", "nailed it", "yay", "woohoo", "woo hoo", "hooray", "good news", "great news", "got the job",
                            "promoted", "i passed", "i won", "we won", "my birthday", "i'm happy", "im happy", "so happy", "it's friday", "its friday"]
 
-        /// The tag of the reply's lines that cheer you on at `said`
-        /// (`MomentOutput.luckTag`, `newsTag`), or nil when it asks for none.
+        /// The day's greeting, which gets one back.
+        static let holiday = ["merry christmas", "happy new year", "happy holidays", "happy halloween", "happy valentine"]
+
+        /// The tag of the reply's lines that cheer you on at `said`, or
+        /// greet you back (`MomentOutput.luckTag`, `newsTag`,
+        /// `holidayTag`), or nil when it asks for none.
         static func cheer(_ said: String) -> String? {
             let w = " " + said.lowercased() + " "
             guard !said.contains("?"), [.wordsKind, .wordsPraise].contains(read(said).slot) else { return nil }
             if luck.contains(where: w.contains) { return MomentOutput.luckTag }
+            if holiday.contains(where: w.contains) { return MomentOutput.holidayTag }
             return news.contains(where: w.contains) ? MomentOutput.newsTag : nil
         }
 
@@ -752,7 +756,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             if has(status) { return Read(slot: .wordsQuestion, reply: "status") }
             if has(thanks) { return Read(slot: .wordsThanks, cues: [.kindWords], reply: "thanks") }
             if has(praise) { return Read(slot: .wordsPraise, cues: [.kindWords, .praise], reply: "thanks") }
-            if has(kind) || glad.contains(whole) { return Read(slot: .wordsKind, cues: [.kindWords], reply: "thanks") }
+            if has(kind) || has(holiday) || glad.contains(whole) { return Read(slot: .wordsKind, cues: [.kindWords], reply: "thanks") }
             if has(bye) { return Read(slot: .wordsBye, reply: "bye") }
             if has(hello) || w.contains("how are you") { return Read(slot: .wordsHello, reply: "hello") }
             if has(laugh) { return Read(slot: .words, reply: "hehe") }

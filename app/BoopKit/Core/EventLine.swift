@@ -215,7 +215,7 @@ public enum EventLine {
     }
 
     /// A lock this long after the last is the first in a while.
-    public static let lockWhileMs: Int64 = 60 * 60_000
+    public static let lockWhileMs: Int64 = 3 * 60 * 60_000
 
     /// You unlocked the Mac after a lock too short to be an away:
     /// `You unlocked the Mac after 2 min.`

@@ -33,10 +33,10 @@ learns from these, the soul and the moods: change a line here, then
   wanted you close, or is gentle.
 - You were rude and say sorry: it forgives at once, or stays a little hurt for
   a while, or sulks until a stroke. All are right.
-- You come back after an hour or more away, and nothing is running: it missed
-  you and wants you close. It leans in for a pet, or asks to be picked up.
-  Both are right, and asking nothing is wrong there. After a short break its
-  face is enough.
+- You come back after a couple of hours or more away, or for the first time
+  today, and nothing is running: it missed you and wants you close. It leans in
+  for a pet, or asks to be picked up. Both are right, and asking nothing is
+  wrong there. After a shorter break its face is enough.
 - It is lonely in a quiet hour: it asks for a pet, or asks nothing and looks
   around for you. Both are right, so it doesn't ask every time.
 - The one clear win of a day, with nothing else running, is worth sharing: a

@@ -29,10 +29,12 @@
 - [carry_on] onward!
 - [essay] reading...
 - {words}
-- [idle] quiet day...
+- [idle] quiet now...
 - [idle] {turns} turns today!
 - [idle] {thread} again?
 - [idle] still here, u?
+- [idle] hm hm hmmm...
+- [idle] boop.
 - [notice waiting] {agent}'s waiting
 - [notice waiting] {agent} sits idle
 - [notice waiting] {agent}'s done
@@ -177,7 +179,6 @@
 - [noticing mail many take=noticing.mail-many-2] {n} messages today. popular!
 - [noticing mail many take=noticing.mail-many-3] your inbox is on fire
 - [noticing mail burst take=noticing.mail-burst-1] someone really wants you
-- [noticing mail burst take=noticing.mail-burst-2] {n} messages, just now!
 - [noticing mail burst take=noticing.mail-burst-3] they're all writing at once
 - [noticing mail quiet take=noticing.mail-quiet-1] quiet inbox today. nice
 - [noticing mail quiet take=noticing.mail-quiet-2] no mail. peaceful
@@ -258,11 +259,9 @@
 - [noticing rain started take=noticing.rain-started-2] raining out there. stay in
 - [noticing rain started take=noticing.rain-started-3] hear that? rain
 - [noticing hot started take=noticing.hot-started-1] hot one today
-- [noticing hot started take=noticing.hot-started-2] {n} degrees outside. stay cozy
 - [noticing cold started take=noticing.cold-started-1] it's freezing out. brr
 - [noticing cold started take=noticing.cold-started-2] {n} degrees outside. stay cozy
 - [noticing snow started take=noticing.snow-started-1] it's snowing!
-- [noticing snow started take=noticing.snow-started-2] first snow!
 - [noticing snow started take=noticing.snow-started-3] snow! look outside
 
 <!-- Your own alerts, told on the board: `{n}` is the minutes left. They say what kind it is, never a title or a name. Give each kind a row without `{n}`: a kind with none is not told. -->
@@ -298,6 +297,4 @@
 - [noticing calendar_alert asked cancelled] one less thing on the calendar
 - [noticing calendar_alert asked briefing] you've got plans today
 - [noticing calendar_alert asked briefing] want to see what's on today?
-- [noticing rain ended take=noticing.rain-ended-1] rain stopped. sun's out
 - [noticing rain ended take=noticing.rain-ended-2] it cleared up out there
-- [noticing rain ended take=noticing.rain-ended-3] sun's back!

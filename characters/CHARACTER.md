@@ -308,8 +308,7 @@ moods, the memory and the recorded voice stay the same.
 `souls/classic.md` alone also sets the check-ins, in its front matter:
 `working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`;
 120 to 180 while the writer says the work lines, `Feelings.Speaking.companyPaceMs`)
-and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
-with no agent open).
+and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`).
 
 ### `manners.md`
 
@@ -321,8 +320,12 @@ tag of any row: to have a sad Boop turn away at your lock too, add
 
 A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
-(whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
+(whether it may ask for a touch, such as a high five). `[finish win sad] small` keeps a sad Boop's
 win small; take it out and a long win is a gold rush again.
+
+`lock` and `ask` keep it from nagging: `[lock said] slight` says good night
+once, and `[ask back] no` keeps a hello's ask to the day's first and to hours
+away.
 
 `limit` says from what percent left Boop first tells you of an agent's limit:
 `[limit] 10`, and `[limit fast] 50` where it would run out early at this pace.
@@ -404,7 +407,7 @@ tag is the reply, and more tags narrow it: `[hello morning] morning!`,
 `[bye working] i got this`. While Boop is cross, sad or lonely, a `low` line
 beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". A
 wish for luck gets a `luck` line and good news a `news` line, so both get a
-cheer: `[thanks news] go you!`. A `huh` to a question plays as `dunno`.
+cheer: `[thanks news] go you!`. "Happy halloween" gets a `holiday` line back. A `huh` to a question plays as `dunno`.
 A `status` reply needs no line: it holds up a fact, such as `2 working, 1 idle`.
 A `hush` makes Boop quiet for half an hour. The `bye` lines also show at your
 lock of the Mac.
@@ -559,7 +562,7 @@ shows when no Moment plays.
 | State | When it shows | Sent by |
 | --- | --- | --- |
 | `idle` | Agents are open, and none is working | the Mac |
-| `asleep` | You are away or the Mac is locked with no agent open, or all has rested for an hour by day, 10 minutes at night | the Mac |
+| `asleep` | You are away or the Mac is locked with no agent open, or all has rested for an hour by day, 10 minutes at night, your hands too | the Mac |
 | `working` | An agent works, with nothing more exact to show. In chat mode, `act` says the stage (below) | the Mac |
 | `tool_use` | Typing: an agent edits, plans or uses any other tool | the Mac |
 | `analyzing` | Looking: an agent reads or searches | the Mac |

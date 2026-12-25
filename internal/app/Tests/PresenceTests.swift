@@ -286,8 +286,8 @@ final class PresenceTests: XCTestCase {
                                     data: ["since": .int(rig.now - 30 * minute)]))
         rig.pipeline.presence(Event(at: rig.now + 1000, source: .mac, type: .presence, phase: .end, specificType: "input"))
         let beats = { (fx: Fx) in events(fx).filter { $0.type == .checkIn } }
-        XCTAssertEqual(beats(rig.wait(40 * minute)), [], "an hour since the poke, but not since you came back")
-        XCTAssertEqual(beats(rig.wait(21 * minute)).map(\.line), ["Nothing has happened for 60 min; no agents are open."])
+        XCTAssertEqual(beats(rig.wait(29 * minute)), [], "an hour since the poke, but not half since you came back")
+        XCTAssertEqual(beats(rig.wait(2 * minute)).map(\.line), ["Nothing has happened for 30 min; no agents are open."])
     }
 }
 
