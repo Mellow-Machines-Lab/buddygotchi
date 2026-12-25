@@ -857,10 +857,13 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
     if (behind) {
       Measure measure(profile.behind);
       // Rows a finish covers whole aren't erased first.
-      const int covered = finish.on ? finishCovers(surface, finish.finish, finish.ageMs) : 0;
-      surface.forget(erasing, 0, covered);
+      const FinishRows covered = finish.on ? finishCovers(surface, finish.finish, finish.ageMs)
+                                 : cut.on  ? finishCovers(surface, cut.finish, cut.ageMs, e.finishCut.left)
+                                           : FinishRows{};
+      surface.forget(erasing, covered.from, covered.to);
       Measure clear(profile.clear);
-      eraseShared(surface, erasing, covered, surface.height);
+      if (covered.from) eraseShared(surface, erasing, 0, covered.from);
+      eraseShared(surface, erasing, covered.to, surface.height);
     }
     {
       Measure measure(profile.behind);

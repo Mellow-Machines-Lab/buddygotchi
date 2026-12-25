@@ -502,7 +502,7 @@ Every finish moves under 16 px and a tenth of its size a frame, and is back at
 rest by its end. Gold Rush, which covers the screen, puts the desk away
 while it plays. Its flood and rays are drawn behind the body, so the frame is erased
 whole before them, not band by band with the body (`drawsBehind`), less
-the rows the flood covers whole once it reaches every corner
+the rows the flood covers whole, where it is wider than the screen
 (`finishCovers`, `Surface::forget`); the trophy, confetti and sparkles
 over it, all above the lane.
 

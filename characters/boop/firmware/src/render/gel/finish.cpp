@@ -431,13 +431,14 @@ int trophyTall16(int size) { return kTrophyTall * 16 * size / 4096; }
 // The gold flood's middle, behind the body.
 int goldMiddle(const Surface& s) { return s.height * 560 / 1000 - sceneLift(s.height); }
 }  // namespace
-int finishCovers(const Surface& s, Finish f, int age) {
-  if (f != Finish::kGoldRush) return 0;
-  // The farthest corner above the lane from the flood's middle.
-  const int bottom = s.height * 4 / 5, cx = s.width / 2, cy = goldMiddle(s);
-  const int dx = std::max(cx, s.width - cx), dy = std::max(cy, bottom - cy);
-  const int reach = root(uint32_t(dx * dx + dy * dy)) + 2;
-  return goldRadius(age) >= reach ? bottom : 0;
+FinishRows finishCovers(const Surface& s, Finish f, int age, int left) {
+  if (f != Finish::kGoldRush) return {};
+  // The rows its disk is wider than the screen in, 2 px to spare.
+  const int radius = goldRadius(age) * left / 4096, half = std::max(s.width / 2, s.width - s.width / 2) + 2;
+  if (radius <= half) return {};
+  const int tall = root(uint32_t(radius * radius - half * half)) - 2, middle = goldMiddle(s);
+  const FinishRows rows{std::max(0, middle - tall), std::min(s.height * 4 / 5, middle + tall)};
+  return rows.from < rows.to ? rows : FinishRows{};
 }
 
 void paintFinishBehind(Surface& s, Finish f, int age, int reveal, bool night, int left) {

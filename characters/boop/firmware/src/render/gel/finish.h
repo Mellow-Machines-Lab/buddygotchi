@@ -78,10 +78,13 @@ bool trophyShows(const FinishShow& show);
 // Whether a finish draws behind the body (paintFinishBehind), so the
 // frame is erased whole before it, not band by band with the body.
 constexpr bool drawsBehind(Finish f) { return f == Finish::kGoldRush; }
-// The rows from the top a finish covers whole at `ageMs` (Gold Rush's
-// flood, once it reaches every corner above the lane): erasing them first
-// would only be painted over.
-int finishCovers(const Surface& s, Finish f, int ageMs);
+// The rows a finish covers whole at `ageMs`, `left` of 4096 of it still
+// there (Gold Rush's flood, once it's wider than the screen): erasing them
+// first would only be painted over. None, 0 to 0.
+struct FinishRows {
+  int from = 0, to = 0;
+};
+FinishRows finishCovers(const Surface& s, Finish f, int ageMs, int left = 4096);
 // Whether a finish covers the screen, so the desk goes while it plays.
 constexpr bool takesOver(Finish f) { return f != Finish::kLittle && f != Finish::kConfetti; }
 }  // namespace render::gel

@@ -162,17 +162,33 @@ void test_every_finish_moves_smoothly_and_settles() {
 }
 
 // Only Gold Rush draws behind the body, so only it erases the frame whole
-// before it; Gold Rush's flood, once it reaches every
-// corner above the lane, covers those rows, and they aren't erased first.
+// before it; the rows its flood is wider than the screen in are covered,
+// and they aren't erased first.
 void test_only_what_draws_behind_erases_first() {
   std::vector<uint16_t> px(502 * 410);
   Surface s{502, 410, px.data()};
   for (Finish fin : kBig) TEST_ASSERT_EQUAL(fin == Finish::kGoldRush, drawsBehind(fin));
   TEST_ASSERT_FALSE(drawsBehind(Finish::kLittle));
-  TEST_ASSERT_EQUAL_INT(0, finishCovers(s, Finish::kGoldRush, 400));
-  TEST_ASSERT_EQUAL_INT(410 * 4 / 5, finishCovers(s, Finish::kGoldRush, 2000));
-  TEST_ASSERT_EQUAL_INT(0, finishCovers(s, Finish::kGoldRush, 4300));
-  TEST_ASSERT_EQUAL_INT(0, finishCovers(s, Finish::kConfetti, 2000));
+  auto rows = [&](Finish f, int age) { return finishCovers(s, f, age).to - finishCovers(s, f, age).from; };
+  TEST_ASSERT_EQUAL_INT(0, rows(Finish::kGoldRush, 400));
+  TEST_ASSERT_EQUAL_INT(410 * 4 / 5, rows(Finish::kGoldRush, 2000));
+  TEST_ASSERT_EQUAL_INT(0, rows(Finish::kGoldRush, 4300));
+  TEST_ASSERT_EQUAL_INT(0, rows(Finish::kConfetti, 2000));
+  // Whatever was in the rows it says, the flood leaves none of it.
+  std::vector<uint16_t> fresh(px.size());
+  Surface clean{502, 410, fresh.data()};
+  bool part = false;
+  for (int age = 300; age <= 4400; age += 20)
+    for (int left : {4096, 3700, 3000}) {
+      const FinishRows covered = finishCovers(s, Finish::kGoldRush, age, left);
+      part = part || (covered.from > 0 && covered.to > covered.from);
+      std::fill(px.begin(), px.end(), 0), std::fill(fresh.begin(), fresh.end(), 0);
+      std::fill(px.begin() + covered.from * 502, px.begin() + covered.to * 502, 0xf81f);
+      paintFinishBehind(s, Finish::kGoldRush, age, 0, false, left);
+      paintFinishBehind(clean, Finish::kGoldRush, age, 0, false, left);
+      TEST_ASSERT_TRUE(px == fresh);
+    }
+  TEST_ASSERT_TRUE(part);
 }
 // Gold Rush floods the screen above the lane with gold, and drains it
 // again; Little Win draws its trophy in gold over its head.
