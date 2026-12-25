@@ -3893,6 +3893,23 @@ static void test_the_bar_decides_swipe_pull_and_taps() {
   }
 }
 
+// Pins a swipe that starts on an agent in the row and comes back to it: it
+// was a swipe, so it opens nobody.
+static void test_a_swipe_that_comes_back_picks_nobody() {
+  DrawerRig b(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"w0w1i2\",\"pipi\":[31,32,33],"
+      "\"watch\":0}");
+  const int x = testface::StubFace::kItemW / 2;
+  const auto at = [&](int to, int ms) {
+    b.hal.touching = true, b.hal.touchX = to, b.hal.touchY = 230;
+    b.run(uint32_t(ms));
+  };
+  for (const int to : {x, x + 15, x + 30, x + 15, x}) at(to, 40);
+  b.hal.touching = false, b.hal.lifted = true;
+  b.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.count("\"did\":\"watch\""), b.usb.text.c_str());
+}
+
 // Pins "+N" and the top line (Face::rowAt). A tap on "+N" opens the list,
 // which says so as a pull's does; a tap on the top line asks the Mac to
 // open the front agent's thread (`ev agent open`, its number). A touch that
@@ -4455,6 +4472,7 @@ int main() {
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
   RUN_TEST(test_a_pull_starts_with_no_jump);
   RUN_TEST(test_the_bar_decides_swipe_pull_and_taps);
+  RUN_TEST(test_a_swipe_that_comes_back_picks_nobody);
   RUN_TEST(test_more_opens_the_list_and_the_top_line_the_thread);
   RUN_TEST(test_a_tap_on_an_agent_with_no_number_sends_nothing);
   RUN_TEST(test_needs_you_leaves_the_row_its_taps);

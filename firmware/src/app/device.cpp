@@ -966,7 +966,7 @@ void Device::readInputs(uint32_t t) {
           tapDrawer(live_.lastTouch.x0, live_.lastTouch.y0, t);
         else
           live_.drawerTouchedAt = t;  // a drag across it: it lets go, picking nothing
-      } else if (live_.rowDown != render::Face::kRowNone && was == TouchGesture::kTap) {
+      } else if (live_.rowDown != render::Face::kRowNone && was == TouchGesture::kTap && !live_.swiping) {
         tapRow(t);
       } else if (!live_.touchOnNeedsYou && invited(kind, g, t, live_.touchInjected)) {
         live_.lastTouchWas = "invite";
