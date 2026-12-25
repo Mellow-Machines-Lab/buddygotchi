@@ -103,6 +103,7 @@ void GelFace::reset(uint32_t t, linkkit::Rng&) {
   beatClip_ = nullptr, called_ = false;
   for (int i = 0; i < 5; ++i) beatFrom_[i] = 0, beatOn_[i] = false;
   for (auto& m : marks_) m = rig::Ramp{};
+  finish_ = {};
   earSide_ = micSide_ = 1, earNow_ = earReach_ = 0, look_ = SceneState::kNone, lit_ = false;
   pawPhaseQ_ = 0, fastSeen_ = 0;
   pointer_ = pointerNear_ = false, pointerX_ = pointerY_ = 0;
@@ -1282,6 +1283,21 @@ void GelFace::followCard(uint32_t t) {
   if (card_.on) card_.ms = std::min(card_.ms, t - cardUpAt_);
 }
 
+void GelFace::followFinish(uint32_t t) {
+  const FinishShow now = drawer_ && drawer_->shows() ? FinishShow{} : engine_->scenes.finishShow();
+  FinishCut& cut = engine_->finishCut;
+  if (now.on) {
+    finish_ = now, finishAt_ = t, cut.left = 0;
+    return;
+  }
+  // One that played to its end has nothing left to go.
+  const uint32_t since = t - finishAt_;
+  if (finish_.on &&
+      (since >= kFinishCutMs || finish_.ageMs + 100 >= F(finishRecipe(finish_.finish).duration).integer()))
+    finish_.on = false;
+  cut.was = finish_, cut.left = finish_.on ? 4096 - scenePart(since * kSceneEaseMs / kFinishCutMs) : 0;
+}
+
 void GelFace::followDip(int dy, uint32_t t) {
   constexpr int kDipMs = 24;
   const uint32_t dt = t - drawnAt_;
@@ -1301,6 +1317,7 @@ bool GelFace::draw(Canvas&, Surface* native, const SceneShow& show, uint32_t t, 
   size_ = {native->width, native->height, native->corner};
   followCard(t);
   showScene(t);
+  followFinish(t);
   followDip(show.dy, t);
   cardDrawn_ = paintFrame(*native, *engine_, show.mouthOpen, show.dy, bubble, sign, strip, done, channels(), &layers_,
                           lastTick_, stream_, t, &passing, drawer_, caption, &card_);

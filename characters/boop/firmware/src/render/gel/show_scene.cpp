@@ -234,12 +234,12 @@ int part(uint32_t ms) { return eased(int(std::min(ms, kSceneEaseMs)) * 4096 / in
 
 }  // namespace
 
+int scenePart(uint32_t ms) { return eased(int(std::min(ms, kSceneEaseMs)) * 4096 / int(kSceneEaseMs), 0); }
+
 ScenePose mixPose(const ScenePose& from, const ScenePose& to, int u) {
   const auto mix = [u](int a, int b) { return a + int(int64_t(b - a) * u / 4096); };
   ScenePose p = to;
-  p.move.dx16 = mix(from.move.dx16, to.move.dx16), p.move.dy16 = mix(from.move.dy16, to.move.dy16);
-  p.move.scale = mix(from.move.scale, to.move.scale), p.move.squash = mix(from.move.squash, to.move.squash);
-  p.move.lean = mix(from.move.lean, to.move.lean);
+  p.move = mixPose(from.move, to.move, u);
   p.gazeX = mix(from.gazeX, to.gazeX), p.gazeY = mix(from.gazeY, to.gazeY);
   return p;
 }

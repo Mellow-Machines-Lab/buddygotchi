@@ -792,14 +792,24 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   // A finish moves, scales and squashes the body, its face with it; under
   // the drawer it waits.
   const FinishShow finish = peek ? FinishShow{} : e.scenes.finishShow();
+  // One something else took the screen from goes, Boop easing from where it
+  // had it.
+  const FinishShow cut = !finish.on && e.finishCut.left > 0 ? e.finishCut.was : FinishShow{};
   FinishPose move;
   if (finish.on) {
     move = finishPose(surface, finish.finish, finish.ageMs, finish.revealMs);
-    applyMove(c, surface, move);
-  } else if (peek) {
-    applyMove(c, surface, peek->move);
-  } else if (e.scene.on) {
-    applyMove(c, surface, e.scene.move);
+    // Still on its way home from a card's place, it plays on that way.
+    if (e.scene.on) {
+      move.dx16 += e.scene.move.dx16, move.dy16 += e.scene.move.dy16;
+      move.scale = move.scale * e.scene.move.scale / 4096;
+      move.squash += e.scene.move.squash, move.lean += e.scene.move.lean;
+    }
+  } else {
+    move = peek ? peek->move : e.scene.on ? e.scene.move : FinishPose{};
+    if (cut.on) move = mixPose(move, finishPose(surface, cut.finish, cut.ageMs, cut.revealMs), e.finishCut.left);
+  }
+  if (finish.on || peek || cut.on || e.scene.on) applyMove(c, surface, move);
+  if (e.scene.on && !finish.on && !peek) {
     c.gaze += e.scene.gazeX * kRigGaze / 1000, c.gazeUp -= e.scene.gazeY * kRigGaze / 1000;
   }
   const CardShow* scene = held && held->scene ? held : nullptr;
@@ -823,7 +833,8 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       Measure clear(profile.clear);
       erasing = surface.beginClear(keepLane);
     }
-    const bool behind = scene || picture || (finish.on && drawsBehind(finish.finish));
+    const bool behind = scene || picture || (finish.on && drawsBehind(finish.finish)) ||
+                        (cut.on && drawsBehind(cut.finish));
     if (behind) {
       Measure measure(profile.behind);
       // Rows a finish covers whole aren't erased first.
@@ -836,6 +847,9 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
       Measure measure(profile.behind);
       if (finish.on)
         paintFinishBehind(surface, finish.finish, finish.ageMs, finish.revealMs, hasTag(e.scenes.when, "night"));
+      if (cut.on)
+        paintFinishBehind(surface, cut.finish, cut.ageMs, cut.revealMs, hasTag(e.scenes.when, "night"),
+                          e.finishCut.left);
       if (scene) paintScene(surface, *scene, lane, true);
       if (picture) paintCardFloor(surface, *picture);
     }
@@ -858,6 +872,10 @@ void paint(Surface& surface, const Engine& e, bool mouthOpen, int dy, uint32_t k
   {
     Measure measure(profile.art);
     paintArt(surface, e, c, mouth, anchors);
+  }
+  if (cut.on) {
+    Measure measure(profile.front);
+    paintFinishFront(surface, cut.finish, cut.ageMs, cut.revealMs, *anchors, c.scale, cut.gift, e.finishCut.left);
   }
   if ((peek && peek->alone) || picture) return;
   // A scene's props are all there is: no desk, and no marks beside it.

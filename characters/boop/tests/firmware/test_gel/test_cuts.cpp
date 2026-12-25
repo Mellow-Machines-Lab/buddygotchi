@@ -99,6 +99,31 @@ const uint32_t kFrames[] = {16, 33};
 
 }  // namespace
 
+// comes down from where the finish had it.
+void test_a_finish_cut_short_goes_by_steps() {
+  for (const uint32_t ms : kFrames) {
+    Stage s(ms, "");
+    s.run(500);
+    app::ReactionIn in;
+    in.anim = SceneState::kTaskComplete, in.outcome = Outcome::kSuccess, in.loops = 3, in.key = 7;
+    in.variant = uint8_t(finishVariant(Finish::kGoldRush));
+    TEST_ASSERT_NULL(s.b.admit(in, s.t));
+    s.b.play(in, s.t);
+    s.run(1200);
+    TEST_ASSERT_TRUE(s.face().engine().scenes.finishShow().on);
+    const auto gold = [&] { return s.light(0, 60, kW, 330); };
+    const long full = gold();
+    s.m.attn = true, s.m.attnId = 5, s.m.attnKind = AttnKind::kApprove;
+    std::strcpy(s.m.agent, "claude");
+    s.b.onState(s.m, s.t);
+    const long crown = largest(s, 48, [&] { return long(s.crown(160)); });
+    TEST_ASSERT_LESS_THAN(10, crown);
+    TEST_ASSERT_GREATER_THAN(full / 3, gold());
+    TEST_ASSERT_LESS_THAN(full * 3 / 5, largest(s, 800, gold));
+    TEST_ASSERT_LESS_THAN(full * 3 / 5, gold());
+  }
+}
+
 // A press's dip lands over a few frames, finer than a canvas px.
 void test_a_press_dips_by_steps() {
   for (const uint32_t ms : kFrames) {

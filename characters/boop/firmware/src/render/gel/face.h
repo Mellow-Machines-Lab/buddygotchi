@@ -467,6 +467,11 @@ class GelFace final : public Face {
   void followCard(uint32_t t);
   bool cardUp_ = false;
   uint32_t cardUpAt_ = 0;
+  // A finish as the last frame drew it, for one that's cut short
+  // (Engine::finishCut).
+  void followFinish(uint32_t t);
+  FinishShow finish_;
+  uint32_t finishAt_ = 0;
   // The press's dip (SceneShow::dy) eases in and out over a few frames:
   // where it is now, sixteenths of a px, as of the last frame, drawnAt_.
   void followDip(int dy, uint32_t t);

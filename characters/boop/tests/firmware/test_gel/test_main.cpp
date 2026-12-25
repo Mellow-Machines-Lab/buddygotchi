@@ -2342,6 +2342,7 @@ void test_a_finishs_hop_snaps_over_two_frames();
 void test_a_press_dips_by_steps();
 void test_the_muted_mic_never_jumps_across();
 void test_the_body_glides_after_the_pointer();
+void test_a_finish_cut_short_goes_by_steps();
 void test_what_is_pressed_is_dimmer();
 void test_another_agents_finish_leaves_the_top_line_alone();
 void test_the_trophy_has_the_top_while_up();
@@ -3933,6 +3934,7 @@ int main() {
   RUN_TEST(test_a_press_dips_by_steps);
   RUN_TEST(test_the_muted_mic_never_jumps_across);
   RUN_TEST(test_the_body_glides_after_the_pointer);
+  RUN_TEST(test_a_finish_cut_short_goes_by_steps);
   RUN_TEST(test_what_is_pressed_is_dimmer);
   RUN_TEST(test_another_agents_finish_leaves_the_top_line_alone);
   RUN_TEST(test_the_trophy_has_the_top_while_up);
