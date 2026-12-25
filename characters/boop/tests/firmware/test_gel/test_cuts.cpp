@@ -311,7 +311,7 @@ void test_the_lanes_words_fade() {
 }
 
 // A sign that comes while another is up takes its place from where it is: the
-// pill never drops out of sight between them.
+// pill stays as it is, with no row between them.
 void test_a_sign_takes_over_where_the_last_one_is() {
   for (const uint32_t ms : kFrames) {
     Stage s(ms);
@@ -324,7 +324,7 @@ void test_a_sign_takes_over_where_the_last_one_is() {
     s.done.thread = "other thing";
     for (s.done.signMs = 0; s.done.signMs < 1000; s.done.signMs += int(ms)) {
       s.frame();
-      TEST_ASSERT_GREATER_THAN(up / 2, pill());
+      TEST_ASSERT_INT_WITHIN(up / 6, up, pill());
     }
   }
 }
