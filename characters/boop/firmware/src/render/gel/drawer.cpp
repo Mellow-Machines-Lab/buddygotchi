@@ -218,12 +218,18 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, uint32_t key) 
   // The sheet, black, its corners rounding as it comes.
   r.alpha = std::min(255, open * 255 / kWholeAt);
   const int radius = l.u(kSheetRadius) * open / 1000;
-  // Only over the rows with something in them: the rest are black already,
-  // and painting them again took a quarter of the list's frame.
-  int under = s.height;
-  while (under > std::max(0, top) && !s.rowsWritten(under - 1, under)) --under;
-  r.bounds.y1 = under;
-  if (under > top) r.round(0, top, s.width, s.height - top + radius + 1, radius, kSheet);
+  // Only over what has been drawn, kBand rows at a time: the rest is black
+  // already, and painting it again took a quarter of the list's frame.
+  constexpr int kBand = 16;
+  for (int y = std::max(0, top); y < s.height; y += kBand) {
+    int from = s.width, to = 0;
+    for (int row = y; row < std::min({y + kBand, s.height, Surface::kTrackedRows}); ++row)
+      if (s.written[size_t(row)].last)
+        from = std::min<int>(from, s.written[size_t(row)].first), to = std::max<int>(to, s.written[size_t(row)].last);
+    if (s.height > Surface::kTrackedRows) from = 0, to = s.width;
+    r.bounds = {from, y, to, y + kBand};
+    if (from < to) r.round(0, top, s.width, s.height - top + radius + 1, radius, kSheet);
+  }
   r.bounds = Raster::kEverywhere;
   r.alpha = std::min(255, open * 255 / 600);
   // The header: "20 Boops", "3 need you" in amber when any do, and the
