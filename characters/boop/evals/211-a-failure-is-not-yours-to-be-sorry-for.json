@@ -1,0 +1,10 @@
+{
+  "name": "A stroke after a failure helps, and there is nothing to forgive",
+  "case": "An agent's turn fails and Boop is cross at it. The person strokes it. Boop thanks them, or says it feels better: it never says it forgives them, as they did nothing.",
+  "why": "MoodOutput.yourDoing: only pokes, shakes and rude words are yours to make up for.",
+  "steps": [
+    {"event": "turn started", "at": "0s"},
+    {"event": "turn failed", "at": "30s", "expect": {"mood": "cross"}, "brain": {"react.face": "annoyed", "mood": "cross"}},
+    {"event": "gesture", "at": "1m", "kind": "stroke", "expect": {"mood": "calm", "said": "Mm. All better now|Thanks. I needed that|Okay. I feel better"}, "brain": {"react.face": "pleased", "mood": "calm"}}
+  ]
+}

@@ -1,13 +1,13 @@
 // The missed high five (render/gel/invite.h, the win's palm): no tap
 // comes, so Boop looks at its palm, lowers it from the glass and goes
 // back to what it was doing with the ask held: the palm stays up at its
-// side with a soft glow, at the desk too, where the other paw types on,
-// and a tap on it then is the high five, late. A stroke's ask is held as
-// a light across the brow now and then, its word with it, and the next
-// finished turn takes a held ask back.
+// side with a soft glow, at the desk too, where the other paw types on for
+// another agent, and a tap on it then is the high five, late. A stroke's
+// ask is held as a light across the brow now and then, its word with it.
+// The next finished turn takes a held ask back, and so does a new turn.
 {"t": "dbg.reset"}
 {"clock": 0}
-{"t": "state", "base": "idle", "mood": "calm", "vol": 0, "when": ["day"]}
+{"t": "state", "base": "working", "mood": "calm", "vol": 0, "when": ["day"]}
 {"clock": 1000}
 {"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "win", "pose": "palm", "touch": "tap", "payoff": "highfive", "ms": 4000, "xp": 3, "label": "tap"}}}
 {"clock": 1300}
@@ -29,7 +29,6 @@
 {"clock": 8000}
 {"expect": {"invite": {"stage": "held"}}}
 {"shot": "palm-held"}
-{"t": "state", "base": "working", "mood": "calm", "vol": 0, "when": ["day"]}
 {"clock": 20000}
 {"shot": "palm-held-at-the-desk", "pin": true}
 {"input": {"touch": [236, 110]}}
@@ -49,4 +48,14 @@
 {"shot": "lean-held-pass"}
 {"t": "do", "name": "task_complete", "play": "now", "args": {"outcome": "success", "mood": "happy", "loops": 1}}
 {"clock": 12400}
+{"expect": {"invite": null}}
+{"t": "dbg.reset"}
+{"clock": 0}
+{"t": "state", "base": "idle", "mood": "calm", "vol": 0, "when": ["day"]}
+{"clock": 1000}
+{"t": "do", "name": "react", "play": "now", "args": {"invite": {"skit": "win", "pose": "palm", "touch": "tap", "payoff": "highfive", "ms": 4000, "xp": 3, "label": "tap"}}}
+{"clock": 8000}
+{"expect": {"invite": {"stage": "held"}}}
+{"t": "state", "base": "working", "mood": "calm", "vol": 0, "when": ["day"]}
+{"clock": 8100}
 {"expect": {"invite": null}}

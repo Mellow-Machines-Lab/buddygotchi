@@ -3222,8 +3222,8 @@ static void test_an_invites_payoff_says_its_take() {
 // No touch: missed as the wait runs out (its `ms`, from the pose), a shrug,
 // then `ended`, and the ask is held. While it's held (kHeldMs at most) a tap
 // pays off late, no `ev tap`; after that a tap is a poke again.
-// An ask held is taken back by the next finished turn, by sleep and by a
-// call; while something needs you it waits unseen, and is back after.
+// An ask held is taken back by a new turn, the next finished one, sleep and
+// a call; while something needs you it waits unseen, and is back after.
 static void test_an_invite_held_is_taken_back() {
   const uint32_t toHeld = kSaid + 4000 + render::InviteShow::kShrugMs + 1000;
   InviteRig r;
@@ -3261,14 +3261,17 @@ static void test_an_invite_held_is_taken_back() {
   n.tap();
   TEST_ASSERT_TRUE_MESSAGE(has(n.usb.text, inviteLine("late", "tap")), n.usb.text.c_str());
 
-  InviteRig z;
-  z.runTo(1000);
-  z.doLine(1, "next", kPalm);
-  z.run(toHeld);
-  z.state = "{\"t\":\"state\",\"base\":\"asleep\",\"vol\":0}";
-  z.line(z.state);
-  z.run(2000);
-  TEST_ASSERT_EQUAL_STRING("null", z.stage().c_str());
+  for (const char* next : {"{\"t\":\"state\",\"base\":\"asleep\",\"vol\":0}",
+                           "{\"t\":\"state\",\"base\":\"working\",\"vol\":0}"}) {
+    InviteRig z;
+    z.runTo(1000);
+    z.doLine(1, "next", kPalm);
+    z.run(toHeld);
+    z.state = next;
+    z.line(z.state);
+    z.run(2000);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("null", z.stage().c_str(), next);
+  }
 }
 
 static void test_an_invite_missed_may_come_late() {
@@ -3460,8 +3463,7 @@ static void test_an_invites_end_names_its_skit_whole() {
 }
 
 // A touch of the other kind is what it is today, and the wait goes on: a
-// stroke on a palm is a stroke; a tap on a lean is a poke; then a stroke
-// answers the lean, as `stroke`.
+// stroke on a palm is a stroke; then a tap answers it, as `tap`.
 static void test_a_touch_of_the_other_kind_passes_through() {
   InviteRig r;
   r.runTo(1000);
@@ -3472,19 +3474,9 @@ static void test_a_touch_of_the_other_kind_passes_through() {
   TEST_ASSERT_TRUE(has(r.usb.text, "{\"t\":\"ev\",\"kind\":\"gesture\",\"did\":\"stroke\"}\n"));
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"invite\""));
   TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
-
-  InviteRig q;
-  q.runTo(1000);
-  q.doLine(1, "next", skitWith("lean", "stroke", "purr"));
-  q.run(kSaid + 200);
-  q.usb.text.clear();
-  q.tap();
-  TEST_ASSERT_TRUE(has(q.usb.text, "\"kind\":\"tap\",\"did\":\"poked\""));
-  TEST_ASSERT_EQUAL_STRING("pose", q.stage().c_str());
-  q.usb.text.clear();
-  q.stroke();
-  TEST_ASSERT_TRUE_MESSAGE(has(q.usb.text, inviteLine("answered", "stroke")), q.usb.text.c_str());
-  TEST_ASSERT_FALSE(has(q.usb.text, "\"kind\":\"gesture\""));
+  r.usb.text.clear();
+  r.tap();
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "tap")), r.usb.text.c_str());
 }
 
 // A stroke let go fast answers a stroke's invite, in its wait and late: a
@@ -3531,17 +3523,19 @@ static void test_a_fast_stroke_answers_a_stroke() {
   TEST_ASSERT_TRUE_MESSAGE(has(slow.usb.text, inviteLine("answered", "stroke")), slow.usb.text.c_str());
 }
 
-// A tap on a back turned is a pat: it pets it as a stroke does, in its
-// wait and late, with no poke. A tap on a lean is still a poke (above).
-static void test_a_tap_pats_a_back() {
-  InviteRig r;
-  r.runTo(1000);
-  r.doLine(1, "next", skitWith("back", "stroke", "sigh"));
-  r.run(kSaid + 200);
-  r.usb.text.clear();
-  r.tap();
-  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "stroke")), r.usb.text.c_str());
-  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
+// A tap where it asks for a stroke, a lean or a back turned, is a pat: it
+// pets it as a stroke does, in its wait and late, with no poke.
+static void test_a_tap_pats_where_it_asks_for_a_stroke() {
+  for (const std::string& ask : {skitWith("lean", "stroke", "purr"), skitWith("back", "stroke", "sigh")}) {
+    InviteRig r;
+    r.runTo(1000);
+    r.doLine(1, "next", ask);
+    r.run(kSaid + 200);
+    r.usb.text.clear();
+    r.tap();
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "stroke")), r.usb.text.c_str());
+    TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
+  }
 
   InviteRig q;
   q.runTo(1000);
@@ -4530,7 +4524,7 @@ int main() {
   RUN_TEST(test_an_invite_ends_once);
   RUN_TEST(test_an_invites_end_names_its_skit_whole);
   RUN_TEST(test_a_fast_stroke_answers_a_stroke);
-  RUN_TEST(test_a_tap_pats_a_back);
+  RUN_TEST(test_a_tap_pats_where_it_asks_for_a_stroke);
   RUN_TEST(test_a_touch_of_the_other_kind_passes_through);
   RUN_TEST(test_an_invite_may_take_two_strokes);
   RUN_TEST(test_the_nose_takes_a_tap_and_arms_up_a_lift);

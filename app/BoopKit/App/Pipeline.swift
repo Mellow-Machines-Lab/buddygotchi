@@ -159,7 +159,7 @@ public final class Pipeline {
         harness.emit(Event(at: now, source: turn.from ?? .mac, type: heard.kind, specificType: "reading", session: turn.session,
                            data: heard.facts))
         // A last message asking you something: the core keeps when, for its tap.
-        if case .message(let reading) = heard, reading.kind == .question, let key = TranscriptView.about(turn, facts: nil) {
+        if case .message(let reading) = heard, reading.asksYou, let key = TranscriptView.about(turn, facts: nil) {
             core.asked(key, at: now)
         }
     }
@@ -168,7 +168,7 @@ public final class Pipeline {
     /// thread means "take me there", not a poke: the core records
     /// `open_thread` for it, which holds it back.
     @discardableResult
-    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, tickle: Bool = false) -> Step {
+    public func poke(at now: Int64, finish: ThreadRef? = nil, touch: Bool = true, way: Touch.Way? = nil) -> Step {
         input(at: now) {
             // Whether it slept as you poked it, once the Mac says you can be
             // here with no agent open (`Core.sleepsAlone`); else the view
@@ -177,8 +177,8 @@ public final class Pipeline {
             // BOOT's, which may be pressed face down, as no finger on the
             // screen may (`TranscriptView.turnedUp`).
             if !touch { row.src = .button }
-            // A poke where it tickles, which gets a giggle (`MomentRule.touchWord`).
-            if tickle { row.tickle = true }
+            // Where it tickles, which gets a giggle (`MomentRule.touchWord`), or on the nose.
+            row.way = way
             // One that setup asked you for.
             if touch ? core.asksForPokes.screen : core.asksForPokes.button { row.asked = true }
             let e = harness.emit(Event(at: now, source: .device, type: .poke, row: row))
@@ -229,7 +229,7 @@ public final class Pipeline {
 
     /// What you did to the board, as the board names it (`kind`: a stroke,
     /// a shake, face down…), which it reacted to at once: read as one of
-    /// the seven touches (`Touch.read`) and logged as that, and it may wake
+    /// the touches (`Touch.read`) and logged as that, and it may wake
     /// the brain, as a poke does. One the board plays as a poke with a
     /// place (a boop on the nose, a tickle) is a poke. A touch's end (a
     /// put-down, turned back up) is logged with no line. The core hears
@@ -246,12 +246,12 @@ public final class Pipeline {
             }
         }
         guard let (touch, ended) = Touch.read(kind) else { return Step() }
-        if touch == .poke { return poke(at: now, tickle: kind == "tickle") }
+        if touch == .poke { return poke(at: now, way: Touch.Way(rawValue: kind)) }
         return input(at: now) {
             // A pick-up says whether it woke Boop, as a poke does.
             let woke = touch == .pickup && !ended && core.lastInputAt != nil ? core.snapshot(at: now).doing == "asleep" : nil
             harness.emit(Event(at: now, source: .device, type: .gesture, phase: ended ? .end : nil,
-                               row: GestureRow(specificType: AnyWord(rawValue: touch.rawValue), asleep: woke)))
+                               row: GestureRow(specificType: AnyWord(rawValue: touch.rawValue), asleep: woke, way: Touch.Way(rawValue: kind))))
             core.touched(at: now)
             guard !ended else { return }
             endNaps(at: now)

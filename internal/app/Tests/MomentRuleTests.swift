@@ -43,6 +43,7 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual(move(finish(kind: "question", mode: .chat)), "tilt")
         XCTAssertEqual(move(finish(minutes: 9, kind: "question")), "tilt", "however long it ran")
         XCTAssertFalse(MomentRule.namesTurn(finish(kind: "question")), "no pill after work")
+        XCTAssertEqual(move(finish(minutes: 9, kind: "partly")), "tilt", "part of it isn't working: no win yet, look at it")
         XCTAssertTrue(MomentRule.namesTurn(finish("stopped")), "a stopped work turn's face still does")
         // A chat turn done: a nod, however it ends its message, sized by
         // how long it ran; failed or giving up, a wince; neither names its
@@ -132,6 +133,8 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertEqual((1...6).map { size(finish(wins: Int64($0))) }, ["small", "small", "medium", "medium", "medium", "medium"],
                        "from the 3rd quick win in a row")
         XCTAssertEqual(size(finish(minutes: 9, kind: "question")), "small", "a question back")
+        XCTAssertEqual(size(finish(minutes: 9, kind: "partly")), "small", "not all of it works")
+        XCTAssertEqual(size(finish(minutes: 9).merging([TranscriptView.fedUpFact: true]) { $1 }), "small", "a win you were fed up waiting for")
         XCTAssertEqual(size(finish(minutes: 9, mode: .chat)), "small", "a chat turn")
         XCTAssertEqual(size(finish("failed", minutes: 9, mode: .chat)), "small", "a chat turn's failure: a small wince")
         XCTAssertEqual(size(finish("stopped", minutes: 9)), "small")
@@ -268,7 +271,7 @@ final class MomentRuleTests: XCTestCase {
     /// Every row of Boop's manners can happen and says a way there is, each
     /// moment ends in a plain row, and another file does otherwise.
     func testTheMannersAreThePacks() {
-        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "hard", "run", "fixed"]
+        let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "hard", "run", "fixed", "partly", "fedup"]
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "while"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright", "again", "instant"], .idle: ["waiting", "remembered", "musing"],

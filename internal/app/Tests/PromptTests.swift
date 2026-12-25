@@ -79,6 +79,9 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(read("WHY IS THE LOGIN STILL BROKEN").phrases, [], "shouting has no cue word")
         XCTAssertEqual(read("ultrathink: why is it stale").tone, .careful)
         XCTAssertEqual(read("just quickly fix it").tone, .rushed)
+        XCTAssertEqual(read("thanks for breaking the build again").tone, .frustrated, "no thanks at all")
+        XCTAssertEqual(read("ok it's Still Broken").phrases, ["Still Broken"])
+        XCTAssertEqual(read("fucking css").phrases, [], "a strong swear is heard, never held up")
         XCTAssertEqual(read("lol ok try again 🙃").tone, .playful)
         XCTAssertNil(read("fix the login redirect").tone)
         XCTAssertNil(read("fix the login redirect").kind, "the kind needs labels")
@@ -94,9 +97,9 @@ final class PromptTests: XCTestCase {
                                                               "again", "please", "fix"]), in: text)
         XCTAssertEqual(reading.kind, .fix)
         XCTAssertEqual(reading.phrases, ["Still Broken", "again", "please"], "its own spelling, three at most")
-        XCTAssertEqual(reading.tone, .polite, "the counted tone over the labels' calm")
-        reading.label(.init(tone: .frustrated), in: text)
-        XCTAssertEqual(reading.tone, .frustrated, "more than calm wins over a counted cue")
+        XCTAssertEqual(reading.tone, .frustrated, "the counted tone over the labels' calm")
+        reading.label(.init(tone: .polite), in: text)
+        XCTAssertEqual(reading.tone, .polite, "more than calm wins over a counted cue")
         var plain = PromptReading(counting: "ship it to prod", names: [])
         plain.label(.init(kind: .deploy, tone: .shouting), in: "ship it to prod")
         XCTAssertNil(plain.tone, "shouting is counted, never heard")
@@ -106,17 +109,17 @@ final class PromptTests: XCTestCase {
     /// a "please" under a frustrated tone given would put
     /// "please :(" on a sign.
     func testACueStaysOnlyWithItsTone() {
-        let text = "please, it's still broken"
+        let text = "please, the login is broken"
         func labelled(_ labels: PromptReading.Labels) -> PromptReading {
             var reading = PromptReading(counting: text, names: [])
             XCTAssertEqual(reading.phrases, ["please"])
             reading.label(labels, in: text)
             return reading
         }
-        let frustrated = labelled(.init(tone: .frustrated, phrases: ["still broken"]))
+        let frustrated = labelled(.init(tone: .frustrated, phrases: ["is broken"]))
         XCTAssertEqual(frustrated.tone, .frustrated)
-        XCTAssertEqual(frustrated.phrases, ["still broken"], "the given tone won: no cue")
-        XCTAssertEqual(labelled(.init(tone: .polite, phrases: ["still broken"])).phrases, ["still broken", "please"], "the same tone")
+        XCTAssertEqual(frustrated.phrases, ["is broken"], "the given tone won: no cue")
+        XCTAssertEqual(labelled(.init(tone: .polite, phrases: ["is broken"])).phrases, ["is broken", "please"], "the same tone")
         XCTAssertEqual(labelled(.init(tone: .calm)).phrases, ["please"], "the counted tone stands over calm, and its cue")
         XCTAssertEqual(labelled(.init()).phrases, ["please"])
     }
@@ -138,7 +141,7 @@ final class PromptTests: XCTestCase {
             return reading.phrases
         }
         XCTAssertEqual(read("登录还是不行, still broken", ["登录还是不行", "still broken"]), ["登录还是不行", "still broken"])
-        XCTAssertEqual(read("it’s broken again", ["it’s broken"]), ["it's broken"], "a curly apostrophe")
+        XCTAssertEqual(read("it’s broken on mobile", ["it’s broken"]), ["it's broken"], "a curly apostrophe")
         XCTAssertEqual(read("the cafe\u{301} page is broken", ["café page"]).map(\.utf8.count), [10], "a decomposed accent, precomposed")
         XCTAssertEqual(PromptReading(counting: "🙃 try again", names: []).tone, .playful)
         XCTAssertEqual(PromptReading(counting: "🙃 try again", names: []).phrases, [], "a cue the board can't draw is no phrase")
@@ -182,6 +185,11 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(read("Done: the fix is in and all the tests pass.").kind, .done)
         XCTAssertEqual(read("I couldn't get the build to work, though the unit tests pass.").kind, .stuck, "couldn't, before done")
         XCTAssertEqual(read("Before I start: should the export return JSON or CSV? ").kind, .question)
+        let next = read("I added the export and all the tests pass. Want me to open a PR?")
+        XCTAssertEqual(next.kind, .done, "work done, and a question after it")
+        XCTAssertTrue(next.asks)
+        XCTAssertEqual(MessageReading(facts: next.facts), next)
+        XCTAssertEqual(read("I fixed the layout, but the login test still fails.").kind, .partly)
         XCTAssertNil(read("Why? The cache was stale, so I cleared it.").kind, "a question inside isn't one")
         XCTAssertNil(read("Renamed getUser to fetchUser in 4 files.").kind)
         XCTAssertNil(read("Renamed getUser to fetchUser in 4 files.").tone)
@@ -216,6 +224,8 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(EventLine.finished(finish, saying: MessageReading(length: .words, kind: .question)),
                        #"claude finished turn 4 on "api": done, a short turn, 1 tool call, asking you something."#)
         XCTAssertEqual(EventLine.finished(finish, saying: MessageReading(length: .words, tone: .calm)), finish)
+        XCTAssertEqual(EventLine.finished(finish, saying: MessageReading(length: .words, kind: .done, asks: true)),
+                       #"claude finished turn 4 on "api": done, a short turn, 1 tool call, saying it's done, asking you something."#)
         XCTAssertEqual(EventLine.itsWords(["absolutely right"]), #"Its words: "absolutely right"."#)
         XCTAssertNil(EventLine.itsWords([]))
     }
@@ -284,7 +294,7 @@ final class PromptTests: XCTestCase {
     /// its line and no pass.
     func testOnlyTheReadingReachesTheBrain() {
         let rig = CoreRig()
-        let fx = rig.send(.turnStart, prompt: "it's still broken, please fix it")
+        let fx = rig.send(.turnStart, prompt: "the login is broken, please fix it")
         XCTAssertFalse(rig.pipeline.transcript.events.contains { $0["prompt"] != nil }, "no prompt in the transcript")
         XCTAssertEqual(woke(fx), [#"You asked claude on "landing" in a sentence, politely."#])
         let start = rig.pipeline.transcript.events.first { $0.kind == "turn_start" }

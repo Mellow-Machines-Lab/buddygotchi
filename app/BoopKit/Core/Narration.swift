@@ -72,6 +72,10 @@ public struct Narration: Equatable, Sendable {
     /// screen doesn't show.
     public static func of(_ e: Event, line: Line?, untouchedMs: Int64? = nil, name: String = CharacterPack.active.name) -> Narration? {
         func fit(_ options: String...) -> String? { Self.fit(options, name: name) }
+        // The board has said so already, in these words (`Touch.Way`).
+        func way(_ e: Event) -> Narration? {
+            (e["way"]?.string).flatMap(Touch.Way.init(rawValue:)).map { Narration(cause: $0.narration.cause, fact: fit($0.narration.fact)) }
+        }
         let facts = line?.facts ?? [:]
         // The line that tells the dream: the dream is the reason.
         if let told = facts[TranscriptView.dreamToldFact]?.string { return Narration(cause: told, fact: facts["dream_fact"]?.string) }
@@ -96,6 +100,7 @@ public struct Narration: Equatable, Sendable {
         case .poke?:
             let count = facts["in_a_row"]?.int ?? 1
             if facts["asleep"]?.bool == true { return Narration(cause: "You poked it while it slept.", fact: fit("you woke {name}")) }
+            if let way = way(e) { return way }
             return count > 1 ? Narration(cause: "You poked it \(count) times in a row.", fact: fit("poked \(count) times"))
                 : Narration(cause: "You poked it.", fact: fit("you poked {name}"))
         case .gesture?:
@@ -103,6 +108,7 @@ public struct Narration: Equatable, Sendable {
                 return Narration(cause: "You shook it \(count) times in a row.", fact: fit("shaken \(count) times"))
             }
             if e.specificType == Core.dismissGesture { return Narration(cause: "You held a finger on the needs-you screen to dismiss it.") }
+            if let way = way(e) { return way }
             return Touch(e)?.narration.map { n in Narration(cause: n.cause, fact: n.fact.flatMap { fit($0) }) }
         case .said?:
             // The sign answers what you said: the board needs no fact.
@@ -265,6 +271,7 @@ public struct Narration: Equatable, Sendable {
         default: break
         }
         if message == .stuck { return Narration(cause: "\(agent) gave up\(on).") }
+        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).") }
         if message == .question { return Narration(cause: "\(agent) has a question for you\(on).") }
         if let topic = facts["comeback"]?.string { return Narration(cause: "\(agent) got the \(topic) passing\(on).") }
         if wins > 1 { return Narration(cause: "\(agent) finished \(wins) quick turns in a row\(on).") }

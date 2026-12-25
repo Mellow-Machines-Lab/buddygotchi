@@ -196,7 +196,7 @@ lasting mood rests in. Calm rests in `calm`. Cross rests in `annoyed`,
 | What happens | Lasting mood | Face on the wire |
 | --- | --- | --- |
 | A quiet afternoon | calm | `calm` |
-| Two pokes | cross, level 1 | `annoyed` |
+| Two quick pokes | calm: an annoyed face, no more | `calm` |
 | A third poke | cross, level 2 | `grumpy` |
 | You stroke it | cross, level 1 | `annoyed` |
 | 6 minutes pass | calm | `calm` |
@@ -323,7 +323,9 @@ A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
 (whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
 win small; take it out and a long win is a gold rush again. `[card chat other]
-nothing` leaves another agent's chat reply to the row.
+nothing` leaves another agent's chat reply to the row. `partly` is a
+turn whose last message says part of it isn't working, and `fedup` one whose
+prompt of yours sounded fed up.
 
 `thanks` is your answer to an agent. `[thanks again] nod` keeps the words off
 it for ten minutes after a spoken one, and `[thanks instant] nothing` lets an
@@ -463,6 +465,7 @@ row for each line, and a second row for a line that suits two moments:
 | `subject` | What it names, if anything: `tests`, `plan`, `mail`, … (`Subject`) |
 | `needs` | What must be true before Boop may say it (`Fact`). `retired` is never true |
 | `say_when` | When it fits, in one plain sentence, for the search by meaning |
+| `reads` | Only where the spoken words would look like a typo: how they're written on a screen. The Japanese "Are?" reads "Aré?" |
 
 A new line needs its recording and its row, and no code. `boopdev check` names a
 row that doesn't fit and a take with no row.

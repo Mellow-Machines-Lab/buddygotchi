@@ -7,7 +7,7 @@ working: the face of a check-in while an agent works. later: the second half of 
 world: another Boop reaches out, by its kind (boop, wave, heart, cheer): a face, and small, medium or big.
 thanks: you answered an agent. bright: its face is a bright one. again: Boop said thank you in the last ten minutes. instant: the answer came faster than a hand, so a rule on the Mac gave it. The ways: lively (a bounce or a glow, and a word), gentle (a nod or a bow, and a word), nod (that with no word) or nothing.
 idle: a quiet moment with a sign due, by its kind (waiting, remembered, musing): show or nothing.
-finish: an agent's turn ended: small (a little win), medium (confetti) or big (the gold rush). win, loss, stopped, chat (a chat turn), question (it ended by asking you); minute (it ran 1 minute or more), long (5 or more); hard (checks failed on the way), run (the 3rd quick win in a row or later), fixed (Boop just cheered its fix).
+finish: an agent's turn ended: small (a little win), medium (confetti) or big (the gold rush). win, loss, stopped, chat (a chat turn), question (it ended by asking you); minute (it ran 1 minute or more), long (5 or more); hard (checks failed on the way), run (the 3rd quick win in a row or later), fixed (Boop just cheered its fix); partly (it says part of it isn't working, or it can't tell), fedup (your prompt for it sounded fed up).
 card: where another agent's routine finish says whose it was, with a finish's tags and other: row (its little Boop in the row shows its XP, and nothing is held up), sign (Boop holds its name up) or nothing (the row alone shows it, and Boop doesn't move).
 line: which of the lines an agent offered may be said at its finish, with a finish's tags: plain (none that cheers), doubtful (one that doesn't cheer first) or any (the one in Boop's face first).
 ask: whether Boop may ask for a touch, such as a high five: no or yes. result: the agent has a result to show, which comes up next.
@@ -48,6 +48,8 @@ limit: how much of an agent's limit is left, in percent, when Boop first says so
 - [finish chat] small
 - [finish question] small
 - [finish stopped] small
+- [finish partly] small
+- [finish win fedup] small
 - [finish fixed] small
 - [finish win sad] small
 - [finish win cross] small

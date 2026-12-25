@@ -399,6 +399,7 @@ extension WriterAnswer {
             case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once"
             case .stroke, .hold: "the person is stroking \(name)"
             case .shake: "the person is shaking \(name)"
+            case .thump: "something thumped the desk by \(name)"
             case .pickup: "the person just picked \(name) up"
             case .swipe: "the person swiped across \(name)"
             case .facedown: "the person turned \(name) face down"

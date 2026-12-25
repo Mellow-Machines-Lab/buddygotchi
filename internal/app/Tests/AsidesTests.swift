@@ -215,7 +215,7 @@ final class AsidesTests: XCTestCase {
         let asides = rows.filter { $0.tags.first == "aside" }
         XCTAssertGreaterThan(asides.count, 40)
         let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp, Asides.signedOut]
-        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "night", "tip", "touch", "words", "cross", "sad"])
+        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "night", "tip", "touch", "words", "yours", "cross", "sad"])
             .union(TranscriptView.checks)
         for aside in asides {
             XCTAssertTrue(moments.contains(aside.tags[1]), aside.text)
@@ -561,9 +561,9 @@ final class AsidesTests: XCTestCase {
 
     /// Pins a touch's word (`MomentRule.touchWord`): the table, and its rest.
     func testWhatATouchSays() {
-        XCTAssertEqual(MomentRule.touchWordRestMs, 20_000)
-        func word(_ t: Touch, _ facts: Facts = [:], since: Int64? = nil, lift: Int64? = nil) -> Fact? {
-            MomentRule.touchWord(t, facts: facts, sinceLastMs: since, sinceLiftMs: lift)
+        XCTAssertEqual(MomentRule.touchWordRestMs, 8000)
+        func word(_ t: Touch, _ facts: Facts = [:], hello: Bool = false, last: (Int64, Fact?)? = nil, lift: Int64? = nil) -> Fact? {
+            MomentRule.touchWord(t, facts: facts, hello: hello, last: last, sinceLiftMs: lift)
         }
         XCTAssertEqual(word(.poke), .poked)
         XCTAssertEqual(word(.poke, ["tickle": true]), .tickled)
@@ -572,9 +572,20 @@ final class AsidesTests: XCTestCase {
         XCTAssertNil(word(.pickup, lift: 3_599_999), "moving it about: the body answers")
         XCTAssertEqual(word(.pickup, lift: 3_600_000), .lifted, "the first in an hour")
         XCTAssertEqual(word(.pickup, ["asleep": true], lift: 60_000), .woken, "a pick-up that wakes it")
-        for quiet in [Touch.stroke, .hold, .shake, .swipe, .facedown] { XCTAssertNil(word(quiet), "\(quiet)") }
-        XCTAssertNil(word(.poke, since: 19_999), "one word for a run of pokes")
-        XCTAssertNotNil(word(.poke, since: 20_000))
+        for quiet in [Touch.stroke, .hold, .thump, .swipe, .facedown] { XCTAssertNil(word(quiet), "\(quiet)") }
+        XCTAssertNil(word(.poke, last: (7999, .poked)), "the same word again, too soon")
+        XCTAssertNotNil(word(.poke, last: (8000, .poked)))
+        // A run wears on it, and each step gets its word at once.
+        XCTAssertEqual([1, 2, 3, 4].map { word(.poke, ["in_a_row": .int($0)]) }, [.poked, .pokedAgain, .pokedLots, .pokedLots])
+        XCTAssertEqual([1, 2, 3].map { word(.shake, ["in_a_row": .int($0)]) }, [.pokedAgain, .pokedAgain, .pokedLots])
+        XCTAssertEqual(word(.poke, ["in_a_row": 2], last: (500, .poked)), .pokedAgain)
+        XCTAssertEqual(word(.poke, ["in_a_row": 3], last: (500, .pokedAgain)), .pokedLots)
+        XCTAssertNil(word(.poke, ["in_a_row": 4], last: (500, .pokedLots)), "fed up is as far as it goes")
+        // The day's first touch gets a hello, but a shake or a thump is none.
+        XCTAssertEqual([Touch.poke, .stroke, .hold, .pickup].map { word($0, hello: true) }, Array(repeating: .greeted, count: 4))
+        XCTAssertEqual(word(.poke, ["asleep": true], hello: true), .woken)
+        XCTAssertEqual(word(.shake, hello: true), .pokedAgain)
+        XCTAssertNil(word(.thump, hello: true))
     }
 
     /// A touch's Moment says its word, then rests; the record says it was

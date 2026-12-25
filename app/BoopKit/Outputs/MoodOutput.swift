@@ -186,6 +186,9 @@ public enum MoodOutput {
     /// (the one that carries the tip). Nil when `e` took no step off.
     public struct Eased: Equatable, Sendable {
         public var mood: String, left: Int, cue: MoodRules.Cue, first: Bool
+        /// Whether the upset is your doing (`yourDoing`): only then is there
+        /// something to forgive, or a sorry to ask for.
+        public var yours = true
     }
 
     /// `left` is 0 when `e`, with a cue of yours among `cues`, ended the
@@ -194,23 +197,39 @@ public enum MoodOutput {
         guard let latest = mood.latest(log), latest.about == e.seq, !sadForYou(mood, log, before: latest) else { return nil }
         if latest["level"] == nil, let from = latest["from"]?.string, let to = latest["to"]?.string, isUpset(from, pack: pack),
            MoodRules.madeUp(from: from).contains(to), let cue = MoodRules.Cue.allCases.first(where: { cues.contains($0) && MoodRules.yours.contains($0) }) {
-            return Eased(mood: from, left: 0, cue: cue, first: false)
+            return Eased(mood: from, left: 0, cue: cue, first: false, yours: yourDoing(mood, log, before: latest))
         }
         guard let cue = latest[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)), let left = latest["level"]?.int else { return nil }
         let began = entered(mood, log)?.seq ?? 0
         let earlier = log.lastDid(mood.name) {
             $0.seq > began && $0.seq < latest.seq && ($0[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)).map(MoodRules.yours.contains) ?? false)
         }
-        return Eased(mood: value(mood, log, pack: pack), left: Int(left), cue: cue, first: earlier == nil)
+        return Eased(mood: value(mood, log, pack: pack), left: Int(left), cue: cue, first: earlier == nil,
+                     yours: yourDoing(mood, log, before: latest))
     }
 
     /// Whether the upset `change` eased began with your own sad news. You
     /// did Boop no wrong, so there's nothing to make up: it has no "I feel
     /// better" to say, nor a sorry to ask for.
     static func sadForYou(_ mood: Choice, _ log: LogView, before change: Event) -> Bool {
+        began(mood, log, before: change)?.about.flatMap { log.event($0) }.map { RulesDecision.read($0, facts: [:]).cues.contains(.sadNews) } ?? false
+    }
+
+    /// Whether your hand or your rude words began the upset `change` eased,
+    /// or made it worse. A failure's is none of your doing. With its cause
+    /// gone from the log, yours.
+    static func yourDoing(_ mood: Choice, _ log: LogView, before change: Event) -> Bool {
+        guard let began = began(mood, log, before: change), let cause = began.about.flatMap({ log.event($0) }) else { return true }
+        let worse = log.all(Event.did, since: began) { $0.seq < change.seq && $0.action == mood.name && $0[easedFact] == nil }
+        return ([cause] + worse.compactMap { $0.about.flatMap { log.event($0) } }).contains {
+            Touch($0) != nil || RulesDecision.read($0, facts: [:]).cues.contains(.rudeWords)
+        }
+    }
+
+    /// The change that began the upset `change` eased.
+    private static func began(_ mood: Choice, _ log: LogView, before change: Event) -> Event? {
         let upset = change["from"]?.string
-        let began = log.lastDid(mood.name) { $0.seq < change.seq && $0["to"]?.string == upset && $0["from"]?.string != upset }
-        return began?.about.flatMap { log.event($0) }.map { RulesDecision.read($0, facts: [:]).cues.contains(.sadNews) } ?? false
+        return log.lastDid(mood.name) { $0.seq < change.seq && $0["to"]?.string == upset && $0["from"]?.string != upset }
     }
 
     /// Whether the mood's latest change is a step your own making up took

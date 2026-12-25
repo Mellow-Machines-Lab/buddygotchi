@@ -60,7 +60,7 @@ public struct Moment: Equatable, Sendable {
         }
 
         /// What the bubble shows, and HISTORY reads: the takes' words.
-        public var text: String? { takes.isEmpty ? nil : takes.map(\.text).joined(separator: " ") }
+        public var text: String? { takes.isEmpty ? nil : takes.map(\.shown).joined(separator: " ") }
     }
 
     /// How a Moment is said. The decisions set what's `wanted`, and it's

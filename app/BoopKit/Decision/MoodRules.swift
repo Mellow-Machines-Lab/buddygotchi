@@ -31,8 +31,8 @@ public enum MoodRules {
         case hush
         /// A stroke (or another soothing touch).
         case stroke
-        /// Two pokes in a row, or shakes; three or more.
-        case twoPokes = "2 pokes in a row", threePokes = "3+ pokes in a row"
+        /// Three or more pokes in a row, or shakes.
+        case threePokes = "3+ pokes in a row"
         /// A check failing (while the agent works on).
         case checkFailed = "a failed check"
         /// A check failing again, right after it failed.
@@ -83,14 +83,16 @@ public enum MoodRules {
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"),
             (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
-            (.checkFailed, "cross"), (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
+            // Two quick pokes are a habit, not an attack: an annoyed face,
+            // and the mood holds. The third is one too many, in any mood.
+            (.checkFailed, "cross"), (.turnFailed, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
         + row("happy", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"), (.longDone, "proud"), (.veryLongDone, "proud"),
-            // A good mood is a cushion: two pokes or one failed check get
-            // an annoyed face and the mood holds.
+            // A good mood is a cushion: one failed check gets an annoyed
+            // face and the mood holds.
             (.turnFailed, "cross"), (.checkFailedAgain, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"), (.longWorking, "focused"),
         ])
@@ -98,7 +100,7 @@ public enum MoodRules {
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"), (.longDone, "proud"),
             (.veryLongDone, "happy"), (.kindWords, "happy"), (.thanks, "happy"),
-            (.turnFailed, "cross"), (.twoPokes, "cross"), (.threePokes, "cross"),
+            (.turnFailed, "cross"), (.threePokes, "cross"),
         ])
         + row("proud", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),

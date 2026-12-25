@@ -12,12 +12,12 @@ public struct PokeRow: TranscriptRow {
     /// Whether it slept as you poked it.
     public var asleep: Bool?
     public var src: Source?
-    /// Where it tickles.
-    public var tickle: Bool?
+    /// A boop on the nose, or a tickle.
+    public var way: Touch.Way?
     /// Setup asked you for it.
     public var asked: Bool?
 
-    public static let example = PokeRow(asleep: false, src: .button, tickle: true, asked: true)
+    public static let example = PokeRow(asleep: false, src: .button, way: .tickle, asked: true)
 }
 
 /// `press`: BOOT, for the next agent in line; a row picked in the board's
@@ -50,8 +50,10 @@ public struct GestureRow: TranscriptRow {
     public var specificType: AnyWord
     /// Whether a pick-up woke it.
     public var asleep: Bool?
+    /// A stroke the wrong way.
+    public var way: Touch.Way?
 
-    public static let example = GestureRow(specificType: "pickup", asleep: true)
+    public static let example = GestureRow(specificType: "pickup", asleep: true, way: .ruffle)
 
     public func check() throws {
         let did = specificType.rawValue

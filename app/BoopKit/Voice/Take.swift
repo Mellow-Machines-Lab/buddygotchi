@@ -26,7 +26,7 @@ public struct Recording: Equatable, Sendable {
     /// words of several replies or skits is in the table once for each,
     /// under its id.
     public let id: String
-    /// What it says, as the bubble shows it and HISTORY reads it.
+    /// What it says. The bubble and HISTORY have it as it reads (`shown`).
     public let text: String
     public let part: Part
     /// Its part's reply or skit, such as `yes` or `win`.

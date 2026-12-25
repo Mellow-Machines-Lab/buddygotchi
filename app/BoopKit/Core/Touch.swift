@@ -2,13 +2,17 @@ import Foundation
 import MellowHarness
 
 /// What you do to the board with a finger or a hand, which it answers at
-/// once: seven touches. A poke is the `poke` event; the rest are the
+/// once: eight touches. A poke is the `poke` event; the rest are the
 /// `gesture` event, by its `specific_type`. The board finds more kinds than
-/// these and plays each its own way; the Mac reads them as the seven
-/// (`read`). One table for each touch: whether it's care, the line the
+/// these and plays each its own way; the Mac reads them as the eight
+/// (`read`) and keeps the board's name beside, for the caption (`Way`).
+/// One table for each touch: whether it's care, the line the
 /// brain reads and the narration.
 public enum Touch: String, CaseIterable, Sendable {
-    case poke, stroke, hold, shake, pickup, swipe, facedown
+    case poke, stroke, hold, shake, thump, pickup, swipe, facedown
+
+    /// A touch done in a way the board has its own name for, and caption.
+    public enum Way: String, Codable, Sendable { case nose, tickle, ruffle }
 
     /// The touch the board's gesture `wire` is (`ev gesture`'s `did`,
     /// render::Gesture's names and the app's `lean`, `swipe` and
@@ -19,7 +23,8 @@ public enum Touch: String, CaseIterable, Sendable {
     /// | `stroke`, `ruffle` (a stroke the wrong way) | stroke |
     /// | `lean` (a finger kept still) | hold |
     /// | `nose`, `tickle` (a poke with a place) | poke |
-    /// | `dizzy`, `startle` (a thump on the desk) | shake |
+    /// | `dizzy` | shake |
+    /// | `startle` (a thump on the desk, no rough handling) | thump |
     /// | `pickup`; `putdown` | pick-up; its end |
     /// | `swipe` | swipe |
     /// | `facedown`; `peekaboo` | face down; its end |
@@ -31,7 +36,8 @@ public enum Touch: String, CaseIterable, Sendable {
         case "ruffle": (.stroke, false)
         case "lean": (.hold, false)
         case "nose", "tickle": (.poke, false)
-        case "dizzy", "startle": (.shake, false)
+        case "dizzy": (.shake, false)
+        case "startle": (.thump, false)
         case "putdown": (.pickup, true)
         case "peekaboo": (.facedown, true)
         default: Touch(rawValue: wire).map { ($0, false) }
@@ -60,11 +66,11 @@ public enum Touch: String, CaseIterable, Sendable {
     }
 
     /// Care: the person touching the buddy itself. Never the drawer's
-    /// swipe or turning it over.
+    /// swipe, turning it over or a thump on the desk.
     public var isCare: Bool {
         switch self {
         case .poke, .stroke, .hold, .pickup, .shake: true
-        case .swipe, .facedown: false
+        case .thump, .swipe, .facedown: false
         }
     }
 
@@ -84,6 +90,7 @@ public enum Touch: String, CaseIterable, Sendable {
         case .stroke: "You stroked \(name)."
         case .hold: "You held a finger still on \(name), and it leaned into it."
         case .swipe: "You swiped \(name), a quick stroke."
+        case .thump: "Something thumped the desk by \(name)."
         case .pickup: "You picked \(name) up."
         case .facedown: "You turned \(name) face down."
         }
@@ -100,10 +107,22 @@ public enum Touch: String, CaseIterable, Sendable {
         case .stroke: ("You stroked it.", "you stroked {name}")
         case .hold: ("You held a finger on it.", "you held {name}")
         case .shake: ("You shook it.", "you shook {name}")
+        case .thump: ("Something thumped the desk.", "a thump nearby")
         case .pickup: ("You picked it up.", "you picked {name} up")
         case .facedown: ("You turned it face down.", "you turned {name} over")
         case .swipe: ("You swiped it.", nil)
         case .poke: nil
+        }
+    }
+}
+
+extension Touch.Way {
+    /// Its own cause and caption, in the board's words, in place of its touch's.
+    public var narration: (cause: String, fact: String) {
+        switch self {
+        case .nose: ("You booped its nose.", "you booped {name}")
+        case .tickle: ("You tickled it.", "you tickled {name}")
+        case .ruffle: ("You stroked it the wrong way.", "you ruffled {name}")
         }
     }
 }

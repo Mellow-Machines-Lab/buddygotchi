@@ -126,7 +126,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     }
 
     /// What `n` pokes or shakes in a row are to the mood.
-    static func rough(_ n: Int) -> Set<MoodRules.Cue> { n >= 3 ? [.twoPokes, .threePokes] : n == 2 ? [.twoPokes] : [] }
+    static func rough(_ n: Int) -> Set<MoodRules.Cue> { n >= 3 ? [.threePokes] : [] }
 
     public static func read(_ e: Event, facts f: [String: JSONValue]) -> Read {
         var read = reading(e, facts: f)
@@ -161,7 +161,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             guard let reading = PromptReading(facts: e.data) else { return Read(slot: .prompt) }
             var cues: Set<MoodRules.Cue> = []
             let said = reading.phrases.joined(separator: " ").lowercased()
-            if said.contains("thank") { cues.insert(.thanks) }
+            if said.contains("thank"), reading.tone != .frustrated { cues.insert(.thanks) }
             if reading.tone == .frustrated || reading.tone == .shouting { cues.insert(.frustrated) }
             let slot: Slot = !reading.named.isEmpty ? .promptNamed
                 : cues.contains(.frustrated) ? .promptFrustrated
@@ -413,7 +413,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .hold: ["affectionate", "calm"],
         .shake: ["surprised", "annoyed"],
         .pickup: ["happy", "curious"],
-        .otherTouch: ["curious"],
+        .otherTouch: ["surprised", "curious"],
         .words: ["curious", "happy"],
         .wordsKind: ["affectionate", "happy"],
         .wordsPraise: ["proud", "smug", "happy", "affectionate"],

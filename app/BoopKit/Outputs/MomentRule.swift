@@ -34,7 +34,7 @@ public enum MomentRule {
     /// | --- | --- |
     /// | A work turn finished, failed or its last message giving up | failure |
     /// | A chat turn finished, failed or its last message giving up | wince |
-    /// | A turn finished, done, its last message asking | tilt: it turns to you, its head tilted |
+    /// | A turn finished, done, its last message asking, or saying part of it isn't working | tilt: it turns to you, its head tilted |
     /// | A chat turn finished, done | a nod, by its length (`nod`) |
     /// | A work turn finished, done | success |
     /// | A turn stopped | none |
@@ -46,7 +46,7 @@ public enum MomentRule {
             switch finish {
             case .failure: return TurnMode.of(facts) == .chat ? "wince" : "failure"
             case .success: return "success"
-            case .reply: return asks(facts) ? "tilt" : nod(lengthMs: facts["length_ms"]?.int ?? 0)
+            case .reply: return asks(facts) || partly(facts) ? "tilt" : nod(lengthMs: facts["length_ms"]?.int ?? 0)
             case .stopped: return nil
             }
         }
@@ -68,6 +68,7 @@ public enum MomentRule {
     /// | --- | --- | --- |
     /// | done | reply | success |
     /// | done, its last message asking | reply | reply |
+    /// | done, its last message saying part of it isn't working | reply | reply: no win yet |
     /// | failed, or its last message giving up | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
         guard let outcome = facts["outcome"]?.string else { return nil }
@@ -76,6 +77,7 @@ public enum MomentRule {
         switch (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:)) {
         case .stuck?: return .failure
         case .question?: return .reply
+        case .partly?: return .reply
         default: return TurnMode.of(facts) == .work ? .success : .reply
         }
     }
@@ -89,7 +91,14 @@ public enum MomentRule {
 
     /// Whether a finished turn's last message asks you something.
     static func asks(_ facts: [String: JSONValue]) -> Bool {
-        facts["message"]?.object?["kind"]?.string == MessageText.Kind.question.rawValue
+        let message = facts["message"]?.object
+        return message?["asks"]?.bool == true || message?["kind"]?.string == MessageText.Kind.question.rawValue
+    }
+
+    /// Whether a finished turn's last message says part of it isn't
+    /// working, or that it can't tell.
+    static func partly(_ facts: [String: JSONValue]) -> Bool {
+        facts["message"]?.object?["kind"]?.string == MessageText.Kind.partly.rawValue
     }
 
     /// A chat turn that ends well nods, by how long it ran: one small nod
@@ -144,7 +153,8 @@ public enum MomentRule {
             ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2),
             ("hard", won && (facts["checks_failed"]?.int ?? 0) > 0),
             ("run", won && (facts["wins_in_a_row"]?.int ?? 0) >= Int64(streakFrom)), ("fixed", facts["reacted_to_fix"]?.bool == true)]
-        return on.filter(\.1).map(\.0)
+        let said: [(String, Bool)] = [("partly", partly(facts)), ("fedup", facts[TranscriptView.fedUpFact]?.bool == true)]
+        return (on + said).filter(\.1).map(\.0)
     }
 
     // MARK: The size
@@ -423,37 +433,57 @@ public enum MomentRule {
     // MARK: A touch's word
 
     /// A touch's word comes no sooner than this after the last one, so a
-    /// run of pokes says one thing.
-    public static let touchWordRestMs: Int64 = 20_000
+    /// run of pokes isn't a word each; but a run that wears on it
+    /// (`wearing`) gets the next step's at once.
+    public static let touchWordRestMs: Int64 = 8_000
+    /// Pokes or shakes that keep coming: a friendly word, a miffed one, a
+    /// fed-up one from `fedUpFrom` in a row, as the mood turns cross.
+    static let wearing: [Fact] = [.poked, .pokedAgain, .pokedLots]
+    static let fedUpFrom = 3
+    /// What a touch's word may be.
+    static let touchWords: Set<Fact> = Set(wearing + [.greeted, .tickled, .woken, .lifted])
     /// A pick-up says something only this long after the last one.
     public static let liftWordRestMs: Int64 = 3_600_000
 
-    /// What a touch that gets a word is, `sinceLastMs` after the last touch's word, or
-    /// nil for none. A touch never counts toward the day's speech
-    /// (`Remarks.speaks`): you asked for it.
+    /// What a touch that gets a word is, by the `last` touch's word and how
+    /// long ago it was, or nil for none. A touch never counts toward the
+    /// day's speech (`Remarks.speaks`): you asked for it.
     ///
     /// | The touch | It says |
     /// | --- | --- |
     /// | a poke that wakes it | "Mm? I'm up." |
+    /// | the day's first touch (`hello`), but a shake | a hello, such as "Hiya" |
     /// | a tickle | a giggle, such as "Hehe" |
-    /// | any other poke | a short protest, such as "Hey!" |
+    /// | a poke on its own | something friendly, such as "You rang?" |
+    /// | the 2nd poke in a row, a shake | a short protest, such as "Hey!" |
+    /// | the 3rd in a row and on | it's fed up: "Personal space" |
     /// | a pick-up that wakes it | "Mm? I'm up." |
     /// | a pick-up, the first in an hour (`sinceLiftMs`, since the last one) | one of its lifted lines: "Whoa!", "Hey, there you are!" |
     /// | any other pick-up | nothing: you're moving it about, and the body answers |
-    /// | a stroke, a finger at rest, a shake, a swipe, face down | nothing: the body answers |
-    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], sinceLastMs: Int64?, sinceLiftMs: Int64? = nil) -> Fact? {
-        if let sinceLastMs, sinceLastMs < touchWordRestMs { return nil }
+    /// | a stroke, a finger at rest, a thump on the desk, a swipe, face down | nothing: the body answers |
+    public static func touchWord(_ touch: Touch, facts: [String: JSONValue], hello: Bool = false, last: (ago: Int64, fact: Fact?)? = nil,
+                                 sinceLiftMs: Int64? = nil) -> Fact? {
+        let inARow = Int(facts["in_a_row"]?.int ?? 1)
+        let word: Fact
         switch touch {
-        case .poke:
-            if facts["asleep"]?.bool == true { return .woken }
-            if facts["tickle"]?.bool == true { return .tickled }
-            return .poked
-        case .pickup:
-            if facts["asleep"]?.bool == true { return .woken }
-            if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
-            return .lifted
-        case .stroke, .hold, .shake, .swipe, .facedown: return nil
+        case .poke, .pickup:
+            if facts["asleep"]?.bool == true { word = .woken }
+            else if hello { word = .greeted }
+            else if touch == .pickup {
+                if let sinceLiftMs, sinceLiftMs < liftWordRestMs { return nil }
+                word = .lifted
+            }
+            else if facts["tickle"]?.bool == true { word = .tickled }
+            else { word = inARow >= fedUpFrom ? .pokedLots : inARow > 1 ? .pokedAgain : .poked }
+        case .shake: word = inARow >= fedUpFrom ? .pokedLots : .pokedAgain
+        case .stroke, .hold:
+            guard hello else { return nil }
+            word = .greeted
+        case .thump, .swipe, .facedown: return nil
         }
+        func step(_ fact: Fact?) -> Int { fact.flatMap(wearing.firstIndex(of:)) ?? 0 }
+        if let last, last.ago < touchWordRestMs, step(word) <= step(last.fact) { return nil }
+        return word
     }
 
     /// An agent that needed you, answered within this, was answered quickly.

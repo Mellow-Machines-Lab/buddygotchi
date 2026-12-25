@@ -61,7 +61,7 @@ extension MomentOutput {
     /// | a routine one within half an hour of the last (`Asides.routineSays`) | a win or a failure: a word; else nothing |
     /// | a short turn done | a word |
     /// | your answer to an agent | a sentence, short unless it was quick |
-    /// | a poke, a tickle | a word |
+    /// | a poke, a tickle, a shake, the day's first touch | a word |
     /// | anything else | nothing |
     func room(_ about: Event, _ m: MomentReading, log: LogView) -> LineRoom? {
         recall(log)
@@ -89,11 +89,12 @@ extension MomentOutput {
         if Self.pushed(about) || m.slot == .checkFailed || m.slot == .checkFailing {
             return says && !fadedOut(about) ? room : nil
         }
-        guard hello(about) == nil, let touch = Touch(about),
-              let fact = MomentRule.touchWord(touch, facts: Self.touchFacts(about, m.facts), sinceLastMs: lastTouchWordAt.map { about.at - $0 },
+        guard let touch = Touch(about),
+              let fact = MomentRule.touchWord(touch, facts: Self.touchFacts(about, m.facts), hello: hello(about) != nil,
+                                              last: lastTouchWord.map { (about.at - $0.at, $0.fact) },
                                               sinceLiftMs: Self.sinceLift(about, log)) else { return nil }
         room.facts = [fact]
-        if fact == .poked || fact == .tickled {
+        if fact != .woken, fact != .lifted {
             if fact == .tickled { room.facts.insert(.playful) }
             if sassy { room.facts.insert(.sassy) }
             (room.atMost, room.maxMs, room.length) = (.short, 1250, about.seq.isMultiple(of: 2) ? .sound : .short)
@@ -105,9 +106,12 @@ extension MomentOutput {
     /// first time in an upset, the line says what would help.
     private func room(easing eased: MoodOutput.Eased) -> LineRoom {
         let sad = eased.mood == MomentRule.sad
-        guard eased.left > 0 else { return LineRoom(facts: [sad ? .madeUpSad : .madeUpCross]) }
-        var room = LineRoom(facts: [sad ? .stillSad : .stillCross, eased.cue == .stroke ? .byTouch : .byWords], purpose: eased.first ? .ask : .complain)
-        if eased.first { room.facts.insert(.firstTime) }
+        var room = LineRoom(facts: [sad ? .madeUpSad : .madeUpCross])
+        if eased.left > 0 {
+            room = LineRoom(facts: [sad ? .stillSad : .stillCross, eased.cue == .stroke ? .byTouch : .byWords], purpose: eased.first ? .ask : .complain)
+            if eased.first { room.facts.insert(.firstTime) }
+        }
+        if eased.yours { room.facts.insert(.yourDoing) }
         return room
     }
 

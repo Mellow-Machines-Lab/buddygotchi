@@ -36,6 +36,15 @@ final class VoiceTests: XCTestCase {
     let moods = CharacterPack.active.moods.map(\.id) + ["smug", "silent_scream", "faint"]
     private let titles = ["majesty", "boss", "bro", "bruh", "my-man", "master", "captain", "bestie"]
 
+    /// The Japanese "Are?" is a typo to the eye, so it's shown another way,
+    /// and the voice's own words, which its version counts, stay.
+    func testALineThatLooksLikeATypoReadsAnotherWay() {
+        let are = Recording.named("word.globe.huh.ja001__curious"), huh = Recording.named("word.globe.huh.ko001__curious")
+        XCTAssertEqual(are.text, "Are?")
+        XCTAssertEqual(Moment.Say(takes: [are]).text, "Aré?")
+        XCTAssertEqual(huh.shown, huh.text)
+    }
+
     /// Every take plays in moods the pack has, is a reply's or a skit's
     /// the pack has, and has a length and text the bubble can show; a take
     /// listed for several is the one recorded take each time.

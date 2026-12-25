@@ -63,7 +63,7 @@ belong to one of them.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| touch | What you do to Boop by hand, one of seven: poke, stroke, hold, shake, pick-up, swipe, face down. The board finds finer kinds, and the Mac reads each as one of these (`Touch`) | gesture (as a second kind), lean, tickle | `tap`, `gesture` |
+| touch | What you do to Boop by hand, one of eight: poke, stroke, hold, shake, thump, pick-up, swipe, face down. The board finds finer kinds, and the Mac reads each as one of these (`Touch`) and keeps its way: nose, tickle or ruffle (`Touch.Way`) | gesture (as a second kind), lean, tickle | `tap`, `gesture` |
 | poke | One tap on Boop's body. A tap on the empty screen is no poke | tap | `tap` |
 | care | Touches and words that count as caring: a stroke, an answered invite, kind words | | |
 | words | What you say to Boop on push-to-talk, or type to it on the Talk page | talk (for the event), said | `talk` |

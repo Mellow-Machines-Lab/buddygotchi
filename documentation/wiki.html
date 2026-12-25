@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 469aa9aec2f3cf86 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 3d8b8f8f1fbe4e3f -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -530,8 +530,8 @@ after long work with no rest. It shows only in the eyelids and the tempo.</li>
 asks a question or shows a plan. At once the top line turns <strong>amber</strong> and says what kind of
 answer it wants: &quot;needs your OK&quot;, &quot;has a question&quot;, &quot;has a plan&quot;. Amber means this and nothing
 else, anywhere in Boop.</p>
-<p>Then Boop tries to get your attention the way a polite colleague would. It knocks, waits, and
-comes a little closer.</p>
+<p>Then Boop tries to get your attention the way a polite colleague would. It looks at you,
+even when it was crying or resting its eyes. It knocks, waits, and comes a little closer.</p>
 <div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 132" role="img" aria-label="An approval that nobody answers: two knocks at once, a call at 2 seconds, a climb at 20, a second call at about 28 and a third about a minute later. Then it waits in silence.">
 <path class="l la" d="M20 48 L790 48"/>
 <path class="h ha" d="M790 48l-9 -5v10z"/>
@@ -637,6 +637,11 @@ smug &quot;Done, the hard way&quot;.</p>
 <p>Failures work the same way: a flinch, a red monitor, a sign in a clay red. Boop is upset on your
 side, and never blames you. A chat gets only a nod, and if it ended with a question you have
 not answered, one soft tap a minute later.</p>
+<p>How a turn came out is what the agent says of it at its end, not only that it ended. &quot;I couldn't fix
+this&quot; is a give-up, though no error came. &quot;I fixed the layout, but the login test still fails&quot; is
+neither: Boop tilts its head at it, with no cheer and no sulk. The story of a bug (&quot;the login was
+still broken because...&quot;) is no give-up, and when Boop isn't sure, it takes a plain finish. Work that
+ends by asking what's next is still work done.</p>
 <p>After a Moment that matters, Boop may ask for something. It holds up a palm for a high five,
 leans in its cheek, or turns its back until you stroke it. We call this an <strong>invite</strong>. Most are
 light offers that last three seconds and cost nothing to ignore. Only about two a day are real
@@ -655,6 +660,14 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <tbody>
 <tr>
 <td class="wrap">A chat, a question, a stopped turn, or a finish just after a fix Boop already cheered</td>
+<td>Small</td>
+</tr>
+<tr>
+<td class="wrap">One that says part of it isn't working, or that it can't tell</td>
+<td>Small, with no cheer</td>
+</tr>
+<tr>
+<td class="wrap">A win after a prompt of yours that sounded fed up</td>
 <td>Small</td>
 </tr>
 <tr>
@@ -731,7 +744,8 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 <p>Each earns 3 XP. Boop's mood decides which: a happy Boop wants a high five, a lonely one wants to
 be picked up, and a cross one turns its back. They are at least twenty minutes apart, and high
 fives stop at two a day. If you miss
-a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.</p>
+a real ask, Boop shrugs, and still accepts a late answer for two minutes, or until your next prompt.
+Where it asks for a stroke, a tap is a pat and counts.</p>
 </details>
 <details>
 <summary>Coming, going, and the other events</summary>
@@ -922,10 +936,12 @@ confetti.</p>
 </tbody>
 </table></div>
 <ul>
-<li><strong>A good mood is a cushion.</strong> While Boop is happy, two pokes or one failed check get a put-out
-face, and the mood holds.</li>
+<li><strong>A good mood is a cushion.</strong> While Boop is happy, one failed check gets a put-out face, and the
+mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross.</li>
 <li><strong>Only what you can see moves it.</strong> News that stays in the row moves no mood: another agent's
 checks and routine finishes. News that takes the stage does.</li>
+<li><strong>It forgives you only what you did.</strong> After pokes, shakes or rude words it may ask for a sorry
+and says &quot;I forgive you&quot;. After a failure it thanks you: &quot;I needed that&quot;.</li>
 <li><strong>Being told to hush hurts nobody.</strong> Boop goes quiet and its mood stays.</li>
 </ul>
 <p>The rules are one table in the code, <code>MoodRules</code>.</p>
@@ -985,7 +1001,9 @@ checks and routine finishes. News that takes the stage does.</li>
 <h3 id="you">What you can do to it</h3>
 <p>You touch Boop as you would touch a pet, and it answers at once, because the board handles touch
 itself and tells the Mac afterwards.</p>
-<p><strong>Poke</strong> it and it grins, then gets miffed, then gets fed up. <strong>Stroke</strong> it and it leans in and
+<p><strong>Poke</strong> it and it says something friendly, a different thing each time: &quot;You rang?&quot;, &quot;Hehe&quot;. Keep
+poking and it gets miffed (&quot;Hey!&quot;), then fed up (&quot;Personal space&quot;), each at once. The same step
+rests for 8 seconds. The day's first touch gets a hello. <strong>Stroke</strong> it and it leans in and
 calms down. Rest a finger on its face and it dozes under it. <strong>Pick it up</strong> and it is delighted.
 Shake it and it is dizzy, and you have earned what comes next. Tilt it and the gel sloshes. Turn
 it <strong>face down</strong> and it goes dark and silent until you turn it back.</p>
@@ -1036,7 +1054,7 @@ and it needs no microphone for them.</p>
 </tr>
 <tr>
 <td class="wrap">Thump the desk</td>
-<td>Startled</td>
+<td>Startled, and no harm done</td>
 </tr>
 <tr>
 <td class="wrap">Turn it face down, and back</td>
@@ -3733,7 +3751,7 @@ belong to one of them.</p>
 <tbody>
 <tr>
 <td>touch</td>
-<td>What you do to Boop by hand, one of seven: poke, stroke, hold, shake, pick-up, swipe, face down. The board finds finer kinds, and the Mac reads each as one of these (<code>Touch</code>)</td>
+<td>What you do to Boop by hand, one of eight: poke, stroke, hold, shake, thump, pick-up, swipe, face down. The board finds finer kinds, and the Mac reads each as one of these (<code>Touch</code>) and keeps its way: nose, tickle or ruffle (<code>Touch.Way</code>)</td>
 <td>gesture (as a second kind), lean, tickle</td>
 <td><code>tap</code>, <code>gesture</code></td>
 </tr>

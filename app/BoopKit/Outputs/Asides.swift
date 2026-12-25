@@ -23,12 +23,14 @@ public enum Asides {
     /// An agent's turn couldn't go on: you're signed out of it. `{what}` is the agent.
     public static let signedOut = "signed_out"
     /// The facts `tags` reads for those: whether it's the first step of
-    /// this upset (the row with the tip), and what you did.
-    static let firstFact = "making_up_first", byFact = "making_up_by", moodFact = "making_up_mood"
+    /// this upset (the row with the tip), what you did, and whether the
+    /// upset was your doing.
+    static let firstFact = "making_up_first", byFact = "making_up_by", moodFact = "making_up_mood", yoursFact = "making_up_yours"
     /// The moment for `eased`, and the facts its tags read.
     public static func makingUp(_ eased: MoodOutput.Eased) -> (moment: String, facts: [String: JSONValue]) {
         let moment = eased.left == 0 ? madeUp : eased.mood == MomentRule.sad ? stillSad : stillCross
-        return (moment, [firstFact: .bool(eased.first), byFact: .string(eased.cue == .stroke ? "touch" : "words"), moodFact: .string(eased.mood)])
+        return (moment, [firstFact: .bool(eased.first), byFact: .string(eased.cue == .stroke ? "touch" : "words"), moodFact: .string(eased.mood),
+                         yoursFact: .bool(eased.yours)])
     }
     /// Whether the skit playing is a routine win: the `win` skit at a turn
     /// that wasn't very long and failed no check on the way.
@@ -93,8 +95,8 @@ public enum Asides {
     /// | `ship` | a push that went out; a sentence only | | | |
     /// | `goodnight` | good night at your lock (`MomentOutput.ruled`); a sentence only | | | |
     /// | `boom`, `better` | an invite's payoff: the high five's, the stroke's after a failure (`payoff`); a sentence only, said by the board as your touch lands | | | |
-    /// | `still_cross`, `still_sad` | your stroke or your words took a step off an upset and it holds (`makingUp`) | | | `tip` the first such step of this upset, whose row says what would help; `touch` or `words`, what you did |
-    /// | `made_up` | your stroke or your words ended an upset | | | `cross` or `sad`, the upset |
+    /// | `still_cross`, `still_sad` | your stroke or your words took a step off an upset and it holds (`makingUp`) | | | `tip` the first such step of this upset, whose row says what would help; `touch` or `words`, what you did; `yours` when the upset was your doing |
+    /// | `made_up` | your stroke or your words ended an upset | | | `cross` or `sad`, the upset; `yours` as above |
     /// | `pet`, `woken`, `lifted`, `quick` | Boop for itself: asking for a pet, woken by a poke, picked up, answered quickly; a sentence only | | | |
     ///
     /// A row may also name the check it's for (`tests`, `build`,
@@ -108,7 +110,7 @@ public enum Asides {
     /// (`voiced`: the row names a take, `TaggedLine.take`, recorded for the
     /// face), only those are the pool, so what it says and what it shows
     /// are one choice; where none, the rows as if no take were named, and
-    /// `back` and `ship` none. None on Quiet.
+    /// `back` and `ship` none. None on Quiet, but for making up.
     public static func moment(skit: Skits.Play?, slot: RulesDecision.Slot) -> String? {
         if let skit { return ["win", "upset", "fix"].contains(skit.skit.id) ? skit.skit.id : nil }
         return slot == .checkFailed || slot == .checkFailing ? oops : nil
@@ -175,8 +177,10 @@ public enum Asides {
         case stillCross, stillSad:
             if facts[firstFact]?.bool == true { on.insert("tip") }
             if let by = facts[byFact]?.string { on.insert(by) }
+            if facts[yoursFact]?.bool == true { on.insert("yours") }
         case madeUp:
             if let mood = facts[moodFact]?.string { on.insert(mood) }
+            if facts[yoursFact]?.bool == true { on.insert("yours") }
         default: break
         }
         if let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) { on.insert(topic) }
