@@ -45,17 +45,23 @@ final class MomentRuleTests: XCTestCase {
         XCTAssertFalse(MomentRule.namesTurn(finish(kind: "question")), "no pill after work")
         XCTAssertEqual(move(finish(minutes: 9, kind: "partly")), "tilt", "part of it isn't working: no win yet, look at it")
         XCTAssertEqual(move(finish("failed", kind: "partly")), "tilt", "nor a failure, though its last check is red")
-        XCTAssertEqual(move(finish("failed", kind: "done")), "failure", "it says done, its last check says no")
+        XCTAssertEqual(move(finish("failed", kind: "done")), "tilt", "it says done, its last check says no: red before, or left so")
+        XCTAssertEqual(move(finish("failed", kind: "other")), "failure", "it claims nothing of the red check")
         XCTAssertEqual(move(finish("failed", asks: true)), "tilt", "a turn that asks is a question first")
         XCTAssertEqual(move(finish("failed", kind: "stuck")), "failure")
-        // What the turn did beats what it says: with its checks passing or
-        // its push out, a footnote takes no win away, only its size.
-        let passed: Facts = ["topics": ["tests": "passing"]], pushed: Facts = [TranscriptView.pushOutFact: true]
-        for proof in [passed, pushed] {
-            let facts = finish(minutes: 20, kind: "partly").merging(proof) { $1 }
-            XCTAssertEqual(move(facts), "success", "\(proof)")
-            XCTAssertEqual(MomentRule.size(end, facts: facts, mood: "calm"), MomentRule.small, "no gold with a part missing")
-        }
+        // What the turn did beats what it says: with its checks passing, a
+        // footnote takes no win away, only its size. A push proves only the push.
+        let passed = finish(minutes: 20, kind: "partly").merging(["topics": ["tests": "passing"]]) { $1 }
+        XCTAssertEqual(move(passed), "success")
+        XCTAssertEqual(MomentRule.size(end, facts: passed, mood: "calm"), MomentRule.small, "no gold with a part missing")
+        XCTAssertEqual(move(finish(minutes: 20, kind: "partly").merging([TranscriptView.pushOutFact: true]) { $1 }), "tilt")
+        // What a turn that only looked tells is an answer: a small nod. One
+        // that says what it did, or that it's done, is work.
+        let looked = finish(minutes: 9).merging(["message": ["length": "words"]]) { $1 }
+        XCTAssertEqual(move(looked), "relieved nod")
+        XCTAssertEqual(MomentRule.size(end, facts: looked, mood: "calm"), MomentRule.small)
+        for kind in ["done", "other"] { XCTAssertEqual(move(finish(minutes: 9, kind: kind)), "success", kind) }
+        XCTAssertEqual(move(looked.merging([TranscriptView.pushOutFact: true]) { $1 }), "success", "it pushed")
         XCTAssertEqual(move(finish(kind: "partly").merging(["topics": ["tests": "failing", "build": "passing"]]) { $1 }), "tilt", "the tests are still red")
         XCTAssertEqual(MomentRule.size(end, facts: finish(minutes: 20).merging(["topics": ["tests": "failing"]]) { $1 }, mood: "calm"), MomentRule.small, "red, changed and never run again: no gold")
         XCTAssertEqual(move(finish().merging([TranscriptView.pushFailedFact: true]) { $1 }), "tilt", "its push never went out")
@@ -316,7 +322,7 @@ final class MomentRuleTests: XCTestCase {
         let tags: [Manners.Moment: [String]] = [
             .lock: ["hushed", "night", "resting", "working", "stopping", "said", "waved", "evening", "long"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright", "again", "instant"], .idle: ["waiting", "remembered", "musing"],
-            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result", "win", "fix", "upset", "back", "quiet", "first", "hours", "look", "reached"],
+            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: finishes + ["result", "win", "fix", "upset", "back", "quiet", "first", "hours", "look", "reached"],
             .poked: ["more", "acted", "rested", "often", "working"] + Feelings.Feeling.allCases.map { "\($0)" },
             .limit: LimitsSource.Stage.allCases.map(\.rawValue)]
         let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)

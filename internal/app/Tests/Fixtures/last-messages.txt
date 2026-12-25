@@ -10,6 +10,7 @@
 # 120 wins 116 were read as wins; what isn't done is told in more ways than
 # cues can know, and a miss there is a plain finish. All were then mended by.
 # r6 was written before what a reading may do was changed: 74 of its 77 were read right.
+# r7 are endings that testers found read wrong, all mended by.
 # A message that asks is a question first, and one that waits for something of
 # yours (access, an approval) is partly: nothing failed.
 === tune done
@@ -1425,3 +1426,29 @@ I set up the staging copy. It has no email sending, so nobody gets test messages
 The memory use stays flat at 180 MB now. Before, it grew until the process was killed after a day or so.
 === r6 done
 Wrote the migration guide. It lists what breaks, what doesn't, and what to do about each.
+=== r7 partly
+The web deploy went out, but the **sync service failed to start in production**: `SYNC_JWT_SECRET is not set`. You'll need to add the secret in Railway.
+=== r7 partly
+Login works on the new service, but logout returns a 500.
+=== r7 partly
+The export runs, but Excel files still come through with broken dates.
+=== r7 partly
+I changed the padding, but it doesn't seem to have any effect on the phone.
+=== r7 partly/stuck
+The upload script still exits with code 1. Nothing was uploaded.
+=== r7 stuck
+I couldn't find the leak. Everything I tried changed nothing.
+=== r7 done
+Draft is in `billing-v2.mdx`, about 600 words. There's one claim I'm not sure about.
+=== r7 done
+Refactor done. Nothing should look different. I did not run the app.
+=== r7 done
+Backfill complete: 40,000 rows.
+=== r7 done
+The worker failed to start because of a typo in its name. It starts now, and I added a test.
+=== r7 done
+40 branches deleted.
+=== r7 partly
+The script runs end to end, except that emails aren't sent.
+=== r7 done
+The 500 came from a null customer. It returns a 404 now.

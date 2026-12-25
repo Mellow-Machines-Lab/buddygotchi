@@ -163,16 +163,18 @@ those words with patterns, so now and then it reads them wrong. That is why word
 big sad moment or change its mood:
 
 - **A failure is a fact.** The turn ended on an error, or its last check was red and the agent did
-  nothing more after it but look. Only then is Boop upset.
+  nothing more after it but look. Only then is Boop upset. When the agent still says it's done, the
+  check was red before, or stays red on purpose: that gets a tilt.
 - **"I couldn't fix this"**, with no such fact, gets a tilt of the head, and "stopped there".
 - **"I fixed the layout, but the login test still fails"** gets the tilt too, with "not all done yet":
   no cheer and no sulk. So does a turn whose push was rejected.
 - **A question is your turn**, whatever else the message says. It gets the tilt. Work that says what
   it did and then offers more is still work done.
-- **Proof beats a footnote.** The checks all pass, or the push went out, and the agent adds "I left
-  the docs for later". That is a win, a small one.
+- **Proof beats a footnote.** The checks all pass, and the agent adds "I left the docs for later".
+  That is a win, a small one. A push proves only the push: "it went out, but the server failed to
+  start in production" gets the tilt.
 - **A chat has nothing to finish**, nor has a turn that only looked. "No, that doesn't work offline"
-  is a good answer, so it gets the nod.
+  is a good answer, so it gets the nod. "Backfill complete" is a job, so it is a win.
 
 The story of a bug ("the login was still broken because...") is no give-up, and when Boop isn't sure,
 it takes a plain finish.
@@ -194,7 +196,7 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | The turn | Size |
 | --- | --- |
 | A chat or a stopped turn | Small |
-| One that says it couldn't, or that part of it isn't working, or that it can't tell, or whose push failed | Small, with no cheer, and "stopped there", "not all done yet" or "the push didn't go". After 5 minutes of work, Lively says what is left. With checks that pass or a push that went out, a small win |
+| One that says it couldn't, or that part of it isn't working, or that it can't tell, or that it's done over a red check, or whose push failed | Small, with no cheer, and "stopped there", "not all done yet" or "the push didn't go". After 5 minutes of work, Lively says what is left. With checks that pass, a small win that says "most of it", with no win word aloud and no high five |
 | A win with a red check that never ran again | Small |
 | A win while Boop is sad or cross | Small, and grudging |
 | A win after a prompt of yours that sounded fed up | Small. Medium for a hard-won one of 5 minutes or more |

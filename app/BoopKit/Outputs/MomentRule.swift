@@ -42,7 +42,7 @@ public enum MomentRule {
     /// | --- | --- |
     /// | A work turn finished, failed | failure |
     /// | A chat turn finished, failed | wince |
-    /// | A turn finished, its last message only asking, giving up, or saying part of it isn't working, or its push rejected | tilt: it turns to you, its head tilted |
+    /// | A turn finished, its last message only asking, giving up, or saying part of it isn't working, or done over a red check, or its push rejected | tilt: it turns to you, its head tilted |
     /// | A chat turn finished, done | a nod, by its length (`nod`) |
     /// | A work turn finished, done | success |
     /// | A turn stopped | none |
@@ -73,7 +73,9 @@ public enum MomentRule {
     /// turn's outcome, then what its last message's reading says, then its
     /// mode (`TurnMode`). The reading is a guess, so it makes no failure of
     /// a turn that ended well, and takes no win from one that has proof
-    /// (`proven`). Only the turn failing, or its last check, is a failure.
+    /// (`proven`). Only the turn failing, or its last check, is a failure,
+    /// and a check red under a message that says it's done is only half
+    /// one: it was red before, or was left so on purpose.
     ///
     /// | The turn | Chat | Work |
     /// | --- | --- | --- |
@@ -81,26 +83,27 @@ public enum MomentRule {
     /// | done, its last message only asking | reply | reply |
     /// | done, telling what it did and then asking | reply | success if it made something (`made`), else reply |
     /// | done, but part of it isn't working, or its last message giving up (`partly`) | reply | reply: no win yet |
-    /// | done, its last message only answering (`answers`) | reply | reply |
-    /// | its last check red, its last message asking, or saying part of it isn't working | reply | reply: no failure either |
+    /// | done, its last message only answering (`answers`), or claiming nothing where the turn made nothing | reply | reply |
+    /// | its last check red, its last message asking, or saying it's done or that part of it isn't working | reply | reply: no failure either |
     /// | failed | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
         guard let outcome = facts["outcome"]?.string else { return nil }
         let says = says(facts)
-        if outcome == "failed" { return says == .partly || asks(facts) ? .reply : .failure }
+        if outcome == "failed" { return says == .partly || says == .done || asks(facts) ? .reply : .failure }
         guard outcome == "done" else { return .stopped }
         switch says {
         case .question?, .answer?: return .reply
         case _ where partly(facts): return .reply
-        case nil where asks(facts) && !made(facts): return .reply
+        // What a turn that only looked tells is its answer; with no message, nobody knows.
+        case nil where facts["message"] != nil && !made(facts): return .reply
         default: return TurnMode.of(facts) == .work ? .success : .reply
         }
     }
 
-    /// Whether a turn made something, by its facts: lines changed, or a
-    /// check or a deploy run.
+    /// Whether a turn made something, by its facts: lines changed, a check
+    /// or a deploy run, or a push that went out.
     static func made(_ facts: [String: JSONValue]) -> Bool {
-        changed(facts) || facts["topics"]?.object?.isEmpty == false
+        changed(facts) || facts["topics"]?.object?.isEmpty == false || facts[TranscriptView.pushOutFact]?.bool == true
     }
     static func changed(_ facts: [String: JSONValue]) -> Bool {
         (facts["lines_added"]?.int ?? 0) + (facts["lines_removed"]?.int ?? 0) > 0
@@ -133,12 +136,15 @@ public enum MomentRule {
     }
 
     /// Whether part of a finished turn's work isn't there: its last push
-    /// failed, or its last message gives up, or says so, or that it can't
-    /// tell, and there is no proof of the work.
+    /// failed, or its last message gives up, or says it's done over a red
+    /// check, or says so, or that it can't tell, and there is no proof of the work.
     static func partly(_ facts: [String: JSONValue]) -> Bool {
-        facts[TranscriptView.pushFailedFact]?.bool == true || (says(facts) == .stuck && facts["outcome"]?.string == "done")
+        facts[TranscriptView.pushFailedFact]?.bool == true || (says(facts) == .stuck && facts["outcome"]?.string == "done") || doneOverRed(facts)
             || (says(facts) == .partly && !proven(facts))
     }
+
+    /// Whether its last message says it's done, and its last check failed.
+    static func doneOverRed(_ facts: [String: JSONValue]) -> Bool { says(facts) == .done && facts["outcome"]?.string == "failed" }
 
     /// Whether a check that failed in the turn never passed after it.
     static func red(_ facts: [String: JSONValue]) -> Bool { checks(facts).contains("failing") }
@@ -147,18 +153,19 @@ public enum MomentRule {
     }
 
     /// Whether a turn has proof that its work came out: its checks all
-    /// passed last, or its last push went out. What its message then adds
-    /// is a footnote to a win.
+    /// passed last. What its message then adds is a footnote to a win. A
+    /// push proves only the push.
     static func proven(_ facts: [String: JSONValue]) -> Bool {
-        facts["outcome"]?.string == "done" && !red(facts)
-            && (!checks(facts).isEmpty || facts[TranscriptView.pushOutFact]?.bool == true)
+        facts["outcome"]?.string == "done" && !red(facts) && !checks(facts).isEmpty
     }
 
     /// Whether a last message that says it's not all done only answers: a
     /// chat turn, or one that made nothing, had nothing to finish, so what
-    /// is broken in it is the answer to your question.
+    /// is broken in it is the answer to your question. A give-up is one in
+    /// chat alone: work that stopped before it made a thing still stopped.
     static func answers(_ facts: [String: JSONValue]) -> Bool {
-        (says(facts) == .partly || says(facts) == .stuck) && (TurnMode.of(facts) == .chat || !made(facts))
+        let chat = TurnMode.of(facts) == .chat
+        return says(facts) == .partly ? chat || !made(facts) : says(facts) == .stuck && chat
     }
 
     /// A chat turn that ends well nods, by how long it ran: one small nod
@@ -209,7 +216,8 @@ public enum MomentRule {
         guard let finish = finish(facts) else { return [] }
         let won = finish == .success, tier = Moment.tier(lengthMs: facts["length_ms"]?.int ?? 0)
         let on: [(String, Bool)] = [
-            ("win", won), ("loss", finish == .failure), ("stopped", finish == .stopped), ("chat", TurnMode.of(facts) == .chat),
+            ("win", won), ("loss", finish == .failure), ("stopped", finish == .stopped),
+            ("chat", TurnMode.of(facts) == .chat || (finish == .reply && !asks(facts) && !partly(facts))),
             ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2), ("huge", huge(facts)),
             ("often", (facts[TranscriptView.goldsTodayFact]?.int ?? 0) >= goldsOften), ("hard", won && hardWon(facts)),
             ("fixed", facts["reacted_to_fix"]?.bool == true), ("pushed", facts["reacted_to_push"]?.bool == true)]

@@ -1,6 +1,6 @@
 {
   "name": "An answer about something broken is a good answer",
-  "case": "You ask Claude questions, and what it tells you is that things don't work: one from its head, one after a look at the code. There was nothing to finish: a small nod, or nothing, with no failure and no low mood.",
+  "case": "You ask Claude questions, and what it tells you is that things don't work: one from its head, one after a look at the code. There was nothing to finish: a small nod, a tilt or nothing, with no failure and no low mood.",
   "always": true,
   "why": "TranscriptView.messageRead: what says it's not done, in a turn that made nothing, only answers (MomentRule.answers)",
   "steps": [
@@ -11,6 +11,6 @@
     {"event": "command", "at": "6m10s", "topic": "inspect"},
     {"event": "command", "at": "7m10s", "topic": "inspect"},
     {"event": "command", "at": "8m10s", "topic": "inspect"},
-    {"event": "turn finished", "at": "9m", "message": "The build is still broken on main: the snapshot has last year in it.", "expect": {"move": "nod|fuller nod|relieved nod|none", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}}
+    {"event": "turn finished", "at": "9m", "message": "The build is still broken on main: the snapshot has last year in it.", "expect": {"move": "tilt|nod|fuller nod|relieved nod|none", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}}
   ]
 }

@@ -25,7 +25,7 @@ final class LastMessagesTests: XCTestCase {
             let all = cases.filter { $0.half == half }
             var missed: [String] = [], faints: [String] = [], cheers: [String] = []
             for c in all {
-                let read = MessageReading(text: c.text), kind = read.kind?.rawValue ?? "done"
+                let read = MessageReading(text: c.text), kind = read.kind == .other ? "done" : read.kind?.rawValue ?? "done"
                 guard !c.may.contains(kind) || read.asksYou != c.asks else { continue }
                 missed.append("\(kind)\(read.asksYou ? " asks" : ""), not \(c.may): \(c.text)")
                 if kind == "stuck" { faints.append(c.text) }

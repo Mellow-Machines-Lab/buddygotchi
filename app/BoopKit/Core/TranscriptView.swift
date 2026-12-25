@@ -1101,8 +1101,8 @@ public final class TranscriptView {
     /// A finish's fact: its turn's last push failed, which Boop reacted to
     /// already, and the turn is no win (`MomentRule.partly`).
     public static let pushFailedFact = "push_failed"
-    /// A finish's fact: its turn's last push went out, which is proof of the
-    /// work whatever its message adds (`MomentRule.proven`).
+    /// A finish's fact: its turn's last push went out, so the turn made
+    /// something (`MomentRule.made`).
     public static let pushOutFact = "push_out"
     /// A finish's fact: how many gold rushes Boop's day had before it, none for no fact.
     public static let goldsTodayFact = "golds_today"

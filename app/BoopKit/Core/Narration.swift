@@ -277,6 +277,7 @@ public struct Narration: Equatable, Sendable {
         if facts[TranscriptView.pushFailedFact]?.bool == true, outcome == "done" { return Narration(cause: "\(agent)'s push\(on) didn't go out.", fact: "the push didn't go") }
         // Read from its words, which may be read wrong: this is true either way.
         if message == .stuck, outcome == "done" { return Narration(cause: "\(agent) stopped there\(on).", fact: "stopped there") }
+        if MomentRule.doneOverRed(facts) { return Narration(cause: "\(agent) is done\(on), with a check still red.", fact: "a check is red") }
         if message == .partly, MomentRule.partly(facts) { return Narration(cause: "\(agent) got only part of it working\(on).", fact: "not all done yet") }
         switch outcome {
         case "failed" where MomentRule.finish(facts) == .failure: return Narration(cause: "\(agent)'s turn\(on) failed.")

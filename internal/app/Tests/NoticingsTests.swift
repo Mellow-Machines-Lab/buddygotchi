@@ -186,7 +186,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/everyday.md")
         let all = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8)).filter { $0.tags.first == NoticingRules.fact }
         XCTAssertGreaterThan(all.count, 40)
-        var takes: Set<String> = []
+        var takes: [String: String] = [:]
         for row in all {
             XCTAssertGreaterThanOrEqual(row.tags.count, 3, row.text)
             let entry = try XCTUnwrap(Signal.catalog[row.tags[1]]?.entry, row.text)
@@ -209,7 +209,9 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             if row.take == nil, NoticingRules.Pattern(rawValue: row.tags[2])?.reminds == true { continue }
             let take = try XCTUnwrap(row.take, row.text)
             XCTAssertTrue(take.hasPrefix("noticing."), take)
-            XCTAssertTrue(takes.insert(take).inserted, "one take per row: \(take)")
+            // Two patterns may say the same words: a day's limit goes by the words.
+            XCTAssertEqual(takes[take, default: row.text], row.text, "one sentence per take: \(take)")
+            takes[take] = row.text
         }
     }
 

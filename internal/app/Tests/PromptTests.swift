@@ -196,8 +196,14 @@ final class PromptTests: XCTestCase {
         XCTAssertTrue(next.asks)
         XCTAssertEqual(MessageReading(facts: next.facts), next)
         XCTAssertEqual(read("I fixed the layout, but the login test still fails.").kind, .partly)
-        XCTAssertNil(read("Why? The cache was stale, so I cleared it.").kind, "a question inside isn't one")
-        XCTAssertNil(read("Renamed getUser to fetchUser in 4 files.").kind)
+        XCTAssertEqual(read("Why? The cache was stale, so I cleared it.").kind, .other, "a question inside isn't one")
+        XCTAssertEqual(read("Renamed getUser to fetchUser in 4 files.").kind, .other, "it did something, and says no more")
+        for job in ["Migration applied in production in 48s. No lock contention.", "40 branches deleted.", "Ran on production: 5,210 updated, 0 errors.", "Sent. It reads as delivered."] {
+            XCTAssertEqual(read(job).kind, .other, job)
+        }
+        for answer in ["The export has two columns.", "The config was changed on Tuesday.", "No files changed.", "p95 on search is 640 ms."] {
+            XCTAssertNil(read(answer).kind, answer)
+        }
         XCTAssertNil(read("Renamed getUser to fetchUser in 4 files.").tone)
         XCTAssertNil(read("ALL DONE, EVERYTHING WORKS NOW").tone, "a message has no shouting")
     }
