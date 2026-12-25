@@ -353,7 +353,7 @@ struct SmallThingsAct: View {
     private var login: some View {
         let state = app.loginItemState
         let trouble: String? = app.loginItemError.map { "Couldn’t change it: \($0)" } ?? (state == .needsApproval ? "Allow me in System Settings, under General, Login Items." : nil)
-        return ActRow(title: "Open when you log in", sub: trouble ?? (state == .unavailable ? "Only Boop.app can, and this copy runs from a terminal." : nil), trouble: trouble != nil) {
+        return ActRow(title: "Open when you log in", sub: trouble ?? (state == .unavailable ? "Only Boop.app can, and this copy isn’t it." : nil), trouble: trouble != nil) {
             if state == .needsApproval {
                 Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.deskSmall(.soft))
             } else if state != .unavailable {

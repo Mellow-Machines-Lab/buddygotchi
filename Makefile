@@ -8,7 +8,8 @@
 # warning, so app/ can't reach internal/ code (internal/README.md).
 SWIFT_CHECK := --explicit-target-dependency-import-check error
 
-# The debug app on a folder of its own (~/Library/Application Support/Boop-dev)
+# The debug app on a folder of its own (~/Library/Application Support/Boop-dev),
+# opened as an app, Boop Dev, laid out and signed as the release is
 # (internal/tools/dev.sh). TOOLS=1 opens the studio's matrix and the live
 # dashboard beside it. It starts on the board, over Bluetooth, so the
 # owner runs this; onboarding and Settings' "On your screen" row switch to

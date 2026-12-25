@@ -74,7 +74,7 @@ Other refs are checked on GitHub.
 | See what it did on a day, and why (`--date YYYY-MM-DD`) | `internal/tools/boopctl day --state-dir ~/Library/Application\ Support/Boop-dev` |
 | Check the brain against the eval scenarios | `.build/debug/boopdev eval` ([how](internal/EVALS.md#2-running-them)) |
 
-`make dev` runs the debug app on a folder of its own,
+`make dev` opens the debug app, **Boop Dev**, on a folder of its own,
 `~/Library/Application Support/Boop-dev`, beside your everyday Boop: it
 hears your agents' hooks too. It changes them only when you press Connect,
 Repair or Remove in its Settings, which also puts this build's hook helpers
@@ -86,6 +86,21 @@ offers it when there's no board. The choice is kept from launch to launch,
 and on the screen it never uses Bluetooth. Only one Boop can have the board,
 so use the screen or quit the everyday Boop.
 Ctrl-C stops the app, the studio's server and the dashboard.
+
+Boop Dev is put together as the release is, by the same script
+(`app/tools/assemble.sh`), and macOS asks for its permissions in its own
+name. Run `make -C internal dev-cert` once on each Mac: it makes a
+certificate that signs every build, so macOS keeps those permissions. With
+none, it asks again after a rebuild. What still differs from `make bundle`:
+
+| | Boop Dev | Boop.app |
+| --- | --- | --- |
+| Build | Debug, for this Mac's chip, with `--debug` | Release, Apple silicon and Intel |
+| Name, folder, permissions | Its own | The everyday ones |
+| The board's firmware | None, so it never offers an update | Carried |
+| Opening at login, repairing the hooks at launch, uninstalling | Never | Yes |
+| Your shell's variables | It gets them, but for `PATH` | None |
+| Signed by | Your own certificate | Ad hoc, until there's a Developer ID |
 
 **Boop on your screen** is in every build of Boop.app: the simulator,
 the board's own firmware, in a small window of the app's own, the size of

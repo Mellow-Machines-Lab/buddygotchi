@@ -244,7 +244,7 @@ final class AppModel: ObservableObject {
             usingSimulator = devices?.choice == .simulator
         }
     }
-    /// The firmware Boop.app carries for each board (none for `make dev`'s bare binary).
+    /// The firmware Boop.app carries for each board (none for `make dev`'s).
     var boardFirmware = BoardFirmware.bundled()
     /// Writing firmware onto the board over USB, from Settings.
     enum FirmwareWrite: Equatable {
@@ -306,6 +306,7 @@ final class AppModel: ObservableObject {
         self.installer = installer
         self.cards = cards
         self.ownsHooks = ownsHooks
+        if !ownsHooks { loginItem = .unavailable }
         self.changesHooks = changesHooks
         self.link = link
         self.speechAccount = speechAccount

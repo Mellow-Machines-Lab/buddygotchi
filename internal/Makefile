@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e wiki tools-test feelings
+.PHONY: build app dev-app dev-cert simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e wiki tools-test feelings
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -40,6 +40,17 @@ app:
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boop-cards  # with agent-hook, what Settings' Repair puts in place
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boopdev  # the doctor skill checks the hooks with it
 	cd $(ROOT) && app/tools/simulator.sh .build/debug/simulator
+
+# Boop Dev.app, what `make dev` opens, put together but not opened
+# (internal/tools/dev-app.sh).
+dev-app: app
+	cd $(ROOT) && internal/tools/dev-app.sh
+
+# The certificate `make dev` signs Boop Dev with, so macOS keeps its
+# permissions after a rebuild. The owner's, once on each Mac: it puts a key
+# in the login keychain (internal/tools/dev-cert.sh).
+dev-cert:
+	cd $(ROOT) && internal/tools/dev-cert.sh
 
 # The board in a browser on this Mac, alone (simulator/README.md): the
 # firmware's own code built to WebAssembly, the page that is its screen,

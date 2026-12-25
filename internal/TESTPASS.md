@@ -480,6 +480,7 @@ Build and check only. Publishing is the owner's
 | M6 | After M5: C2, C5 and I1 on the kit's firmware | As there | |
 | M7 | The app's own update: `BOOP_TEST_FILTER=BoardFirmware make -C internal test` | Green: an older board or another pack's build is offered the update; the wrong board is refused before a write | `BoardFirmwareTests`, firmware README "Updating from the app" |
 | M8 | `make flash` again at the end | The board is back on the commit under test, and `boopctl board` says so | |
+| M9 | `make -C internal dev-app`, then `open -n -W --stdout $TP/dev.log ".build/Boop Dev.app" --args --headless --debug --state-dir $TP/dev --link none --no-open`, stopped after ten seconds with a SIGTERM to that app alone | The log says `running on` and `stopped`; `codesign -dv` says `com.boopcomputer.boop.dev` with the runtime flag; the bundle's folders are Boop.app's but for `firmware`. With the owner: `make dev` asks for permissions as Boop Dev, never as the terminal, and after a rebuild it doesn't ask again | `internal/tools/dev-app.sh`, `app/tools/assemble.sh` |
 
 Not covered by any agent: a factory-fresh board and a Mac that never had
 Boop, Gatekeeper's "Open Anyway", and notarization

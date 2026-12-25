@@ -9,8 +9,8 @@ public struct LoginItem: Sendable {
         /// Turned on, but macOS waits for the person to allow it in System
         /// Settings, under General, Login Items.
         case needsApproval
-        /// Not an app bundle (`make dev`'s bare binary), so macOS can't
-        /// open it at login.
+        /// Not the everyday app: a bare binary, which macOS can't open at
+        /// login, or `make dev`'s, which would open in its place.
         case unavailable
     }
 

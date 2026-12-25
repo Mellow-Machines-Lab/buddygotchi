@@ -47,7 +47,7 @@ public struct BoardFirmware: Decodable, Equatable, Sendable {
         }
     }
 
-    /// What Boop.app carries; nothing for a bare binary (`make dev`).
+    /// What Boop.app carries; nothing for `make dev`'s app or a bare binary.
     public static func bundled() -> [BoardFirmware] {
         guard AboutThisMac.isApp() else { return [] }
         return all(in: Bundle.main.url(forResource: "firmware", withExtension: nil))
