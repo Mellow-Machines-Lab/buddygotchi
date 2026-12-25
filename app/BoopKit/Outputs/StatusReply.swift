@@ -3,9 +3,10 @@ import Foundation
 /// What a `status` reply holds up: the one fact about the agents that
 /// answers what you said, from what the core and the transcript know,
 /// never from the brain. Something waiting on you first, then the work
-/// going on and how it's going, then how the last of it came out, else
-/// nothing going on. Say an agent's name or a thread's place ("is codex
-/// done?", "how's the api going?") and only those sessions count. Name
+/// going on and how far it is, then how the last of it came out, else
+/// nothing going on. Say an agent's name, a thread's place or a word of
+/// its own ("is codex done?", "how's the checkout going?" of
+/// `checkout-form`) and only those sessions count. Name
 /// none with several sessions open, or ask how many, and the sign counts
 /// them, and with several the board shows them all in its agents' drawer.
 /// What else you ask is the table's to say, by the tags of its `status`
@@ -97,8 +98,9 @@ public enum StatusReply {
     /// A check asked for by name is news for longer.
     public static let checkMs: Int64 = 60 * 60_000
     /// The shortest place name matched in what you said: shorter ones
-    /// ("ui", "x") turn up in ordinary words.
-    public static let shortestPlace = 3
+    /// ("ui", "x") turn up in ordinary words. And the shortest word that
+    /// may name a place of several.
+    public static let shortestPlace = 3, shortestWord = 4
 
     /// What a sign calls each kind of prompt, for "what's it doing?"; none
     /// for one it can't say in a word or two.
@@ -132,17 +134,19 @@ public enum StatusReply {
                               focusedDesk: Int? = nil, limits: [LimitsSource.Standing] = [],
                               table: SaidWords = CharacterPack.active.saidWords) -> Answer {
         let said = tokens(words), named = agents.filter { said.contains($0) }
-        let read = table.read(words, names: naming(words, sessions.flatMap(\.places)))
+        let places = sessions.flatMap(\.places), whole = places.contains { mentions(said, $0) }
+        func mentioned(_ s: Agent) -> Bool { s.places.contains { whole ? mentions(said, $0) : !ownWords(said, $0, table).isEmpty } }
+        let read = table.read(words, names: naming(words, places, table))
         let asks = read.reply == "status" ? read.tags : []
         if asks.contains("limits") { return left(limits, named: named) }
         // Where several are the same agent's, or you said its name, a sign
         // says the thread.
         let sessions = sessions.map { s in
             var s = s
-            if sessions.filter({ $0.agent == s.agent }).count < 2, !s.places.contains(where: { mentions(said, $0) }) { s.name = nil }
+            if sessions.filter({ $0.agent == s.agent }).count < 2, !mentioned(s) { s.name = nil }
             return s
         }
-        let asked = sessions.filter { s in named.contains(s.agent) || s.places.contains { mentions(said, $0) } }
+        let asked = sessions.filter { s in named.contains(s.agent) || mentioned(s) }
         let these = asked.isEmpty ? sessions : asked, anyNamed = !named.isEmpty || !asked.isEmpty
         if let (s, check) = check(of: these, said, at: now), asks.isDisjoint(with: ["count", "waiting", "doing", "stretch"]) {
             return Answer(sign: about(s, check.words))
@@ -188,6 +192,8 @@ public enum StatusReply {
     /// Those of `these` whose last result is `wanted` and still news: how
     /// many, or the latest.
     private static func came(out wanted: String, _ these: [Agent], count: Bool, at now: Int64) -> Answer {
+        // One still at work isn't done, whatever its last check says.
+        let these = wanted == "done" ? these.filter { $0.workingSince == nil } : these
         let results = these.filter { s in s.result.map { ($0.outcome == wanted || (wanted == "done" && $0.outcome == "passed")) && now - $0.at < recentMs } == true }
         let show: Moment.Screen? = results.count > 1 ? .drawer : nil
         guard let (latest, r) = newest(results, at: now) else { return Answer(sign: wanted == "done" ? "none done yet" : "nothing failed") }
@@ -225,7 +231,8 @@ public enum StatusReply {
         }
         if let s = working.first, let since = s.workingSince {
             if asks.contains("doing"), let kind = s.asked, let what = doing[kind] { return about(s, what) }
-            if let r = s.result, r.topic != nil, r.at >= since { return about(s, r.words) }
+            // How a check came out is no answer to how far it is.
+            if asks.contains("outcome"), let r = s.result, r.topic != nil, r.at >= since { return about(s, r.words) }
             if let todo = s.todo { return about(s, "\(todo.text) done") }
             let minutes = (now - since) / 60_000
             return about(s, minutes < 1 ? "just started" : "\(minutes) min in")
@@ -257,10 +264,18 @@ public enum StatusReply {
         these.compactMap { s in s.result.map { (s, $0) } }.filter { now - $0.1.at < recentMs }.max { $0.1.at < $1.1.at }
     }
 
-    /// The words in `said` that name one of `places`.
-    static func naming(_ said: String, _ places: [String]) -> Set<String> {
+    /// The words in `said` that name one of `places`: a whole place where
+    /// you said one, else a word of one's own.
+    static func naming(_ said: String, _ places: [String], _ table: SaidWords = CharacterPack.active.saidWords) -> Set<String> {
         let words = tokens(said)
-        return places.reduce(into: []) { names, place in names.formUnion(run(words, place).map { words[$0] } ?? []) }
+        let whole = places.reduce(into: Set<String>()) { names, place in names.formUnion(run(words, place).map { words[$0] } ?? []) }
+        return whole.isEmpty ? places.reduce(into: []) { $0.formUnion(ownWords(words, $1, table)) } : whole
+    }
+
+    /// The words of `said` that `place` has and an ordinary sentence
+    /// doesn't (`SaidWords.common`): "checkout" for `checkout-form`.
+    private static func ownWords(_ said: [String], _ place: String, _ table: SaidWords) -> Set<String> {
+        Set(said).intersection(tokens(place)).filter { $0.count >= shortestWord && !table.common.contains($0) }
     }
 
     /// `words` as lowercase runs of letters and digits.

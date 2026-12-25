@@ -1,0 +1,12 @@
+{
+  "name": "Asked what it is, Boop has an answer of its own",
+  "case": "The person asks the common questions about Boop. Each gets a giggle and its own small answer on the sign, not a shrug.",
+  "why": "words.md's hehe about rows and their sign lines",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "30s", "words": "what are you made of?", "expect": {"move": "hehe", "sign": "all goo|goo. just goo"}},
+    {"event": "said", "at": "1m10s", "words": "what do you eat?", "expect": {"move": "hehe", "sign": "ur bugs. yum|bugs, mostly"}},
+    {"event": "said", "at": "1m50s", "words": "where do you live?", "expect": {"move": "hehe", "sign": "this desk, duh|right here, duh"}},
+    {"event": "said", "at": "2m30s", "words": "will it rain tomorrow?", "expect": {"move": "huh"}}
+  ]
+}

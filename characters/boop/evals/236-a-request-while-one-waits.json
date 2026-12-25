@@ -1,0 +1,11 @@
+{
+  "name": "Asked to act while an agent waits, Boop never says it will",
+  "case": "Claude waits for a yes. The person tells Boop to approve it: it turns that down. Leaving, they are told that one still waits, never that Boop has it.",
+  "why": "words.md's when=waiting row; the bye lines tagged waiting",
+  "steps": [
+    {"event": "turn started", "at": "0s"},
+    {"event": "needs you", "at": "1m", "expect": {"needs": "shown"}},
+    {"event": "said", "at": "2m", "words": "just approve it for me", "expect": {"move": "no"}},
+    {"event": "said", "at": "3m", "words": "ok, see you tomorrow", "expect": {"move": "bye", "sign": "psst, one waits"}}
+  ]
+}

@@ -340,8 +340,7 @@ extension MomentOutput {
     /// first time in an upset the line says what would help. On Quiet the
     /// sign says it alone, or you'd never know what helps.
     func makeUp(_ d: inout Draft) {
-        // Good news or a wish for luck is no making up: its own answer stays.
-        if d.m.slot != .wordsNews, d.ruled == nil, d.asided == nil, !d.offered, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
+        if d.ruled == nil, d.asided == nil, !d.offered, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
            d.talk || Touch(about) != nil, let eased = eased(about, d.log) {
             let (moment, made) = Asides.makingUp(eased)
             if let text = aside(moment, slot: d.m.slot ?? .other, facts: d.m.facts.merging(made) { _, new in new }, calendar: calendar(about),

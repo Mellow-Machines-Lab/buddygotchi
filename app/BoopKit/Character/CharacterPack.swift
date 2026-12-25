@@ -112,9 +112,9 @@ public struct CharacterPack: Sendable {
 
     /// Its manners (`steering/manners.md`), as `Steering` reads them: for
     /// what has no steering of its own at hand.
-    public let manners: Manners
+    public private(set) var manners: Manners
     /// What it understands of what you say to it (`steering/words.md`).
-    public let saidWords: SaidWords
+    public private(set) var saidWords: SaidWords
     /// The numbers its feelings run on (`steering/feelings.json`), learned
     /// from its words. None: it feels nothing.
     public let feelings: FeelingsNet
@@ -381,6 +381,16 @@ extension CharacterPack {
     public func named(_ name: String) -> CharacterPack {
         var copy = self
         copy.name = name
+        return copy
+    }
+
+    /// The same pack with the words and the manners of another steering
+    /// folder: what an eval of a changed one reads.
+    public func steered(by steering: URL) -> CharacterPack {
+        func rows(_ file: String) -> [TaggedLine]? { (try? String(contentsOf: steering.appendingPathComponent(file), encoding: .utf8)).map(TaggedLine.parse) }
+        var copy = self
+        if let words = rows("words.md") { copy.saidWords = SaidWords(words) }
+        if let manners = rows("manners.md") { copy.manners = Manners(manners) }
         return copy
     }
 

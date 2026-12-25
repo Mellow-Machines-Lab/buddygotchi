@@ -316,8 +316,8 @@ confetti.
 | **Happy** | A long turn is done, a check passes after it failed, you are kind, you come back | After 30 minutes, to calm |
 | **Focused** | You sound frustrated, or a check fails while it is already a bit cross: it digs in | 3 minutes after the last agent stops |
 | **Proud** | While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy | After 15 minutes, to happy |
-| **Cross**, three levels | A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level | One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks or any finished turn takes off one |
-| **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or a win of a minute or more takes off one |
+| **Cross**, three levels | A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level | One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks, your good news or any finished turn takes off one |
+| **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one |
 | **Lonely**, three levels | Boop no longer feels close to you (see [closeness](#growth)) | As closeness grows. Kind words help at once |
 
 - **A good mood is a cushion.** While Boop is happy, one failed check gets a put-out face, and the
@@ -415,22 +415,25 @@ writer then answers in its own words.
 
 | You say something like | Boop |
 | --- | --- |
-| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "tests failed", "checkout: done!" |
+| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "claude: 3/7 done", "tests failed", "checkout: done!". One word of a thread's name is enough |
+| "is it finished?", "how much longer?" while it works | How far it is: its to-do list, else its minutes. Never an old check's result |
 | "who needs me?", "what should I look at?" | Names what waits, else what finished last |
 | "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job" |
 | "not now", "in a minute" while an agent waits | "ok. later", with no sound |
+| "bye" while an agent waits | "psst, one waits" |
 | "shh", or only "stop" | A whisper, then quiet for 30 minutes. Your next words to it end that |
 | "I'm on a call", "not now" | The same quiet, shown on the sign with no word |
 | "are you mad at me?" | Answers truthfully |
 | "sorry", "just kidding" | Forgives you. "it's ok <3" |
 | "you're stupid", "shut up" | Is hurt |
 | "my grandma died", "bad day" | Comforts you, and is sad with you. "\*hug\*" |
-| "I'm tired" | Comforts you, and keeps its own mood |
-| "ugh, this bug" | Is on your side. "u got this" |
+| "I'm tired", "I'm nervous" | Comforts you, tells you to go slowly, and keeps its own mood |
+| "ugh, this bug" | Grumbles along, on your side. "u got this" |
 | "hi", "how are you?", "who are you?" | "hi hi!", "good, u?", "i'm boop!" |
 | "bye", "good night" | Says bye |
 | "thanks", "good job", "love you" | "anytime!", "i know ;)", "love u too" |
-| "we did it", "wish me luck" | Cheers. "you got this!" |
+| "we did it", "wish me luck" | Cheers. "you got this!" While it is cross or sad: "ok, nice". It lifts Boop a level, but only a sorry gets "I forgive you" |
+| "what do you eat?", "how old are you?" | Its own small answer. "ur bugs. yum", "old as goo" |
 | "dance", "roll over" | "make me" |
 | Any other question | A shrug. "beats me" |
 | Anything else you tell it | A nod. "mm-hm" |

@@ -95,8 +95,11 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
     case stillCross = "still_cross", stillSad = "still_sad", madeUpCross = "made_up_cross", madeUpSad = "made_up_sad"
     case yourDoing = "your_doing", firstTime = "first_time", byTouch = "by_touch", byWords = "by_words"
     // Your words.
-    case youSpoke = "you_spoke", greeted, praised, loved, sorry, luck, goodNews = "good_news", personSad = "person_sad"
-    case playful, joked, rude, misheard, asked, askedStatus = "asked_status", agentsWork = "agents_work", hushed
+    case youSpoke = "you_spoke", greeted, saidHi = "said_hi", praised, loved, sorry, luck, goodNews = "good_news", personSad = "person_sad"
+    /// Worn out, where a word to slow down fits, which it never does a
+    /// loss, and cross with the work, where Boop grumbles along.
+    case personWorn = "person_worn", personFedUp = "person_fed_up"
+    case playful, joked, rude, misheard, asked, askedYesNo = "asked_yes_no", askedStatus = "asked_status", agentsWork = "agents_work", hushed
     case thanked, youTold = "you_told", requested
     // Boop itself: a low mood, a soul that swears, a soul that talks
     // back, and a title it calls you by.
@@ -128,11 +131,11 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
         (.pokedLots, "Someone does not stop poking or shaking Boop."), (.tickled, "Someone tickles Boop."), (.lifted, "The person picks Boop up."), (.woken, "A touch wakes Boop up."),
         (.wantsPet, "Boop wants a pet."), (.highFive, "The person gave Boop a high five."), (.soothed, "The person stroked Boop."),
         (.stillCross, "Boop is still cross."), (.stillSad, "Boop is still sad."), (.madeUpCross, "Boop is no longer cross."), (.madeUpSad, "Boop is no longer sad."),
-        (.greeted, "The person says hello."), (.praised, "The person is kind to Boop."), (.loved, "They love Boop."), (.sorry, "They are sorry."),
+        (.greeted, "The person says hello."), (.saidHi, "They say hi."), (.praised, "The person is kind to Boop."), (.loved, "They love Boop."), (.sorry, "They are sorry."),
         (.thanked, "The person thanks Boop."), (.youTold, "The person tells Boop something."),
-        (.requested, "The person wants Boop to do something."), (.luck, "The person hopes for luck."), (.goodNews, "The person has good news."), (.personSad, "The person is sad."),
+        (.requested, "The person wants Boop to do something."), (.luck, "The person hopes for luck."), (.goodNews, "The person has good news."), (.personSad, "The person is sad."), (.personWorn, "They are tired."), (.personFedUp, "The person is cross with their work."),
         (.joked, "The person tells a joke."), (.rude, "The person is mean to Boop."), (.misheard, "Boop did not understand."),
-        (.asked, "The person asked something Boop does not know."), (.askedStatus, "The person asks how the agents are doing."),
+        (.asked, "The person asked something Boop does not know."), (.askedYesNo, "The answer is yes or no."), (.askedStatus, "The person asks how the agents are doing."),
         (.agentsWork, "The agents still work."), (.hushed, "The person asks Boop to be quiet."), (.boopLow, "Boop is sad or cross."),
     ]
 

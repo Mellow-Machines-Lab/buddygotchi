@@ -78,7 +78,8 @@ final class PromptTests: XCTestCase {
         XCTAssertEqual(read("Thanks so much, add a retry").phrases, ["Thanks"], "the cue is a phrase, as you spelled it")
         XCTAssertEqual(read("WHY IS THE LOGIN STILL BROKEN").phrases, [], "shouting has no cue word")
         XCTAssertEqual(read("ultrathink: why is it stale").tone, .careful)
-        XCTAssertEqual(read("just quickly fix it").tone, .rushed)
+        for words in ["just quickly fix it", "it's urgent", "the importer is down in production!!!"] { XCTAssertEqual(read(words).tone, .rushed, words) }
+        XCTAssertNil(read("the count is down to two").tone)
         XCTAssertEqual(read("thanks for breaking the build again").tone, .frustrated, "no thanks at all")
         XCTAssertEqual(read("ok it's Still Broken").phrases, ["Still Broken"])
         XCTAssertEqual(read("fucking css").phrases, [], "a strong swear is heard, never held up")

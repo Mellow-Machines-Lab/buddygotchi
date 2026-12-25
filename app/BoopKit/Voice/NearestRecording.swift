@@ -109,7 +109,7 @@ public enum NearestRecording {
 
     /// What your words may have meant. The rules' own reading of them is a
     /// guess, so the writer, who read them whole, picks from all of these.
-    private static let meanings: Set<Fact> = [.youSpoke, .praised, .playful, .joked, .personSad, .asked, .greeted, .goodNews]
+    private static let meanings: Set<Fact> = [.youSpoke, .praised, .playful, .joked, .personSad, .personWorn, .personFedUp, .asked, .askedYesNo, .greeted, .goodNews]
 
     /// Every recording that may go with a written line where `wish` is the
     /// rules' (nil for none): what's true at the moment, and no "Take a
