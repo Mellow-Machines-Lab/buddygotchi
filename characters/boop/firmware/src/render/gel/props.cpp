@@ -67,6 +67,11 @@ int typeLift(uint32_t ms, int side, bool brisk) {
   return d < tap ? most * 4 * d * (tap - d) / (tap * tap) : 0;
 }
 
+int deskFoot(const Surface& s, const Engine& e) {
+  if ((e.scenes.desk.x * 255).integer() < 255) return s.height;
+  return s.height * 749 / 1000 - sceneLift(s.height) + s.height * 21 / 1000;
+}
+
 void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Stream* stream, uint32_t streamNow,
                 const CardShow* held) {
   if (!surface.pixels) return;

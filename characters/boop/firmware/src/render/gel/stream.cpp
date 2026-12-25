@@ -37,7 +37,7 @@ struct Layout {
 constexpr int kMonitorX = 96, kMonitorY = 262;
 
 // The props' inks, and a few of the stream's own.
-constexpr uint16_t kNavy = 0x10E8, kGrey = 0x8410;
+constexpr uint16_t kNavy = 0x10E8, kWordRim = rgb565(6, 14, 24);
 
 uint16_t laneInk(uint8_t slot) { return kLaneInk[slot % Stream::kSlots]; }
 
@@ -51,7 +51,7 @@ uint16_t callInk(const Stream::Call& c) {
     case CallStyle::kThrow:
     case CallStyle::kNo:
     case CallStyle::kTimeout: return kFailInk;
-    case CallStyle::kDrop: return kGrey;
+    case CallStyle::kDrop: return rgb565(kNarrationRgb);
     default: return laneInk(c.slot);
   }
 }
@@ -72,6 +72,13 @@ void centred16(Raster& r, const Font& f, int cx16, int cy16, const char* s, uint
 }
 void centred(Raster& r, const Font& f, int cx, int cy, const char* s, uint16_t ink) {
   centred16(r, f, cx * 16, cy * 16, s, ink);
+}
+
+// A word forward, rimmed dark so it reads over the body as over the black.
+void forward16(Raster& r, const Font& f, int cx16, int cy16, const char* s, uint16_t ink) {
+  for (const Point d : {Point{-2, 0}, Point{2, 0}, Point{0, -2}, Point{0, 2}})
+    centred16(r, f, cx16 + d.x * 16, cy16 + d.y * 16, s, kWordRim);
+  centred16(r, f, cx16, cy16, s, ink);
 }
 
 // A word's middle `cy16`, low enough that the word stays under the top
@@ -151,7 +158,7 @@ void moment(Raster& r, const Layout& l, const Stream& stream, const rig::Anchors
       const int k = easeIn(std::min(age, flight), flight);
       if (age < flight) {
         r.alpha = 255 - k * 155 / flight;
-        centred16(r, kLarge, lerp(l.x(kMonitorX) * 16, mouthX * 16, k, flight),
+        forward16(r, kLarge, lerp(l.x(kMonitorX) * 16, mouthX * 16, k, flight),
                   lerp(l.scene(kMonitorY) * 16, mouthY * 16, k, flight), word, ink);
       }
       if (age >= flight && age < flight + 900) {
@@ -163,7 +170,7 @@ void moment(Raster& r, const Layout& l, const Stream& stream, const rig::Anchors
     }
     case CallMove::kDrop: {  // switched off: its word drops onto its crown
       r.alpha = fadeBy(age, end, 500);
-      centred16(r, kSign, crownX * 16,
+      forward16(r, kSign, crownX * 16,
                 underHead(r.s, kSign, (crownY - l.y(40)) * 16 + l.y16(std::min(age, 400) * 16 / 20)), word, ink);
       break;
     }
@@ -209,7 +216,7 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
     // In sixteenths of a pixel.
     int x = lerp(fromX * 16, toX * 16, k, flight), y = lerp(fromY * 16, toY * 16, k, flight);
     r.alpha = 255;
-    centred16(r, big, x, underHead(surface, big, y), c.text, ink);
+    forward16(r, big, x, underHead(surface, big, y), c.text, ink);
     return;
   }
 
@@ -220,13 +227,13 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
       if (c.style == CallStyle::kThrow && after >= 250) {
         const int k = std::min(400, after - 250);
         r.alpha = 255 - k * 255 / 400;
-        centred16(r, big, lerp(toX * 16, fromX * 16, easeOut(k, 400), 400),
+        forward16(r, big, lerp(toX * 16, fromX * 16, easeOut(k, 400), 400),
                   lerp(toY * 16, -l.y(40) * 16, easeOut(k, 400), 400), c.text, ink);
       } else {
         const int slide = std::max(0, after - 250), k = std::min(450, slide);
         r.alpha = 255 - k * 255 / 450;
         if (r.alpha > 2)
-          centred16(r, big, toX * 16 + l.x16(k * 16 / 30),
+          forward16(r, big, toX * 16 + l.x16(k * 16 / 30),
                     underHead(surface, big, toY * 16 + l.y16(easeIn(k, 450) * 160 * 16 / 450)), c.text, ink);
       }
       const int daze = c.style == CallStyle::kBonk2                                  ? 1300
@@ -250,17 +257,21 @@ void paintStreamFront(Surface& surface, const Stream& stream, const rig::Anchors
       const int k = std::min(320, after);
       r.alpha = 255 - k * 255 / 320;
       if (r.alpha > 2)
-        centred16(r, big, toX * 16, underHead(surface, big, toY * 16 + l.y16(k * 34 * 16 / 320)), c.text, ink);
+        forward16(r, big, toX * 16, underHead(surface, big, toY * 16 + l.y16(k * 34 * 16 / 320)), c.text, ink);
       if (after < 500) {
+        // A ripple, lying round the crown.
         const int radius = l.x(20 + after * 90 / 500);
         r.alpha = 160 - after * 160 / 500;
-        r.ring(crownX - radius, crownY - radius / 4, 2 * radius, radius / 2, radius / 4, 2, ink);
+        Point ripple[41];
+        for (int i = 0; i <= 40; ++i)
+          ripple[i] = {crownX * 16 + radius * 16 * cos40(i) / 1000, crownY * 16 + radius * 4 * sin40(i) / 1000};
+        r.stroke16(ripple, 41, 2 * 16, ink);
       }
       break;
     }
     case CallMove::kShrug: {  // beside its head, as it shrugs
       r.alpha = fadeBy(after, 1600, 300);
-      if (r.alpha >= 3) centred16(r, big, toX * 16, underHead(surface, big, toY * 16), c.text, ink);
+      if (r.alpha >= 3) forward16(r, big, toX * 16, underHead(surface, big, toY * 16), c.text, ink);
       break;
     }
     case CallMove::kShatter: {  // bursting into its glyphs, which it swallows

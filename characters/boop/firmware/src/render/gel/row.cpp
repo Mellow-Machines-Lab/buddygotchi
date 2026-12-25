@@ -288,8 +288,15 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
     const char* term = fitTerm(facts.term, f, termRoom, fitted);
     const Fit fit = fitText(f, term, termRoom);
     // The cut written into the phrase, so the to-do list can follow it.
-    std::snprintf(l.phrase, sizeof l.phrase, "%.*s%s%s", bytesOf(term, fit.keep), term, fit.cut ? "\xE2\x80\xA6" : "",
-                  todo);
+    // No room for even its verb beside the to-do list: the list alone.
+    const char* space = std::strchr(term, ' ');
+    if (todo[0] && fit.cut && space && fit.keep < int(space - term))
+      std::snprintf(l.phrase, sizeof l.phrase, "%s", todo + 4);
+    else
+      std::snprintf(l.phrase, sizeof l.phrase, "%.*s%s%s", bytesOf(term, fit.keep), term, fit.cut ? "\xE2\x80\xA6" : "",
+                    todo);
+    // What the phrase leaves goes back to the name.
+    if (named) l.nameFit = fitName(f, l.name, room - stringWidth(f, l.phrase));
   } else {
     std::snprintf(l.phrase, sizeof l.phrase, "%s%s", phrase, todo);
     if (named) l.nameFit = fitName(f, l.name, room - stringWidth(f, l.phrase));

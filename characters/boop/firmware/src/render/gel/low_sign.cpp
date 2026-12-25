@@ -19,7 +19,7 @@ namespace {
 constexpr int kRadius = 25, kPad = 24, kTallPad = 14, kMarkWide = 18, kMarkGap = 10, kXpGap = 12, kCornerGap = 4;
 // One line's height, whatever its font, so it's always the same pill; and
 // what a second line, and a note, add.
-constexpr int kTall = 50, kLineStep = 27, kNoteStep = 20;
+constexpr int kTall = 50, kTwoTall = 71, kLineStep = 26, kNoteStep = 20;
 // A medal's metal, and its rim a shade deeper.
 constexpr uint16_t kMedal[3][2] = {{rgb565(242, 196, 86), rgb565(181, 122, 18)},
                                    {rgb565(207, 213, 220), rgb565(143, 152, 163)},
@@ -109,8 +109,17 @@ LowSignLayout lowSignLayout(int width, int height, int corner, const LowSign& si
     std::memcpy(l.line[0], folded, size_t(at));
     std::memcpy(l.line[0] + at, "\xE2\x80\xA6", 4);
   } else {
-    l.h = kTall + kLineStep;
-    l.lines = wrapText(kLarge, folded, inside(l.h) - beside(kLarge), 2, l.line[0], LowSignLayout::kLineBytes);
+    l.h = kTwoTall;
+    const int whole = inside(l.h) - beside(kLarge), glyphs = glyphCount(folded);
+    auto wrapped = [&](int room) {
+      l.lines = wrapText(kLarge, folded, room, 2, l.line[0], LowSignLayout::kLineBytes);
+      return l.lines == 2 && glyphCount(l.line[0]) + 1 + glyphCount(l.line[1]) >= glyphs;
+    };
+    // The narrowest that holds it all, so no word is left alone on the
+    // second line; else all the room, cut.
+    int at = stringWidth(kLarge, folded) / 2;
+    while (at < whole && !wrapped(at)) at += 8;
+    if (at >= whole) wrapped(whole);
   }
   for (int i = 0; i < l.lines; ++i) l.first = std::max(l.first, stringWidth(f, l.line[i]));
   l.first += beside(f);
@@ -175,8 +184,11 @@ void paintLowSign(Surface& s, const LowSign& sign) {
     x += kMarkWide + kMarkGap;
   }
   int right = x;
-  for (int i = 0; i < l.lines; ++i)
-    right = std::max(right, text(r, f, x, textTop + i * kLineStep, l.line[i], rgb565(kEyeRgb)));
+  for (int i = 0; i < l.lines; ++i) {
+    // Two lines are centred, but beside a mark, which they start from.
+    const int in = sign.mark == LowSign::Mark::kNone && !l.xp[0] ? (l.first - stringWidth(f, l.line[i])) / 2 : 0;
+    right = std::max(right, text(r, f, x + in, textTop + i * kLineStep, l.line[i], rgb565(kEyeRgb)));
+  }
   if (l.xp[0]) text(r, f, right + kXpGap, textTop + (linesTall - f.h) / 2, l.xp, rgb565(kXpRgb));
   if (l.note[0]) {
     const Font& small = nameFont();

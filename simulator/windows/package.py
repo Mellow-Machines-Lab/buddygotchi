@@ -25,8 +25,8 @@ notification bank carries 19 fixed lines made with ElevenLabs and processed
 for Boop. Python dependencies are installed separately.
 
 The bitmap fonts use the SIL Open Font License 1.1. See [web/CJK-OFL.txt](web/CJK-OFL.txt)
-for its full text and the credits for the GNU Unifont subset. Geist Mono
-is copyright (c) 2023 Vercel, in collaboration with basement.studio.
+for its full text and the credits for the GNU Unifont subset. Nunito
+is copyright 2014 The Nunito Project Authors.
 
 The following components also use the [MIT license](LICENSE).
 

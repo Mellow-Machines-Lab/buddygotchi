@@ -525,11 +525,15 @@ bool little(const char* word, size_t n) {
     if (std::strlen(w) == n && !std::strncmp(word, w, n)) return true;
   return false;
 }
+bool article(const char* word, size_t n) {
+  return (n == 3 && !std::strncmp(word, "the", 3)) || (n == 1 && *word == 'a') ||
+         (n == 2 && !std::strncmp(word, "an", 2));
+}
 }  // namespace
 
 // The work's term, fitted to `room` px: too long, a file's name loses its
-// extension first ("editing Core +12"), and only then is the phrase cut,
-// here, ending in "…". A cut at a word never ends on a little word
+// extension first ("editing Core +12"), then the phrase its articles
+// ("running tests"), and only then is it cut, here, ending in "…". A cut at a word never ends on a little word
 // ("running the…" is "running…"). A cut at a word that would leave the verb
 // alone ("reading…") keeps the start of what it's done to instead
 // ("reading CHANGEL…"), but not of a little word. `fitted` holds it when it
@@ -543,6 +547,17 @@ const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[St
     while (*end && *end != ' ') ++end;
     std::memmove(dot, end, std::strlen(end) + 1);
   }
+  // Then its articles: "running the tests" is "running tests".
+  if (stringWidth(f, fitted) > room)
+    for (char* p = std::strchr(fitted, ' '); p;) {
+      const char* word = p + 1;
+      size_t n = 0;
+      while (word[n] && word[n] != ' ') ++n;
+      if (word[n] && article(word, n))
+        std::memmove(p, p + 1 + n, std::strlen(p + 1 + n) + 1);
+      else
+        p = std::strchr(p + 1, ' ');
+    }
   const int most = columnsIn(f, fitted, room - advanceOf(f, kEllipsis));
   const char* space = std::strchr(fitted, ' ');
   if (stringWidth(f, fitted) <= room || !space || most < 3) return std::strcmp(fitted, term) ? fitted : term;

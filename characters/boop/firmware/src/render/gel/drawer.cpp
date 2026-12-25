@@ -18,7 +18,7 @@ namespace {
 
 // The sheet black, as the lane is; cells a touch lighter, a needs-you one
 // dark amber, the picked one lit as the list shuts.
-constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = rgb565(17, 22, 29), kCellAsks = rgb565(43, 32, 6),
+constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = kSheet, kCellAsks = rgb565(43, 32, 6),
                    kCellPicked = rgb565(44, 57, 70);
 constexpr int kCellRadius = 20, kCornerGap = 4, kMargin = 12;
 // How far the sheet's corners round as it opens, at its whole.

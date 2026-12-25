@@ -205,15 +205,14 @@ void test_the_top_line_keeps_the_todo() {
       const int right = l.phraseX + stringWidth(kLarge, l.phrase);
       TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, right, y1}, y0 + 6, y1 - 4), msg);
     }
-  // The case the test pass met: "checkout-servi… running… · 3/7", the name in
-  // its kNameKeeps px and the to-do whole.
+  // The case the test pass met: both whole, the phrase less its article.
   Several service("ww", 0, "checkout-service");
   service.s.todoDone = 3, service.s.todoTotal = 7;
   HeadFacts tests;
   tests.term = "running the tests";
   const HeadLine l = head(service.s, tests);
-  TEST_ASSERT_TRUE(nameWidth(l) <= kNameKeeps && kNameKeeps - nameWidth(l) < 2 * kLarge.col);
-  TEST_ASSERT_EQUAL_STRING("running\xE2\x80\xA6 \xC2\xB7 3/7", l.phrase);
+  TEST_ASSERT_FALSE(l.nameFit.cut);
+  TEST_ASSERT_EQUAL_STRING("running tests \xC2\xB7 3/7", l.phrase);
 }
 
 // A work's term cut at a word never ends on a little word ("running the…"
@@ -225,12 +224,14 @@ void test_a_cut_term_never_ends_on_a_little_word() {
     const char* fitted;
   };
   const Case cases[] = {{"running the tests", "running the tests", "running the tests"},
-                        {"running the tests", "running the t…", "running…"},
-                        {"running the tests", "running t…", "running…"},
+                        // Its article goes first.
+                        {"running the tests", "running the t…", "running tests"},
+                        {"searching for a needle", "searching for needle", "searching for needle"},
+                        {"running the tests", "running t…", "running t…"},
                         {"reading CHANGELOG.md", "reading CHA…", "reading CHA…"},
                         {"pushing to main now", "pushing to main…", "pushing to main…"},
                         {"pushing to main now", "pushing to mai…", "pushing…"},
-                        {"searching for a needle", "searching for a nee…", "searching…"}};
+                        {"searching for a needle", "searching for nee…", "searching…"}};
   for (const Case& c : cases) {
     char fitted[Stream::kDoingBytes];
     const int room = stringWidth(kLarge, c.room);
@@ -298,7 +299,7 @@ void test_two_askers_never_read_the_same() {
       {"nnw", "two-askers-docs", "landing-page",
        "two-\xE2\x80\xA6"
        "-docs",
-       "landing-p\xE2\x80\xA6"},
+       "landing-pa\xE2\x80\xA6"},
   };
   for (const Case& c : cases) {
     Several several(c.kinds, 0, c.who);

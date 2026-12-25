@@ -1,4 +1,4 @@
-// Geist Mono for Latin text and a GNU Unifont bitmap subset for CJK (firmware/assets/CJK-OFL.txt).
+// Nunito for Latin text and a GNU Unifont bitmap subset for CJK (firmware/assets/CJK-OFL.txt).
 // All layout uses Latin columns. A wide glyph occupies two columns.
 #pragma once
 #include <cstddef>
@@ -31,7 +31,7 @@ int drawString(Canvas& c, const Font& f, int x, int y, const char* text, int ink
 int stringWidth(const Font& f, const char* text);
 // Display columns, including the second column of a wide glyph.
 int glyphCount(const char* text);
-// A Geist index, a supported CJK scalar, or -1 at the end. Advances one UTF-8 character.
+// A Latin index, a supported CJK scalar, or -1 at the end. Advances one UTF-8 character.
 int nextGlyph(const char*& p);
 inline int columns(int g) { return g > kEllipsis && !(g >= 0xFF61 && g <= 0xFF9F) ? 2 : 1; }
 // How far a glyph moves the next, how far its cell starts before it, and

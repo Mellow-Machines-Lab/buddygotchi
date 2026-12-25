@@ -135,23 +135,35 @@ int rowsTop(const Surface& s) { return rows(s, 94); }
 // The changes: a row a file, its name, a green bar for lines added and a
 // red one for lines removed, to one scale, and the numbers.
 void paintChanges(Raster& r, const CardShow& c, int dx) {
-  int most = 1;
-  for (int i = 0; i < c.rows; ++i) most = std::max(most, c.added[i] + c.removed[i]);
-  const int x = kSide + dx, w = r.s.width - 2 * kSide;
-  const int name = 160, nums = 112, barRoom = w - name - nums - 12;
+  // Only what there is: "-0" says nothing.
+  char n[CardShow::kRows][24];
+  int most = 1, nums = 0;
+  for (int i = 0; i < c.rows; ++i) {
+    most = std::max(most, c.added[i] + c.removed[i]);
+    if (c.added[i] && c.removed[i])
+      std::snprintf(n[i], sizeof n[i], "+%d -%d", c.added[i], c.removed[i]);
+    else
+      std::snprintf(n[i], sizeof n[i], "%c%d", c.removed[i] ? '-' : '+', c.removed[i] ? c.removed[i] : c.added[i]);
+    nums = std::max(nums, stringWidth(kLarge, n[i]));
+  }
+  // The bars have what the names and the widest numbers leave, and a line or
+  // two still shows as one.
+  constexpr int kName = 160, kGap = 14, kLeast = 6;
+  const int x = kSide + dx, barRoom = r.s.width - 2 * kSide - kName - nums - kGap - 3;
+  const auto bar = [&](int lines) { return lines ? std::max(kLeast, lines * barRoom / most) : 0; };
   for (int i = 0; i < c.rows; ++i) {
     const int cy = rowsTop(r.s) + i * kRowH + kRowH / 2, ry = cy - kLarge.h / 2;
-    text(r, kLarge, x, ry, c.file[i], kWords, name - 12);
-    const int add = c.added[i] * barRoom / most, cut = c.removed[i] * barRoom / most;
-    if (add) r.round(x + name, cy - 9, add, 18, 5, kGood);
-    if (cut) r.round(x + name + add + (add ? 3 : 0), cy - 9, cut, 18, 5, kBad);
-    char n[24];
-    // Only what there is: "-0" says nothing.
-    if (c.added[i] && c.removed[i])
-      std::snprintf(n, sizeof n, "+%d -%d", c.added[i], c.removed[i]);
-    else
-      std::snprintf(n, sizeof n, "%c%d", c.removed[i] ? '-' : '+', c.removed[i] ? c.removed[i] : c.added[i]);
-    text(r, kLarge, x + name + add + cut + 14, ry, n, kQuiet, nums);
+    text(r, kLarge, x, ry, c.file[i], kWords, kName - 12);
+    int end = x + kName;
+    if (const int add = std::min(bar(c.added[i]), barRoom - (c.removed[i] ? kLeast : 0))) {
+      r.round(end, cy - 9, add, 18, std::min(5, add / 2), kGood);
+      end += add + (c.removed[i] ? 3 : 0);
+    }
+    if (const int cut = std::min(bar(c.removed[i]), x + kName + barRoom + 3 - end)) {
+      r.round(end, cy - 9, cut, 18, std::min(5, cut / 2), kBad);
+      end += cut;
+    }
+    text(r, kLarge, end + kGap, ry, n[i], kQuiet);
   }
 }
 
@@ -213,7 +225,10 @@ void paintCardFoot(Surface& s, const CardShow& c) {
   r.fade = upBy(c) * 255 / 1000;
   // Its step's bar and those before it in the agent's colour.
   constexpr int kWide = 42, kTall = 7, kGap = 10, kRoom = 370;
-  const int n = std::clamp(c.b, 1, 12), on = std::clamp(c.pic ? c.a + 1 : c.a, 0, n);
+  const int steps = std::max(1, c.b), n = std::min(steps, 12);
+  // Past twelve steps a bar stands for more than one, and the last only
+  // lights at the end.
+  const int on = std::clamp(c.pic ? c.a + 1 : c.a, 0, steps) * n / steps;
   const int w = std::min(kWide, (kRoom - kGap * (n - 1)) / n), x = (s.width - n * w - (n - 1) * kGap) / 2;
   const uint16_t ink = laneInkOr(c.slot, kNoLane);
   for (int i = 0; i < n; ++i)

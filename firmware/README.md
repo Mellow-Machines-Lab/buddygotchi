@@ -93,14 +93,15 @@ linkkit/.build/debug/linkkit-flash --chip esp32s3 --flash-size 16MB \
 
 ## Display text
 
-The board and the simulator, which is also the Boop the Mac app shows, draw Latin text in Geist Mono
+The board and the simulator, which is also the Boop the Mac app shows, draw Latin text in Nunito, a rounded face like the Mac app's,
 and Chinese, Japanese and Korean (CJK) text from a bitmap subset of
 [GNU Unifont 16.0.04](assets/CJK-OFL.txt). The app sends precomposed
-UTF-8 (NFC). `src/render/font.h` measures text in Latin columns. A CJK
-glyph uses two, except for U+FF61–U+FF9F (halfwidth punctuation and
-kana), which use one. For example, `A中あ한ｶ!` fits nine columns.
-Use `render::glyphCount` for the width and `render::bytesOf` for the
-number of bytes that fit. Keep room for the terminating zero in a buffer.
+UTF-8 (NFC). `src/render/font.h` measures it two ways. In pixels, each Latin letter has
+its own width: use `render::stringWidth`, and `render::columnsIn` for what
+fits a room. In columns, a Latin letter is one and a CJK glyph two, except
+for U+FF61–U+FF9F (halfwidth punctuation and kana), which are one, so
+`A中あ한ｶ!` is nine: `render::glyphCount` counts them, and `render::bytesOf`
+gives their bytes. Keep room for the terminating zero in a buffer.
 
 The bitmap covers U+1100–U+11FF, U+2E80–U+9FFF, U+AC00–U+D7A3,
 U+F900–U+FAFF and U+FF01–U+FFEF. Characters outside the supported

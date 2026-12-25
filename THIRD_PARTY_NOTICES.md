@@ -12,7 +12,7 @@ names.
 
 | What | Where | Licence |
 | --- | --- | --- |
-| Geist Mono, © 2023 Vercel, in collaboration with basement.studio | Two weights' `.ttf` files (geist 1.7.2), in `internal/tools/fontgen/geist-mono/`, which `internal/tools/fontgen/` rasterises into `firmware/assets/fonts.h` and Boop's pack's `characters/boop/firmware/include/fonts_gel.h` | SIL Open Font License 1.1 ([firmware/assets/OFL.txt](firmware/assets/OFL.txt), and a copy beside the fonts, [internal/tools/fontgen/geist-mono/OFL.txt](internal/tools/fontgen/geist-mono/OFL.txt)) |
+| Nunito, © 2014 The Nunito Project Authors | The variable `.ttf` file (Google Fonts, `ofl/nunito`), in `internal/tools/fontgen/nunito/`, which `internal/tools/fontgen/` rasterises into `firmware/assets/fonts.h` and Boop's pack's `characters/boop/firmware/include/fonts_gel.h` | SIL Open Font License 1.1 ([firmware/assets/OFL.txt](firmware/assets/OFL.txt), and a copy beside the font, [internal/tools/fontgen/nunito/OFL.txt](internal/tools/fontgen/nunito/OFL.txt)) |
 | The recorded voice, 500 recordings generated with ElevenLabs' text-to-speech in its stock voice Callum, then pitched up and shaped for the board's speaker | Boop's pack's `voice/voice.bin`, with its table, `mac/takes.tsv` (`characters/boop/`), and the recordings they're built from, `characters/boop/design/assets/boop-voice-v1/` | MIT, with the rest of the repo |
 
 ## Linked into the firmware

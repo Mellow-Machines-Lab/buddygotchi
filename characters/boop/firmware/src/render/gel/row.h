@@ -45,7 +45,7 @@ constexpr int kMiniSide = 3, kAskDot = 14, kAskDotRim = 3;
 constexpr int kEdgeGap = 4;
 
 // The agents' names and the list's words: the gel's 17 px font,
-// 10 × 24 cells (fonts_gel.h, which only lane.cpp holds).
+// 24 px tall (fonts_gel.h, which only lane.cpp holds).
 const Font& nameFont();
 // The first and the last + 1 of the rows of its cell that any of a font's
 // glyphs ink.

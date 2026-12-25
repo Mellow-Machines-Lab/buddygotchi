@@ -55,21 +55,22 @@ int fadeAt(const Raster& r, int y) { return std::clamp((r.bottom() - y) * 256 / 
 // A circle of `n` points about (cx, cy), px, `radius` px. Where it reaches
 // the fading rows, it's drawn a band of rows at a time, each at its fade.
 void circle(Raster& r, int cx, int cy, int radius, int width16, uint16_t ink) {
-  Point ring[25];
-  for (int i = 0; i <= 24; ++i) {
-    const int a = i * 4096 / 24;
+  constexpr int kSides = 48;
+  Point ring[kSides + 1];
+  for (int i = 0; i <= kSides; ++i) {
+    const int a = i * 4096 / kSides;
     ring[i] = {cx * 16 + 8 + int(int64_t(radius) * 16 * sinTurn(a + 1024) / 4096),
                cy * 16 + 8 + int(int64_t(radius) * 16 * sinTurn(a) / 4096)};
   }
   const int fadeFrom = r.bottom() - kFadeRows;
-  if (cy + radius + width16 / 16 < fadeFrom) return r.stroke16(ring, 25, width16, ink);
+  if (cy + radius + width16 / 16 < fadeFrom) return r.stroke16(ring, kSides + 1, width16, ink);
   constexpr int kBand = 3;
   const Box whole = r.bounds;
   const int alpha = r.alpha;
   for (int y0 = 0, y1 = fadeFrom; y0 < r.bottom(); y0 = y1, y1 += kBand) {
     r.bounds.y0 = std::max(whole.y0, y0), r.bounds.y1 = std::min(whole.y1, y1);
     r.alpha = alpha * fadeAt(r, (std::max(y0, fadeFrom) + y1) / 2) / 256;
-    if (r.bounds.y0 < r.bounds.y1) r.stroke16(ring, 25, width16, ink);
+    if (r.bounds.y0 < r.bounds.y1) r.stroke16(ring, kSides + 1, width16, ink);
   }
   r.bounds = whole, r.alpha = alpha;
 }
