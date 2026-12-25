@@ -153,6 +153,9 @@ public final class Core {
     public internal(set) var earlier: [SessionSummary] = []
     var crewWork: [String: CrewWork] = [:]
     var crewNames = CrewNames()
+    /// The short names agents gave their own threads (`Card.shortName`), by
+    /// session. Never logged.
+    var topics: [String: String] = [:]
     /// The activity the working look shows (`updateActs`), and each
     /// working session's, held; with no session at work, the chat's stage
     /// it shows instead.
@@ -1292,6 +1295,7 @@ public final class Core {
             // steady one, and that is no change to show.
             summary.since = since.map { Date(timeIntervalSince1970: (Double(wall($0)) / 1000).rounded()) }
             if config.workStream { summary.slot = slot(of: s.key) }
+            summary.topic = topics[s.key]
             if status == .waiting { (summary.wants, summary.request) = (wants(s), s.request) }
             if status == .working { (summary.saying, summary.act) = (cards.held[s.key]?.status?.text, held[s.key]?.act) }
             if status == .idle {
@@ -1785,6 +1789,9 @@ public struct SessionSummary: Equatable, Sendable {
     public var project: String
     /// The thread's name as its agent's app shows it, once an event brought one.
     public var name: String?
+    /// A short name of the agent's own for what the thread is about, once a
+    /// status card gave one.
+    public var topic: String?
     /// The thread's workspace: a linked worktree's folder or the branch,
     /// or nil when the folder has neither.
     public var workspace: String?

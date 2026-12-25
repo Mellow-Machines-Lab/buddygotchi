@@ -15,6 +15,32 @@ final class AgentWordsTests: XCTestCase {
         return s
     }
 
+    // MARK: The short names on the stack
+
+    func testAShortNameSaysWhatAThreadIsAbout() {
+        for (title, short) in ["Tune Boop's reactions like a user": "Reactions", "Tidy up Boop\u{2019}s Mac and board design": "Mac",
+                               "Cut Boop's delay before it speaks": "Delay", "Make Boop's screens look stunning": "Screens",
+                               "Plan a nightly Boop tuning skill": "Nightly", "Check mail alerts": "Mail alerts", "Login page": "Login page",
+                               "Redesign Boop's onboarding flow": "Onboarding", "Find Agent HUD features": "Agent HUD", "fix login": "fix login"] {
+            XCTAssertEqual(StackNames.of([agent(title)]).values.first, short, title)
+        }
+        // Nothing but small words, one long word, and a script with no spaces: cut, never empty.
+        for title in ["Make it like this and that for you", "Internationalisation", "\u{4FEE}\u{590D}\u{767B}\u{5F55}\u{9875}\u{9762}\u{7684}\u{9519}\u{8BEF}"] {
+            let name = StackNames.of([agent(title)]).values.first ?? ""
+            XCTAssertTrue(name.count > 1 && BoardState.width(name) <= StackNames.most, "\(title): \(name)")
+        }
+    }
+
+    func testTwoShortNamesReadApartWhateverTheirOrder() {
+        let a = agent("Update the checkout page in Safari"), b = agent("Review the checkout page for tablets")
+        let names = StackNames.of([a, b])
+        XCTAssertEqual(Set(names.values.map { $0.lowercased() }).count, 2, "\(names)")
+        XCTAssertEqual(StackNames.of([b, a]), names)
+        var own = b
+        own.topic = "Side stack"
+        XCTAssertEqual(StackNames.of([a, own])[own.key], "Side stack", "the agent's own")
+    }
+
     // MARK: Words
 
     func testWhatAnAgentIsAt() {

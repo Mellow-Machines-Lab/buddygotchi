@@ -126,6 +126,7 @@ belong to one of them.
 | the window | The Mac app's own, from the menu bar: Now, Boop, World, Talk and Settings (`PopoverView`) | dashboard, panel | |
 | the stack | Your agents down one side of the Mac's screen, a small Boop each (`StackWindow`) | dock, sidebar, edge bar | `stack` in `settings.json` |
 | place | One Boop's spot on the stack, six at most (`StackPlaces`) | slot, tile | |
+| short name | The word or two under a Boop on the stack that says which thread it is (`StackNames`) | label, tag, nickname | `short_name` on a status card |
 | pill | The one thing the menu bar says beside Boop's face (`MenuBarPill`) | badge, banner | |
 | light | The glow under a Boop on the Mac: its agent's lane colour, amber while it needs you (`AgentLights`) | accent, halo | |
 | the simulator | The firmware with a stand-in for its hardware (`simulator/`). A developers' word, never in the app's texts | emulator, mock board | `fw`: `sim` |

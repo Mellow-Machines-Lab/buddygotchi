@@ -156,17 +156,19 @@ public struct StackPlaces: Equatable, Sendable {
     public let shown: [SessionSummary]
     /// The ones folded under the last place.
     public let more: [SessionSummary]
+    /// The short name under each Boop, by its session's key.
+    public let names: [String: String]
 
     /// `finished` are the ones whose finish you haven't seen yet. With no
     /// agent awake, and none of those, there's nothing to show.
     public init(_ sessions: [SessionSummary], finished: Set<String> = []) {
         guard sessions.contains(where: { $0.status != .idle || $0.needsYou || finished.contains($0.key) }) else {
-            (shown, more) = ([], [])
+            (shown, more, names) = ([], [], [:])
             return
         }
         let all = SessionSummary.byNeed(sessions, finished: finished)
         let room = all.count > Self.most ? Self.most - 1 : all.count
-        (shown, more) = (Array(all.prefix(room)), Array(all.dropFirst(room)))
+        (shown, more, names) = (Array(all.prefix(room)), Array(all.dropFirst(room)), StackNames.of(all))
     }
 }
 

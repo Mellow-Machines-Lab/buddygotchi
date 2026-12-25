@@ -38,6 +38,10 @@ final class CrewRoutingTests: XCTestCase {
         let step = rig.pipeline.card(right, process: process, at: rig.now)
         XCTAssertEqual(step.recorded.first?.data["session"]?.string, second)
         XCTAssertFalse(step.recorded.contains { $0.data["short_name"] != nil })
+        // The Mac's stack calls it by that name, and only it.
+        let topics = rig.core.sessionList(at: rig.now).map(\.topic)
+        XCTAssertEqual(topics.compactMap { $0 }, ["Freight"])
+        XCTAssertEqual(topics.count, 2)
     }
 
     func testCodexDesktopWithoutThreadMetadataStillRoutesWhenAlone() throws {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 263d1d3d1fe3791e -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 2da1a17fa9b30bd0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1663,13 +1663,15 @@ quiet to detailed.</p>
 <p><strong>In the menu bar</strong> there is a tiny flat face. Its eyes are open while Boop is awake and shut
 while it sleeps.</p>
 <p><strong>At the side of the screen</strong> there is the <strong>stack</strong>: a slim black bar with one small Boop for
-each agent, each standing on its own light. When an agent needs you, its Boop grows, its light
-turns amber, the others dim, and a bubble says what it wants: &quot;Wants to run the tests&quot;, with
+each agent, each on its own light, with a short name under it that says which thread it is. Point
+at the bar and it opens, with every full name and what each agent is doing. When an agent needs
+you, its light and its name turn amber, the others dim, and a bubble says what it wants: &quot;Wants to run the tests&quot;, with
 <strong>Open</strong> and <strong>Not now</strong>. When one finishes, it says so for a few seconds and keeps a small green
 tick until you look. If you prefer less, choose <strong>Menu bar only</strong>. The stack goes, and the
 menu-bar face says the same news in a few words beside it.</p>
 <div class="shots wide">
-<figure><img src="media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a big Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"><figcaption><strong>An agent needs you.</strong> The others dim until you answer.</figcaption></figure>
+<figure><img src="media/stack-open.png" width="260" alt="The stack opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"><figcaption><strong>You point at it.</strong> Every full name, and what each is doing.</figcaption></figure>
+<figure><img src="media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"><figcaption><strong>An agent needs you.</strong> The others dim until you answer.</figcaption></figure>
 <figure><img src="media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"><figcaption><strong>An agent is done.</strong> It says so, then goes quiet.</figcaption></figure>
 </div>
 <p><strong>The window</strong> opens when you click the face. A live Boop sits at the top, in front of its own
@@ -1702,12 +1704,12 @@ to the agent.</p>
 <tr>
 <td>Needs you</td>
 <td>&quot;Wants to run the tests&quot;, &quot;Has a question&quot;, &quot;Has a plan to read&quot;, in amber</td>
-<td>Larger, amber light, a bubble</td>
+<td>Amber light, amber name, a bubble</td>
 </tr>
 <tr>
 <td>Works</td>
 <td>Its current step, or &quot;Working for 12 minutes&quot;. At its desk, on its own light: running, typing, looking or waiting, as the board shows it</td>
-<td>Awake on its own light</td>
+<td>Awake on its own light. Point at the bar for its current step</td>
 </tr>
 <tr>
 <td>Just finished</td>
@@ -1734,8 +1736,9 @@ to the agent.</p>
 <p>An agent low on its limit gets two lines: &quot;Claude has 8% left&quot; over &quot;Back Saturday night&quot;, or
 &quot;Codex has 25% left&quot; over &quot;Out Saturday at this pace&quot;. They show once beside the stack, for 8 seconds, and stay
 under the agents in the window until the limit starts over.</p>
-<p>The stack has six places, then &quot;+N&quot;, which lists the rest. Point at a Boop for its name, click it to go to its agent, and
-drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
+<p>The stack has six places, then &quot;+N&quot;, which lists the rest. The short name is the agent's own
+when it gives one, else a word or two of its thread's name: &quot;Cut Boop's delay before it speaks&quot;
+is &quot;Delay&quot;. Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
 full-screen app it hides, and one that needs you peeks in.</p>
 </details>
 <details>
@@ -4196,6 +4199,12 @@ belong to one of them.</p>
 <td>One Boop's spot on the stack, six at most (<code>StackPlaces</code>)</td>
 <td>slot, tile</td>
 <td></td>
+</tr>
+<tr>
+<td>short name</td>
+<td>The word or two under a Boop on the stack that says which thread it is (<code>StackNames</code>)</td>
+<td>label, tag, nickname</td>
+<td><code>short_name</code> on a status card</td>
 </tr>
 <tr>
 <td>pill</td>

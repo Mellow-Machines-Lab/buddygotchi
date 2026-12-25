@@ -3,24 +3,21 @@ import BoopKit
 import SwiftUI
 
 /// The stack: a slim black bar at the screen's edge with a small Boop for
-/// each agent, on that agent's light. One that needs you comes out of the
-/// bar, larger. Pointing at one says who it is, and a click takes you to
-/// it. Over six agents, the last place counts the rest. What's said beside
-/// the bar is `StackBeside`, in a window of its own.
+/// each agent, on that agent's light, and a short name under it. Point at
+/// the bar and it opens: every full name, and what each is at (`StackOpen`).
+/// A click takes you to one. Over six agents, the last place counts the
+/// rest. What's said beside the bar is `StackBeside`, in a window of its own.
 struct StackView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var state: StackState
     let stack: StackWindow
 
-    /// The bar's width, and a place's height in it: its Boop's own, or a
-    /// larger one's that needs you.
-    static let bar: CGFloat = 50
-    private static let boop: CGFloat = 34, asker: CGFloat = 54
-    private static let place: CGFloat = 28, askerPlace: CGFloat = 44, more: CGFloat = 24, gap: CGFloat = 10, pad: CGFloat = 12
-    /// How far one that needs you comes out of the bar.
-    static let out: CGFloat = 14
-    /// The window's room round the bar: for that one, the bar's shadow and
-    /// its lean as it's dragged. It never changes, whatever you point at.
+    /// The bar's width, and opened.
+    static let bar: CGFloat = 72, openBar: CGFloat = 284
+    /// A place's height: its Boop's, and its name's under it.
+    static let place: CGFloat = 45, more: CGFloat = 24, gap: CGFloat = 5, pad: CGFloat = 12
+    /// The window's room round the bar: for its shadow, and its lean as
+    /// it's dragged. It never changes, whatever you point at.
     private static let room = CGSize(width: 30, height: 40)
     private static let peekSize = CGSize(width: 340, height: 130)
 
@@ -31,7 +28,7 @@ struct StackView: View {
 
     /// Each place's height, "+N"'s last.
     private static func heights(_ places: StackPlaces) -> [CGFloat] {
-        places.shown.map { $0.needsYou ? askerPlace : place } + (places.more.isEmpty ? [] : [more])
+        places.shown.map { _ in place } + (places.more.isEmpty ? [] : [more])
     }
 
     /// The middle of the place `i`, down from the bar's top. "+N"'s is after them.
@@ -55,7 +52,6 @@ struct StackView: View {
 
     private var edge: Alignment { state.left ? .leading : .trailing }
     private var sessions: [SessionSummary] { state.places.shown }
-    private var asking: Bool { sessions.contains(where: \.needsYou) }
 
     var body: some View {
         Group {
@@ -69,18 +65,14 @@ struct StackView: View {
     private var barAndPlaces: some View {
         VStack(spacing: Self.gap) {
             ForEach(sessions, id: \.key) { session in
-                placeOf(session).zIndex(session.key == state.pointed ? 2 : session.needsYou ? 1 : 0)
+                placeOf(session)
             }
             if !state.places.more.isEmpty { moreButton }
         }
         .padding(.vertical, Self.pad)
         .frame(width: Self.bar)
         .background {
-            Self.shape(left: state.left, free: state.dragging).fill(Theme.night)
-                // Its edge, on a dark wallpaper: none along the screen's own.
-                .overlay(Self.shape(left: state.left, free: state.dragging).strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
-                    .padding(state.left ? .leading : .trailing, state.dragging ? 0 : -1))
-                .shadow(color: .black.opacity(0.25), radius: 7, y: 3)
+            Self.back(left: state.left, free: state.dragging)
         }
         .rotationEffect(.degrees(state.dragging ? -4 : 0))
         .offset(x: state.dragging ? (state.left ? 10 : -10) : 0)
@@ -95,6 +87,15 @@ struct StackView: View {
         .accessibilityLabel("Your agents")
     }
 
+    /// The bar's black, open or not.
+    static func back(left: Bool, free: Bool = false) -> some View {
+        shape(left: left, free: free).fill(Theme.night)
+            // Its edge, on a dark wallpaper: none along the screen's own.
+            .overlay(shape(left: left, free: free).strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                .padding(left ? .leading : .trailing, free ? 0 : -1))
+            .shadow(color: .black.opacity(0.25), radius: 7, y: 3)
+    }
+
     static func shape(left: Bool, free: Bool = false) -> UnevenRoundedRectangle {
         let inner: CGFloat = 18, outer: CGFloat = free ? 18 : 0
         return UnevenRoundedRectangle(topLeadingRadius: left ? outer : inner, bottomLeadingRadius: left ? outer : inner,
@@ -102,35 +103,17 @@ struct StackView: View {
     }
 
     private func placeOf(_ session: SessionSummary) -> some View {
-        let asks = session.needsYou, pointed = state.pointed == session.key
-        let finished = model.news.unseen.contains(session.key), saying = state.saying == session.key
-        // The larger ones come out of the bar, away from the edge.
-        let out: CGFloat = (asks ? Self.out : 0) * (state.left ? 1 : -1)
-        return Button { stack.press(session) } label: {
-            LitBoop(look: SmallBoop(session, finished: finished), color: model.color, light: AgentLights.shared.light(session),
-                    width: asks ? Self.asker : Self.boop)
-                .overlay(alignment: .bottomTrailing) { if finished, !asks, session.finish?.how != .limit, session.finish?.how != .signedOut { EndMark(done: session.finish?.how == .done).offset(x: 0, y: 3) } }
-                .frame(width: Self.boop, height: asks ? Self.askerPlace : Self.place)
-                .offset(x: out)
-                // Resting, or while another needs you, it's in the dark.
-                .dimmed(!(pointed || asks || saying) && (asking || (session.status == .idle && !finished)))
-                .contentShape(Rectangle())
+        Button { stack.press(session) } label: {
+            StackPlace(model: model, state: state, session: session).frame(width: Self.bar, height: Self.place).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.boopSettle, value: pointed)
-        .animation(.boopSettle, value: saying)
         .accessibilityLabel("\(session.title), \(session.doing())")
     }
 
     private var moreButton: some View {
-        Button { stack.pressMore() } label: {
-            Text("+\(state.places.more.count)").font(.boop(12, .semibold)).foregroundStyle(.white)
-                .frame(width: Self.boop, height: Self.more)
-                .background(Color(hex: state.moreOpen ? "#454D5E" : "#262D3D"), in: Capsule())
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(state.places.more.count) more")
+        Button { stack.pressMore() } label: { StackCount(state: state) }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(state.places.more.count) more")
     }
 
     // MARK: In a full-screen app
@@ -169,28 +152,141 @@ private struct EndMark: View {
     }
 }
 
-/// What the stack says beside its bar, one thing at a time: the ones under
-/// "+5", who you point at, or an agent that needs you or has just finished.
+/// A small Boop in its place, with its short name under it. In the open bar
+/// its full name is beside it, so the short one goes, and the Boop comes
+/// down to the middle of its row.
+private struct StackPlace: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var state: StackState
+    let session: SessionSummary
+    var open = false
+    private static let boop: CGFloat = 34, tall: CGFloat = 28
+
+    var body: some View {
+        let finished = model.news.unseen.contains(session.key)
+        VStack(spacing: 3) {
+            LitBoop(look: SmallBoop(session, finished: finished), color: model.color, light: AgentLights.shared.light(session), width: Self.boop)
+                .overlay(alignment: .bottomTrailing) { if finished, !session.needsYou, session.finish?.how != .limit, session.finish?.how != .signedOut { EndMark(done: session.finish?.how == .done).offset(x: 0, y: 3) } }
+                .frame(width: Self.boop, height: Self.tall)
+                .offset(y: open ? (StackView.place - Self.tall) / 2 : 0)
+            Text(state.places.names[session.key] ?? session.title).font(.boop(10.5, .medium))
+                .foregroundStyle(session.needsYou ? Theme.amber : .white.opacity(0.85))
+                .lineLimit(1)  // cut: the open bar has it whole
+                .minimumScaleFactor(0.85)  // cut: twelve wide letters are a hair too many
+                .frame(maxWidth: StackView.bar - 6)
+                .frame(height: StackView.place - Self.tall - 3)
+                .opacity(open ? 0 : 1)
+        }
+        .dimmed(state.isDim(session, finished: finished))
+        .animation(.boopSettle, value: state.pointed)
+        .animation(.boopSettle, value: state.saying)
+    }
+}
+
+private extension StackState {
+    /// Resting, or while another needs you, it's in the dark.
+    func isDim(_ s: SessionSummary, finished: Bool) -> Bool {
+        !(pointed == s.key || s.needsYou || saying == s.key) && (places.shown.contains(where: \.needsYou) || (s.status == .idle && !finished))
+    }
+}
+
+/// "+5", the last place.
+private struct StackCount: View {
+    @ObservedObject var state: StackState
+
+    var body: some View {
+        Text("+\(state.places.more.count)").font(.boop(12, .semibold)).foregroundStyle(.white)
+            .frame(width: 34, height: StackView.more)
+            .background(Color(hex: state.moreOpen ? "#454D5E" : "#262D3D"), in: Capsule())
+            .frame(width: StackView.bar)
+            .contentShape(Rectangle())
+    }
+}
+
+/// The bar while you point at it: each full name, and what it's at, beside
+/// its Boop. It lies over the bar, place for place, and grows out of it.
+private struct StackOpen: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var state: StackState
+    let stack: StackWindow
+    @ViewState private var grown = false
+    @Environment(\.stillMotion) private var still
+
+    private var open: Bool { grown || still }
+    private var side: HorizontalAlignment { state.left ? .leading : .trailing }
+    private var edge: Alignment { state.left ? .leading : .trailing }
+
+    var body: some View {
+        VStack(alignment: side, spacing: StackView.gap) {
+            ForEach(state.places.shown, id: \.key) { row($0) }
+            if !state.places.more.isEmpty { Button { stack.pressMore() } label: { StackCount(state: state) }.buttonStyle(.plain) }
+        }
+        .padding(.vertical, StackView.pad)
+        .frame(width: open ? StackView.openBar : StackView.bar, alignment: edge)
+        .clipped()
+        .background { StackView.back(left: state.left) }
+        .contentShape(Rectangle())
+        .highPriorityGesture(DragGesture(minimumDistance: 6, coordinateSpace: .global).onChanged { stack.drag(from: $0.startLocation, open: true) }.onEnded { _ in stack.drop() })
+        .overlay(PointedAt { stack.point($0) })
+        .overlay(RightClick { stack.showMenu() })
+        .frame(width: StackView.openBar, alignment: edge)
+        // Room for its shadow, but none at the screen's edge.
+        .padding(.vertical, StackBeside.margin).padding(state.left ? .trailing : .leading, StackBeside.margin)
+        .onAppear { withAnimation(.boopSettle) { grown = true } }
+        .onChange(of: state.open) { _, on in withAnimation(.boopSettle) { grown = on } }
+    }
+
+    private func row(_ s: SessionSummary) -> some View {
+        let asks = s.needsYou, pointed = state.pointed == s.key
+        // An asker you point at can be put off here too.
+        let putsOff = asks && pointed
+        return Button { stack.press(s) } label: {
+            HStack(spacing: 0) {
+                if state.left { StackPlace(model: model, state: state, session: s, open: open).frame(width: StackView.bar) }
+                VStack(alignment: side, spacing: 0) {
+                    Text(s.title).font(.bodyStrong).foregroundStyle(asks ? Theme.amber : .white)
+                    Text(asks ? s.askLine : s.doing()).font(.detail).foregroundStyle(Theme.nightSoft)
+                }
+                .lineLimit(1)  // cut: a list of glances; the window has them whole
+                .padding(state.left ? .trailing : .leading, putsOff ? 86 : 14)
+                .frame(maxWidth: .infinity, alignment: edge)
+                .opacity(open ? state.isDim(s, finished: model.news.unseen.contains(s.key)) ? 0.55 : 1 : 0)
+                if !state.left { StackPlace(model: model, state: state, session: s, open: open).frame(width: StackView.bar) }
+            }
+            .frame(width: StackView.openBar, height: StackView.place)
+            .background { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white.opacity(pointed && open ? 0.12 : 0)).padding(.horizontal, 5) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: state.left ? .trailing : .leading) {
+            if putsOff { Button(s.target == nil ? "Dismiss" : "Not now") { model.dismiss(s) }.buttonStyle(.deskSmall(.glass)).fixedSize().padding(.horizontal, 12) }
+        }
+        .accessibilityLabel("\(s.title), \(s.doing())")
+    }
+}
+
+/// What the stack shows in its second window, one thing at a time: the ones
+/// under "+5", the bar opened, or an agent that needs you or has just finished.
 struct StackBeside: View {
     enum Says: Equatable {
         /// `asking` is how many ask for you, this one first.
-        case label(SessionSummary), bubble(SessionSummary, asking: Int = 1), more([SessionSummary])
+        case open, bubble(SessionSummary, asking: Int = 1), more([SessionSummary])
         /// An agent's limit, beside the first of its sessions, `at`.
         case limit(LimitsSource.Standing, at: String)
 
-        /// The place it's about: a session's, or nil for "+N"'s.
+        /// The place it's about: a session's, or nil for "+N"'s and all of them.
         var key: String? {
             switch self {
-            case .label(let s), .bubble(let s, _): s.key
+            case .bubble(let s, _): s.key
             case .limit(_, let at): at
-            case .more: nil
+            case .open, .more: nil
             }
         }
         /// There's something to click on it.
         var isClicked: Bool {
             switch self {
-            case .label, .limit: false
-            case .bubble, .more: true
+            case .limit: false
+            case .open, .bubble, .more: true
             }
         }
     }
@@ -201,12 +297,11 @@ struct StackBeside: View {
     /// The window's room round it, for its shadow.
     static let margin: CGFloat = 16
 
-    var body: some View { said.padding(Self.margin).fontDesign(.rounded) }
+    var body: some View { said.padding(says == .open ? 0 : Self.margin).fontDesign(.rounded) }
 
     @ViewBuilder private var said: some View {
         switch says {
-        case .label(let s):
-            StackLabel(title: s.needsYou ? s.callsYou : s.title, line: s.needsYou ? s.askLine : s.doing(), needsYou: s.needsYou)
+        case .open: StackOpen(model: model, state: stack.state, stack: stack)
         case .bubble(let s, let asking): StackBubble(model: model, session: s, asking: asking) { stack.press(s) }
         case .limit(let l, _): StackLabel(title: l.title, line: l.line)
         case .more(let sessions): StackMore(model: model, sessions: sessions, open: { stack.press($0) }, openAll: stack.pressAll)

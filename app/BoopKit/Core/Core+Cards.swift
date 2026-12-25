@@ -35,7 +35,9 @@ extension Core {
               card.sender == nil || card.sender == session.agent,
               working.contains(where: { $0.key == session.key }) else { return fx }
         switch card.kind {
-        case .status: cards.status(card, for: session.key, at: now)
+        case .status:
+            cards.status(card, for: session.key, at: now)
+            if let name = card.shortName { topics[session.key] = name }
         case .result: cards.result(card, for: session.key)
         }
         // The agent's part in Boop's writer: its offered lines and its read of
@@ -69,6 +71,7 @@ extension Core {
     func tidyCards(_ now: Int64) {
         cards.tidy(at: now)
         for key in cards.held.keys where sessions[key] == nil { cards.gone(key) }
+        for key in topics.keys where sessions[key] == nil { topics[key] = nil }
         cards.refocus(cards.showing(in: cardOrder(at: now), at: now), at: now)
     }
 

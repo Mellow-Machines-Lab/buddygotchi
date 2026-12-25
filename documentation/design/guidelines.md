@@ -45,15 +45,17 @@ quiet to detailed.
 while it sleeps.
 
 **At the side of the screen** there is the **stack**: a slim black bar with one small Boop for
-each agent, each standing on its own light. When an agent needs you, its Boop grows, its light
-turns amber, the others dim, and a bubble says what it wants: "Wants to run the tests", with
+each agent, each on its own light, with a short name under it that says which thread it is. Point
+at the bar and it opens, with every full name and what each agent is doing. When an agent needs
+you, its light and its name turn amber, the others dim, and a bubble says what it wants: "Wants to run the tests", with
 **Open** and **Not now**. When one finishes, it says so for a few seconds and keeps a small green
 tick until you look. If you prefer less, choose **Menu bar only**. The stack goes, and the
 menu-bar face says the same news in a few words beside it.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="../media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a big Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
+| <img src="../media/stack-open.png" width="260" alt="The stack opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"> | **You point at it.** Every full name, and what each is doing. |
+| <img src="../media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
 | <img src="../media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"> | **An agent is done.** It says so, then goes quiet. |
 
 **The window** opens when you click the face. A live Boop sits at the top, in front of its own
@@ -82,8 +84,8 @@ You can also talk or type to Boop from here, hush it for half an hour, or read w
 
 | An agent that | In the window | On the stack |
 | --- | --- | --- |
-| Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Larger, amber light, a bubble |
-| Works | Its current step, or "Working for 12 minutes". At its desk, on its own light: running, typing, looking or waiting, as the board shows it | Awake on its own light |
+| Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Amber light, amber name, a bubble |
+| Works | Its current step, or "Working for 12 minutes". At its desk, on its own light: running, typing, looking or waiting, as the board shows it | Awake on its own light. Point at the bar for its current step |
 | Just finished | What it said: its own words for the result, else the first line of its reply. "Done" with neither | "… is done" and the same words, then a green tick |
 | Can't use its account | "Claude can't get in", "Its account needs a look", in amber, on one agent for all of them | As one that needs you |
 | Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
@@ -93,8 +95,9 @@ An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturd
 "Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8 seconds, and stay
 under the agents in the window until the limit starts over.
 
-The stack has six places, then "+N", which lists the rest. Point at a Boop for its name, click it to go to its agent, and
-drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
+The stack has six places, then "+N", which lists the rest. The short name is the agent's own
+when it gives one, else a word or two of its thread's name: "Cut Boop's delay before it speaks"
+is "Delay". Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when every agent rests and you have seen each finish. In a
 full-screen app it hides, and one that needs you peeks in.
 
 </details>

@@ -406,6 +406,6 @@ extension SessionTracker.Session {
     }
 }
 
-private extension Character {
+extension Character {
     var isWord: Bool { isLetter || isNumber }
 }

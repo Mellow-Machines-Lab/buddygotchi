@@ -10,6 +10,9 @@ final class StackState: ObservableObject {
     @Published var places = StackPlaces([])
     @Published var left = false
     @Published var pointed: String?
+    /// The pointer is on the bar, so it's open: every full name, and what
+    /// each is at.
+    @Published var open = false
     /// The agents under "+5" are listed beside it.
     @Published var moreOpen = false
     /// The agent whose words show in a bubble: one that has just asked for
@@ -22,13 +25,13 @@ final class StackState: ObservableObject {
     /// A full-screen app is in front: only who asks for you peeks in.
     @Published var peeking = false
 
-    /// What's beside the bar now: what you opened, who you point at, or who
-    /// has something to say. An asker that has said it says so in its label.
+    /// What the second window shows now: what you opened, everyone while you
+    /// point at the bar, or who has something to say.
     var beside: StackBeside.Says? {
         guard !dragging, !peeking else { return nil }
         if moreOpen, !places.more.isEmpty { return .more(places.more) }
         func session(_ key: String?) -> SessionSummary? { key.flatMap { key in places.shown.first { $0.key == key } } }
-        if pointed != saying, let session = session(pointed) { return .label(session) }
+        if open { return .open }
         // Two that ask say so once, beside the first.
         let asking = places.shown.filter(\.needsYou)
         if let one = session(saying), one.needsYou, asking.count > 1 { return .bubble(asking[0], asking: asking.count) }
@@ -44,8 +47,8 @@ private final class StackHost<Content: View>: NSHostingView<Content> {
 
 /// Your agents down one side of the screen, a small Boop each (`StackView`):
 /// a window at the screen's edge, over every space, which never takes the
-/// keyboard. What it says beside the bar is a second window, so the bar's
-/// own never changes size or place under the pointer. In a full-screen app it's away
+/// keyboard. What it says beside the bar, and the bar opened, is a second
+/// window, so the bar's own never changes size or place under the pointer. In a full-screen app it's away
 /// until you push the pointer against its edge, or an agent needs you.
 @MainActor
 final class StackWindow {
@@ -54,6 +57,8 @@ final class StackWindow {
     private let openSettings: () -> Void, openWindow: () -> Void
     private(set) var panel: NSPanel?
     private(set) var side: (panel: NSPanel, host: NSHostingView<StackBeside>, says: StackBeside.Says)?
+    /// It's fading out.
+    private var sideLeaves = false
     private var leaving: Task<Void, Never>?
     private var landing: (panel: NSPanel, host: NSHostingView<StackLanding>)?
     /// Whether an app fills the screen, and when that was last looked at.
@@ -198,9 +203,12 @@ final class StackWindow {
         if panel?.isVisible != true { panel?.orderFrontRegardless() }
     }
 
+    /// Nothing pointed at, nothing open.
+    private func close() { (state.open, state.pointed, state.moreOpen) = (false, nil, false) }
+
     private func hide() {
         guard panel?.isVisible == true else { return }
-        (state.pointed, state.moreOpen) = (nil, false)
+        close()
         panel?.orderOut(nil)
         placeSide()
     }
@@ -218,12 +226,18 @@ final class StackWindow {
         if panel.frame != frame { panel.setFrame(frame, display: true) }
     }
 
-    /// What's beside the bar, level with its place, wholly on the screen.
+    /// What's beside the bar, level with its place, wholly on the screen; or
+    /// the bar opened, over the bar.
     private func placeSide() {
+        // In your hand: a drag that began on the open bar is still that
+        // window's, so it's only out of sight.
+        if dragFrom != nil {
+            side?.panel.alphaValue = 0
+            return
+        }
         guard let panel, panel.isVisible, let says = state.beside, let screen = NSScreen.screens.first,
               let i = says.key == nil ? state.places.shown.count : state.places.shown.firstIndex(where: { $0.key == says.key }) else {
-            side?.panel.orderOut(nil)
-            return
+            return leaveSide()
         }
         if side == nil {
             let made = NSPanel.floating(), host = StackHost(rootView: StackBeside(model: model, says: says, stack: self))
@@ -240,34 +254,56 @@ final class StackWindow {
             side?.says = says
         }
         guard let (beside, host, _) = side else { return }
-        let size = host.fittingSize, area = screen.visibleFrame
-        let asks = i < state.places.shown.count && state.places.shown[i].needsYou
-        let away = StackView.bar + Self.apart + (asks ? StackView.out + 4 : 0) - StackBeside.margin
-        let middle = panel.frame.midY + StackView.barHeight(state.places) / 2 - StackView.middle(of: i, in: state.places)
-        let y = min(max(middle - size.height / 2, area.minY + Self.apart - StackBeside.margin), area.maxY - Self.apart + StackBeside.margin - size.height)
+        let size = host.fittingSize, area = screen.visibleFrame, isOpen = says == .open
+        let away = isOpen ? 0 : StackView.bar + Self.apart - StackBeside.margin
+        let middle = panel.frame.midY + StackView.barHeight(state.places) / 2 - (isOpen ? StackView.barHeight(state.places) / 2 : StackView.middle(of: i, in: state.places))
+        let y = isOpen ? middle - size.height / 2
+            : min(max(middle - size.height / 2, area.minY + Self.apart - StackBeside.margin), area.maxY - Self.apart + StackBeside.margin - size.height)
         let frame = NSRect(x: state.left ? screen.frame.minX + away : screen.frame.maxX - away - size.width, y: y,
                            width: size.width, height: size.height).integral
         if beside.frame != frame { beside.setFrame(frame, display: true) }
-        // A name takes no clicks: what's under it does.
+        // Words alone take no clicks: what's under them does.
         beside.ignoresMouseEvents = !says.isClicked
-        guard !beside.isVisible else { return }
-        beside.alphaValue = 0
+        guard !beside.isVisible || sideLeaves else { return }
+        // Opened, it starts as the bar it covers and grows out of it.
+        if !beside.isVisible { beside.alphaValue = isOpen ? 1 : 0 }
+        sideLeaves = false
         beside.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; beside.animator().alphaValue = 1 }
     }
 
+    /// It fades, and takes no more clicks as it goes.
+    private func leaveSide() {
+        guard let beside = side?.panel, beside.isVisible, !sideLeaves else { return }
+        sideLeaves = true
+        beside.ignoresMouseEvents = true
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.15; beside.animator().alphaValue = 0 } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.sideLeaves else { return }
+                self.sideLeaves = false
+                beside.orderOut(nil)
+            }
+        }
+    }
+
     // MARK: The pointer on it
 
-    /// Where the pointer is on the bar, or nil once it has left it.
+    /// Where the pointer is on the bar, down from its top, or nil once a
+    /// window says it has left it.
     func point(_ at: CGPoint?) {
         guard dragFrom == nil else { return }
         guard let at, let i = StackView.place(at: at.y, in: state.places) else {
-            guard state.pointed != nil, leaving == nil else { return }
+            guard state.open, leaving == nil else { return }
             leaving = Task { [weak self] in
-                try? await Task.sleep(for: Self.leavesIn)
-                guard !Task.isCancelled, let self else { return }
+                // One window opening over the other says so too, with the
+                // pointer still there: only where it is counts.
+                repeat {
+                    try? await Task.sleep(for: Self.leavesIn)
+                    guard !Task.isCancelled else { return }
+                } while self?.isPointedAt == true
+                guard let self else { return }
                 leaving = nil
-                state.pointed = nil
+                (state.open, state.pointed) = (false, nil)
             }
             return
         }
@@ -276,12 +312,22 @@ final class StackWindow {
         // "+N" has no name to say.
         let key = i < state.places.shown.count ? state.places.shown[i].key : nil
         if state.pointed != key { state.pointed = key }
+        if !state.open { state.open = true }
+    }
+
+    /// The pointer is on the bar, as wide as it is now.
+    private var isPointedAt: Bool {
+        guard let panel, panel.isVisible, let screen = NSScreen.screens.first else { return false }
+        let wide = state.beside == .open ? StackView.openBar : StackView.bar, tall = StackView.barHeight(state.places)
+        // Up to the screen's own edge, where the pointer stops.
+        return NSRect(x: state.left ? screen.frame.minX - 1 : screen.frame.maxX - wide, y: panel.frame.midY - tall / 2, width: wide + 1, height: tall)
+            .contains(NSEvent.mouseLocation)
     }
 
     /// A click on an agent goes to it, or, when Boop can't take you there,
     /// to Boop's own window, which says where it is.
     func press(_ session: SessionSummary) {
-        (state.pointed, state.moreOpen) = (nil, false)
+        close()
         if session.target == nil {
             model.saw(session)
             openWindow()
@@ -291,11 +337,14 @@ final class StackWindow {
         update()
     }
 
-    func pressMore() { state.moreOpen.toggle() }
+    func pressMore() {
+        state.open = false
+        state.moreOpen.toggle()
+    }
 
     /// The rest of a long "+N" list: the window has everyone.
     func pressAll() {
-        (state.pointed, state.moreOpen) = (nil, false)
+        close()
         openWindow()
         update()
     }
@@ -303,14 +352,16 @@ final class StackWindow {
     // MARK: Moving it
 
     /// A drag moves it under the pointer; let go, it lands on the nearer side.
-    /// `pressed` is where in its window the drag began: a quick one is far
-    /// along by the time it's known for a drag, and the bar has to catch up.
-    func drag(from pressed: CGPoint) {
+    /// `pressed` is where in its window the drag began, the bar's own or the
+    /// `open` one's: a quick one is far along by the time it's known for a
+    /// drag, and the bar has to catch up.
+    func drag(from pressed: CGPoint, open: Bool = false) {
         let mouse = NSEvent.mouseLocation
         guard let panel, let screen = NSScreen.screens.first else { return }
         if dragFrom == nil {
-            let began = NSPoint(x: panel.frame.minX + pressed.x, y: panel.frame.maxY - pressed.y)
-            (state.moreOpen, state.pointed, state.saying) = (false, nil, nil)
+            let from = (open ? side?.panel : panel)?.frame ?? panel.frame
+            let began = NSPoint(x: from.minX + pressed.x, y: from.maxY - pressed.y)
+            (state.moreOpen, state.open, state.pointed, state.saying) = (false, false, nil, nil)
             // As it is with nothing beside it, before it leaves its edge.
             place()
             dragFrom = (began, panel.frame)
