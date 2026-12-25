@@ -44,7 +44,9 @@ extension MomentOutput {
         /// The kind of line it first wished for, a remark or not.
         var wished: Wish?
         /// What a touch's word was, and whether it was only a sound, its word resting.
-        var touchWord: Fact?, touchRests = false
+        /// And whether it's the one that turns a run of pokes: into play, or
+        /// into fed up.
+        var touchWord: Fact?, touchRests = false, touchTurns = false
         var sign: String?, show: Moment.Screen?
         /// What it earned, on the sign that names it.
         var earnedSign: String?
@@ -127,7 +129,7 @@ extension MomentOutput {
                      anothers: ruled == nil && !talk && about.map(front) == false,
                      hello: ruled == nil ? about.flatMap { self.hello($0) } : nil,
                      base: base, replied: replied, holding: holding, beat: beat, pick: pick,
-                     unheard: unheard, silent: unheard || self.silent(size, move: pick),
+                     unheard: unheard, silent: unheard || self.silent(about, size, move: pick),
                      routine: routine, routineSays: routine && about.map(routineRoom(at:)) == true,
                      size: size, key: now == nil ? nil : about.map { TranscriptView.key($0, log) })
     }
@@ -405,6 +407,7 @@ extension MomentOutput {
         d.routineSaid = d.routineSays && !d.said.isEmpty
         if let fact = d.touchWord, let about = d.about {
             lastTouchHeardAt = about.at
+            d.touchTurns = !d.touchRests && [.pokedPlay, .pokedLots].contains(fact) && lastTouchWord?.fact != fact
             if !d.touchRests { lastTouchWord = (about.at, fact) }
         }
         if let notice = d.notice {
@@ -442,8 +445,10 @@ extension MomentOutput {
         // Every word and sound of Boop's own voice is the writer's; this
         // Moment keeps the rest. The writer is woken where these words were.
         // While a touch's word rests it isn't woken for the sound in between.
-        // An alert of yours told on the sign alone keeps the pack's line.
-        if oneVoice, d.ruled?.noticing?.telling != .shown, let about = d.about {
+        // An alert of yours told on the sign alone keeps the pack's line. The
+        // touch that turns a run says its recorded word: a written one would
+        // come seconds after the face.
+        if oneVoice, !d.touchTurns, d.ruled?.noticing?.telling != .shown, let about = d.about {
             let status: String? = if d.reply == "status" || d.remarked == nil && specialDay(about) != nil {
                 d.reaction.sign
             } else {

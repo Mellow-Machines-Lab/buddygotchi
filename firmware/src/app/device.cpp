@@ -771,7 +771,10 @@ void Device::readInputs(uint32_t t) {
       contact || (live_.touchDown && !live_.touchInjected && !lifted && real - live_.touchSeenReal < kTouchReleaseMs);
   bool faced = !live_.pattern;
   if (touching && !live_.touchDown) {
-    live_.touchBounce = live_.lastTouchWas && TouchGesture::bounce(live_.lastTouch, t - live_.lastTouchUp, x, y);
+    const uint32_t gap = t - live_.lastTouchUp;
+    if (gap >= TouchGesture::kJabRestMs) live_.touchBounces = 0;
+    live_.touchBounce = live_.lastTouchWas && TouchGesture::bounce(live_.lastTouch, gap, x, y, live_.touchBounces);
+    if (live_.touchBounce) ++live_.touchBounces;
     input("touch", t, x, y);
     live_.showDrawer = false;  // a finger first: the drawer a reaction asked for stays shut
     live_.touchPath.down(x, y, t);

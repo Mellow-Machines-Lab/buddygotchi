@@ -507,6 +507,7 @@ extension Runtime {
         if let step = MoodOutput.eased(rig.mood, harness.log.view(now: now), at: e, cues: RulesDecision.read(e, facts: facts).cues, pack: core.config.pack) {
             moment += ". " + WriterAnswer.eased(step, name: name)
         }
+        if let run = WriterAnswer.run(e, facts: facts, mood: MoodOutput.value(rig.mood, harness.log.view(now: now)), name: name) { moment += ". " + run }
         if let who = writerAnother(e, facts: facts, at: now) { moment += ". " + WriterAnswer.another(agent: who.agent, thread: who.thread) }
         let kind = writerKind(e, facts: facts, left: left)
         // The pass's answer stands where the pass asked of this kind; a
@@ -815,14 +816,19 @@ extension Runtime {
     }
 
     /// Whether the moment of `e` is over: a Moment about a newer event of
-    /// another kind has played since (a poke after the pick-up), or its
-    /// thread was closed, so a line about `e` would be about the past. Your words are
+    /// another kind has played since (a poke after the pick-up), its
+    /// thread was closed, or a later poke of the same run has turned it (its
+    /// own word said, or the mood moved), so a line about `e` would be about the past. Your words are
     /// owed an answer, so only newer ones or your lock end theirs.
     func writerMomentOver(_ e: Event) -> Bool {
         let since = harness.log.events.reversed().prefix { $0.seq > e.seq }
         if e.type == .said { return since.contains { $0.type == .said || ($0.type == .lock && $0.phase == .start) } }
         if let session = e.session, since.contains(where: { $0.type == .session && $0.phase == .end && $0.session == session }) { return true }
         let kinds = Dictionary(since.filter { $0.source != Event.harness }.map { ($0.seq, $0.kind) }) { a, _ in a }
+        if Touch(e) != nil, since.contains(where: { x in
+            x.kind == Event.did && x.about.flatMap { kinds[$0] } == e.kind
+                && (x.action == rig.mood.name || (x[MomentOutput.touchWordFact]?.bool == true && x["by"]?.string != "mind"))
+        }) { return true }
         return since.contains { x in
             x.kind == Event.did && x.action == MomentOutput.outputName && x["by"]?.string != "mind"
                 && x.about.flatMap { kinds[$0] }.map { $0 != e.kind } == true

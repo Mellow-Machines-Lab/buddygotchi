@@ -1,10 +1,10 @@
 {
   "name": "Your good news doesn't make up with a cross Boop",
-  "case": "Four quick pokes make Boop very cross. The person tells it their good news and asks for luck: it is glad for them, its own low way, and never says it forgives them. Only a sorry does that.",
+  "case": "Six quick pokes make Boop very cross. The person tells it their good news and asks for luck: it is glad for them, its own low way, and never says it forgives them. Only a sorry does that.",
   "why": "MoodRules' goodNews cheers but makes nothing up; the sign lines for news and luck in a low mood",
   "steps": [
     {"event": "session started", "at": "0s"},
-    {"event": "pokes", "at": "1s", "count": 4, "expect": {"mood": "cross"}, "brain": {"react.face": "angry", "mood": "cross"}},
+    {"event": "pokes", "at": "1s", "count": 6, "expect": {"mood": "cross"}, "brain": {"react.face": "angry", "mood": "cross"}},
     {"event": "said", "at": "30s", "words": "i got the job!", "expect": {"move": "thanks", "react": "pleased|proud", "sign": "ok, nice|good for you", "mood": "cross"}},
     {"event": "said", "at": "1m10s", "words": "sorry boop, i didn't mean it", "expect": {"move": "thanks", "mood": "cross|calm"}}
   ]

@@ -12,10 +12,10 @@ extension MomentOutput {
     /// Mac's volume is at 0.
     var holdsVoice: Bool { inviting?.onCall() == true || macQuiet() }
 
-    /// Whether it says nothing at a Moment this big, with this move: on
-    /// Quiet, nothing at a small moment or a finish.
-    func silent(_ size: Size, move: String?) -> Bool {
-        talk() == .quiet && (size.name == "small" || move != nil)
+    /// Whether it says nothing at a Moment about this, this big, with this
+    /// move: on Quiet, nothing at a small moment, a touch or a finish.
+    func silent(_ about: Event?, _ size: Size, move: String?) -> Bool {
+        talk() == .quiet && (size.name == "small" || move != nil || about.flatMap(Touch.init) != nil)
     }
 
     /// Whether a moment is about the work stream: a check failing or

@@ -40,10 +40,12 @@ final class CollisionTests: XCTestCase {
     }
 
     /// Pins how long each may wait: a moment 5 s, and a word forward, which
-    /// was news only just now, 1.5 s.
+    /// was news only just now, or a touch's answer, 1.5 s.
     func testHowLongEachWaits() {
         XCTAssertEqual(BoopDevice.reactionTTL, 5000)
         XCTAssertEqual(BoopDevice.callTTL, 1500)
+        XCTAssertEqual(moment(Event(at: 1000, source: .device, type: .gesture, specificType: "shake")).map(BoopDevice.ttl), 1500)
+        XCTAssertEqual(moment(back).map(BoopDevice.ttl), 5000)
     }
 
     /// The first hello of your day, and the one that tells the dream, play

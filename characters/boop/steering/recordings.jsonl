@@ -1278,7 +1278,7 @@
 {"line": "reply.ouch", "words": "Easy on me", "purpose": "complain", "needs": ["poked_again"], "say_when": "Someone keeps poking or shaking Boop."}
 {"line": "reply.ouch", "words": "Little sting", "purpose": "complain", "needs": ["poked_again"], "say_when": "Someone keeps poking or shaking Boop."}
 {"line": "reply.ouch", "words": "Oh, that hurt", "purpose": "complain", "needs": ["poked_lots"], "say_when": "Someone does not stop poking or shaking Boop."}
-{"line": "reply.ouch", "words": "Too sharp!", "purpose": "complain", "needs": ["poked_again"], "say_when": "Someone keeps poking or shaking Boop."}
+{"line": "reply.ouch", "words": "Too sharp!", "purpose": "complain", "needs": ["poked_again", "by_touch"], "say_when": "Someone keeps poking Boop."}
 {"line": "reply.ouch", "words": "I felt that", "purpose": "complain", "needs": ["poked_again"], "say_when": "Someone keeps poking or shaking Boop."}
 {"line": "reply.ouch", "words": "Yeow!", "purpose": "complain", "needs": ["poked_again"], "say_when": "Someone keeps poking or shaking Boop."}
 {"line": "reply.ouch", "words": "Owie!", "purpose": "complain", "needs": ["poked_again"], "say_when": "Someone keeps poking or shaking Boop."}

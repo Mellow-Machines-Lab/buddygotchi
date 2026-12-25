@@ -4,7 +4,7 @@
   "why": "\"Whee, a trip!\" from a Boop still cross (RecordingSearch.quiet).",
   "steps": [
     {"event": "session started", "at": "0s"},
-    {"event": "pokes", "at": "20s", "count": 4, "brain": {"mood": "cross"}},
+    {"event": "pokes", "at": "20s", "count": 6, "brain": {"mood": "cross"}},
     {"event": "gesture", "at": "50s", "kind": "pickup", "expect": {"mood": "cross", "said": "Soft hands, please|Gently does it|Careful, I'm jelly|Easy on the jelly!|I wasn't ready!|My balance is wobbly"}, "brain": {"react.face": "surprised"}}
   ]
 }

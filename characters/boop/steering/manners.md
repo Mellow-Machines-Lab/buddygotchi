@@ -1,7 +1,7 @@
 <!-- Boop's manners: what it does at the small moments that have no question for the brain, and how it takes a finish. One row is `- [moment tags] way`. The first row of the moment whose tags are all true wins, so the order is the priority: put the special row above the plain one. Any row may have a mood by its id (calm, happy, focused, proud, cross, sad, lonely) or low (cross, sad or lonely). Code says what is true and plays the way; what goes with what is here. Read-only at runtime; the app bundles a copy.
 lock: you lock the Mac. hushed: you told it to hush. night, and resting: no agent works. stopping: about when you stop for the day. said: it said good night at a lock in the last 3 hours. waved: it waved a real goodbye in the last hour, at a lock or as you said bye. long: you were at the Mac 3 hours or more. And the part of the day (morning, day, evening from 17:00, night from 22:00): a real goodbye is for the end of the day or of a long stay, a coffee gets a small wave. unlock: you unlock it. The ways: snub (its face alone, no wave), slight (a small silent wave), wave (a real one, with a word and a sign), night (good night), nap (good night, and it sleeps).
 hush: the mood a lock or unlock is done in while told to hush: own, or a mood's id.
-poked: the 3rd poke or shake in a row: does it mean it? more: a 4th or later in the same run. acted: it play-acted at a run in the last 10 minutes. rested: no such run in the last hour. often: three such runs or more in the last 12. working: an agent works. And what it felt before the run, each one strong enough to show: happy, proud, focused, lonely, company (wants you near), playful, tired, tense. The ways: play (a big mock huff or a flop, and it is fine again) or cross (it is really cross, until you make up).
+poked: the 3rd poke or shake in a row: does it mean it? more: a 4th or later in the same run. acted: it play-acted at a run in the last 2 hours. rested: no such run in the last hour, so at work it plays, then means it, then plays. often: three such runs or more in the last 4. working: an agent works. And what it felt before the run, each one strong enough to show: happy, proud, focused, lonely, company (wants you near), playful, tired, tense. The ways: play (a big mock huff or a flop, and it is fine again) or cross (it is really cross, until you make up).
 greet: how it moves at your hello. big: you were gone for a day. The ways: slight, hello, big, lonely.
 hello: how big that hello is. The ways: small, or plain (by how long you were gone).
 working: the face of a check-in while an agent works. later: the second half of its round. own: its mood's face; else a face.
@@ -28,18 +28,19 @@ limit: how much of an agent's limit is left, in percent, when Boop first says so
 - [hush low] own
 - [hush] calm
 - [poked more] cross
-- [poked acted] cross
+- [poked acted working] cross
 - [poked lonely] play
 - [poked low] cross
 - [poked tired] cross
 - [poked tense] cross
 - [poked often] cross
+- [poked rested] play
+- [poked acted] cross
 - [poked playful] play
 - [poked happy] play
 - [poked proud] play
 - [poked working] cross
 - [poked company] play
-- [poked rested] play
 - [poked] cross
 - [greet lonely] lonely
 - [greet low] slight

@@ -345,10 +345,11 @@ final class MomentRuleTests: XCTestCase {
     func testARunOfPokesIsPlayOrMeant() {
         func means(_ tags: String..., mood: String = "calm") -> String? { MomentRule.own.way(.poked, tags, mood: mood) }
         XCTAssertEqual(means("rested"), "play")
+        XCTAssertEqual(means("rested", "working"), "play", "at work too, but not again soon")
         XCTAssertEqual(means("playful"), "play")
         XCTAssertEqual(means("rested", "lonely", mood: "lonely"), "play", "glad of any hand")
         XCTAssertEqual(means(), "cross", "again within the hour")
-        for tags in [["rested", "tired"], ["rested", "working"], ["rested", "tense"], ["playful", "often"], ["acted", "playful"], ["more", "playful"]] {
+        for tags in [["rested", "tired"], ["rested", "acted", "working"], ["working"], ["rested", "tense"], ["playful", "often"], ["acted", "playful"], ["more", "playful"]] {
             XCTAssertEqual(MomentRule.own.way(.poked, tags, mood: "calm"), "cross", "\(tags)")
         }
         for mood in ["cross", "sad"] { XCTAssertEqual(means("rested", mood: mood), "cross", mood) }

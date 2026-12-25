@@ -351,6 +351,7 @@ class Device : public linkkit::App {
     // saying nothing, as the first said what it was. Only the drawer, which
     // the finger holds, still answers it.
     bool touchBounce = false;
+    int touchBounces = 0;  // how many of those since the finger last rested (TouchGesture::kJabRestMs)
     render::Face::Lean lean = render::Face::Lean::kNone;  // how far, this pass (dbg.state)
     // The last touch to let go: its path on the canvas, whether it began on
     // the body and what it was (`dbg.state`'s touch.last, to check the

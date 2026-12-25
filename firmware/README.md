@@ -312,7 +312,9 @@ rule the face hasn't.
   sends nothing more (`app/touch_gesture.h`'s `kBounceMs` and `kBouncePx`:
   the device, not the chip's driver, decides, since holding a lift that
   long there would hold back every tap). `touch.last.was` says `bounce`.
-  Two taps at one spot closer than that are one poke.
+  Two taps at one spot closer than that are one poke. A press never gave
+  more than four, so after three bounces (`kBounces`) it's a finger
+  jabbing: each jab counts, until it rests 600 ms (`kJabRestMs`).
 - **The Mac thinks Boop is face down:** lying face down, the board says
   so (`gesture facedown`) after its `hello` to every Mac that greets it
   anew (`Device::greeted`); face up, it says it's back up (`peekaboo`) to a

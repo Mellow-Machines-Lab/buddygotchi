@@ -1000,7 +1000,7 @@ final class ViewTests: XCTestCase {
         }
         XCTAssertEqual(Array(woke.prefix(2)), [true, true], "the pokes wake the brain")
         XCTAssertGreaterThan(played, 0, "and Boop reacts")
-        XCTAssertEqual(faces, ["calm", "calm", "calm", "angry"], "two are a habit, a rested Boop takes the third as play, and means the fourth")
+        XCTAssertEqual(faces, ["calm", "calm", "calm", "annoyed"], "two are a habit, a rested Boop takes the third as play, and the fourth is the first it means")
     }
 
     /// A write a full disk cut short inside a multi-byte
