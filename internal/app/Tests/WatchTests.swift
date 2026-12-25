@@ -1,5 +1,6 @@
 import AgentHooks
 import Foundation
+import MellowHarness
 import XCTest
 @testable import BoopKit
 
@@ -428,6 +429,101 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(rig.state.list?.map(\.status), ["l"])
         rig.send(.activity, session: "a", tool: "Bash", failed: false, id: "e")
         XCTAssertEqual(pip(rig, a), "w", "answered in its terminal")
+    }
+
+    /// The one you put off is in front as nothing works, before one that
+    /// only rests, and comes right after the requests in the list.
+    func testARequestYouPutOffIsInFrontAsNothingWorks() throws {
+        let rig = CoreRig(workStream: true)
+        for id in ["a", "b"] { rig.send(.turnStart, session: id, project: id) }
+        rig.send(.needsYou, session: "a", project: "a", tool: "Bash")
+        rig.note(Fx(rig.pipeline.dismiss(key(rig, "a"), request: try XCTUnwrap(rig.state.attn).id, at: rig.now)))
+        rig.wait(1000)
+        XCTAssertEqual(rig.state.watchName, "b", "one at work comes first")
+        rig.core.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["l", "w"])
+        rig.send(.turnEnd, session: "b", project: "b")
+        rig.wait(1000)
+        XCTAssertEqual(rig.state.watchName, "a")
+        XCTAssertEqual(rig.state.doing, "idle")
+    }
+
+    /// You answered `a`: it keeps the stage while it works, though you
+    /// prompted `b` later, until you prompt another.
+    func testTheOneYouAnsweredKeepsTheStage() {
+        let rig = CoreRig(workStream: true)
+        for id in ["a", "b"] {
+            rig.send(.turnStart, session: id, project: id)
+            rig.wait(1000)
+        }
+        rig.send(.needsYou, session: "a", project: "a", tool: "Bash", id: "x")
+        rig.wait(5000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", failed: false, id: "x")
+        XCTAssertNil(rig.state.attn)
+        XCTAssertEqual(rig.state.watchName, "a")
+        rig.wait(60_000)
+        XCTAssertEqual(rig.state.watchName, "a")
+        rig.send(.turnStart, session: "b", project: "b")
+        XCTAssertEqual(rig.state.watchName, "b")
+    }
+
+    /// Three threads that share a first word read apart on the top line too
+    /// while one waits on you, by the row's rule; with room, whole.
+    func testTheTopLineTellsTheOneThatNeedsYouApart() throws {
+        let rig = CoreRig(workStream: true)
+        func send(_ kind: Hook, _ name: String, tool: String? = nil) {
+            var e = rig.event(kind, session: name, project: "shop", tool: tool)
+            e.data["name"] = .string(name)
+            rig.send(e)
+        }
+        for name in ["Checkout overflow fix", "Checkout tax rounding", "Checkout copy pass"] { send(.turnStart, name) }
+        XCTAssertEqual(rig.state.watchName, "Checkout copy pass")
+        send(.needsYou, "Checkout copy pass", tool: "Bash")
+        XCTAssertEqual(rig.state.watchName, "Che\u{2026}y pass", "as many columns as the row has, so it is cut once")
+        rig.note(Fx(rig.pipeline.dismiss(key(rig, "Checkout copy pass"), request: try XCTUnwrap(rig.state.attn).id, at: rig.now)))
+        XCTAssertEqual(rig.state.pipNames.last, "Che\u{2026} pass")
+        let alone = CoreRig(workStream: true)
+        var e = alone.event(.turnStart, project: "shop")
+        e.data["name"] = "Checkout copy pass"
+        alone.send(e)
+        alone.send(.needsYou, project: "shop", tool: "Bash")
+        XCTAssertNotEqual(alone.state.watchName, "Che\u{2026}py pass", "alone, no cut in the middle")
+    }
+
+    /// A turn whose last message gives up, or says only part of it works,
+    /// is no win in the row, though its hook said done.
+    func testARowGoesByWhatTheAgentSaid() {
+        for (message, kind) in [("I could not finish: the cluster refuses my token.", "f"), ("The export works, but the import is still broken.", "s"),
+                                ("Fixed the import.", "d")] as [(String, Character)] {
+            let rig = CoreRig(workStream: true)
+            for id in ["a", "b"] {
+                rig.send(.turnStart, session: id, project: id)
+                rig.send(.activity, session: id, project: id, tool: "Edit", id: id)
+                rig.send(.activity, session: id, project: id, tool: "Edit", failed: false, id: id)
+                rig.wait(1000)
+            }
+            rig.send(.turnEnd, session: "a", project: "a", message: message)
+            XCTAssertEqual(pip(rig, key(rig, "a")), kind, message)
+            let finish = rig.core.sessionList(at: rig.now).first { $0.project == "a" }?.finish?.how
+            XCTAssertEqual(finish, kind == "f" ? .failed : .done, message)
+        }
+        // A last check that's red is a failure, by the Moment's own rule.
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", id: "t")
+        rig.wait(1000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", failed: true, id: "t")
+        rig.send(.turnEnd, session: "a", project: "a")
+        XCTAssertEqual(pip(rig, key(rig, "a")), "f")
+        XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.finish?.how, .failed)
+        rig.wait(1000)
+        // A push that didn't go out is no win, and no failure either.
+        rig.send(.turnStart, session: "a", project: "a")
+        let facts: [String: JSONValue] = ["outcome": "done", "mode": "work", TranscriptView.pushFailedFact: true]
+        rig.send(.turnEnd, session: "a", project: "a")
+        rig.core.endingRead(key(rig, "a"), facts: facts, at: rig.now)
+        XCTAssertEqual(pip(rig, key(rig, "a")), "s")
     }
 
     /// The list opens over the top line, so the front agent's row says what

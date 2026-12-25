@@ -102,6 +102,23 @@ final class DrawerTests: XCTestCase {
         XCTAssertEqual(Core.rowCuts.first?.title, BoardState.maxTitleBytes)
         XCTAssertEqual(Core.rowCuts.last?.project, 0)
 
+        // Ten threads with real names, four asking, all in one folder: every
+        // row comes, what needs you first.
+        let crew = CoreRig(workStream: true)
+        crew.core.lastRow = 863_386_932  // as long as the app's
+        let names = ["Checkout overflow fix", "Rewrite the README", "Paginate the orders API", "Terraform the staging box", "Speed up search index",
+                     "Fix flaky login test", "Onboarding copy pass", "Move emails to Postmark", "Dark mode for settings", "Weekly metrics report"]
+        for (i, name) in names.enumerated() {
+            var e = crew.event(.turnStart, session: "t\(i)", project: "buddygotchi")
+            e.data["name"] = .string(name)
+            crew.send(e)
+            crew.send(.activity, session: "t\(i)", project: "buddygotchi", tool: "Edit", id: "e\(i)")
+            if (4...7).contains(i) { crew.send(.needsYou, session: "t\(i)", project: "buddygotchi", tool: "Bash") }
+        }
+        crew.pipeline.drawer(open: true, at: crew.now)
+        XCTAssertEqual(crew.state.list?.count, BoardState.maxRows, crew.state.jsonLine)
+        XCTAssertEqual(crew.state.list?.prefix(4).map(\.status), ["n", "n", "n", "n"])
+
         let rig = CoreRig(workStream: true)
         for i in 1...6 { rig.send(.turnStart, session: "s\(i)", project: "p\(i)") }
         rig.pipeline.drawer(open: true, at: rig.now)

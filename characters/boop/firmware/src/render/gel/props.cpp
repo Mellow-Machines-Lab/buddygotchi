@@ -73,9 +73,10 @@ int deskFoot(const Surface& s, const Engine& e) {
 }
 
 void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Stream* stream, uint32_t streamNow,
-                const CardShow* held) {
-  if (!surface.pixels) return;
+                const CardShow* held, int shows, int deskShows) {
+  if (!surface.pixels || shows <= 0) return;
   Raster r{surface};
+  r.fade = shows;
   auto& s = e.scenes;
   auto state = s.route.state;
   int w = surface.width, h = surface.height;
@@ -93,10 +94,11 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
   const uint16_t dark = rgb565(20, 55, 72), green = rgb565(140, 223, 203), light = rgb565(184, 233, 245),
                  blue = rgb565(100, 184, 207);
   F contact = s.envelope(e.timeMs(), kKey);
-  if (s.desk.x > q(.001)) {
-    r.alpha = (s.desk.x * 255).integer();
+  const int deskAlpha = (s.desk.x * deskShows).integer();
+  if (s.desk.x > q(.001) && deskAlpha > 0) {
+    r.alpha = deskAlpha;
     desk(150, 749, 700, 21, 10, rgb565(25, 59, 77));
-    lightDesk(surface, x(150), y(749) - scene, x(850), y(749) - scene + y(21), r.alpha);
+    lightDesk(surface, x(150), y(749) - scene, x(850), y(749) - scene + y(21), r.alpha * shows / 255);
     // The frame lights in the agent's colour while Boop holds its card, and
     // in the watched one's with several agents, so you know whose it is.
     const int slot = held && held->slot >= 0 ? held->slot : watchedSlot();
@@ -195,7 +197,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
   }
   // The keyboard and the paws: out with the desk, or alone while it types
   // along with you (Paws::keys).
-  const int deskAlpha = (s.desk.x * 255).integer(), alongAlpha = paws ? paws->keys : 0;
+  const int alongAlpha = paws ? paws->keys : 0;
   if (std::max(deskAlpha, alongAlpha) > 0) {
     const uint32_t ms = uint32_t(F(e.timeMs()).integer());
     // They go as it melts, which would leave them lying across its face.

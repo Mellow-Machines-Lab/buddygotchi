@@ -69,7 +69,7 @@ class Engine {
   // call. `side` is the Mac's: -1 left, 1 right.
   struct With {
     int ticks = 0, notes = 0, heard = 0, muted = 0;
-    int side = 1;
+    int side = 1, mutedSide = 1;  // the ear's sound's, the mic's
     uint32_t notesMs = 0, heardMs = 0;
   } with;
   // The invite showing (render/gel/invite.h), its time the board's as of the
@@ -78,6 +78,11 @@ class Engine {
   // What a show's scene has Boop do (render/gel/show_scene.h): the face's to
   // set, the painter's to draw.
   ScenePose scene;
+  // A finish cut short, on its way out (render/gel/finish.h); and how much of
+  // the desk shows as a picture or a scene comes or goes, 0 to 255, -1 for
+  // what's held to say: none beside a picture. The face's too.
+  FinishCut finishCut;
+  int deskShows = -1;
   // How far the face trails the body (render/gel/lively.h's face rule), in
   // sixteenths of a canvas px, x right and y up: the face's to set, the
   // painter's to draw.
@@ -86,6 +91,11 @@ class Engine {
   // than 0: the face's to set (the scroll's look, the pointer high or low),
   // the painter's to draw.
   int faceNod = 0;
+  // What the rig's x (whole canvas px) leaves of where the body's spring has
+  // it, in 256ths (Lively::slideMore256), so a slow slide glides; and how far
+  // the press's dip has still to go, sixteenths of a px. The face's to set,
+  // the painter's to draw.
+  int slideMore256 = 0, dipMore16 = 0;
   void sync();
   void step(uint32_t ms);
   void setMood(int id) {

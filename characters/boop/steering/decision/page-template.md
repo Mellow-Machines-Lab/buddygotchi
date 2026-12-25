@@ -15,7 +15,7 @@ TRUE NOW
 [true_now.hushed] The person asked for quiet.
 [true_now.raining] It is raining.
 [true_now.agents_work] An agent is at work.
-{true_now.waiting} waits for the person.
+Waiting for the person: {true_now.waiting}.
 {true_now.limits}
 
 RECENTLY

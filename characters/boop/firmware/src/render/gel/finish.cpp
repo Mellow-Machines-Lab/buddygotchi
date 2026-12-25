@@ -56,7 +56,9 @@ int squashFor(int sy) { return (sy - 4096) * 4096 / 2130; }
 struct Hop {
   int dy = 0, sy = 4096;
 };
-constexpr int kSquatMs = 160, kLandMs = 500;
+// The stretch as it leaves the floor and the squash as it lands each come over
+// kSnapMs, not in the frame it does.
+constexpr int kSquatMs = 160, kLandMs = 500, kSnapMs = 32;
 Hop hop(int t, int at, int height, int airMs) {
   const int d = t - at;
   if (d < 0) return {};
@@ -64,9 +66,12 @@ Hop hop(int t, int at, int height, int airMs) {
   if (d < kSquatMs + airMs) {
     const int p = (d - kSquatMs) * 4096 / airMs;
     const int y = -int(int64_t(height) * 4 * p * (4096 - p) / (4096 * 4096));
-    return {y, p < 2048 ? lerp(4751, 4178, p * 2) : lerp(4178, 4424, (p - 2048) * 2)};
+    const int sy = p < 2048 ? lerp(4751, 4178, p * 2) : lerp(4178, 4424, (p - 2048) * 2);
+    return {y, lerp(4096 - 737, sy, std::min(4096, (d - kSquatMs) * 4096 / kSnapMs))};
   }
-  const int p = std::min(d - kSquatMs - airMs, kLandMs);
+  const int landed = d - kSquatMs - airMs;
+  if (landed < kSnapMs) return {0, lerp(4424, 4096 - 901, landed * 4096 / kSnapMs)};
+  const int p = std::min(landed - kSnapMs, kLandMs);
   if (p >= kLandMs) return {};
   const F s = seconds(p);
   return {0, 4096 - 901 * scalar(decay(s * 12) * lcos(s * 36)) / 4096};
@@ -91,7 +96,7 @@ Frame turned(int x16, int y16, int scale, F angle) { return {x16, y16, scale, si
 // dozens a frame. Each blends at the raster's opacity, above the lane.
 void plot(Raster& r, int x, int y, int cover, uint16_t ink) {
   auto& out = r.s.pixels[y * r.s.width + x];
-  const int a = r.alpha * cover / 256;
+  const int a = r.alpha * r.fade / 255 * cover / 256;
   if (a >= 253)
     out = ink;
   else if (a > 2)
@@ -106,7 +111,7 @@ void convex16(Raster& r, const Point* v, int n, uint16_t ink) {
   int minY = v[0].y, maxY = v[0].y;
   for (int i = 1; i < n; ++i) minY = std::min(minY, v[i].y), maxY = std::max(maxY, v[i].y);
   const int y0 = std::max(0, minY >> 4), y1 = std::min(r.s.height * 4 / 5 - 1, maxY >> 4), w = r.s.width;
-  const int whole = r.alpha;
+  const int whole = r.alpha * r.fade / 255;
   for (int y = y0; y <= y1; ++y) {
     int from[2], to[2];
     for (int half = 0; half < 2; ++half) {
@@ -342,6 +347,12 @@ FinishPose finishPose(const Surface& s, Finish f, int age, int reveal) {
   return p;
 }
 
+FinishPose mixPose(const FinishPose& from, const FinishPose& to, int part) {
+  const auto mix = [part](int a, int b) { return a + int(int64_t(b - a) * part / 4096); };
+  return {mix(from.dx16, to.dx16), mix(from.dy16, to.dy16), mix(from.scale, to.scale), mix(from.squash, to.squash),
+          mix(from.lean, to.lean)};
+}
+
 // Gold Rush's flood, px: out from behind it, and back at the end.
 int goldRadius(int age) { return keys({{300, 0}, {750, 430}, {3900, 430}, {4400, 0}}, age); }
 // How many rows (of 410) the flood fades over, down to the lane.
@@ -429,13 +440,13 @@ int finishCovers(const Surface& s, Finish f, int age) {
   return goldRadius(age) >= reach ? bottom : 0;
 }
 
-void paintFinishBehind(Surface& s, Finish f, int age, int reveal, bool night) {
+void paintFinishBehind(Surface& s, Finish f, int age, int reveal, bool night, int left) {
   (void)reveal;
   Raster r{s};
   if (f == Finish::kGoldRush) {
     // The gold floods out from behind it, its rays turning slowly, and
     // drains back at the end.
-    const int radius = goldRadius(age);
+    const int radius = goldRadius(age) * left / 4096;
     if (radius <= 0) return;
     const int cx = s.width * 8, cy = goldMiddle(s) * 16;
     goldBurst(r, cx, cy, radius * 16, turnOf(seconds(age) * q(.35)), night);
@@ -452,8 +463,10 @@ bool trophyShows(const FinishShow& f) {
   return f.ageMs > f.revealMs + kTrophyUpMs && f.ageMs < f.revealMs + kTrophyGoneMs;
 }
 
-void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anchors& at, int scale, bool gifted) {
+void paintFinishFront(Surface& s, Finish f, int age, int reveal, const rig::Anchors& at, int scale, bool gifted,
+                      int left) {
   Raster r{s};
+  r.fade = 255 * left / 4096;
   const int w = s.width, h = s.height;
   // A ring of sparkles about the body, opening out, in the confetti's colours.
   auto ring = [&](int from, int lifeMs, int count, int cy) {

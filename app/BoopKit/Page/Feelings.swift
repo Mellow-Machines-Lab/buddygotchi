@@ -165,7 +165,7 @@ public enum Feelings {
         /// A request waits on you; you are on a call; you are speaking;
         /// Talk is quiet. What the speaking head reads (`Speaking.Room`).
         public var needsYou = false, onCall = false, youSpeak = false, hushed = false
-        /// The agent that waits on you, `codex on "api"`, for the page.
+        /// The agents that wait on you, for the page (`Core.waiting`).
         public var waiting: String?
         /// How each agent stands with its plan's limit.
         public var limits: [LimitsSource.Standing] = []

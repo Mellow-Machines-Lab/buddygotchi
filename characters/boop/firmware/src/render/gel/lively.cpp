@@ -16,7 +16,9 @@ const F kFar = F(100000);
 // Within this of its target and this slow, a spring is there.
 const F kNear = q(.25), kStill = q(1);
 
-void step(Spring& s, F dt, F target, LivelySpring k) { integrate(s, dt, target, F(k.frequency), F(k.damping), kFar, kFar); }
+void step(Spring& s, F dt, F target, LivelySpring k) {
+  integrate(s, dt, target, F(k.frequency), F(k.damping), kFar, kFar);
+}
 // At its target and still: set there, so it rests exactly.
 void rest(Spring& s, F target) {
   if (abs(s.x - target) < kNear && abs(s.v) < kStill) s = {target, 0};
@@ -141,9 +143,9 @@ GEL_HOT void Lively::advance(uint32_t ms, const rig::Channels& target, F engineL
         h[0] = {F(sign * kDeskX), 0}, h[1] = {F(kDeskY), 0}, h[2] = {F(kDeskSize), 0};
         fromDesk[side] = max(F(1), abs(value(target, rig::hand(side, HandPart::kX)) - h[0].x) +
                                        abs(value(target, rig::hand(side, HandPart::kY)) - h[1].x));
-      }
-      else if (h[2].x <= F(0)) h[0] = {value(target, rig::hand(side, HandPart::kX)), 0},
-                               h[1] = {value(target, rig::hand(side, HandPart::kY)), 0}, h[2] = {0, 0};
+      } else if (h[2].x <= F(0))
+        h[0] = {value(target, rig::hand(side, HandPart::kX)), 0},
+        h[1] = {value(target, rig::hand(side, HandPart::kY)), 0}, h[2] = {0, 0};
     }
     if (!wanted && held[side] && desk) homing[side] = true;
     held[side] = wanted;
@@ -154,8 +156,10 @@ GEL_HOT void Lively::advance(uint32_t ms, const rig::Channels& target, F engineL
     if (fromDesk[side] > F(0)) {
       // The desk's size, less as it nears where the clip has it.
       const F left = (abs(to[0] - h[0].x) + abs(to[1] - h[1].x)) / fromDesk[side];
-      if (left < q(.2) || !wanted) fromDesk[side] = 0;
-      else to[2] = max(to[2], F(kDeskSize) * min(F(1), left));
+      if (left < q(.2) || !wanted)
+        fromDesk[side] = 0;
+      else
+        to[2] = max(to[2], F(kDeskSize) * min(F(1), left));
     }
     for (int p = 0; p < 3; ++p) {
       step(h[p], dt, to[p], p == 2 ? kHandSize : kHandPlace);
@@ -189,6 +193,12 @@ rig::Channels Lively::apply(const rig::Channels& target) const {
         c[ch] = within(rounded(hand[side][p].x), ch);
       }
   return c;
+}
+
+int Lively::slideMore256() const {
+  static_assert(kSettled[3] == Channel::kX, "the slide's spring");
+  const F x = settled[3].x;
+  return started && rule(Rule::kSettle) ? rounded((x - F(rounded(x))) * 256) : 0;
 }
 
 int Lively::faceX16() const {

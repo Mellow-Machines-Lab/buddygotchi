@@ -43,14 +43,19 @@ struct FinishPose {
   int dx16 = 0, dy16 = 0, scale = 4096, squash = 0, lean = 0;
 };
 FinishPose finishPose(const Surface& s, Finish f, int ageMs, int revealMs);
+// `from` on its way to `to`, `part` of 4096.
+FinishPose mixPose(const FinishPose& from, const FinishPose& to, int part);
 // Where a finish scales the body about: the middle of where it stands.
 Point finishAnchor(const Surface& s);
 // What's drawn behind the body (the flood and its rays), and over it (the
 // trophy, confetti, sparkles), at the body's anchors.
 // `gift`: proud's bug beside its trophy.
 // At night, Gold Rush's flood is half as bright.
-void paintFinishBehind(Surface& s, Finish f, int ageMs, int revealMs, bool night = false);
-void paintFinishFront(Surface& s, Finish f, int ageMs, int revealMs, const rig::Anchors& at, int scale, bool gift);
+// Cut short, `left` of 4096 of it still shows: the flood drains, the rest
+// fades.
+void paintFinishBehind(Surface& s, Finish f, int ageMs, int revealMs, bool night = false, int left = 4096);
+void paintFinishFront(Surface& s, Finish f, int ageMs, int revealMs, const rig::Anchors& at, int scale, bool gift,
+                      int left = 4096);
 // The finish playing, if one is: which, how far into it and its reveal's
 // time (ms), and whether proud's bug comes too (Scenes::finishShow).
 struct FinishShow {
@@ -58,6 +63,14 @@ struct FinishShow {
   Finish finish = Finish::kLittle;
   int ageMs = 0, revealMs = 0;
   bool gift = false;
+};
+// A finish something else took the screen from, as it was then, and how much
+// of it is `left`, of 4096: over kFinishCutMs Boop eases to where it now
+// stands and what's round it goes. GelFace sets it, the painter draws it.
+constexpr uint32_t kFinishCutMs = 200;
+struct FinishCut {
+  FinishShow was;
+  int left = 0;
 };
 // Whether a finish's trophy is over Boop's head now: it takes the top of
 // the screen, so the top line gives way while it's up.

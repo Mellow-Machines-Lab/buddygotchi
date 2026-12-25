@@ -1089,7 +1089,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             guard let self, !popover.isShown else { return }
             if SlimeFeed.canShow { model.slime.preload() }
             popover.contentViewController?.view.layoutSubtreeIfNeeded()
-            SlimeStills.shared.want((SmallBoop.desks + [.awake, .asking, .asleep]).map { $0.snapshot(color: self.model.color) })
+            SmallBoop.warm(model.color)
             WorldScene.warm()
             warmPages(AppModel.slowPages)
         }

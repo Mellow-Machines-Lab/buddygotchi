@@ -106,6 +106,12 @@ struct CardShow {
   size_t sceneBytes = 0;
   int32_t sceneId = 0;
   uint32_t sceneMs = 0;
+  // Which blob the device's room holds whole now, 0 for none, whatever shows
+  // (the picture and the scene point into it): one that's leaving is only
+  // drawn while its bytes are still there.
+  int32_t roomId = 0;
+  // How much of it shows, 255 but while it's leaving: the face's to say.
+  int shows = 255;
   const char* next = "";
 };
 // The finished turn the brain's reaction is about (its `who`), while the
@@ -336,10 +342,15 @@ class Face {
   // to swipe or tap between, never the body's however near its rim. A face
   // that doesn't say has the lane's top.
   virtual int barTop() const { return kLaneTop; }
-  // A swipe between agents under way in the bar, `dx` canvas px across from
-  // where it began (0 for none), set before each frame: a face may move
-  // what it shows of the agent the screen follows with the finger.
+  // A swipe between agents under way, off the body, `dx` canvas px across
+  // from where it became one (0 for none), set before each frame: a face may
+  // move what it shows of the agent the screen follows with the finger.
   virtual void swipe(int dx) { (void)dx; }
+  // What a finger is pressing, set before each frame too: what rowAt says,
+  // or kPressCard for the card it holds. It answers at once, before the tap
+  // is one, and stops as soon as the finger is doing something else.
+  static constexpr int kPressCard = -4;
+  virtual void press(int what) { (void)what; }
   // A finger on the screen (down, at x, y on the 320 × 240 canvas) or
   // let go: a face may follow it, as the gel's dome leans into a stroke.
   virtual void finger(bool down, int x, int y) { (void)down, (void)x, (void)y; }

@@ -40,7 +40,7 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
   if (row.kind == 'd') return ink = rgb565(kSageRgb), "done";
   if (row.kind == 'f') return ink = rgb565(kClayRgb), "failed";
   if (row.kind == 'a') return ink = rgb565(kNarrationRgb), "replied";
-  if (row.kind == 'l') return ink = rgb565(kNarrationRgb), kStillWaiting;
+  if (row.kind == 'l') return ink = kPutOffInk, kStillWaiting;
   if (row.status() == Drawer::Status::kWorking)
     return ink = rgb565(kNarrationRgb), row.doing[0] ? row.doing : "working";
   return ink = rgb565(kGreyRgb), "resting";
@@ -124,13 +124,15 @@ int drawerPoses(const Surface& s, const Drawer& d, MiniPose* poses) {
   return n;
 }
 
-DrawerPose drawerPose(const Surface& s, const Drawer& d) {
+DrawerPose drawerPose(const Surface& s, const Drawer& d, const FinishPose& from) {
   const DrawerLayout l(s.width, s.height, s.corner);
   // Its foot from the floor to kPeekFoot, its size to kPeekScale.
   const int open = std::clamp(d.open, 0, 1000);
   DrawerPose p;
-  p.move.scale = 4096 - (4096 - kPeekScale) * open / 1000;
-  p.move.dy16 = (l.u(kPeekFoot) - floorY(s)) * 16 * open / 1000;
+  FinishPose peek;
+  peek.scale = kPeekScale, peek.dy16 = (l.u(kPeekFoot) - floorY(s)) * 16;
+  p.move = mixPose(from, peek, open * 4096 / 1000);
+  p.looks = 1000 - open, p.shows = 255 - 255 * std::min(open, kDrawerCovers) / kDrawerCovers;
   p.alone = l.top(d.open) <= floorY(s) - l.u(20);
   return p;
 }

@@ -144,6 +144,7 @@ struct BrainParts {
             guard let notice = m.notices else { return nil }
             var moment = Notices.Moment(at: now, wall: wall, time: time)
             moment.resting = core.resting(at: now)
+            moment.names = core.threadNames
             moment.needsYou = core.needsYouShowing
             moment.dozing = dozing
             moment.shown = notice.shown()

@@ -104,6 +104,8 @@ struct SettingsPage<Content: View>: View {
     /// It waits for macOS, so there's no going back yet.
     var waiting = false
     var folds = 0
+    /// The first step worth trying (`FittedScroll`).
+    var from = 0
     /// A line at the page's foot, with Quit; nil for none.
     var foot: String?
     @ViewBuilder var content: Content
@@ -125,7 +127,7 @@ struct SettingsPage<Content: View>: View {
                 }
             }
         } paper: {
-            FittedScroll(folds: folds) {
+            FittedScroll(folds: folds, from: from) {
                 VStack(alignment: .leading, spacing: Theme.deskGap) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, foot == nil ? Theme.gap : 0)

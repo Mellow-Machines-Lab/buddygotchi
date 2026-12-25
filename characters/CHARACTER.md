@@ -688,7 +688,8 @@ The exact layout of the gel's screen is in the
 3. One that **starts anywhere else** is the screen's: a swipe between agents, or
    nothing. A tap on the top line opens the front agent's thread.
 4. While something needs you, a tap anywhere above the bar opens that thread. A
-   finger held for a second dismisses it.
+   finger held for a second dismisses it, till it asks once more
+   (`Core.recall`).
 
 A face that does not say where its body is counts as all body. The timings are
 in `firmware/src/app/touch_gesture.h`.

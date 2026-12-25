@@ -94,7 +94,7 @@ The phrase is the first of these that applies:
 | Needs you | "needs your OK", "has a question", "has a plan", or "needs you" when the kind is not known | Amber, in a dark amber capsule from y 13 to 57, 18 px wider than the group at each end |
 | A turn finished | "done", "failed", or "replied" for a chat | Green, clay, grey |
 | Work | The work's term (The strip's words), then " · 3/7" when the agent has a to-do. "working" with no term yet | Grey. Clay for a failed call |
-| Put off | "still waiting": you held a finger on its request, which answered nothing | Grey |
+| Put off | "still waiting": you held a finger on its request, which answered nothing. It is the front agent once nothing works | A dim amber (`kPutOffInk`), its small Boop awake in the row with a dim amber dot |
 | Rest | "resting" | Grey |
 
 **When it hides:**
@@ -216,7 +216,9 @@ peek in over the top.
 - **Three rows show at once.** More scroll by whole rows, with a thumb at the
   right.
 - **It shuts** on its close button, a tap off the cells, a pull down, a BOOT
-  tap, a tap on a cell, or by itself a while after the last touch.
+  tap, a tap on a cell, a request, or by itself a while after the last touch.
+- **It takes the screen by steps.** It follows the finger from where the pull began. The top line, the
+  row and the desk are gone after the first fifth of its way, and Boop goes to it from wherever it stood.
 
 ## Touch
 
@@ -386,7 +388,9 @@ The details that matter:
 swipe. One that starts on the body is always a stroke. In the bar, the first
 35 px across or 38 px up decide: more across than up is a swipe, more up is the list's pull.
 While you swipe, the top line and the card follow a third of your finger's
-way, 90 px at most. On a switch they slide in over 0.32 s while Boop stays.
+way, 90 px at most, from where the swipe began. On a switch the name before goes on out for
+0.09 s, then the next slides in from the other side, 0.32 s in all, while Boop stays.
+One that needs you comes in at once. A swipe that comes back picks nobody.
 
 **Lane colours.** Every agent has its own colour from when Boop first sees it,
 and keeps it across turns. Its dot in the top line, the light under its small Boop (and under the big one while it is in
@@ -524,8 +528,15 @@ their own widths, so a limit is a room in px, not a count. Nothing under 14 px.
 | A loop, a few steps a second | What each other agent does | The small Boops in the row and the list | A few times a second at most |
 | Rise from below | Something arrives | Sign, the list | 0.3–0.4 s |
 | Slide sideways | You changed agent | The top line, a held card or picture. Boop stays | 0.32 s |
+| Fade out, then in | One thing takes another's place | The top line, the lane's words, a card, the desk beside a picture | 0.08–0.16 s out, 0.12 s in |
+| Drain | A finish is cut short | Its gold, trophy and confetti, as Boop comes down | 0.2 s |
+| Dimmer | Your finger is on it | A small Boop in the row, "+N", the top line, a card's words | At once, until it lifts |
 | Sway, lean, bob | You, at the Mac | Boop's body | Your speed, or a 1.6 s beat |
 | Hop, flinch | Boop's feeling about an outcome | Boop's body | 0.5–1.2 s, once |
+
+Only what leaves may fade. A request's top line is whole in its first frame, and
+the card or the gold still goes under it. A sign that replaces a sign takes its
+pill where it is.
 
 Under all of Boop's own moves the gel runs one motion layer (the slime's
 `CONTINUITY.md`, The motion layer). The body stretches tall as it moves fast,

@@ -3742,6 +3742,25 @@ constexpr const char* kTapped = "\"kind\":\"tap\"";
 
 }  // namespace
 
+// Pins a request that comes while a finger is still pulling the drawer
+// open: it shuts, and the finger, though it goes on up, pulls it no more.
+static void test_a_request_under_a_pull_shuts_the_drawer_for_good() {
+  DrawerRig b;
+  b.touch(160, 232, 160, 72, 800);
+  b.run(300);
+  TEST_ASSERT_GREATER_THAN_INT(100, b.open());
+  b.line("{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"attn\":{\"agent\":\"codex\","
+         "\"project\":\"api\",\"id\":7}}");
+  int before = b.open();
+  for (int i = 0; i < 40; ++i) {
+    b.run(20);
+    const int now = b.open();
+    TEST_ASSERT_LESS_OR_EQUAL_INT_MESSAGE(std::max(before, 0), now, "it opened again under the finger");
+    before = now;
+  }
+  TEST_ASSERT_EQUAL_INT(0, before);
+}
+
 // Pins BOOT on the open drawer: it only shuts it. The Mac hears it closed
 // and no tap, so it opens no thread.
 static void test_boot_only_shuts_the_open_drawer() {
@@ -3795,6 +3814,23 @@ static void test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px() {
   TEST_ASSERT_EQUAL_INT(0, d.count("\"did\":\"pick\""));
   d.run(app::Device::kDrawerMs);
   TEST_ASSERT_EQUAL_INT(0, d.open());
+}
+
+// Pins how a pull starts: once the finger has gone kDrawerPullPx the drawer
+// follows it from there, so its first step is the finger's own, never those
+// 22 px at once.
+static void test_a_pull_starts_with_no_jump() {
+  DrawerRig b;
+  b.hal.touching = true, b.hal.touchX = 160;
+  int before = 0;
+  for (int up = 0; up <= 100; up += 2) {
+    b.hal.touchY = 232 - up;
+    b.run(20);
+    const int now = b.open();
+    TEST_ASSERT_LESS_OR_EQUAL_INT_MESSAGE(2 * 1000 / testface::WrappedFace::kTravel + 1, now - before, "it jumped");
+    before = now;
+  }
+  TEST_ASSERT_GREATER_THAN_INT(400, before);
 }
 
 // Pins the bar (Face::barTop): a touch that starts there, under the desk,
@@ -3868,6 +3904,90 @@ static void test_the_bar_decides_swipe_pull_and_taps() {
     TEST_ASSERT_EQUAL_INT(0, b.count(kOpened));
     TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
   }
+}
+
+// Pins a swipe that starts on an agent in the row and comes back to it: it
+// was a swipe, so it opens nobody.
+static void test_a_swipe_that_comes_back_picks_nobody() {
+  DrawerRig b(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"w0w1i2\",\"pipi\":[31,32,33],"
+      "\"watch\":0}");
+  const int x = testface::StubFace::kItemW / 2;
+  const auto at = [&](int to, int ms) {
+    b.hal.touching = true, b.hal.touchX = to, b.hal.touchY = 230;
+    b.run(uint32_t(ms));
+  };
+  for (const int to : {x, x + 15, x + 30, x + 15, x}) at(to, 40);
+  b.hal.touching = false, b.hal.lifted = true;
+  b.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.count("\"did\":\"watch\""), b.usb.text.c_str());
+}
+
+// Pins what a finger is answered with before it lets go. What it presses
+// (Face::press) is told on the next frame: an agent in the row, "+N", the top
+// line, a card, and a row of the open list, lit as a picked one is; and none
+// of it once the finger goes across. A swipe off the body moves the front
+// agent's things wherever it is, not in the bar alone, and starts with no
+// jump; one on the body moves none.
+static void test_a_finger_is_answered_as_it_goes_down() {
+  constexpr const char* kCrew =
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"i0w1w2\",\"pipi\":[31,32,33],"
+      "\"crewn\":9,\"watch\":1,\"who\":\"claude\"}";
+  const auto down = [](DrawerRig& b, int x, int y) {
+    b.hal.touching = true, b.hal.touchX = x, b.hal.touchY = y;
+    b.run(20);
+  };
+  const auto up = [](DrawerRig& b) {
+    b.hal.touching = false, b.hal.lifted = true;
+    b.run(500);  // past a bounce
+  };
+  using render::Face;
+  const int item = testface::StubFace::kItemW;
+  DrawerRig b(kCrew);
+  const struct {
+    int x, y, what;
+  } presses[] = {{item / 2, 230, 0},
+                 {testface::StubFace::kMoreX + 20, 230, Face::kRowMore},
+                 {20, 10, Face::kRowHead},
+                 {20, 100, Face::kRowNone},
+                 {160, 100, Face::kRowNone}};
+  for (const auto& p : presses) {
+    down(b, p.x, p.y);
+    TEST_ASSERT_EQUAL_INT(p.what, b.face->pressed);
+    up(b);
+    TEST_ASSERT_EQUAL_INT(Face::kRowNone, b.face->pressed);
+    if (p.what == Face::kRowMore) b.touch(160, 10, 160, 10, 60), b.run(1000);  // shuts the list
+  }
+  for (const int y : {10, 100, 230}) {
+    down(b, 20, y);
+    int before = 0;
+    for (int x = 20; x <= 100; x += 4) {
+      down(b, x, y);
+      TEST_ASSERT_LESS_OR_EQUAL_INT(4, b.face->swiped - before);
+      before = b.face->swiped;
+    }
+    TEST_ASSERT_EQUAL_INT(80 - app::Device::kDrawerPullPx, before);
+    TEST_ASSERT_EQUAL_INT(Face::kRowNone, b.face->pressed);
+    up(b);
+    TEST_ASSERT_EQUAL_INT(0, b.face->swiped);
+  }
+  down(b, 100, 100), down(b, 200, 100);
+  TEST_ASSERT_EQUAL_INT(0, b.face->swiped);
+  up(b);
+
+  DrawerRig c(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"vol\":0,\"card\":{\"a\":1,\"k\":\"s\",\"t\":\"fixing\",\"d\":"
+      "\"2 of 5\",\"at\":[1,2]}}");
+  c.run(1000);
+  down(c, 160, 175);
+  TEST_ASSERT_EQUAL_INT(Face::kPressCard, c.face->pressed);
+
+  DrawerRig d;
+  d.pullOpen();
+  down(d, 160, 85);
+  TEST_ASSERT_EQUAL_INT(1, d.face->drawn->picked);
+  down(d, 160, 125);  // now it scrolls or drags
+  TEST_ASSERT_EQUAL_INT(-1, d.face->drawn->picked);
 }
 
 // Pins "+N" and the top line (Face::rowAt). A tap on "+N" opens the list,
@@ -4428,8 +4548,12 @@ int main() {
   RUN_TEST(test_a_failures_sign_goes_when_the_check_passes);
   RUN_TEST(test_the_pointer_and_the_newest_tags_are_read);
   RUN_TEST(test_boot_only_shuts_the_open_drawer);
+  RUN_TEST(test_a_request_under_a_pull_shuts_the_drawer_for_good);
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
+  RUN_TEST(test_a_pull_starts_with_no_jump);
   RUN_TEST(test_the_bar_decides_swipe_pull_and_taps);
+  RUN_TEST(test_a_swipe_that_comes_back_picks_nobody);
+  RUN_TEST(test_a_finger_is_answered_as_it_goes_down);
   RUN_TEST(test_more_opens_the_list_and_the_top_line_the_thread);
   RUN_TEST(test_a_tap_on_an_agent_with_no_number_sends_nothing);
   RUN_TEST(test_needs_you_leaves_the_row_its_taps);

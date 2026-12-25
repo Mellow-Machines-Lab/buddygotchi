@@ -12,17 +12,18 @@ struct SettingsPane: View {
 
     var body: some View {
         let trouble = model.boardTrouble
-        SettingsPage(model: model, title: "Settings", folds: 2, foot: "") {
+        SettingsPage(model: model, title: "Settings", folds: 2, from: trouble != nil ? 2 : offers ? 1 : 0, foot: "") {
             if let trouble { NoticeBox(notice: trouble) }
             if model.status != nil {
-                if !lively, trouble == nil { offer }
+                if offers { offer }
                 ShowMyAgents(model: model)
             }
             DeskRows { rows }
         }
     }
 
-    private var lively: Bool { model.status?.settings.tier != .standard }
+    /// Lively is off, so the page offers it, unless its board's trouble comes first.
+    private var offers: Bool { model.status?.settings.tier == .standard && model.boardTrouble == nil }
 
     private var offer: some View {
         HStack(spacing: Theme.gapMid) {

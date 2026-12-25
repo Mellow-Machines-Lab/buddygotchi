@@ -1,0 +1,17 @@
+{
+  "name": "A request you put off still waits, and shows again once",
+  "case": "claude on \"api\" asks for a yes while claude also works on \"docs\". The person holds a finger on the request: it leaves the screen. Docs finishes; nothing works now, and Boop stays awake, as api waits still. Half an hour on, the request shows again. The person holds it off a second time, and it doesn't come back.",
+  "why": "Core.recall: a request put off shows again once, after Core.putOffMs or as you come back after a while; Core.dozedOff: nothing dozes while a request waits",
+  "scripted": true,
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "api", "prompt": "add the search route"},
+    {"event": "turn started", "at": "10s", "session": "s2", "workspace": "docs", "prompt": "write the readme"},
+    {"event": "needs you", "at": "2m", "session": "s1", "workspace": "api", "expect": {"needs": "shown"}},
+    {"event": "gesture", "at": "2m10s", "kind": "dismiss", "expect": {"needs": "none"}},
+    {"event": "turn finished", "at": "4m", "session": "s2", "workspace": "docs"},
+    {"event": "wait", "at": "31m", "expect": {"needs": "none", "doing": "idle"}},
+    {"event": "wait", "at": "33m", "expect": {"needs": "shown"}},
+    {"event": "gesture", "at": "34m", "kind": "dismiss", "expect": {"needs": "none"}},
+    {"event": "wait", "at": "2h30m", "expect": {"needs": "none", "doing": "idle"}}
+  ]
+}

@@ -135,6 +135,12 @@ struct SmallBoop: Hashable {
 }
 
 extension SmallBoop {
+    /// Draws every look your agents can have, in Boop's colour, before a
+    /// page needs one.
+    @MainActor static func warm(_ color: Int) {
+        SlimeStills.shared.want((desks + [.awake, .asking, .asleep]).map { $0.snapshot(color: color) })
+    }
+
     /// The look an agent has: asking while it needs you, asleep while it
     /// rests, and as its finish went while that is news. `atDesk`, one at
     /// work is at its desk, doing it; with no room for a desk, it's awake.

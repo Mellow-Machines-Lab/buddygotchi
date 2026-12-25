@@ -12,6 +12,7 @@
 // through the rig's layer stack, the face's own too.
 #pragma once
 #include "render/face.h"
+#include "render/gel/card.h"
 #include "render/gel/drawer.h"
 #include "render/gel/engine.h"
 #include "render/gel/gaze.h"
@@ -122,6 +123,8 @@ class GelFace final : public Face {
   int barTop() const override { return kBarTopCanvas; }
   // The top line follows it (render/gel/lane.h, dragSwitch).
   void swipe(int dx) override;
+  // What it's on answers (pressItem).
+  void press(int what) override;
   // The row's agents and "+N", and the top line, as the last frame drew
   // them (render/gel/row.h).
   int rowAt(const Strip& strip, int x, int y) const override;
@@ -335,10 +338,10 @@ class GelFace final : public Face {
   // The marks, by MarkBy less one: the key's ticks, the notes, the ear's
   // sound, the muted mic. The ear's is the hand's at its ear too (ear),
   // on earSide_, -1 the left: the Mac gone to the other side, it goes in
-  // before it comes out there.
+  // before it comes out there; and so does the mic, on micSide_.
   static constexpr int kMarks = 4;
   rig::Ramp marks_[kMarks];
-  int earSide_ = 1;
+  int earSide_ = 1, micSide_ = 1;
   bool pointer_ = false, pointerNear_ = false;
   int pointerX_ = 0, pointerY_ = 0;
   // What it follows on the rig's channels, over the mixer's: the lean, the
@@ -461,11 +464,29 @@ class GelFace final : public Face {
   // last frame drew it.
   CardShow card_;
   bool cardDrawn_ = false;
-  // Whether it's up, since when, or since when it has gone; and how far it
-  // lifted the body, px.
+  // Whether it's up, and since when. The one the last frames drew is kept, to
+  // fade when it leaves (kCardGoesMs): `leaving_`, what of it shows now, or
+  // null. The next one comes up once it has gone.
   void followCard(uint32_t t);
-  bool cardUp_ = false;
-  uint32_t cardUpAt_ = 0;
+  bool cardUp_ = false, covered_ = false;  // covered_: a sign had its place
+  uint32_t cardUpAt_ = 0, keptAt_ = 0;
+  CardKept kept_, *leaving_ = nullptr;
+  // The desk goes as Boop leaves it for a picture or a scene, and comes back
+  // as Boop does (Engine::deskShows): on its way since deskAt_.
+  void followDesk(uint32_t t);
+  bool deskAway_ = false;
+  int deskFrom_ = 255;
+  uint32_t deskAt_ = 0;
+  // A finish as the last frame drew it, for one that's cut short
+  // (Engine::finishCut).
+  void followFinish(uint32_t t);
+  FinishShow finish_;
+  uint32_t finishAt_ = 0;
+  // The press's dip (SceneShow::dy) eases in and out over a few frames:
+  // where it is now, sixteenths of a px, as of the last frame, drawnAt_.
+  void followDip(int dy, uint32_t t);
+  int dip16_ = 0;
+  uint32_t drawnAt_ = 0;
   // The show's scene it acts out (render/gel/show_scene.h): which, from when,
   // and the pose it left it in, which it comes back to its own from.
   void showScene(uint32_t t);

@@ -80,8 +80,14 @@ struct DrawerLayout {
 struct DrawerPose {
   FinishPose move;
   bool alone = false;
+  // How much of the screen it comes up over still shows, 255 to 0 over the
+  // first kDrawerCovers of its way; and how much of where a scene had Boop
+  // look, thousandths.
+  int shows = 0, looks = 0;
 };
-DrawerPose drawerPose(const Surface& s, const Drawer& d);
+constexpr int kDrawerCovers = 200;
+// `from`: where Boop stood, by a card's picture or in a scene, or home.
+DrawerPose drawerPose(const Surface& s, const Drawer& d, const FinishPose& from = {});
 
 // The cells' small Boops: the poses of the cells that show, first to last,
 // each its sprite slot (render/gel/mini.h), as paintDrawer draws them; how

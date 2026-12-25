@@ -61,15 +61,19 @@ public enum ShowPicture {
     /// (`Device::kShowBytes`). A busier one goes with its headline alone.
     public static let mostBytes = 12 * 1024
 
+    /// An SVG's letters: rounded, as the board's own are.
+    static let letters = "Arial Rounded MT Bold, Helvetica, sans-serif"
+
     /// The picture's colours, a byte a pixel, row by row; nil when it
-    /// can't be drawn here.
-    public static func indices(_ show: Show) -> [UInt8]? {
+    /// can't be drawn here. `smooth` draws the soft edges of an SVG's ink
+    /// and dim in greys: the board shows a picture on black.
+    public static func indices(_ show: Show, smooth: Bool = true) -> [UInt8]? {
         #if canImport(AppKit)
         let image: NSImage?
         var rules = false
         if let svg = show.svg {
             let drawn = svg.replacingOccurrences(of: "currentColor", with: laneSentinel)
-                .replacingOccurrences(of: "<svg ", with: "<svg font-family=\"Menlo, monospace\" ")
+                .replacingOccurrences(of: "<svg ", with: "<svg font-family=\"\(letters)\" ")
             image = NSImage(data: Data(drawn.utf8))
             rules = true
         } else {
@@ -98,6 +102,11 @@ public enum ShowPicture {
         var out = [UInt8](repeating: 0, count: w * h)
         for i in 0..<(w * h) {
             let a = Int(data[i * 4 + 3])
+            if smooth, rules, a >= 24, a < 232,
+               let grey = edge(Int(data[i * 4]), Int(data[i * 4 + 1]), Int(data[i * 4 + 2]), alpha: a) {
+                out[i] = grey
+                continue
+            }
             guard a >= 128 else { continue }
             // Premultiplied: back to the colour itself.
             let r = Int(data[i * 4]) * 255 / a, g = Int(data[i * 4 + 1]) * 255 / a, b = Int(data[i * 4 + 2]) * 255 / a
@@ -108,6 +117,16 @@ public enum ShowPicture {
         return nil
         #endif
     }
+
+    /// A half-covered pixel's grey, from its colour over black, or nil when
+    /// it's an edge of a colour, which has no darker steps.
+    static func edge(_ r: Int, _ g: Int, _ b: Int, alpha: Int) -> UInt8? {
+        guard max(r, g, b) - min(r, g, b) <= 24 * alpha / 255 else { return nil }
+        let level = (r + g + b) / 3
+        return UInt8([0, 15, 7, 8, 9, 10, 11, 2, 12, 13, 1].min { abs(grey($0) - level) < abs(grey($1) - level) } ?? 0)
+    }
+
+    private static func grey(_ i: Int) -> Int { (palette[i].r + palette[i].g + palette[i].b) / 3 }
 
     /// The nearest colour's index: among the rule colours and the lane's
     /// for an SVG, among all but the lane's for a PNG.
@@ -145,8 +164,12 @@ public enum ShowPicture {
     /// The coded picture for the board, or nil when it can't be drawn or is
     /// too busy for the board's room.
     public static func bytes(_ show: Show) -> Data? {
-        guard let indices = indices(show) else { return nil }
-        let coded = encode(indices)
-        return coded.count <= mostBytes ? coded : nil
+        // Soft edges cost bytes: a busy picture goes with hard ones.
+        for smooth in show.svg == nil ? [false] : [true, false] {
+            guard let indices = indices(show, smooth: smooth) else { return nil }
+            let coded = encode(indices)
+            if coded.count <= mostBytes { return coded }
+        }
+        return nil
     }
 }

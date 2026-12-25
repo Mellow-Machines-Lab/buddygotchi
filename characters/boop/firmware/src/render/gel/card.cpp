@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include "render/font.h"
 #include "render/gel/frame.h"
@@ -94,16 +95,19 @@ void paintCardHead(Raster& r, const char* agent, const char* beside, const char*
   const Surface& s = r.s;
   const CardClose x = cardClose(s);
   constexpr int kArm = CardClose::kArm, kGap = 12;
-  r.line({x.x - kArm, x.y - kArm}, {x.x + kArm, x.y + kArm}, 3, kCloseInk);
-  r.line({x.x - kArm, x.y + kArm}, {x.x + kArm, x.y - kArm}, 3, kCloseInk);
+  if (agent) {
+    r.line({x.x - kArm, x.y - kArm}, {x.x + kArm, x.y + kArm}, 3, kCloseInk);
+    r.line({x.x - kArm, x.y + kArm}, {x.x + kArm, x.y - kArm}, 3, kCloseInk);
+  }
   // Whose it is, clear of the x on both sides, so it stays in the middle.
   const Font& f = kLarge;
   const int top = x.y - f.h / 2, room = s.width - 2 * std::max(s.inset(top, top + f.h) + 6, s.width - x.x + 3 * kArm);
   // What's beside it only where both are whole.
-  const bool more = beside && *beside && stringWidth(f, agent) + kGap + stringWidth(f, beside) <= room;
-  const int bw = more ? stringWidth(f, beside) + kGap : 0, name = std::min(stringWidth(f, agent), room - bw);
+  const bool more = agent && beside && *beside && stringWidth(f, agent) + kGap + stringWidth(f, beside) <= room;
+  const int bw = more ? stringWidth(f, beside) + kGap : 0,
+            name = agent ? std::min(stringWidth(f, agent), room - bw) : 0;
   const int left = (s.width - name - bw) / 2 + dx;
-  text(r, f, left, top, agent, lane, room - bw);
+  if (agent) text(r, f, left, top, agent, lane, room - bw);
   if (more) text(r, f, left + name + kGap, top, beside, kQuiet);
   // The title: one too long for the sign's font is whole in the smaller one.
   const auto wide = [&](const Font& g) {
@@ -193,15 +197,39 @@ void paintHelpers(Raster& r, const CardShow& c, uint16_t ink, int dx) {
 }
 }  // namespace
 
+bool sameCard(const CardShow& a, const CardShow& b) {
+  return a.slot == b.slot && a.index == b.index && a.pic == b.pic && a.sceneId == b.sceneId && !a.scene == !b.scene &&
+         a.result == b.result && !std::strcmp(a.headline, b.headline);
+}
+
+void CardKept::keep(const CardShow& c) {
+  card = c;
+  const auto own = [](char* to, size_t size, const char*& from) {
+    std::snprintf(to, size, "%s", from ? from : "");
+    from = to;
+  };
+  own(text, sizeof text, card.text), own(small, sizeof small, card.small), own(agent, sizeof agent, card.agent);
+  own(headline, sizeof headline, card.headline), own(step, sizeof step, card.step);
+  own(next, sizeof next, card.next);
+  for (int i = 0; i < CardShow::kRows; ++i) own(file[i], sizeof file[i], card.file[i]);
+}
+
 void paintCard(Surface& s, const CardShow& c, bool row, int dx) {
   if (!s.pixels || !c.on) return;
   Raster r{s};
   // Sliding in as you switch agents (switchDx): faded by how far off it is.
-  r.fade = upBy(c) * 255 / 1000 * (2 * kSwitchPx - std::min(std::abs(dx), kSwitchPx)) / (2 * kSwitchPx);
+  r.fade = upBy(c) * c.shows / 1000 * (2 * kSwitchPx - std::min(std::abs(dx), kSwitchPx)) / (2 * kSwitchPx);
   const uint16_t lane = laneInkOr(c.slot, kNoLane);
   char title[32], line[48];
-  paintCardHead(r, c.agent && *c.agent ? c.agent : "agent", row ? besideOf(c, line, sizeof line) : nullptr,
-                titleOf(c, title, sizeof title), lane, dx);
+  const int whole = r.fade;
+  if (pressedItem() == Face::kPressCard) r.fade = whole * kPressedDim / 255;
+  // Leaving with no name of its own (paintFrame): the top line is back there.
+  paintCardHead(r,
+                !c.agent && c.shows < 255 ? nullptr
+                : c.agent && *c.agent     ? c.agent
+                                          : "agent",
+                row ? besideOf(c, line, sizeof line) : nullptr, titleOf(c, title, sizeof title), lane, dx);
+  r.fade = whole;
   if (!cardPictured(c)) return;
   if (c.pic == 's')
     paintShow(r, c, lane, dx);
@@ -213,7 +241,7 @@ void paintCard(Surface& s, const CardShow& c, bool row, int dx) {
 
 void paintCardFloor(Surface& s, const CardShow& c) {
   Raster r{s};
-  r.fade = upBy(c) * 255 / 1000;
+  r.fade = upBy(c) * c.shows / 1000;
   r.round(kSide, rows(s, CardLayout::kFloorY) - 3, s.width - 2 * kSide, 6, 3, kFloor);
 }
 
@@ -222,7 +250,7 @@ bool cardHasFoot(const CardShow& c) { return c.on && !c.scene && !cardPictured(c
 void paintCardFoot(Surface& s, const CardShow& c) {
   Raster r{s};
   r.limit = s.height;
-  r.fade = upBy(c) * 255 / 1000;
+  r.fade = upBy(c) * c.shows / 1000;
   // Its step's bar and those before it in the agent's colour.
   constexpr int kWide = 42, kTall = 7, kGap = 10, kRoom = 370;
   const int steps = std::max(1, c.b), n = std::min(steps, 12);
@@ -243,7 +271,7 @@ uint32_t cardFootKey(const CardShow& c) {
   uint32_t key = 2166136261u;
   char room[48];
   for (const char* p = lineOf(c, room, sizeof room); *p; ++p) key = (key ^ uint8_t(*p)) * 16777619u;
-  for (const int v : {upBy(c), c.a, c.b, c.slot}) key = (key ^ uint32_t(v)) * 16777619u;
+  for (const int v : {upBy(c), c.shows, c.a, c.b, c.slot}) key = (key ^ uint32_t(v)) * 16777619u;
   return key | 1;
 }
 
