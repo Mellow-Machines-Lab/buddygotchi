@@ -25,6 +25,9 @@ constexpr uint16_t kSheet = rgb565(0, 0, 0), kCell = kSheet, kCellAsks = rgb565(
 constexpr int kCellRadius = 20, kCornerGap = 4, kMargin = 12;
 // How far the sheet's corners round as it opens, at its whole.
 constexpr int kSheetRadius = 20;
+// How far open the sheet hides all behind it.
+constexpr int kWholeAt = 200;
+static_assert(kCell == kSheet, "a plain cell needn't be drawn on the sheet");
 // A thumb kThumbW × kThumbH beside the cells says how far down the list is.
 constexpr int kThumbW = 3, kThumbH = 40;
 constexpr int kFadeRows = DrawerLayout::kFadeRows;
@@ -50,12 +53,13 @@ const char* doingOf(const Drawer::Row& row, uint16_t& ink) {
 
 // One cell, sprite `slot`: its small Boop, the thread's name and under it
 // what it does now; inside `list`, the list's rows, and the raster's own
-// bounds.
+// bounds. `onSheet` once the sheet under it hides all that's behind.
 void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y, bool picked, int slot,
-          const Box& list) {
+          const Box& list, bool onSheet) {
   const int cw = l.cellW(), ch = l.cellH();
   const bool asks = pipAsks(row.kind);
-  r.round(x, y, cw, ch, kCellRadius, picked ? kCellPicked : asks ? kCellAsks : kCell);
+  // A plain cell is the sheet's own black: over a whole one, it's there.
+  if (picked || asks || !onSheet) r.round(x, y, cw, ch, kCellRadius, picked ? kCellPicked : asks ? kCellAsks : kCell);
   int mw, mh;
   miniSize(r.s, mw, mh);
   if (slot >= 0) {
@@ -119,7 +123,7 @@ void tendCells(Surface& s, const DrawerLayout& l, const Drawer& d) {
       std::fill(s.pixels + y * s.width + b.x0, s.pixels + y * s.width + b.x1, uint16_t(0));
     r.bounds = b;
     cell(r, l, *row, l.cellX(first + k), l.cellTop(d.open, first + k) - l.px(d.scroll), first + k == d.picked, k,
-         {0, l.listTop(d.open), s.width, s.height});
+         {0, l.listTop(d.open), s.width, s.height}, true);
     fadeFoot(s, b);
   }
 }
@@ -212,7 +216,7 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, uint32_t key) 
   r.limit = s.height;
   const int top = l.top(d.open), open = std::clamp(d.open, 0, 1000);
   // The sheet, black, its corners rounding as it comes.
-  r.alpha = std::min(255, open * 255 / 200);
+  r.alpha = std::min(255, open * 255 / kWholeAt);
   const int radius = l.u(kSheetRadius) * open / 1000;
   // Only over the rows with something in them: the rest are black already,
   // and painting them again took a quarter of the list's frame.
@@ -259,7 +263,7 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, uint32_t key) 
     for (int i = first; i <= last; ++i) {
       const int y = l.cellTop(d.open, i) - scrolled, cx = l.cellX(i);
       if (const Drawer::Row* at = d.at(i))
-        cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1, list);
+        cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1, list, open >= kWholeAt);
       else
         r.round(cx, y, l.cellW(), l.cellH(), kCellRadius, kCell);
     }
