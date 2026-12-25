@@ -35,9 +35,9 @@ limit: how much of an agent's limit is left, in percent, when Boop first says so
 - [poked tense] cross
 - [poked often] cross
 - [poked playful] play
-- [poked working] cross
 - [poked happy] play
 - [poked proud] play
+- [poked working] cross
 - [poked company] play
 - [poked rested] play
 - [poked] cross
