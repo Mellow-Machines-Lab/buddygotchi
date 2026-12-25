@@ -308,8 +308,7 @@ moods, the memory and the recorded voice stay the same.
 
 `souls/classic.md` alone also sets the check-ins, in its front matter:
 `working_heartbeat` (seconds between check-ins on a turn, Boop's `240-360`)
-and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`, twice that
-with no agent open).
+and `idle_heartbeat` (seconds between idle ones, Boop's `900-1800`).
 
 ### `manners.md`
 
@@ -321,11 +320,14 @@ tag of any row: to have a sad Boop turn away at your lock too, add
 
 A finish has four moments here: `finish` (how big), `card` (where another
 agent's says whose it was), `line` (which of an agent's lines fit) and `ask`
-(whether a high five may follow). `[finish win sad] small` keeps a sad Boop's
-win small; take it out and a win of 15 minutes is a gold
-rush again. `partly` is a turn
-whose last message says part of it isn't working, and `fedup` one whose prompt
-of yours sounded fed up.
+(whether it may ask for a touch, such as a high five). `[finish win sad] small`
+keeps a sad Boop's win small; take it out and a win of 15 minutes is a gold
+rush again. `partly` is a turn whose last message says part of it isn't
+working, and `fedup` one whose prompt of yours sounded fed up.
+
+`lock` and `ask` keep it from nagging: `[lock said] slight` says good night
+once, and `[ask back] no` keeps a hello's ask to the day's first and to hours
+away.
 
 `limit` says from what percent left Boop first tells you of an agent's limit:
 `[limit] 10`, and `[limit fast] 50` where it would run out early at this pace.
@@ -424,7 +426,8 @@ tag is the reply, and more tags narrow it: `[hello morning] morning!`,
 beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". The tags of
 your words' row in `words.md` narrow it too: good news gets a `news` line,
 `[thanks news] go you!`, and a sorry a `sorry` one. A `huh` plays as `dunno` at
-a question, and as `listen` at something you told it.
+a question, and as `listen` at something you told it. "Happy halloween" gets a
+`holiday` line back.
 A `status` reply needs no line: it holds up a fact, such as `2 working, 1 idle`.
 A `hush` makes Boop quiet for half an hour. The `bye` lines also show at your
 lock of the Mac.
@@ -585,7 +588,7 @@ shows when no Moment plays.
 | State | When it shows | Sent by |
 | --- | --- | --- |
 | `idle` | Agents are open, and none is working | the Mac |
-| `asleep` | You are away or the Mac is locked with no agent open, or all has rested for an hour by day, 10 minutes at night | the Mac |
+| `asleep` | You are away or the Mac is locked with no agent open, or all has rested for an hour by day, 10 minutes at night, your hands too | the Mac |
 | `working` | An agent works, with nothing more exact to show. In chat mode, `act` says the stage (below) | the Mac |
 | `tool_use` | Typing: an agent edits, plans or uses any other tool | the Mac |
 | `analyzing` | Looking: an agent reads or searches | the Mac |

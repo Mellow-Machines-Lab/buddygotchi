@@ -32,6 +32,8 @@
 - [idle quiet] quiet day...
 - [idle busy] busy day...
 - [idle] still here, u?
+- [idle] hm hm hmmm...
+- [idle] boop.
 - [notice waiting] {agent}'s waiting
 - [notice waiting] {agent} sits idle
 - [notice waiting] {agent}'s done
@@ -178,7 +180,6 @@
 - [noticing mail many take=noticing.mail-many-2] {n} messages today. popular!
 - [noticing mail many take=noticing.mail-many-3] your inbox is on fire
 - [noticing mail burst take=noticing.mail-burst-1] someone really wants you
-- [noticing mail burst take=noticing.mail-burst-2] {n} messages, just now!
 - [noticing mail burst take=noticing.mail-burst-3] they're all writing at once
 - [noticing mail quiet take=noticing.mail-quiet-1] quiet inbox today. nice
 - [noticing mail quiet take=noticing.mail-quiet-2] no mail. peaceful

@@ -16,7 +16,7 @@ final class RemarksTests: XCTestCase {
     /// day's wins, today's, the run this win made, your best run before
     /// it, and the skits since a remark.
     func usual(turns: Int = 10, firsts: Int = 5, breaks: Int = 5, days: [Int] = [2, 2, 2, 2, 2], today: Int = 2, run: Int64 = 1,
-               best: Int64 = 0, since: Int? = nil, stops: [Int] = []) -> Normals.Usual {
+               since: Int? = nil, stops: [Int] = []) -> Normals.Usual {
         var u = Normals.Usual()
         u.turnsMs = Array(repeating: 20 * 60_000, count: turns)
         u.firstMinutes = Array(repeating: 240, count: firsts)
@@ -24,7 +24,6 @@ final class RemarksTests: XCTestCase {
         u.winsADay = days
         u.winsToday = today
         u.run = run
-        u.bestRun = best
         u.skitsSinceRemark = since
         u.stopMinutes = stops
         return u
@@ -66,17 +65,11 @@ final class RemarksTests: XCTestCase {
         XCTAssertNil(pick(win(minutes: 9, tools: 0), usual()), "no calls: not a turn your usual counts")
     }
 
-    /// Pins `run`: the 3rd win in a row, or a new best run of 4 or more,
-    /// your usual's own run of wins (`Normals.run`), never the view's quick
-    /// wins in a row, which count chat turns.
+    /// Pins `run`: the 3rd, 5th, 10th or 25th win in a row, your usual's own
+    /// run of wins (`Normals.run`), never the view's quick wins in a row,
+    /// which count chat turns.
     func testRun() {
-        XCTAssertEqual([Remarks.runAt, Remarks.bestRunFrom], [3, 4])
-        XCTAssertEqual(pick(win(), usual(run: 3, best: 9)), "run")
-        XCTAssertNil(pick(win(), usual(run: 2)))
-        XCTAssertEqual(pick(win(), usual(run: 4, best: 3)), "run", "a new best")
-        XCTAssertNil(pick(win(), usual(run: 4, best: 4)), "the same best isn't new")
-        XCTAssertNil(pick(win(), usual(run: 5, best: 6)))
-        XCTAssertEqual(pick(win(), usual(run: 7, best: 6)), "run")
+        XCTAssertEqual((1...30).filter { pick(win(), usual(run: $0)) == "run" }, [3, 5, 10, 25], "a few marks, never each win")
         XCTAssertEqual(pick(win(), usual(turns: 2, firsts: 0, breaks: 0, days: [], run: 3)), "run", "it needs nothing kept but a usual")
         XCTAssertNil(pick(win(inARow: 3), usual(run: 1)), "two chat turns and a win: one win")
     }
@@ -98,11 +91,25 @@ final class RemarksTests: XCTestCase {
         XCTAssertNil(Remarks.number("fast", usual: usual()))
     }
 
-    /// Pins `first`: today's first win, a turn your usual counts.
+    /// Pins `first`: today's first win, a turn your usual counts, over
+    /// the run it makes.
     func testFirst() {
         XCTAssertEqual(pick(win(), usual(today: 1)), "first")
+        XCTAssertEqual(pick(win(), usual(today: 1, run: 5)), "first", "the 5th in a row, since yesterday")
         XCTAssertNil(pick(win(), usual(today: 2)))
         XCTAssertNil(pick(win(tools: 0), usual(today: 1)), "no calls: not a win")
+    }
+
+    /// Pins the rest: "first one today" isn't said each morning. The next
+    /// remark that fits takes its place, and one with a number, whose words
+    /// change, needs none.
+    func testARemarkRests() {
+        XCTAssertEqual(Remarks.restDays, 2)
+        var u = usual(today: 1)
+        u.remarkedLately = ["first", "run"]
+        XCTAssertNil(pick(win(), u))
+        u.run = 5
+        XCTAssertEqual(pick(win(), u), "run", "5 in a row, after 3")
     }
 
     /// Pins `lateOne`: a win an hour or more past the hour you usually
@@ -115,7 +122,7 @@ final class RemarksTests: XCTestCase {
         XCTAssertEqual(pick("win", win(), usual(stops: stops), minutes: 840), "lateOne")
         XCTAssertNil(pick("win", win(), usual(stops: stops), minutes: 839))
         XCTAssertNil(pick("win", win(), usual(stops: [780, 780, 780, 780]), minutes: 900), "no usual hour yet")
-        XCTAssertEqual(pick("win", win(), usual(today: 1, stops: stops), minutes: 840), "lateOne", "over the day's first")
+        XCTAssertEqual(pick("win", win(), usual(today: 1, stops: stops), minutes: 840), "first", "the day's first is the news, whatever the hour")
     }
 
     /// Pins `early` and `late`: the first time you show up today, 45
@@ -144,7 +151,7 @@ final class RemarksTests: XCTestCase {
 
     /// Pins the order: when two fit, the first in the table wins.
     func testTheFirstThatFitsWins() {
-        XCTAssertEqual(Remarks.all, ["fast", "slow", "run", "five", "ten", "best", "lateOne", "first", "early", "late", "soon", "longBreak"])
+        XCTAssertEqual(Remarks.all, ["fast", "slow", "first", "run", "five", "ten", "best", "lateOne", "early", "late", "soon", "longBreak"])
         XCTAssertEqual(pick(win(minutes: 9), usual(today: 5, run: 3)), "fast")
         XCTAssertEqual(pick(win(minutes: 41), usual(today: 5, run: 3)), "slow")
         XCTAssertEqual(pick(win(), usual(today: 5, run: 3)), "run")
@@ -445,6 +452,7 @@ final class RemarksTests: XCTestCase {
             played(last: 1, "skipped", why: "late")
             XCTAssertEqual(skipped.flatMap { runtime.harness.log.view(now: now).ended($0.seq) }?["outcome"]?.string, "failed")
             XCTAssertNil(normals()?.skitsSinceRemark, "a remark skipped counts for nothing")
+            XCTAssertEqual(normals()?.days.last?.remarks ?? [], [], "nor does it rest")
 
             // The next win: the remark again, which plays.
             clock.now += 60_000
@@ -459,6 +467,7 @@ final class RemarksTests: XCTestCase {
             XCTAssertTrue(Signs.remark(RuntimeTests.steering.signs, "fast").contains(words ?? ""), "\(fast)")
             XCTAssertEqual(record()?[Normals.remarkFact]?.string, "fast")
             XCTAssertEqual(normals()?.skitsSinceRemark, 0)
+            XCTAssertEqual(normals()?.days.last?.remarks, ["fast"], "played, so it rests")
 
             // The next two skits: none, though the second just passed your best day.
             for n in 1...2 {

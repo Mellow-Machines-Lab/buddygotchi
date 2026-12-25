@@ -604,6 +604,7 @@ public final class Runtime: @unchecked Sendable {
                                remembers: Memory? = nil, seed: UInt64? = nil,
                                felt: ((Int64) -> [Memory.Felt])? = nil, digests: (() -> [DayDigest])? = nil, invites: Bool = false,
                                open: (() -> [String: OpenConditions.Open])? = nil,
+                               tellsAlert: (() -> NoticingRules.Telling?)? = nil,
                                speak: ((NoticingRules.Noticing, Event, LogView) -> (say: Bool, share: Double)?)? = nil) -> (harness: Harness, mood: Choice) {
         var writer = BuddySetup(buddy: pipeline.buddy, steering: steering, reactions: reactions,
                         queue: queue, speaks: speaks, talk: talk)
@@ -613,6 +614,7 @@ public final class Runtime: @unchecked Sendable {
         if let felt { writer.felt = felt }
         if let digests { writer.notices?.digests = digests }
         if let open { writer.open = open }
+        if let tellsAlert { writer.tellsAlert = tellsAlert }
         if let speak { writer.speak = speak }
         writer.macLocked = { [core = pipeline.core] in core.screenLocked }
         // With `invites`, a board that plays every ask, by the memory's ledger: an eval's.

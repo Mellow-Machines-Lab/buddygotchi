@@ -51,7 +51,7 @@ public enum IdleBeat {
     public static let everyMs: Int64 = 60 * 60_000
     public static let perDay = 4
     /// The most musings offered to choose among.
-    public static let musingsOffered = 3
+    public static let musingsOffered = 5
 
     /// The fact a Moment's record carries when it showed an idle beat: its kind.
     public static let fact = "beat"

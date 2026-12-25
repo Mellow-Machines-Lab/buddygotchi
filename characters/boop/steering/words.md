@@ -124,7 +124,8 @@ Kind words, and how you are.
 - [thanks praise] <good> job | <good> work | <good> one | <good> boop | <good> going | <good> dance | well done | well played | keep it up | proud of you | you did it | <work> is ... <good> | <work> did ... <good> | <work> fixed | love <agent> | <agent> is my
 - [thanks thanked] thanks | thank | cheers | appreciate | appreciated | that helped | that helps | gracias | merci | danke | grazie | obrigado | obrigada | arigato | ありがとう | 谢谢 | 고마워
 - [thanks praise] <you> are ... <good> | <you> look <good> | <you> did <good> | you are doing <good> | <you> <good> | =such <good> | what a <good> | =<good> | =<it> is <good> | =<it> was <good> | who is <good> | =<it> is <good> at all | =<good> at all | was <good> of you | look at you | you rock | =aww | =wow | high five | gimme five | かわいい | 可爱
-- [thanks] not cry | not be sad | cheer up | not worry | no worries | it is ok | it is okay | it is alright | not your fault | you tried | did your best | hang in there | not mad at you | not angry with you | not angry at you | not hate you | not leaving you | merry christmas | happy <any> | happy christmas | happy new year | happy holidays | happy birthday | happy halloween
+- [thanks holiday] merry christmas | happy christmas | happy new year | happy holidays | happy halloween | happy valentine | happy valentines | happy easter | happy thanksgiving
+- [thanks] not cry | not be sad | cheer up | not worry | no worries | it is ok | it is okay | it is alright | not your fault | you tried | did your best | hang in there | not mad at you | not angry with you | not angry at you | not hate you | not leaving you | happy <any> | happy birthday
 
 Questions about Boop itself. A yes or a no is true.
 - [yes] do you know <agent>

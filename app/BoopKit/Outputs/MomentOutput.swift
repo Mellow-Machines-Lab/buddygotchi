@@ -573,8 +573,8 @@ public final class MomentOutput: Output {
     /// nothing blocks the Moment and you're not on a call; else the
     /// ledger's (`InviteLedger.asking`), with the pack's word for the touch
     /// (`Signs.invite`) and the XP care would add now, none with no room.
-    func invite(for skit: Skit, mood: String?, offer: Bool = false) -> InviteLedger.Asking {
-        guard let ledger = mayInvite(skit, mood: mood), let inviting else { return .nothing }
+    func invite(for skit: Skit, facts: [String: JSONValue] = [:], mood: String?, offer: Bool = false) -> InviteLedger.Asking {
+        guard let ledger = mayInvite(skit, facts: facts, mood: mood), let inviting else { return .nothing }
         let care = inviting.care()
         var asking = ledger.asking(skit, label: { Signs.invite(self.signs, touch: $0) }, xp: care > 0 ? care : nil, offer: offer)
         if case .asks(var invite) = asking {
@@ -586,10 +586,11 @@ public final class MomentOutput: Output {
 
     /// The ledger, where `skit`'s invite may be asked at all: the board
     /// plays invites, nothing blocks the Moment, the pack lets it ask in
-    /// `mood` (`Manners`), and you're here and not on a call.
-    func mayInvite(_ skit: Skit, mood: String?) -> InviteLedger? {
+    /// `mood` and at a moment with these `facts` (`Manners`), and you're
+    /// here and not on a call.
+    func mayInvite(_ skit: Skit, facts: [String: JSONValue], mood: String?) -> InviteLedger? {
         guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil,
-              manners.way(.ask, [inviting.showing() ? "result" : nil], mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
+              manners.way(.ask, [skit.id, inviting.showing() ? "result" : nil] + MomentRule.backTags(facts), mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
         return inviting.ledger()
     }
 
@@ -808,6 +809,8 @@ public final class MomentOutput: Output {
     /// The fact of a Moment at a routine moment that spoke
     /// (`Asides.routineSays`): what the rest after it counts from.
     public static let routineSaidFact = "routine_said"
+    /// The fact that marks a lock's good night.
+    static let goodNightFact = "good_night"
     /// The fact of the writer's line said out loud (`Core.writerSays`): it
     /// counts toward the day's speech as a take does.
     public static let writerAloudFact = "aloud"
@@ -899,6 +902,12 @@ public final class MomentOutput: Output {
     }
     static let byeSaidMs: Int64 = 2 * 60_000
 
+    /// Whether Boop said good night at a lock within `MomentRule.lockWhileMs`
+    /// of `at`: up late, you may leave a few times more.
+    static func saidGoodNight(at: Int64, _ log: LogView) -> Bool {
+        log.lastDid(outputName) { $0["ok"]?.bool == true && $0[goodNightFact]?.bool == true }.map { at - $0.at < MomentRule.lockWhileMs } ?? false
+    }
+
     /// The Moment the rules make at `e`, whose line has `facts`, or nil
     /// where they make none: at your lock its bye and at your unlock its
     /// hello (`MomentRule.bye`, `hello`), at a working check-in its face in
@@ -922,7 +931,7 @@ public final class MomentOutput: Output {
             let wave = lock ? MomentRule.bye(sinceLastMs: facts["since_last_ms"]?.int, night: calendar(e).contains("night"),
                                              working: moment(e).contains("working"), mood: mood,
                                              stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false,
-                                             hushed: hushed, manners: manners)
+                                             hushed: hushed, said: Self.saidGoodNight(at: e.at, log), manners: manners)
                 : MomentRule.hello(e, facts: facts, mood: mood, manners: manners)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
             // You said bye and Boop answered: the lock that follows gets a
@@ -930,7 +939,7 @@ public final class MomentOutput: Output {
             if lock, wave != .snub, saidBye(at: e.at, log) {
                 return Ruled(face: face, size: MomentRule.small,
                              wave: Reply(word: word, played: greeting(.slightBye, at: e), did: wave == .nap ? ", waving, and going to sleep" : ", waving",
-                                         naps: wave == .nap))
+                                         naps: wave == .nap), night: wave == .nap || wave == .night)
             }
             switch wave {
             case .snub: return Ruled(face: face, size: MomentRule.small)

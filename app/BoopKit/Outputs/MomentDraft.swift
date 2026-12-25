@@ -351,7 +351,7 @@ extension MomentOutput {
             // Asked lightly unless the feeling is strong: an ask the
             // feelings would only show, the brain's, is an offer too.
             let step = action.flatMap { action in d.about.flatMap { self.inviting?.step($0, action.id) } }
-            return invite(for: Actions.asking(action, at: at), mood: moodID(d.log), offer: step == .offer || step == .show)
+            return invite(for: Actions.asking(action, at: at), facts: d.m.facts, mood: moodID(d.log), offer: step == .offer || step == .show)
         } ?? .nothing
         if case .asks(let invite) = d.invited, invite.pose == .lean, d.m.skit == nil, d.said.isEmpty, speaks(), !d.silent,
            let line = findLine(LineRoom(facts: [.wantsPet], purpose: .ask), face: d.face, log: d.log) {
@@ -384,7 +384,7 @@ extension MomentOutput {
             d.brings["notice"] = .string(notice.kind.rawValue)
             d.brings["notice_key"] = .string(notice.key)
         }
-        if let remembering = d.remembering { d.brings["felt"] = .string(remembering.line) }
+        if let remembering = d.remembering { d.brings["felt"] = .string(remembering.note) }
     }
 
     /// In Lively, the words the writer says instead of these: the decision
@@ -537,6 +537,7 @@ extension MomentOutput {
         }
         if d.touchWord != nil, !d.said.isEmpty { facts[Self.touchWordFact] = true }
         if d.routineSaid { facts[Self.routineSaidFact] = true }
+        if d.ruled?.night == true { facts[Self.goodNightFact] = true }
         if let reply = d.reply { facts["reply"] = .string(reply) }
         if let sign = d.sign { facts["sign"] = .string(sign) }
         if let why = d.why { facts["reason"] = .string(why.reaction(face: d.face, name: pack.name)) }

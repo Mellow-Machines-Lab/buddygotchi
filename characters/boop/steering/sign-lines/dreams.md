@@ -2,13 +2,14 @@
 - [fond] dreamt of u
 - [fond] warm dreams
 - [fond poked] poke dreams
-- [distant] where were u?
-- [late] up so late...
-- [here] long day, huh
+- [distant] missed ur pokes
+- [distant] dreamt u said hi
+- [late] we were up late
+- [here] dreamt a long day
 - [failed long] bug nightmares
 - [failed] bad dream
-- [clean long] what a day
-- [clean] sweet dreams
+- [clean long] big day dreams
+- [clean] slept so well
 - [long] epic dreams
 - [quiet] dreamt of nothing
 - [halloween] spooky dreams

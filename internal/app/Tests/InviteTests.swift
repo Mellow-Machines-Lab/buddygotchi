@@ -334,6 +334,22 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(invite.say, "sentence.payoff.boom__happy")
     }
 
+    /// Pins the pack's asks at a hello: the day's first and after hours
+    /// away, or a lonely Boop; none at the other returns.
+    func testAHelloAsksNowAndThen() {
+        let rig = InviteRig()
+        rig.inviting()
+        let hour: Int64 = 3_600_000
+        func asks(_ facts: Facts, mood: String = "calm") -> Bool {
+            if case .asks = rig.react.invite(for: Self.back, facts: facts, mood: mood) { return true }
+            return false
+        }
+        XCTAssertTrue(asks(["away_ms": .int(hour), TranscriptView.firstTodayFact: true]))
+        XCTAssertTrue(asks(["away_ms": .int(2 * hour)]))
+        XCTAssertFalse(asks(["away_ms": .int(2 * hour - 1)]), "back from lunch: its face is enough")
+        XCTAssertTrue(asks(["away_ms": .int(hour)], mood: "lonely"))
+    }
+
     static let finish = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop")
     static let won: Facts = ["outcome": "done", "length_ms": 180_000, "length": "long", "tools": 3]
 

@@ -804,6 +804,25 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(fresh.first?.facts["asleep"], .bool(false))
     }
 
+    /// The idle check-ins go by your hands too: at the Mac all day with no
+    /// agent, they come all day; none while it's locked, or 2 hours after you last touched it.
+    func testIdleCheckInsLastAsLongAsYouDo() {
+        rig = CoreRig(rules: Personality.Rules(frontMatter: "idle_heartbeat: 900-1800"))
+        rig.poke()
+        rig.view.lastInputAt = { [unowned self] in rig.now }
+        let checks = { (views: [ViewEvent]) in views.filter { $0.type == .checkIn }.count }
+        let day = checks(events(rig.wait(8 * 60 * 60_000)))
+        XCTAssertGreaterThanOrEqual(day, 16)
+        XCTAssertLessThanOrEqual(day, 32)
+        let last = rig.now
+        rig.view.lastInputAt = { last }
+        XCTAssertGreaterThan(checks(events(rig.wait(2 * 60 * 60_000))), 0)
+        XCTAssertEqual(checks(events(rig.wait(4 * 60 * 60_000))), 0, "you left it alone")
+        rig.view.lastInputAt = { [unowned self] in rig.now }
+        rig.note(Fx(rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))))
+        XCTAssertEqual(checks(events(rig.wait(2 * 60 * 60_000))), 0, "nobody sees a locked Mac")
+    }
+
     /// With a personality's `idle_heartbeat`, the idle check-in comes at
     /// that pace for 2 hours after the last activity while a session is
     /// open, as a check-in naming the thread last active; then none.
@@ -833,10 +852,8 @@ final class ViewTests: XCTestCase {
     }
 
     /// With no session open an idle check-in still comes, you at the Mac and
-    /// recent activity needed, at twice the gap (`noAgentsGapTimes`), so 30
-    /// to 60 minutes for a personality's 15 to 30, then none.
-    func testIdleCheckInsWithNoSessionOpenComeAtTwiceTheGap() {
-        XCTAssertEqual(TranscriptView.noAgentsGapTimes, 2)
+    /// recent activity needed, at the same gap, then none.
+    func testIdleCheckInsComeWithNoSessionOpen() {
         let quiet = CoreRig(rules: Personality.Rules(frontMatter: "idle_heartbeat: 900-1800"))
         XCTAssertEqual(events(quiet.wait(60 * 60_000)).filter { $0.type == .checkIn }, [], "no activity, no check-in")
 
@@ -847,9 +864,9 @@ final class ViewTests: XCTestCase {
         XCTAssertFalse(idle.isEmpty, beats.map(\.line).joined(separator: "\n"))
         XCTAssertTrue(idle.allSatisfy { $0.line.hasPrefix("Nothing has happened for ") && $0.line.hasSuffix(" min; no agents are open.") && $0.wakesBrain })
         let minutes = idle.compactMap { $0.facts["idle_minutes"]?.int }
-        XCTAssertGreaterThanOrEqual(minutes[0], 30, "twice the 15")
-        XCTAssertLessThanOrEqual(minutes[0], 60, "twice the 30")
-        XCTAssertTrue(zip(minutes, minutes.dropFirst()).allSatisfy { $1 - $0 >= 30 && $1 - $0 <= 60 }, "\(minutes)")
+        XCTAssertGreaterThanOrEqual(minutes[0], 15)
+        XCTAssertLessThanOrEqual(minutes[0], 30)
+        XCTAssertTrue(zip(minutes, minutes.dropFirst()).allSatisfy { $1 - $0 >= 15 && $1 - $0 <= 30 }, "\(minutes)")
         XCTAssertLessThan(minutes.last ?? 0, 120, "only within 2 hours of the last activity")
         XCTAssertEqual(beats.count, idle.count, "and none by the hour after")
 

@@ -118,7 +118,7 @@
       "event": "wait",
       "at": "1h12m",
       "expect": {
-        "sign": "hot one today|33 degrees outside. stay cozy"
+        "sign": "hot one today"
       }
     },
     {

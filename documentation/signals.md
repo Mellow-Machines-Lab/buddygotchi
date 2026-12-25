@@ -252,7 +252,7 @@ marked `unseen` and never remarked on.
 | A meeting of an hour or more is over | "long meeting. you made it" |
 | The fourth meeting today | "4 meetings today. wow" |
 | A free afternoon | "free afternoon. nice" |
-| Rain starts, rain stops | "hear that? rain", "sun's back!" |
+| Rain starts, rain stops | "hear that? rain", "it cleared up out there" |
 | Snow starts | "snow! look outside" |
 | An agent is low on its limit, or going through it fast | "claude has 8% left. easy now", "codex runs out Saturday at this pace" |
 | An agent's limit starts over after it ran out | "claude's back! where were we?" |
