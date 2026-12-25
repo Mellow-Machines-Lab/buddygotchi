@@ -1,11 +1,11 @@
 {
   "name": "On Quiet a very cross Boop shows what would help",
-  "case": "The person has set Boop to Quiet. Four quick pokes make it very cross, in silence. A stroke helps a step: it says nothing aloud, and its low sign says what would help more.",
+  "case": "The person has set Boop to Quiet. Six quick pokes make it very cross, in silence. A stroke helps a step: it says nothing aloud, and its low sign says what would help more.",
   "why": "With no hint on Quiet, nothing said how to make up with it (MomentOutput.makeUp).",
   "talk": "quiet",
   "steps": [
     {"event": "session started", "at": "0s"},
-    {"event": "pokes", "at": "1s", "count": 4, "expect": {"mood": "cross", "said": "none"}, "brain": {"react.face": "angry", "mood": "cross"}},
+    {"event": "pokes", "at": "1s", "count": 6, "expect": {"mood": "cross", "said": "none"}, "brain": {"react.face": "angry", "mood": "cross"}},
     {"event": "gesture", "at": "30s", "kind": "stroke", "expect": {"mood": "cross", "said": "none", "sign": "some"}, "brain": {"react.face": "grumpy", "mood": "cross"}}
   ]
 }

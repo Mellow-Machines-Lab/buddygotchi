@@ -55,12 +55,16 @@ public enum BoopDevice {
     /// queued meanwhile waits that long (`Reactions.ttl`).
     public static func inviteHoldsMs(_ ms: Int) -> Int { finishPlaysMs + ms + payoffMs }
     public static let payoffMs = 2400
+    /// How long the answer to a touch may wait, behind a finish or an
+    /// invite: your hand is answered at once, or by the body alone.
+    public static let touchTTL = 1500
     /// How long the day's ring, a level or a medal may wait: it comes once,
     /// so it outlasts a few finishes ahead of it. The wire's longest.
     public static let goldTTL = 60_000
     /// How long `reaction` may wait in the device's queue.
     public static func ttl(_ reaction: Moment) -> Int {
         if reaction.gold != nil { return goldTTL }
+        if reaction.reflex?.plays == .atOnce { return touchTTL }
         return finishes.contains(reaction.name) ? finishTTL : reactionTTL
     }
     /// The moments that are a turn's finish.

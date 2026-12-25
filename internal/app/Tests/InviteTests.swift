@@ -841,13 +841,14 @@ extension InviteTests {
     var card: Card?
     var pack: CharacterPack = .active
     var talk = Talk.normal
+    var mood: String?
     /// Whose turn a finish names, nil for none.
     var who: Moment.Who?
     lazy var react: MomentOutput = {
         let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked },
                                  who: { [unowned self] _ in who }, pack: pack,
                                  signs: RuntimeTests.steering.signs, manners: RuntimeTests.steering.manners, talk: { [unowned self] in talk },
-                                 line: { [unowned self] _ in Line("", facts: facts) })
+                                 line: { [unowned self] _ in Line("", facts: facts) }, moodID: { [unowned self] _ in mood })
         react.offered = { [unowned self] _ in card }
         return react
     }()

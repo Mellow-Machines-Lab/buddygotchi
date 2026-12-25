@@ -696,6 +696,25 @@ static void test_a_press_that_bounces_is_one_poke() {
     r.usbLine("{\"t\":\"dbg.state\"}");
     TEST_ASSERT_TRUE(has(r.usb.text, "\"was\":\"bounce\""));
   }
+  {  // The slowest it went: four taps' worth, let go 400 ms apart.
+    Rig r;
+    rig(r);
+    for (uint32_t from = 0; from <= 1200; from += 400) press(r, 160, 100, from, from + 120);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count(r.usb.text, tap), r.usb.text.c_str());
+  }
+  // A finger that jabs 0.2 to 0.38 s apart goes on past a press's bounces
+  // (TouchGesture::kBounces): from there each jab is a tap, those just past
+  // kBounceMs too, until it rests.
+  for (const uint32_t apart : {200u, 250u, 300u, 350u, 380u}) {
+    Rig r;
+    rig(r);
+    for (uint32_t i = 0; i < 10; ++i) press(r, 160, 100, i * apart, i * apart + 70);
+    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(7, count(r.usb.text, tap), r.usb.text.c_str());
+    const int jabs = count(r.usb.text, tap);
+    press(r, 160, 100, 6000, 6060);  // rested: a firm press again, one poke
+    press(r, 160, 100, 6200, 6260);
+    TEST_ASSERT_EQUAL_INT(jabs + 1, count(r.usb.text, tap));
+  }
   {  // On the nose: one boop, and nothing of the bounces.
     Rig r;
     rig(r);

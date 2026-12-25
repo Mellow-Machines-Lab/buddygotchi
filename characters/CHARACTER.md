@@ -341,6 +341,9 @@ answer faster than a hand go by.
 `poked` is the third quick poke or shake: `play` is a big mock huff that moves
 no mood, `cross` is meant. Its tags are what Boop felt before the run
 (`playful`, `tired`, `tense`…), whether an agent works, and the runs before it.
+`[poked rested] play` stands above `[poked working] cross`, so a run after a
+good while is play at work too, and `[poked acted working] cross` keeps that to
+one in two hours: over a workday both happen.
 `[poked tired] cross` means a tired Boop has no patience; put `- [poked] play`
 in place of the last row for a Boop that nearly always plays. Lines for the two
 are apart: `poked_lots` when it's meant, `poked_play` when it isn't.

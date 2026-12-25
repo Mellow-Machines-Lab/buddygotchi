@@ -195,6 +195,31 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(wake, "the person poked Pip, once, to say hi. " + WriterAnswer.reflex)
     }
 
+    /// The poke that turns a run, into play or into fed up, says its
+    /// recorded word at once, as it does with no writer.
+    @MainActor func testThePokeThatTurnsARunSpeaksAtOnce() throws {
+        for (mood, fact) in [("calm", Fact.pokedPlay), (MomentRule.cross, .pokedLots)] {
+            let on = Rig(oneVoice: true)
+            on.rig.mood = mood
+            for n in 1...4 {
+                on.run(Self.poke(Int64(n) * 700), ["in_a_row": .int(Int64(n)), "seconds": .int(Int64(n))], face: "grumpy")
+            }
+            let said = on.sent.map { Self.takes([$0]) }
+            XCTAssertEqual(said.map(\.isEmpty), [true, true, false, true], mood)
+            XCTAssertTrue(said[2].contains { $0.says(fact) }, "\(mood): \(said[2].map(\.text))")
+            XCTAssertFalse(on.left.contains { $0.about.at == 2100 }, "and its words aren't left to the writer")
+        }
+    }
+
+    /// The wake at a run says which it is, so the line fits the face.
+    func testAWakeSaysWhetherTheRunIsPlay() {
+        let poke = Self.poke(1000), third: Facts = ["in_a_row": 3]
+        XCTAssertEqual(WriterAnswer.run(poke, facts: third, mood: "calm", name: "Pip"), "Pip only plays at being hurt: it is a game to it")
+        XCTAssertEqual(WriterAnswer.run(poke, facts: third, mood: MomentRule.cross, name: "Pip"), "Pip means it: it has had enough")
+        XCTAssertNil(WriterAnswer.run(poke, facts: ["in_a_row": 2], mood: "calm", name: "Pip"))
+        XCTAssertNil(WriterAnswer.run(AsidesTests.finish, facts: [:], mood: "calm", name: "Pip"))
+    }
+
     /// A status sign isn't Boop's words: a fix's "fixed" with its XP stays.
     @MainActor func testAStatusSignStays() throws {
         let on = Rig(oneVoice: true)
@@ -743,6 +768,28 @@ final class OneVoiceTests: XCTestCase {
         let events = run.home.sync { Array(run.harness.log.events) }
         XCTAssertNil(events.last { $0["by"]?.string == "mind" && $0.action == MomentOutput.outputName }, "its moment is over: dropped")
         XCTAssertTrue(log.all.contains("writer: a newer moment has played, so its line is dropped"), log.all.filter { $0.hasPrefix("mind:") }.joined(separator: "\n"))
+    }
+
+    /// So is a line for a poke whose run has turned meanwhile: the third said
+    /// its own word. The second alone changed nothing.
+    func testALineForAPokeIsPastOnceTheRunTurns() throws {
+        let clock = VirtualClock(harnessT0)
+        let run = try runtime(LineWriterTests.Stub([]), speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        awake(run, clock)
+        let poke = { () throws -> Event in
+            clock.now += 700
+            run.home.sync { run.run(run.pipeline.poke(at: clock.now)) }
+            self.settle(run)
+            return try XCTUnwrap(run.home.sync { run.harness.log.events.last { $0.type == .poke } })
+        }
+        let first = try poke()
+        _ = try poke()
+        XCTAssertFalse(run.home.sync { run.writerMomentOver(first) })
+        let third = try poke()
+        XCTAssertTrue(run.home.sync { run.writerMomentOver(first) })
+        XCTAssertFalse(run.home.sync { run.writerMomentOver(third) }, "its own word doesn't end it")
     }
 
     /// You answer an agent while the writer thinks about your words: a line

@@ -2652,8 +2652,9 @@ static void test_the_work_streams_newest_word() {
   TEST_ASSERT_FALSE(s.accepts(24100));
 }
 
-// While an agent needs you a gesture takes nothing down: only the body feels
-// it (Face::felt), and not while Boop listens to you.
+// While an agent needs you, or a finish names whose turn it was, a gesture
+// takes nothing down: only the body feels it (Face::felt), and not while
+// Boop listens to you.
 static void test_a_gesture_while_it_asks_is_only_felt() {
   struct Feels : testface::StubFace {
     int felts = 0;
@@ -2673,6 +2674,17 @@ static void test_a_gesture_while_it_asks_is_only_felt() {
   TEST_ASSERT_EQUAL_INT(1, feels->felts);
   b.talkOn(1200, rng);
   b.gesture(render::Gesture::kDizzy, 1300);
+  TEST_ASSERT_EQUAL_INT(1, feels->felts);
+
+  b.reset(0, rng);
+  b.advance(1000, rng);
+  b.onState(base("idle"), 1000);
+  ReactionIn in;
+  in.anim = SceneState::kTaskComplete, in.whoAgent = "claude", in.whoThread = "fix-nav", in.key = 9, in.id = 9;
+  onReaction(b, in, 1000);
+  feels->felts = 0;
+  b.gesture(render::Gesture::kPickup, 1100);
+  TEST_ASSERT_EQUAL(SceneState::kTaskComplete, b.reaction(1100, left));
   TEST_ASSERT_EQUAL_INT(1, feels->felts);
 }
 

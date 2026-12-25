@@ -107,6 +107,8 @@ extension MomentOutput {
         if fact != .woken, fact != .lifted {
             if MomentRule.laughing.contains(fact) { room.facts.insert(.playful) }
             if sassy { room.facts.insert(.sassy) }
+            // "Too sharp!" is for a finger, never a shake.
+            if touch == .poke { room.facts.insert(.byTouch) }
             (room.atMost, room.maxMs, room.length) = (.long, 1250, fact == .tickledLots ? .long : Length(rawValue: about.seq % Length.allCases.count))
         }
         if fact == .pokedPlay { (room.length, room.maxMs) = (.long, 2200) }
@@ -215,7 +217,7 @@ extension MomentOutput {
         guard let about = at.about, !at.talk, !Self.isCheckIn(about) else { return nil }
         let m = reading(about, now: at.now, ruled: nil)
         let size = Self.sizes[MomentRule.size(about, facts: m.facts, mood: moodID(at.log), manners: manners)]
-        guard speaks(), !unheard(about, m.facts), !silent(size, move: MomentRule.move(about, facts: m.facts)) else { return nil }
+        guard speaks(), !unheard(about, m.facts), !silent(about, size, move: MomentRule.move(about, facts: m.facts)) else { return nil }
         return room(about, m, log: at.log)
     }
 

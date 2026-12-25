@@ -310,7 +310,7 @@ for a couple of weeks: lonely.
 
 Good moods fade in half an hour or less. **Low moods have three levels. They wear off slowly, and
 making up is much faster.** Cross, for example, goes from annoyed to grumpy to angry. Poke Boop
-four times in a row and it is properly angry (at the third, it [may only play at it](#you)). A stroke takes it down one
+four times in a row and it is properly angry (when it [only plays](#you) at the third, it takes six). A stroke takes it down one
 level. "Sorry" takes it down two. If that was not enough, it tells you: "You'll need more. Try
 saying sorry." And when it is enough, it does not jump back to happy. It is calm, and a little
 dignified about it.
@@ -378,10 +378,11 @@ itself and tells the Mac afterwards.
 poking and it gets miffed ("Hey!"). At the third quick poke it is **either really cross, or playing**.
 Playing, it plays dead, grins or huffs at you for show ("Oh, the cheek!"), and it is fine again. Really
 cross, it glares and grumbles ("Basta"), and it stays cross until you make up. How it felt before
-decides, in `manners.md`: a rested, playful, happy or lonely Boop plays. A sad, tired or busy one
-means it, and so does one you poked a lot today. The next run within ten minutes of play is always
-meant, and so is a fourth poke. The same word rests for 8 seconds, and a sound fills in. The day's
-first touch gets a hello.
+decides, in `manners.md`: one you left in peace for an hour plays, and so does a playful, happy or
+lonely one. A sad, tired or tense one means it, and so does one you poked a lot in the last four
+hours. While an agent works it plays once in two hours, so over a workday you get both. A fourth poke
+is always meant: annoyed first, then grumpy, then angry. The same word rests for 8 seconds, and a sound fills in. The
+day's first touch gets a hello. While a finish shows, a touch moves only the body.
 
 **Tickle** it and it giggles, however long you keep on: a tickle never makes it cross. **Stroke** it
 and it leans in, and a cross Boop calms down. Stroke it the wrong way and it bristles, half in play:

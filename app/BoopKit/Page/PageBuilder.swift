@@ -92,6 +92,12 @@ extension PageBuilder {
                           standing: $0, temperament: style)
         }
         if read.cues.contains(.threePokes), playsAlong(event, f, mood: current, standing: stands, temperament: style, log) { read.slot = .pokesPlay }
+        // What it took as play wore nothing: the next is the run's first it means.
+        let played = MoodOutput.played(in: event, facts: f, log)
+        if played > 0 {
+            read.inARow -= played
+            if read.slot == .pokesMany, read.inARow <= MomentRule.fedUpFrom { read.slot = .pokes }
+        }
         var page = Page(event: event, now: log.now, facts: f, read: read, mood: current, level: level, temperament: style,
                         standing: stands, feelings: feelings, said: Feelings.Speaking.said(log),
                         askedLately: RulesDecision.askedLately(log, at: event.at),
@@ -126,7 +132,7 @@ extension PageBuilder {
 
     /// How long a play-act keeps the next run from being one, how long after
     /// a run it has got over it, and how far back the runs are counted.
-    static let actedMs: Int64 = 600_000, restedMs: Int64 = 3_600_000, runsMs: Int64 = 12 * 3_600_000
+    static let actedMs: Int64 = 2 * 3_600_000, restedMs: Int64 = 3_600_000, runsMs: Int64 = 4 * 3_600_000
 
     /// The page's numbers in words.
     func fields(_ page: Page, _ words: Words, misses: Bool, _ log: LogView) -> PageFields {

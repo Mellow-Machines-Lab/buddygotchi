@@ -111,7 +111,7 @@ final class MomentPlayer: @unchecked Sendable {
             pending?.finish(.failed("it had its Moment"))
             return
         }
-        let ttl = reactions.ttl(BoopDevice.ttl(moment), now: now, most: moment.thought?.waitsMs)
+        let ttl = reactions.ttl(BoopDevice.ttl(moment), now: now, most: moment.reflex?.plays == .atOnce ? BoopDevice.touchTTL : moment.thought?.waitsMs)
         let play = BoopDevice.play(moment, holdsTouch: reactions.holdsTouch)
         let id = send(moment, play: play, ttl: ttl, by: pending == nil ? .rule : .brain) { id, outcome in
             if let id { reactions.ended(id) }

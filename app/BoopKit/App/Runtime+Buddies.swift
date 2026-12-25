@@ -188,7 +188,7 @@ extension Runtime {
                    let about, let facts = h.line(about.seq)?.facts {
                     if to == MomentRule.sad {
                         step(MoodOutput.provoked(nil, by: MoodOutput.hurt(about, facts: facts), of: count), about, log, nil)
-                    } else if let by = MoodOutput.provocation(about, facts: facts) {
+                    } else if let by = MoodOutput.provocation(about, facts: facts, played: MoodOutput.played(in: about, facts: facts, log)) {
                         step(MoodOutput.provoked(nil, by: by, of: count), about, log, nil)
                     }
                 }
@@ -214,7 +214,7 @@ extension Runtime {
             }
             // What provokes cross takes it a level up.
             let level = MoodOutput.level(mood, log)
-            guard id == MomentRule.cross, let by = MoodOutput.provocation(e, facts: facts, level: level ?? 0) else { return }
+            guard id == MomentRule.cross, let by = MoodOutput.provocation(e, facts: facts, level: level ?? 0, played: MoodOutput.played(in: e, facts: facts, log)) else { return }
             step(MoodOutput.provoked(level, by: by, of: count), e, log, nil)
         }
         h.tick { [weak h] now, log in

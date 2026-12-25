@@ -432,6 +432,14 @@ extension WriterAnswer {
                 + (step.first ? ", or that " + (step.cue == .sorry ? "a pat" : "a sorry") + " would help" : "")
     }
 
+    /// What a wake adds at a run of pokes or shakes: whether Boop only plays
+    /// at being hurt (`MomentRule.playActs`) or means it.
+    static func run(_ e: Event, facts: [String: JSONValue], mood: String, name: String) -> String? {
+        if MomentRule.playActs(e, facts: facts, mood: mood) { return "\(name) only plays at being hurt: it is a game to it" }
+        guard let touch = Touch(e), touch == .poke || touch == .shake, (facts["in_a_row"]?.int ?? 1) >= MomentRule.fedUpFrom else { return nil }
+        return "\(name) means it: it has had enough"
+    }
+
     /// Why the writer is woken at a moment the rules would have voiced, in
     /// one voice (`Runtime.oneVoice`), where `moment` wakes nothing: what
     /// happened, in a few words, then how the line goes. A touch is a

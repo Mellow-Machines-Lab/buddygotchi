@@ -53,9 +53,11 @@ class TouchGesture {
   // down within kBounceMs of the last one's lift, and within kBouncePx of
   // where that one was last (a hold's spot, as a finger drifts), is the same
   // press (bounce): the first said what it was. Two taps half a second
-  // apart are two.
-  static constexpr uint32_t kBounceMs = 300;
-  static constexpr int kBouncePx = 40;
+  // apart are two. One press never bounced more than kBounces times, so what
+  // still comes after those is a finger jabbing, and each counts, until it
+  // rests for kJabRestMs.
+  static constexpr uint32_t kBounceMs = 300, kJabRestMs = 600;
+  static constexpr int kBouncePx = 40, kBounces = 3;
 
   // What a touch was, on release.
   enum Kind : uint8_t { kTap, kSwipe, kGesture, kLean };
@@ -88,9 +90,9 @@ class TouchGesture {
   // box's width and height.
   int spread() const;
   // Whether a touch down at (x, y), `gapMs` after the one that went `last`
-  // let go, is that one's press bounced.
-  static bool bounce(const Path& last, uint32_t gapMs, int x, int y) {
-    return gapMs < kBounceMs && std::abs(x - last.x) <= kBouncePx && std::abs(y - last.y) <= kBouncePx;
+  // let go, is that one's press bounced, which has bounced `bounced` times.
+  static bool bounce(const Path& last, uint32_t gapMs, int x, int y, int bounced) {
+    return bounced < kBounces && gapMs < kBounceMs && std::abs(x - last.x) <= kBouncePx && std::abs(y - last.y) <= kBouncePx;
   }
 
  private:

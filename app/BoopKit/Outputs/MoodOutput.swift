@@ -137,16 +137,26 @@ public enum MoodOutput {
     /// third 2…), shakes the same, but one shake counts too, a check failing in a
     /// row (the first is 1, up to `checksMost`, so not from a mood's `level`
     /// already there), but another agent's, and a turn that failed (1).
-    public static func provocation(_ e: Event, facts: [String: JSONValue], level: Int = 0) -> Int? {
+    /// Those of the run it took as `play` (`played(in:)`) don't count: the next is 1.
+    public static func provocation(_ e: Event, facts: [String: JSONValue], level: Int = 0, played play: Int = 0) -> Int? {
         let inARow = facts["in_a_row"]?.int.map(Int.init) ?? 1
-        if e.type == .poke { return inARow >= 2 ? inARow - 1 : nil }
-        if Touch(e) == .shake { return max(1, inARow - 1) }
+        if e.type == .poke { return inARow >= 2 ? inARow - max(1, play) : nil }
+        if Touch(e) == .shake { return max(1, inARow - max(1, play)) }
         guard Feelings.Speaking.onStage(e, facts: facts) else { return nil }
         if facts["result"]?.string == "failed", let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
             return level >= checksMost ? nil : min(checksMost, (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1)
         }
         if e.type == .turn, e.phase == .end, facts["outcome"]?.string == "failed" { return 1 }
         return nil
+    }
+
+    /// How many pokes or shakes of the run `e` is in Boop took as play
+    /// (`MomentOutput.playedFact`): 0 when it only played at none.
+    static func played(in e: Event, facts: [String: JSONValue], _ log: LogView) -> Int {
+        let start = e.at - (facts["seconds"]?.int ?? 0) * 1000
+        let acted = log.lastDid(MomentOutput.outputName) { $0[MomentOutput.playedFact]?.bool == true }?.about.flatMap { log.event($0) }
+        guard Touch(e) != nil, let acted, acted.kind == e.kind, acted.seq < e.seq, acted.at >= start else { return 0 }
+        return MomentRule.fedUpFrom
     }
 
     /// The level a levelled mood has after being provoked by `count`
