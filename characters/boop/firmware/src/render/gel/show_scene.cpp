@@ -277,6 +277,7 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   if (behind) return;
   raster.alpha = 255;
   raster.fade = c.sceneMs < whole ? part(c.sceneMs) * 255 / 4096 : 255;
+  if (pressedItem() == Face::kPressCard) raster.fade = raster.fade * kPressedDim / 255;
   paintCardHead(raster, c.agent, nullptr, c.headline, lane);
 }
 

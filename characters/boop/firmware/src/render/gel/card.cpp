@@ -200,8 +200,11 @@ void paintCard(Surface& s, const CardShow& c, bool row, int dx) {
   r.fade = upBy(c) * 255 / 1000 * (2 * kSwitchPx - std::min(std::abs(dx), kSwitchPx)) / (2 * kSwitchPx);
   const uint16_t lane = laneInkOr(c.slot, kNoLane);
   char title[32], line[48];
+  const int whole = r.fade;
+  if (pressedItem() == Face::kPressCard) r.fade = whole * kPressedDim / 255;
   paintCardHead(r, c.agent && *c.agent ? c.agent : "agent", row ? besideOf(c, line, sizeof line) : nullptr,
                 titleOf(c, title, sizeof title), lane, dx);
+  r.fade = whole;
   if (!cardPictured(c)) return;
   if (c.pic == 's')
     paintShow(r, c, lane, dx);

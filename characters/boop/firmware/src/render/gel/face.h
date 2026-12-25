@@ -121,6 +121,8 @@ class GelFace final : public Face {
   int barTop() const override { return kBarTopCanvas; }
   // The top line follows it (render/gel/lane.h, dragSwitch).
   void swipe(int dx) override;
+  // What it's on answers (pressItem).
+  void press(int what) override;
   // The row's agents and "+N", and the top line, as the last frame drew
   // them (render/gel/row.h).
   int rowAt(const Strip& strip, int x, int y) const override;

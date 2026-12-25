@@ -336,9 +336,9 @@ class Device : public linkkit::App {
     // It began on the body (Face::bodyAt): Boop's to feel. One that began off
     // it is the screen's, and the face neither follows nor dips for it.
     bool touchOnBody = false;
-    // It began in the bar (Face::barTop), and its first travel made it a
-    // swipe between agents (swiping), now swipeDx canvas px across while
-    // the screen follows one of several.
+    // It began in the bar (Face::barTop); and its first travel, there or
+    // anywhere off the body, made it a swipe between agents (swiping), now
+    // swipeDx canvas px across while the screen follows one of several.
     bool touchInBar = false, swiping = false;
     int swipeDx = 0;
     // What it began on, outside the list (Face::rowAt): an agent in the row,
@@ -450,6 +450,11 @@ class Device : public linkkit::App {
   void glideDrawer(int to, uint32_t t);
   // drawer_, as it is at t.
   void makeDrawer(uint32_t t);
+  // A finger `across` canvas px from where it began, off the body: how far
+  // the agent the screen follows goes with it (Face::swipe); and what it
+  // presses, before it's a tap (Face::press).
+  void followSwipe(int across);
+  int pressed() const;
   // A touch on it that let go: a pull's end, a scroll's, or a tap on a
   // row or beside them.
   void letGoDrawer(uint32_t t, int vy);

@@ -850,6 +850,7 @@ int GelFace::rowAt(const Strip& strip, int x, int y) const {
 
 // The finger's way across, canvas px, as the panel's.
 void GelFace::swipe(int dx) { dragSwitch(dx * size_.width / 320); }
+void GelFace::press(int what) { pressItem(what); }
 
 void GelFace::play(const rig::Clip& clip, bool mirror) {
   mixer_.play(clip, rig::Mixer::kWeightMs, 0, mirror);

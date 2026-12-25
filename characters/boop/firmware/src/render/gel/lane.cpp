@@ -100,6 +100,9 @@ struct Term {
 // line, the card), which paintFrame sets; and the slot whose colour lights
 // the desk's monitor.
 int gSwitchDx = 0, gWatchSlot = -1;
+// What a finger is pressing, which is dimmer (pressItem).
+int gPressed = Face::kRowNone;
+int pressDim(int what) { return what == gPressed ? kPressedDim : 255; }
 // What the last frame showed: whether it drew the top line and the row,
 // for the finger (GelFace::rowAt).
 bool gHeadShown = false, gRowShown = false;
@@ -422,7 +425,9 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
   const char kind = s.pipKind[it.pip];
   const Font& f = nameFont();
   Raster& r = l.r;
-  paintMini(r.s, slot, it.miniX, it.miniY, it.front || it.asks ? 255 : kMiniDim, s.pipSlot[it.pip], 0, r.bounds);
+  r.fade = pressDim(it.pip);
+  paintMini(r.s, slot, it.miniX, it.miniY, (it.front || it.asks ? 255 : kMiniDim) * r.fade / 255,
+            s.pipSlot[it.pip], 0, r.bounds);
   if (it.asks) {
     const int x = it.miniX + layout.miniW - kMiniSide - 2, y = it.miniY + kAskDot / 2 + kAskDotRim;
     r.disk16(x * 16, y * 16, (kAskDot / 2 + kAskDotRim) * 16, rgb565(kGlass));
@@ -468,6 +473,7 @@ uint32_t partKey(const RowLayout& layout, int slot, const Strip& s) {
 void paintMore(Lane& l, const RowLayout& layout) {
   const Box& b = layout.moreBox;
   Raster& r = l.r;
+  r.fade = pressDim(Face::kRowMore);
   r.round(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, (b.y1 - b.y0) / 2, layout.moreAsks ? kAskBack : rgb565(kPillRgb));
   char n[8];
   std::snprintf(n, sizeof n, "+%d", std::min(layout.more, 999));
@@ -777,7 +783,7 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
       const char kind = drawnKind(s.pipKind[i]);
       add(&kind, 1), add(&s.pipSlot[i], 1), str(rowName(s, i));
     }
-    const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha, s.wonPip, s.wonXp};
+    const int numbers[] = {s.total, s.todayTurns, s.todayXp, s.noApp, s.opacity, rowAlpha, s.wonPip, s.wonXp, gPressed};
     add(numbers, sizeof(numbers));
   }
   return h ? h : 1;
@@ -1004,13 +1010,15 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     // far off it is.
     const bool dark = at.crown.y / 16 < head.capsule.y1;
     const int slide = 255 - 255 * std::min(std::abs(gSwitchDx), kSwitchPx) / (2 * kSwitchPx);
-    paintHead(surface, head, dark, (s.opacity * 255 + 500) / 1000 * slide / 255);
+    paintHead(surface, head, dark, (s.opacity * 255 + 500) / 1000 * slide / 255 * pressDim(Face::kRowHead) / 255);
     gHeadShown = head.opens;
   }
   return held;
 }
 
 void dragSwitch(int dx) { gSwitch.dragged = dx; }
+void pressItem(int what) { gPressed = what; }
+int pressedItem() { return gPressed; }
 
 void noteSwitch(const Strip& s, uint32_t now) {
   Switching& w = gSwitch;

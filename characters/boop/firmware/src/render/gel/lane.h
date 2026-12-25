@@ -95,6 +95,11 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
 constexpr uint32_t kSwitchMs = 320, kAnswerMs = 250;
 constexpr int kSwitchPx = 90;
 void dragSwitch(int dx);
+// What a finger is pressing (Face::press): the item in the row, "+N", the
+// top line or the card's words go to kPressedDim of 255 while it's there.
+constexpr int kPressedDim = 140;
+void pressItem(int what);
+int pressedItem();
 void noteSwitch(const Strip& strip, uint32_t now);
 int switchDx(uint32_t now);
 // The watched agent's lane slot this frame, with several agents, else -1:

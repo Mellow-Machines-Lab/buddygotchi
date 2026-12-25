@@ -336,10 +336,15 @@ class Face {
   // to swipe or tap between, never the body's however near its rim. A face
   // that doesn't say has the lane's top.
   virtual int barTop() const { return kLaneTop; }
-  // A swipe between agents under way in the bar, `dx` canvas px across from
-  // where it began (0 for none), set before each frame: a face may move
-  // what it shows of the agent the screen follows with the finger.
+  // A swipe between agents under way, off the body, `dx` canvas px across
+  // from where it became one (0 for none), set before each frame: a face may
+  // move what it shows of the agent the screen follows with the finger.
   virtual void swipe(int dx) { (void)dx; }
+  // What a finger is pressing, set before each frame too: what rowAt says,
+  // or kPressCard for the card it holds. It answers at once, before the tap
+  // is one, and stops as soon as the finger is doing something else.
+  static constexpr int kPressCard = -4;
+  virtual void press(int what) { (void)what; }
   // A finger on the screen (down, at x, y on the 320 × 240 canvas) or
   // let go: a face may follow it, as the gel's dome leans into a stroke.
   virtual void finger(bool down, int x, int y) { (void)down, (void)x, (void)y; }

@@ -56,7 +56,9 @@ struct WrappedFace : render::Face {
   }
   int barTop() const override { return f->barTop(); }
   int rowAt(const render::Strip& s, int x, int y) const override { return f->rowAt(s, x, y); }
-  void swipe(int dx) override { f->swipe(dx); }
+  int swiped = 0, pressed = kRowNone;  // as the last frame was told
+  void swipe(int dx) override { f->swipe(swiped = dx); }
+  void press(int what) override { f->press(pressed = what); }
   void finger(bool down, int x, int y) override { f->finger(down, x, y); }
   void letGo(int vx, int vy) override { f->letGo(vx, vy); }
   bool drawsInvites() const override { return invites || f->drawsInvites(); }

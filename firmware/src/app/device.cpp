@@ -853,8 +853,7 @@ void Device::readInputs(uint32_t t) {
         if (!live_.swiping && !live_.drawerToldOpen) sayOpen(0, t);
       }
       // The strip's row follows a swipe while the screen follows one of several.
-      const Model& m = b_.model();
-      live_.swipeDx = live_.swiping && m.pipCount > 1 ? across : 0;
+      followSwipe(across);
       if (live_.scrolling) {
         int at = live_.scrollGrabbed + pulled;
         if (at > most) at = most + (at - most) / 4;
@@ -869,6 +868,12 @@ void Device::readInputs(uint32_t t) {
       }
     } else if (live_.touchOnBody) {
       b_.face().finger(true, x, y);
+    } else if (!live_.touchSpent && !live_.touchOnNeedsYou && !b_.held(t) && !b_.finishShown(t)) {
+      // Anywhere else off it a finger going across is a swipe between agents
+      // too, but for a tap's screen, or a card's own.
+      const int across = x - live_.touchPath.path().x0, down = std::abs(y - live_.touchPath.path().y0);
+      if (std::abs(across) >= kDrawerPullPx && std::abs(across) > down) live_.swiping = true;
+      followSwipe(across);
     }
   }
   if (touching && live_.touchOnNeedsYou && !live_.touchDismissed && !live_.drawerPulling && needsYouShows(t) &&
@@ -1086,6 +1091,18 @@ void Device::glideDrawer(int to, uint32_t t) {
   dirty_ = true;
 }
 
+void Device::followSwipe(int across) {
+  const bool follows = live_.swiping && b_.model().pipCount > 1;
+  live_.swipeDx = follows ? across - std::clamp(across, -kDrawerPullPx, kDrawerPullPx) : 0;
+}
+
+int Device::pressed() const {
+  if (!live_.touchDown || live_.touchSpent || live_.touchBounce || live_.drawerPulling || live_.swiping ||
+      live_.touchPath.travelled())
+    return render::Face::kRowNone;
+  return live_.cardTouch ? render::Face::kPressCard : live_.rowDown;
+}
+
 void Device::makeDrawer(uint32_t t) {
   const Model& m = b_.model();
   drawer_.open = drawerOpen(t);
@@ -1095,6 +1112,11 @@ void Device::makeDrawer(uint32_t t) {
   drawer_.unlisted = m.unlisted;
   drawer_.listed = m.listed;
   drawer_.picked = live_.drawerPicked;
+  // The one under a finger is lit as the one it picks is.
+  if (drawer_.picked < 0 && live_.touchDown && live_.drawerDownId && !live_.touchSpent && !live_.drawerPulling &&
+      live_.touchPath.spread() < kDrawerPullPx)
+    for (int i = 0; i < m.listCount; ++i)
+      if (m.list[i].id == live_.drawerDownId) drawer_.picked = m.listSkip + i;
   // Fewer rows than it was scrolled for (sessions gone): back as far as
   // they go.
   const int most = b_.face().drawerScrollMax(drawer_.total());
@@ -1469,7 +1491,7 @@ void Device::render(uint32_t t) {
     b_.face().drawer(&drawer_);
     b_.face().color(b_.model().color);
     b_.face().card(cardShow(t));
-    b_.face().swipe(live_.swipeDx);
+    b_.face().swipe(live_.swipeDx), b_.face().press(pressed());
     if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.bubble(t), b_.caption(t),
                         b_.sign(t), b_.done(t), b_.strip(t), dirty_))
       return;
