@@ -37,14 +37,14 @@ extension SessionSummary {
             case .failed: finish.said.map { "Stopped: \($0)" } ?? "Stopped"
             case .stopped: "You stopped it"
             case .limit: "Hit its limit"
-            case .signedOut: "Signed out"
+            case .signedOut: "Can’t get in"
             }
         }
     }
 
     /// What it asks of you: "Wants to run the tests".
     public var ask: String {
-        if wantsSignIn { return "Sign in to carry on" }
+        if wantsSignIn { return "Its account needs a look" }
         return switch asks {
         case .question?: "Has a question"
         case .plan?: "Has a plan to read"
@@ -54,7 +54,7 @@ extension SessionSummary {
 
     /// The same as a headline, which says who: "Checkout needs you".
     public var callsYou: String {
-        if wantsSignIn { return "\(Agent(rawValue: agent)?.shortName ?? agent) is signed out" }
+        if wantsSignIn { return "\(Agent(rawValue: agent)?.shortName ?? agent) can’t get in" }
         return switch asks {
         case .question?: "\(title) has a question"
         case .plan?: "\(title) has a plan"
@@ -84,7 +84,7 @@ extension SessionSummary {
 
     /// Its card's line: "Working for 12 minutes", "Needs you", "Resting for 2 hours".
     public func standing(at now: Date = Date()) -> String {
-        if wantsSignIn { return "Signed out" }
+        if wantsSignIn { return "Can’t get in" }
         if needsYou { return "Needs you" }
         let what = status == .working ? "Working" : status == .waiting ? "Waiting" : "Resting"
         guard let since else { return what }

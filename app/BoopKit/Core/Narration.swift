@@ -257,7 +257,7 @@ public struct Narration: Equatable, Sendable {
         let message = facts["message"]?.object?["kind"]?.string.flatMap(MessageReading.Kind.init(rawValue:))
         let length = facts["length_ms"]?.int.map { Band.length(ms: $0) }
         let wins = facts["wins_in_a_row"]?.int ?? 0
-        if MomentRule.signedOut(facts) { return Narration(cause: "\(agent) is signed out\(on).") }
+        if MomentRule.signedOut(facts) { return Narration(cause: "\(agent) can't get into its account\(on).") }
         switch outcome {
         case "failed": return Narration(cause: "\(agent)'s turn\(on) failed.")
         case "stopped": return Narration(cause: "\(agent)'s turn\(on) was stopped.")

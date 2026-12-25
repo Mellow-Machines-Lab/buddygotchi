@@ -298,7 +298,7 @@ private struct AskRows: View {
                     .frame(width: 28, height: 28).background(Theme.onAmber.opacity(0.12), in: Circle()).contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .help(session.wantsSignIn ? "Not now. It stays signed out." : "Not now. It still waits for you where it runs.")
+            .help(session.wantsSignIn ? "Not now. It still can’t get in." : "Not now. It still waits for you where it runs.")
             .accessibilityLabel("Not now")
             if let opens = session.target {
                 Button("Open") { model.open(session) }.buttonStyle(.desk(.onAmber)).help(openVerb(opens).capitalisedFirst)

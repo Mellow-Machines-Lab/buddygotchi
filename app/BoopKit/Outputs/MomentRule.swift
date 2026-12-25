@@ -80,7 +80,7 @@ public enum MomentRule {
         }
     }
 
-    /// The class of a turn's error that says its agent is signed out
+    /// The class of a turn's error that says its agent can't use its account: signed out, most often
     /// (`ErrorClass`), and whether a finish's line `facts` tell that.
     static let signedOutError = "auth"
     static func signedOut(_ facts: [String: JSONValue]) -> Bool {

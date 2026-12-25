@@ -132,7 +132,7 @@
 - [aside fix hard] {n} tries. {what}, fixed!
 - [aside fix hard] Took {n} goes. {what}, fixed!
 - [aside fix hard] Finally. {what}, fixed.
-- [aside signed_out] {what} is signed out
+- [aside signed_out] {what} can't get in
 - [aside oops] Uh oh. {what} failed.
 - [aside oops tests] Uh oh. The tests failed.
 - [aside oops tests] Hmm. The tests said no.
