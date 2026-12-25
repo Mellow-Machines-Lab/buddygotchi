@@ -108,7 +108,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "b", project: "internal-tools-marketing-suite")
         let b = key(rig, "b"), order = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-t..", "the row keeps its short name, cut with its mark (R3A-7)")
+        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-…", "the row keeps its short name, cut with its mark (R3A-7)")
 
         let full = CoreRig(workStream: true)
         let quotes = String(repeating: "\"", count: 40)
@@ -146,7 +146,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "a", project: "src")
         XCTAssertEqual(kind(), "a", "a chat turn, no calls: a reply waits")
-        XCTAssertEqual(rig.state.pipNames[rig.core.pipOrder(at: rig.now).firstIndex(of: a)!], "Fix the..")
+        XCTAssertEqual(rig.state.pipNames[rig.core.pipOrder(at: rig.now).firstIndex(of: a)!], "Fix the…")
         // A turn that only looked is a reply; one that ran the tests, its
         // one call a work act, is done; one that failed, failed. Each ends
         // while another is watched.
@@ -304,7 +304,7 @@ final class WatchTests: XCTestCase {
         rig.send(.turnStart, session: "b", project: "long-checkout-service-refactor-payments")
         let names = rig.state.pipNames.filter { !$0.isEmpty }
         XCTAssertEqual(names.count, 1, "\(rig.state.pipNames)")
-        XCTAssertTrue(names[0].hasPrefix("long-") && names[0].hasSuffix(".."), names[0])
+        XCTAssertTrue(names[0].hasPrefix("long-") && names[0].hasSuffix("…"), names[0])
         XCTAssertLessThanOrEqual(names[0].utf8.count, Core.maxLabelBytes)
     }
 

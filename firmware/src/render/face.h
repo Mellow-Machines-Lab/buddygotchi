@@ -112,6 +112,9 @@ struct CardShow {
   int32_t roomId = 0;
   // How much of it shows, 255 but while it's leaving: the face's to say.
   int shows = 255;
+  // Its head, whose it is and its title, is gone before the rest: the top
+  // line has the place.
+  bool headless = false;
   const char* next = "";
 };
 // The finished turn the brain's reaction is about (its `who`), while the

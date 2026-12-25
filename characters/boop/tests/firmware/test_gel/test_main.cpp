@@ -2342,7 +2342,7 @@ void test_a_finishs_hop_snaps_over_two_frames();
 void test_a_press_dips_by_steps();
 void test_a_sign_takes_over_where_the_last_one_is();
 void test_the_lanes_words_fade();
-void test_the_capsule_fades();
+void test_the_dark_edge_fades();
 void test_the_names_pass_as_the_agent_changes();
 void test_a_finish_cut_short_goes_by_steps();
 void test_the_row_goes_as_the_list_comes_over_it();
@@ -2948,9 +2948,9 @@ static void test_the_low_sign_stays_in_the_lane_and_holds_a_long_name() {
     sign.text = name;
     TEST_ASSERT_EQUAL_INT(0, draw());
   }
-  // Past what it holds, cut as everything is, with "..".
+  // Past what it holds, cut as everything is, with "…".
   const LowSignLayout cut = layout("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij");
-  TEST_ASSERT_TRUE(std::strstr(cut.line[1], "..") != nullptr);
+  TEST_ASSERT_TRUE(std::strstr(cut.line[1], "…") != nullptr);
   sign.text = "fix-nav";
   TEST_ASSERT_EQUAL_INT(0, draw());
   // Risen, it doesn't move, so its key doesn't change; moving, it does.
@@ -3942,7 +3942,7 @@ int main() {
   RUN_TEST(test_a_press_dips_by_steps);
   RUN_TEST(test_a_sign_takes_over_where_the_last_one_is);
   RUN_TEST(test_the_lanes_words_fade);
-  RUN_TEST(test_the_capsule_fades);
+  RUN_TEST(test_the_dark_edge_fades);
   RUN_TEST(test_the_names_pass_as_the_agent_changes);
   RUN_TEST(test_a_finish_cut_short_goes_by_steps);
   RUN_TEST(test_the_row_goes_as_the_list_comes_over_it);

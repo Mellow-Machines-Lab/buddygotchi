@@ -54,7 +54,7 @@ constexpr int kPictures = firstOf(kClips);
 // rounds running.
 constexpr uint32_t kFidgetEvery = 4;
 // Each clip's face: its mood, or asleep.
-constexpr int kMoods[kClips] = {slime::kFocused, slime::kSurprised, slime::kAffectionate, slime::kWounded,
+constexpr int kMoods[kClips] = {slime::kFocused, slime::kSurprised, slime::kAffectionate, slime::kLonely,
                                 slime::kCalm,    slime::kCurious,   slime::kHappy,        slime::kSurprised,
                                 slime::kPleased, slime::kCalm};
 constexpr bool kAsleep[kClips] = {false, false, false, false, true, false, false, false, false, true};

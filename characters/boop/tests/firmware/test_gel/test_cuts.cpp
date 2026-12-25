@@ -267,18 +267,18 @@ void test_the_names_pass_as_the_agent_changes() {
   }
 }
 
-// The dark capsule behind the top line, as the body comes up into it: it
+// The dark edge round the top line, as the body comes up into it: it
 // fades in and out, with the words at their full strength.
-void test_the_capsule_fades() {
+void test_the_dark_edge_fades() {
   for (const uint32_t ms : kFrames) {
     Stage s(ms);
     s.run(1500);
-    // The body all at once under the line, so only the capsule still moves.
+    // The body all at once under the line, so only the edge still moves.
     const auto shows = [&](int dy) {
       s.t += s.step;
       paintFrame(s.s, const_cast<Engine&>(s.face().engine()), false, dy, nullptr, {}, s.strip, {}, rig::kRest, nullptr,
                  0, nullptr, s.t);
-      return s.light(150, 16, 352, 20);
+      return s.light(150, 20, 352, 52);
     };
     shows(0);
     const long bare = shows(-150);
@@ -287,7 +287,7 @@ void test_the_capsule_fades() {
       const long now = shows(-150);
       most = std::max(most, last - now), last = now;
     }
-    TEST_ASSERT_LESS_THAN(bare / 2, last);
+    TEST_ASSERT_LESS_THAN(bare - bare / 40, last);
     TEST_ASSERT_LESS_THAN((bare - last) / 2, most);
   }
 }

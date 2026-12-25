@@ -223,12 +223,9 @@ void paintCard(Surface& s, const CardShow& c, bool row, int dx) {
   char title[32], line[48];
   const int whole = r.fade;
   if (pressedItem() == Face::kPressCard) r.fade = whole * kPressedDim / 255;
-  // Leaving with no name of its own (paintFrame): the top line is back there.
-  paintCardHead(r,
-                !c.agent && c.shows < 255 ? nullptr
-                : c.agent && *c.agent     ? c.agent
-                                          : "agent",
-                row ? besideOf(c, line, sizeof line) : nullptr, titleOf(c, title, sizeof title), lane, dx);
+  if (!c.headless)
+    paintCardHead(r, c.agent && *c.agent ? c.agent : "agent", row ? besideOf(c, line, sizeof line) : nullptr,
+                  titleOf(c, title, sizeof title), lane, dx);
   r.fade = whole;
   if (!cardPictured(c)) return;
   if (c.pic == 's')

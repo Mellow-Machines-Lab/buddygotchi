@@ -113,7 +113,12 @@ LowSignLayout lowSignLayout(int width, int height, int corner, const LowSign& si
     const int whole = inside(l.h) - beside(kLarge), glyphs = glyphCount(folded);
     auto wrapped = [&](int room) {
       l.lines = wrapText(kLarge, folded, room, 2, l.line[0], LowSignLayout::kLineBytes);
-      return l.lines == 2 && glyphCount(l.line[0]) + 1 + glyphCount(l.line[1]) >= glyphs;
+      const auto cut = [](const char* t) {
+        const size_t n = std::strlen(t);
+        return n >= 3 && !std::strcmp(t + n - 3, "\xE2\x80\xA6");
+      };
+      return l.lines == 2 && glyphCount(l.line[0]) + 1 + glyphCount(l.line[1]) >= glyphs &&
+             cut(l.line[1]) == cut(folded);
     };
     // The narrowest that holds it all, so no word is left alone on the
     // second line; else all the room, cut.

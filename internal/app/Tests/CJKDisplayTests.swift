@@ -51,14 +51,14 @@ final class CJKDisplayTests: XCTestCase {
         let result = try XCTUnwrap(Card.make(.result, ["headline": headline, "detail": detail]))
         rig.pipeline.card(result, process: nil, at: rig.now)
         rig.send(.turnEnd)
-        XCTAssertEqual(rig.state.card?.text, String(headline.prefix(11)) + "..")
-        XCTAssertEqual(rig.state.card?.small, String(detail.prefix(13)) + "..")
+        XCTAssertEqual(rig.state.card?.text, String(headline.prefix(11)) + "…")
+        XCTAssertEqual(rig.state.card?.small, String(detail.prefix(13)) + "…")
         XCTAssertEqual(rig.core.cards.focus.flatMap { rig.core.cards.shown($0, at: rig.now) }.map { [$0.text, $0.small] }, [headline, detail])
         XCTAssertTrue(rig.state.fits)
         let half = String(repeating: "ｱ", count: 16)
         let clipped = BoardState.clip(half, marked: true, max: BoardState.maxSignBytes, columns: Card.detailMost)
-        XCTAssertEqual(clipped, String(half.prefix(15)) + "..")
-        XCTAssertEqual(clipped.utf8.count, 47)
+        XCTAssertEqual(clipped, String(half.prefix(14)) + "…")
+        XCTAssertEqual(clipped.utf8.count, 45)
     }
 
     func testWorkWordsUseNFCAndKeepWholeGlyphs() {
@@ -71,7 +71,7 @@ final class CJKDisplayTests: XCTestCase {
         XCTAssertEqual(WorkStream.doing(call, program: nil), "reading 检查用户登")
         let title = String(repeating: "あ", count: 20)
         let finish = Moment.Who(agent: "codex", thread: title)
-        XCTAssertEqual(finish.thread, String(title.prefix(16)) + "..")
-        XCTAssertEqual(finish.thread.utf8.count, BoardState.maxThreadBytes)
+        XCTAssertEqual(finish.thread, String(title.prefix(15)) + "…")
+        XCTAssertLessThanOrEqual(finish.thread.utf8.count, BoardState.maxThreadBytes)
     }
 }

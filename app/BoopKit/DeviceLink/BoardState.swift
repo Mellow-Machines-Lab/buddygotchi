@@ -68,7 +68,7 @@ public struct BoardState: Equatable, Sendable {
     /// U+0301), which the device would draw as "e?"; precomposed, é shows as
     /// e. Control characters, which the device can't draw and JSON escapes
     /// to six bytes each, become spaces. With `marked`, a cut text ends in
-    /// "..", within those bytes, so the device shows it was cut, and it's
+    /// "…", within those bytes, so the device shows it was cut, and it's
     /// cut where the board cuts its own text (`cutAt`), and it's drawable
     /// first (`drawable`): it's going to the board.
     public static func clip(_ text: String, marked: Bool = false, max: Int = maxNameBytes) -> String {
@@ -78,14 +78,16 @@ public struct BoardState: Equatable, Sendable {
     /// Fit the wire field and the screen together. Keep whole graphemes,
     /// including a halfwidth kana and its voicing mark, even at the cut.
     static func clip(_ text: String, marked: Bool, max: Int, columns: Int) -> String {
-        var text = marked ? drawable(text) : text.precomposedStringWithCanonicalMapping
+        // One cut already keeps its mark, which `drawable` would spell out.
+        let ends = marked && text.hasSuffix("…")
+        var text = marked ? drawable(ends ? String(text.dropLast()) : text) + (ends ? "…" : "") : text.precomposedStringWithCanonicalMapping
         if text.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
             text = String(String.UnicodeScalarView(text.unicodeScalars.map { $0.value < 0x20 || $0.value == 0x7F ? " " : $0 }))
         }
         guard text.utf8.count > max || (columns != .max && width(text) > columns) else { return text }
-        let dots = marked ? min(2, Swift.max(0, min(max, columns))) : 0
+        let mark = marked && max >= 3 && columns >= 1 ? "…" : ""
         let chars = Array(text)
-        var fit = 0, bytes = dots, used = dots
+        var fit = 0, bytes = mark.utf8.count, used = mark.count
         while fit < chars.count, bytes + chars[fit].utf8.count <= max {
             if columns != .max {
                 used += width(String(chars[fit]))
@@ -94,7 +96,7 @@ public struct BoardState: Equatable, Sendable {
             bytes += chars[fit].utf8.count
             fit += 1
         }
-        return marked ? String(chars[..<cutAt(chars, fit)]) + String(repeating: ".", count: dots) : String(chars[..<fit])
+        return marked ? String(chars[..<cutAt(chars, fit)]) + mark : String(chars[..<fit])
     }
 
     /// Match the renderer's CJK repertoire. It measures NFC text in Latin
@@ -155,7 +157,7 @@ public struct BoardState: Equatable, Sendable {
         return drawnCount * 2 >= shown.count ? name : nil
     }
 
-    /// How many of `chars` to keep when they're cut to at most `most`, ".."
+    /// How many of `chars` to keep when they're cut to at most `most`, "…"
     /// after them: the board's rule for its own text (render::cutAt), a
     /// character for a glyph. At the end of the last word within them after
     /// the last "·", when that keeps at least half; else mid-word; never on

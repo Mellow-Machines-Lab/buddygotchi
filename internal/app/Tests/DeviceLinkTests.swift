@@ -197,7 +197,7 @@ final class DeviceLinkTests: XCTestCase {
                                   who: .init(agent: "codex", thread: #"fix "nav"\"#, opens: ThreadRef(agent: "codex", session: "s")))
         XCTAssertEqual(quoted.args.json, #"{"who":{"agent":"codex","thread":"fix \"nav\"\\"}}"#)
         XCTAssertEqual(Moment.Who(agent: "claude", thread: "claude/cheer-animation-thread-codex-and-the-rest-of-it").thread,
-                       "claude/cheer-animation-thread-codex-and-the-rest..")
+                       "claude/cheer-animation-thread-codex-and-the-res…")
         let byLength = Recording.all.sorted { $0.id.utf8.count > $1.id.utf8.count }
         let longest = Moment.Say(takes: [byLength[0], byLength[1]])
         let longestWho = Moment.Who(agent: "claude", thread: String(repeating: "\"", count: BoardState.maxThreadBytes))

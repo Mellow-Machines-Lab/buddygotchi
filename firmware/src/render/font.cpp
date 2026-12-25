@@ -192,7 +192,7 @@ namespace {
 // wrapText in either measure: `f`'s px, or columns with none.
 int wrap(const Font* f, const char* text, int room, int maxLines, char* out, int lineBytes) {
   const auto wide = [f](int g) { return f ? advanceOf(*f, g) : columns(g); };
-  const int space = wide(0), dots = 2 * wide('.' - ' ');
+  const int space = wide(0), dots = wide(kEllipsis);
   if (room < 3 * space || maxLines < 1 || lineBytes < 4) return 0;
   int n = 0, g = 0, b = 0;  // lines started, and the width and bytes of the last
   char* line = out;
@@ -237,12 +237,12 @@ int wrap(const Font* f, const char* text, int room, int maxLines, char* out, int
     spaced = *p == ' ';
     while (*p == ' ') ++p;
   }
-  if (cut && n > 0) {  // the last line ends "..", within its columns and bytes, where cutAt cuts it
+  if (cut && n > 0) {  // the last line ends "…", within its columns and bytes, where cutAt cuts it
     int most = f ? columnsIn(*f, line, room - dots) : room - dots;
     int keep = g <= room - dots ? glyphCount(line) : cutAt(line, most);
-    while (keep > 0 && bytesOf(line, keep) + 3 > lineBytes) keep = cutAt(line, --most);
+    while (keep > 0 && bytesOf(line, keep) + 4 > lineBytes) keep = cutAt(line, --most);
     const int at = bytesOf(line, keep);
-    line[at] = '.', line[at + 1] = '.', line[at + 2] = 0;
+    std::memcpy(line + at, "\xE2\x80\xA6", 4);
   }
   return n;
 }
@@ -279,14 +279,14 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   size_t b = 0;
   int written = 0;
   p = text;
-  while (written < (cut ? maxGlyphs - 1 : last)) {
+  while (written < (cut ? maxGlyphs : last)) {
     const char* begin = p;
     const int g = glyphOf(p);
     if (g < 0) break;
     if (g == 0 && written == 0) continue;
     // Keep the original UTF-8 of the dot, ellipsis and CJK. Latin is folded.
     const size_t len = g >= kDot ? size_t(p - begin) : 1;
-    // Out of bytes before columns (CJK takes 3 a glyph): cut, with "..".
+    // Out of bytes before columns (CJK takes 3 a glyph): cut, with "…".
     if (b + len >= n) {
       cut = true;
       break;
@@ -299,12 +299,12 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
     written += columns(g);
   }
   out[b] = 0;
-  if (!cut || n < 3) return written;
-  int most = std::min(maxGlyphs - 2, written), keep = cutAt(out, most);
-  while (keep > 0 && size_t(bytesOf(out, keep)) + 3 > n) keep = cutAt(out, --most);
+  if (!cut || n < 4) return written;
+  int most = std::min(maxGlyphs - 1, written), keep = cutAt(out, most);
+  while (keep > 0 && size_t(bytesOf(out, keep)) + 4 > n) keep = cutAt(out, --most);
   b = size_t(bytesOf(out, keep));
-  out[b] = '.', out[b + 1] = '.', out[b + 2] = 0;
-  return keep + 2;
+  std::memcpy(out + b, "\xE2\x80\xA6", 4);
+  return keep + 1;
 }
 
 int foldTitle(const char* text, int maxGlyphs, char* out, size_t n) {

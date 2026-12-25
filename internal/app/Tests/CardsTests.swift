@@ -26,8 +26,8 @@ final class CardsTests: XCTestCase {
         let made = Card.make(.result, ["headline": "Blocked: needs token and VPN",
                                                      "detail": "integration tests need a token and the VPN"])
         let long = try XCTUnwrap(made)
-        XCTAssertEqual(long.text, "Blocked: needs token..", "cut at a word, marked as the board marks a cut")
-        XCTAssertEqual(Card.make(.result, ["headline": "Done; integration test failed"])?.text, "Done; integration test..")
+        XCTAssertEqual(long.text, "Blocked: needs token…", "cut at a word, marked as the board marks a cut")
+        XCTAssertEqual(Card.make(.result, ["headline": "Done; integration test failed"])?.text, "Done; integration test…")
         XCTAssertEqual(Card.make(.status, ["doing": "fixing “it”… now"])?.text, "fixing \"it\"... now", "as the board's fonts draw it")
         XCTAssertLessThanOrEqual(long.text.count, 24)
         XCTAssertLessThanOrEqual(long.detail?.count ?? 99, 28)
@@ -388,7 +388,7 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(Card.make(.result, ["headline": "x", "recap": "Fixed the retry.\n Two tests failed first."], faces: faces)?.recap,
                        "Fixed the retry. Two tests failed first.")
         let longRecap = Card.make(.result, ["headline": "x", "recap": String(repeating: "word ", count: 100)], faces: faces)?.recap
-        XCTAssertTrue((longRecap?.count ?? 999) <= Card.recapMost && longRecap?.hasSuffix("..") == true, longRecap ?? "none")
+        XCTAssertTrue((longRecap?.count ?? 999) <= Card.recapMost && longRecap?.hasSuffix("…") == true, longRecap ?? "none")
         XCTAssertNil(Card.make(.result, ["headline": "x", "recap": "the key is \(String(repeating: "a1b2c3d4", count: 5))"], faces: faces)?.recap)
         XCTAssertNil(Card.make(.status, ["doing": "x", "recap": "Fixed the retry."], faces: faces)?.recap)
         XCTAssertEqual(Card.make(.result, Card.make(.result, ["headline": "x", "recap": "Fixed the retry."], faces: faces)!.args, faces: faces)?.recap,

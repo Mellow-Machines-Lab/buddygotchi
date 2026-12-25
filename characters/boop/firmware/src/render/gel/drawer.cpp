@@ -58,7 +58,8 @@ void cell(Raster& r, const DrawerLayout& l, const Drawer::Row& row, int x, int y
     // Inside the list's rows only, as the rest of the cell.
     const Box list = r.bounds;
     if (y + (ch - mh) / 2 >= list.y0 && y + (ch + mh) / 2 <= list.y1)
-      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, row.kind == 'i' ? 140 : 255, row.slot,
+      paintMini(r.s, slot, x + kMiniInset - kMiniSide, y + (ch - mh) / 2, (row.kind == 'i' ? 140 : 255) * r.fade / 255,
+                row.slot,
                 picked ? kCellPicked
                 : asks ? kCellAsks
                        : kCell,
@@ -177,23 +178,27 @@ void paintDrawer(Surface& s, const Drawer& d, const Strip& strip) {
   int first, last;
   l.shown(d, first, last);
   r.bounds = {0, l.listTop(d.open), s.width, s.height};
+  r.fade = std::clamp((open - kDrawerCovers) * 255 / kDrawerCovers, 0, 255);
   const int scrolled = l.px(d.scroll);
-  for (int i = first; i <= last; ++i) {
-    const int y = l.cellTop(d.open, i) - scrolled, cx = l.cellX(i);
-    if (const Drawer::Row* at = d.at(i))
-      cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1);
-    else
-      r.round(cx, y, l.cellW(), l.cellH(), kCellRadius, kCell);
-  }
+  if (r.fade > 0)
+    for (int i = first; i <= last; ++i) {
+      const int y = l.cellTop(d.open, i) - scrolled, cx = l.cellX(i);
+      if (const Drawer::Row* at = d.at(i))
+        cell(r, l, *at, cx, y, i == d.picked, i - first < kMinis ? i - first : -1);
+      else
+        r.round(cx, y, l.cellW(), l.cellH(), kCellRadius, kCell);
+    }
   r.bounds = Raster::kEverywhere;
+  r.fade = 255;
   // The cells fade into the sheet at the panel's foot, and with more than a
   // screenful, a thumb beside them says where the list is.
-  for (int y = std::max(l.listTop(d.open), s.height - kFadeRows); y < s.height; ++y) {
-    const int alpha = 255 * (s.height - y) / (kFadeRows + 1);
-    uint16_t* line = s.pixels + y * s.width;
-    for (int x = 0; x < s.width; ++x)
-      if (line[x]) line[x] = mix565(0, line[x], alpha);
-  }
+  if (open >= kDrawerCovers)
+    for (int y = std::max(l.listTop(d.open), s.height - kFadeRows); y < s.height; ++y) {
+      const int alpha = 255 * (s.height - y) / (kFadeRows + 1);
+      uint16_t* line = s.pixels + y * s.width;
+      for (int x = 0; x < s.width; ++x)
+        if (line[x]) line[x] = mix565(0, line[x], alpha);
+    }
   if (DrawerLayout::rows(d.total()) > l.fits() && open > 500) {
     const int most = l.scrollMax(d.total()), span = s.height - kFadeRows - l.listTop(d.open) - kThumbH;
     const int ty = l.listTop(d.open) + (most > 0 ? span * std::clamp(d.scroll, 0, most) / most : 0);

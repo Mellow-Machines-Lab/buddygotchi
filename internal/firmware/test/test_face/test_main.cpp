@@ -162,7 +162,7 @@ static void test_cjk_cuts_wraps_and_folds_keep_whole_characters() {
   char lines[2][12];
   TEST_ASSERT_EQUAL_INT(2, wrapText("中文かな한", 5, 2, lines[0], sizeof lines[0]));
   TEST_ASSERT_EQUAL_STRING("中文", lines[0]);
-  TEST_ASSERT_EQUAL_STRING("か..", lines[1]);
+  TEST_ASSERT_EQUAL_STRING("かな…", lines[1]);
   // The first line has columns left, but no bytes for a space before the next word.
   char tight[2][4];
   TEST_ASSERT_EQUAL_INT(2, wrapText("中 A", 5, 2, tight[0], sizeof tight[0]));
@@ -172,19 +172,19 @@ static void test_cjk_cuts_wraps_and_folds_keep_whole_characters() {
   char out[32];
   TEST_ASSERT_EQUAL_INT(13, foldText(" é中\tかな·한…ｶ ", 18, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("e中 かな·한…ｶ", out);
-  TEST_ASSERT_EQUAL_INT(4, foldText("中文かな", 5, out, sizeof out));
-  TEST_ASSERT_EQUAL_STRING("中..", out);
+  TEST_ASSERT_EQUAL_INT(5, foldText("中文かな", 5, out, sizeof out));
+  TEST_ASSERT_EQUAL_STRING("中文…", out);
   out[6] = '!';
-  TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 6));  // one byte short of room for both and the NUL
-  TEST_ASSERT_EQUAL_STRING("中..", out);                   // cut, never a whole-looking "中"
+  TEST_ASSERT_EQUAL_INT(1, foldText("中文", 10, out, 6));  // one byte short of room for both and the NUL
+  TEST_ASSERT_EQUAL_STRING("…", out);                   // cut, never a whole-looking "中"
   TEST_ASSERT_EQUAL_INT('!', out[6]);
   TEST_ASSERT_EQUAL_INT(4, foldText("中文", 10, out, 7));
   TEST_ASSERT_EQUAL_STRING("中文", out);
   // A name the board keeps in 13 bytes: 12 columns, but 18 bytes. Cut,
   // so the row shows "搜索索…", never "搜索索引" as if whole.
   char name[13];
-  TEST_ASSERT_EQUAL_INT(8, foldText("搜索索引重建", 12, name, sizeof name));
-  TEST_ASSERT_EQUAL_STRING("搜索索..", name);
+  TEST_ASSERT_EQUAL_INT(7, foldText("搜索索引重建", 12, name, sizeof name));
+  TEST_ASSERT_EQUAL_STRING("搜索索…", name);
 }
 
 // Text that doesn't fit is cut by one rule on every face (cutAt): at the
@@ -217,30 +217,30 @@ void test_text_wraps_at_spaces_and_hyphens() {
   TEST_ASSERT_EQUAL_STRING("project-name", lines[1]);
   TEST_ASSERT_EQUAL_INT(2, wrapText("one two three four five six", 10, 2, &lines[0][0], 48));
   TEST_ASSERT_EQUAL_STRING("one two", lines[0]);
-  TEST_ASSERT_EQUAL_STRING("three..", lines[1]);  // the last line cut as cutAt cuts
+  TEST_ASSERT_EQUAL_STRING("three…", lines[1]);  // the last line cut as cutAt cuts
   TEST_ASSERT_EQUAL_INT(1, wrapText("supercalifragilistic expialidocious", 10, 1, &lines[0][0], 48));
-  TEST_ASSERT_EQUAL_STRING("supercal..", lines[0]);
+  TEST_ASSERT_EQUAL_STRING("supercali…", lines[0]);
   TEST_ASSERT_EQUAL_INT(1, wrapText("caf\xC3\xA9 \xC2\xB7 ok", 16, 3, &lines[0][0], 48));
   TEST_ASSERT_EQUAL_INT(9, glyphCount(lines[0]));
   TEST_ASSERT_EQUAL_INT(0, wrapText("   ", 16, 3, &lines[0][0], 48));
 }
 
 // A sign's words (foldText): as the fonts draw them, trimmed, and at most
-// the glyphs asked for, cut as cutAt cuts them, with "..".
+// the glyphs asked for, cut as cutAt cuts them, with "…".
 void test_text_folds_and_cuts_to_its_glyphs() {
   char out[40];
   TEST_ASSERT_EQUAL_INT(12, foldText("  bye bye code ", 18, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("bye bye code", out);
   TEST_ASSERT_EQUAL_INT(18, foldText("exactly eighteen!!", 18, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("exactly eighteen!!", out);
-  TEST_ASSERT_EQUAL_INT(18, foldText("nineteen glyphs, ok", 18, out, sizeof out));
-  TEST_ASSERT_EQUAL_STRING("nineteen glyphs,..", out);
-  TEST_ASSERT_EQUAL_INT(14, foldText("still broken after", 15, out, sizeof out));  // no space before ".."
-  TEST_ASSERT_EQUAL_STRING("still broken..", out);
-  TEST_ASSERT_EQUAL_INT(14, foldText("still broken  aft\xC3\xA9r all", 18, out, sizeof out));
-  TEST_ASSERT_EQUAL_STRING("still broken..", out);
-  TEST_ASSERT_EQUAL_INT(7, foldText("hello \xC2\xB7 world", 9, out, sizeof out));
-  TEST_ASSERT_EQUAL_STRING("hello..", out);
+  TEST_ASSERT_EQUAL_INT(17, foldText("nineteen glyphs, ok", 18, out, sizeof out));
+  TEST_ASSERT_EQUAL_STRING("nineteen glyphs,…", out);
+  TEST_ASSERT_EQUAL_INT(13, foldText("still broken after", 15, out, sizeof out));  // no space before "…"
+  TEST_ASSERT_EQUAL_STRING("still broken…", out);
+  TEST_ASSERT_EQUAL_INT(13, foldText("still broken  aft\xC3\xA9r all", 18, out, sizeof out));
+  TEST_ASSERT_EQUAL_STRING("still broken…", out);
+  TEST_ASSERT_EQUAL_INT(6, foldText("hello \xC2\xB7 world", 9, out, sizeof out));
+  TEST_ASSERT_EQUAL_STRING("hello…", out);
   TEST_ASSERT_EQUAL_INT(7, foldText("\xC3\xA9t\xC3\xA9\t\xC2\xB7 \xE2\x9C\x93", 18, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("ete \xC2\xB7 ?", out);
   std::string dots;  // "·" is two bytes: 18 of them still fit app::kSignBytes
@@ -250,10 +250,10 @@ void test_text_folds_and_cuts_to_its_glyphs() {
   TEST_ASSERT_EQUAL_INT(0, foldText("   ", 18, out, sizeof out));
   TEST_ASSERT_EQUAL_STRING("", out);
   TEST_ASSERT_EQUAL_INT(0, foldText(nullptr, 18, out, sizeof out));
-  TEST_ASSERT_EQUAL_INT(4, foldText("abcdefgh", 18, out, 5));  // a short buffer holds what fits, cut
-  TEST_ASSERT_EQUAL_STRING("ab..", out);
-  TEST_ASSERT_EQUAL_INT(4, foldText("ab cdefghijklmnopqrstu", 18, out, 6));  // and a cut, with its ".."
-  TEST_ASSERT_EQUAL_STRING("ab..", out);
+  TEST_ASSERT_EQUAL_INT(2, foldText("abcdefgh", 18, out, 5));  // a short buffer holds what fits, cut
+  TEST_ASSERT_EQUAL_STRING("a…", out);
+  TEST_ASSERT_EQUAL_INT(3, foldText("ab cdefghijklmnopqrstu", 18, out, 6));  // and a cut, with its "…"
+  TEST_ASSERT_EQUAL_STRING("ab…", out);
 }
 
 // A piece of work's name as a person writes it, and a card's title.
