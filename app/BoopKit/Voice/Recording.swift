@@ -16,14 +16,19 @@ public struct RecordingLabel: CheckedShape, Equatable {
     public var needs: [Fact]
     /// When it fits, in plain English, which the search by meaning reads.
     public var sayWhen: String
+    /// How its words read on a screen, when what's spoken would look like a
+    /// typo written down. Nil: as they are.
+    public var reads: String?
 
     public static let example = RecordingLabel(line: "sentence.win.finally", words: "Phew. Finally done!", purpose: .relief, subject: .tests,
-                                               needs: [.finished, .finishedLong], sayWhen: "A long task is done at last, after a lot of time.")
+                                               needs: [.finished, .finishedLong], sayWhen: "A long task is done at last, after a lot of time.",
+                                               reads: "Phew. Finally done!")
 
     public func check() throws {
         if needs.isEmpty { throw ShapeProblem("needs: must name at least one fact") }
         if words.isEmpty { throw ShapeProblem("words: must not be empty") }
         if sayWhen.isEmpty { throw ShapeProblem("say_when: must not be empty") }
+        if reads?.isEmpty == true { throw ShapeProblem("reads: must not be empty") }
     }
 }
 
@@ -54,6 +59,15 @@ public struct LabelledRecording: Sendable, Equatable {
     }
 
     private static let all = PackCache<[Fact: [LabelledRecording]]>()
+
+    /// The lines of `pack` that read otherwise than they're spoken.
+    static func reads(_ pack: CharacterPack) -> [[String]: String] {
+        readings.get(pack.directory) { _ in
+            Dictionary(labels(of: pack).compactMap { label in label.reads.map { ([label.line, label.words], $0) } }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+
+    private static let readings = PackCache<[[String]: String]>()
 
     /// Every `say_when` of `pack`, once.
     static func sayWhens(_ pack: CharacterPack) -> [String] {
@@ -98,6 +112,9 @@ extension Recording {
         let parts = meaning.split(separator: ".")
         return parts.count == 3 && parts[0] == "address" ? AddressTitle(rawValue: String(parts[1])) : nil
     }
+
+    /// Its words as a person reads them: its label's `reads`, or `text`.
+    public var shown: String { LabelledRecording.reads(.active)[line] ?? text }
 
     /// The line and the words its label is found by. The many sentences
     /// of one moment share a line, and so do the same words with

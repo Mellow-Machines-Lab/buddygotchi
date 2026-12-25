@@ -458,6 +458,7 @@ row for each line, and a second row for a line that suits two moments:
 | `subject` | What it names, if anything: `tests`, `plan`, `mail`, … (`Subject`) |
 | `needs` | What must be true before Boop may say it (`Fact`). `retired` is never true |
 | `say_when` | When it fits, in one plain sentence, for the search by meaning |
+| `reads` | Only where the spoken words would look like a typo: how they're written on a screen. The Japanese "Are?" reads "Aré?" |
 
 A new line needs its recording and its row, and no code. `boopdev check` names a
 row that doesn't fit and a take with no row.

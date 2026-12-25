@@ -969,7 +969,7 @@
 {"line": "reply.huh", "words": "Eh?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Huh?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Jinjja?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
-{"line": "reply.huh", "words": "Are?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
+{"line": "reply.huh", "words": "Are?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said.", "reads": "Aré?"}
 {"line": "reply.huh", "words": "Sorry?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Wha?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
 {"line": "reply.huh", "words": "Repeat?", "purpose": "unsure", "needs": ["you_spoke", "misheard"], "say_when": "Boop did not understand what the person said."}
