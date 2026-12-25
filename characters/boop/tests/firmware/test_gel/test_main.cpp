@@ -2338,6 +2338,7 @@ void test_today_says_turns_and_xp();
 void test_kept_lines_are_the_lines_drawn();
 void test_a_kept_row_is_the_row_drawn_whole();
 void test_a_finish_hides_the_top_line();
+void test_a_finishs_hop_snaps_over_two_frames();
 void test_what_is_pressed_is_dimmer();
 void test_another_agents_finish_leaves_the_top_line_alone();
 void test_the_trophy_has_the_top_while_up();
@@ -3925,6 +3926,7 @@ int main() {
   RUN_TEST(test_kept_lines_are_the_lines_drawn);
   RUN_TEST(test_a_kept_row_is_the_row_drawn_whole);
   RUN_TEST(test_a_finish_hides_the_top_line);
+  RUN_TEST(test_a_finishs_hop_snaps_over_two_frames);
   RUN_TEST(test_what_is_pressed_is_dimmer);
   RUN_TEST(test_another_agents_finish_leaves_the_top_line_alone);
   RUN_TEST(test_the_trophy_has_the_top_while_up);

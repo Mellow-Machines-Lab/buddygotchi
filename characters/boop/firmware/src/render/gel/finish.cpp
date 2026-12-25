@@ -56,7 +56,9 @@ int squashFor(int sy) { return (sy - 4096) * 4096 / 2130; }
 struct Hop {
   int dy = 0, sy = 4096;
 };
-constexpr int kSquatMs = 160, kLandMs = 500;
+// The stretch as it leaves the floor and the squash as it lands each come over
+// kSnapMs, not in the frame it does.
+constexpr int kSquatMs = 160, kLandMs = 500, kSnapMs = 32;
 Hop hop(int t, int at, int height, int airMs) {
   const int d = t - at;
   if (d < 0) return {};
@@ -64,9 +66,12 @@ Hop hop(int t, int at, int height, int airMs) {
   if (d < kSquatMs + airMs) {
     const int p = (d - kSquatMs) * 4096 / airMs;
     const int y = -int(int64_t(height) * 4 * p * (4096 - p) / (4096 * 4096));
-    return {y, p < 2048 ? lerp(4751, 4178, p * 2) : lerp(4178, 4424, (p - 2048) * 2)};
+    const int sy = p < 2048 ? lerp(4751, 4178, p * 2) : lerp(4178, 4424, (p - 2048) * 2);
+    return {y, lerp(4096 - 737, sy, std::min(4096, (d - kSquatMs) * 4096 / kSnapMs))};
   }
-  const int p = std::min(d - kSquatMs - airMs, kLandMs);
+  const int landed = d - kSquatMs - airMs;
+  if (landed < kSnapMs) return {0, lerp(4424, 4096 - 901, landed * 4096 / kSnapMs)};
+  const int p = std::min(landed - kSnapMs, kLandMs);
   if (p >= kLandMs) return {};
   const F s = seconds(p);
   return {0, 4096 - 901 * scalar(decay(s * 12) * lcos(s * 36)) / 4096};
