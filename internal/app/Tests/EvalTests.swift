@@ -133,7 +133,7 @@ final class EvalTests: XCTestCase {
         for (json, why) in [(#"{"name":"n","case":"c","why":"w","steps":[{"event":"pokes","at":"0s","prompt":"hi","expect":{"react":"none"}}]}"#, "step 1: prompt is only"),
                             (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn failed","at":"0s","message":"hi","expect":{"react":"none"}}]}"#, "step 1: message is only"),
                             (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn finished","at":"0s","reading":{"kind":"done"},"expect":{"react":"none"}}]}"#, "step 1: a finish's reading is its message's"),
-                            (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn finished","at":"0s","message":"ok","reading":{"kind":"fix"},"expect":{"react":"none"}}]}"#, "kind is one of done, stuck")] {
+                            (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn finished","at":"0s","message":"ok","reading":{"kind":"fix"},"expect":{"react":"none"}}]}"#, "kind is one of done, partly, stuck")] {
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("bad-note-\(UUID().uuidString).json")
             try Data(json.utf8).write(to: file)
             defer { try? FileManager.default.removeItem(at: file) }

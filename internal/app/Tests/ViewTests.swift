@@ -694,6 +694,8 @@ final class ViewTests: XCTestCase {
         XCTAssertFalse(finish?.line.contains("quick win") ?? true, finish?.line ?? "no finish")
         XCTAssertEqual(finish?.facts["wins_in_a_row"], .int(0))
         XCTAssertEqual(turn().first?.facts["wins_in_a_row"], .int(1), "the run starts again")
+        XCTAssertEqual(turn("I fixed the layout, but the login test still fails.").first { $0.type == .lastMessage }?.facts["wins_in_a_row"], .int(0),
+                       "part of it isn't working: no win either")
     }
 
     /// Each working check-in on a turn is counted in its facts, for the

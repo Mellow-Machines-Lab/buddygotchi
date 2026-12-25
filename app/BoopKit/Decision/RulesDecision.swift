@@ -154,7 +154,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             guard let reading = PromptReading(facts: e.data) else { return Read(slot: .prompt) }
             var cues: Set<MoodRules.Cue> = []
             let said = reading.phrases.joined(separator: " ").lowercased()
-            if said.contains("thank") { cues.insert(.thanks) }
+            if said.contains("thank"), reading.tone != .frustrated { cues.insert(.thanks) }
             if reading.tone == .frustrated || reading.tone == .shouting { cues.insert(.frustrated) }
             let slot: Slot = !reading.named.isEmpty ? .promptNamed
                 : cues.contains(.frustrated) ? .promptFrustrated

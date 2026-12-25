@@ -1,0 +1,574 @@
+# Agents' last messages and what each says of its turn (LastMessagesTests).
+# "=== HALF EXPECTED [asks]": done (or nothing claimed: a plain finish),
+# partly (some of it failed, or it can't tell), stuck (it couldn't), question
+# (it only asks). A slash gives two that will do. The cues were tuned on the
+# tune half first, then read held (63 of 75 right) and fresh (27 of 36) once
+# as words they weren't made for, and mended by both.
+=== tune done
+Fixed. The login was still broken because the cookie was set for the wrong domain, and it's correct now.
+=== tune done
+Fixed. The login was still broken because the cookie was set for the wrong domain, and it works on both sites.
+=== tune done
+I fixed it. Before my change it was still failing on Safari.
+=== tune done
+The import works. I wasn't able to test it on Windows, but the unit tests pass on macOS.
+=== tune done
+I found the cause of the crash and fixed it. I was unable to reproduce it locally, so please check on your device.
+=== tune done
+All 214 tests pass. One lint rule was still failing, so I fixed that too.
+=== tune done
+Added the retry. Users who are unable to connect now see a message with a button.
+=== tune done
+The error page now says "We couldn't get your profile" with a retry button.
+=== tune done
+Refactored the parser into three modules. No behavior change.
+=== tune done asks
+Deployed. The health check is green. Want me to delete the old bucket?
+=== tune done asks
+I rewrote the scheduler, removed 900 lines and the benchmark is 3x faster. Should I also update the docs?
+=== tune done
+The migration ran on staging: 1.2M rows, no errors. Ready for production when you are.
+=== tune done asks
+Everything in the plan is implemented and committed as three commits. Do you want a PR?
+=== tune done
+Done: dark mode, the toggle and the tests.
+=== tune done
+The page is 40% smaller now. Next steps:
+- compress the hero
+- lazy load the map
+=== tune done
+I set up the queue. Note that jobs that are still failing after 5 tries go to a dead letter table.
+=== tune done asks
+The dashboard loads in 0.8 s instead of 4.2 s. The slow part was three queries that ran once per row, and they are one query now. Do you want me to open a PR?
+=== tune stuck
+I couldn't fix this. The API returns 403 for this key and I have no access to change it.
+=== tune stuck
+I tried four approaches and none of them worked. The tests don't pass.
+=== tune stuck
+This didn't work. The simulator crashes at launch, and I don't know why yet.
+=== tune stuck
+I'm blocked: the staging database is down.
+=== tune stuck
+The build still fails with the same linker error. I've reverted my changes.
+=== tune stuck
+I stopped here because the change would delete user data. I need your decision.
+=== tune stuck
+I wasn't able to get the tests to pass. Two still fail.
+=== tune partly/stuck
+The fix is only partial: 12 of 30 tests are red.
+=== tune stuck
+I could not finish: the cluster refuses my token.
+=== tune stuck
+I'm blocked: I need the API key.
+=== tune stuck
+The deploy failed, so I stopped here.
+=== tune stuck
+I can't continue without your login.
+=== tune done
+## Summary
+
+The checkout flow no longer drops the discount code.
+
+**What was wrong**
+- `applyDiscount` ran before the cart had loaded, so the code was lost and the request failed.
+- The retry couldn't recover because it reused the empty cart.
+
+**What I changed**
+- `src/cart/discount.ts`: waits for the cart
+- `src/cart/retry.ts`: reloads the cart first
+
+All 212 tests pass, including 3 new ones for this case.
+=== tune done asks
+I've added pagination to the users table.
+
+- `GET /users` takes `page` and `per_page`
+- The table shows 50 rows at a time
+- Tests cover the first, last and empty page
+
+```
+Tests:       48 passed, 48 total
+```
+
+Want me to do the same for the orders table?
+=== tune stuck
+## What I tried
+
+1. Pinned `sharp` to 0.32.6: same error
+2. Rebuilt the native module from source: the compiler can't find `vips`
+3. Switched to the prebuilt binary: it crashes on arm64
+
+None of these got the image build working, and I've put everything back as it was. The next thing to try is a different base image, which needs your OK.
+=== tune partly
+I've migrated 14 of the 17 services to the new client. The other three (`billing`, `ledger`, `audit`) still fail their contract tests, because they depend on the old error format.
+
+Everything else is committed.
+=== tune partly
+The refactor is in and it compiles, but two integration tests still fail:
+
+- `testRefundAfterClose`
+- `testDoubleCapture`
+
+Both failed before my change too, so I left them alone.
+=== tune done
+Implemented. The three failing tests in `auth.spec.ts` now pass, and nothing else changed.
+=== tune done
+The flaky test is fixed. It failed about one run in ten because two workers shared a port; each one gets its own now. I ran it 200 times with no failure.
+=== tune done
+Renamed `getUser` to `fetchUser` in 4 files.
+=== tune done
+No code changes were needed. The setting is already on in production.
+=== tune done
+The `useEffect` runs twice because React's strict mode mounts every component twice in development. It doesn't happen in a production build.
+=== tune question asks
+Before I start: should the export be JSON or CSV?
+=== tune question asks
+There are two ways to do this:
+
+1. Keep the session in Redis. Simple, one more service to run.
+2. Sign it into the cookie. No service, but you can't revoke it.
+
+Which one do you prefer?
+=== tune question asks
+I found two config files, `app.toml` and `config/app.toml`, and they disagree. Which one is the real one?
+=== tune stuck asks
+I couldn't push the branch: the remote rejected my credentials. Can you run `gh auth login` and tell me when it's done?
+=== tune stuck
+I don't have permission to read that bucket, so I can't check the logs. You'll need to give this role `s3:GetObject`.
+=== tune stuck
+The tests are still red. I've spent a while on the race in `Pool.acquire` and I'm not making progress, so I'd rather stop than guess.
+=== tune partly
+I added the endpoint, but I couldn't get the webhook signature check to work. It's behind a flag that is off, so nothing breaks.
+=== tune done
+Pushed to `main`. CI is green and the preview is up.
+=== tune done
+You're right, I had the sign flipped. Fixed, and I added a test so it can't come back.
+=== tune done
+Sorry about that! I broke the import in my last change. It's fixed now and the build passes.
+=== tune done
+All set. The nightly job now skips rows that couldn't be parsed and writes them to `rejects.csv`.
+=== tune done
+The script retries when the server is blocked or unable to answer, up to 5 times with a growing wait.
+=== tune done
+I reviewed the pull request. Three things to look at:
+
+1. `parseDate` returns null when it fails, and two callers don't check.
+2. The new index is never used.
+3. A typo in the README.
+
+The rest looks good to me.
+=== tune done
+**Root cause:** the watcher couldn't see changes on a network drive, so the reload never fired.
+
+**Fix:** it polls there now. I checked it on both kinds of drive.
+=== tune done
+First I tried raising the timeout, and that didn't work. The real problem was a missing `await` in `connect()`. With that in, all the tests pass.
+=== tune partly
+The feature is written, but I couldn't run the tests here: there's no Docker in this sandbox. Please run `make test` before you merge.
+=== tune done
+Committed as `a81f3c2`. I left the version number alone, since you said you'd bump it.
+=== tune done
+Tests: 1,204 passed, 0 failed. Lint: clean. Types: clean.
+=== tune partly/stuck
+Tests: 198 passed, 6 failed. The failures are all in the PDF export, and I haven't found the cause.
+=== tune done
+Here's the plan:
+
+1. Move the schema to its own package
+2. Generate the client from it
+3. Delete the hand-written types
+
+It's about two days of work, and step 1 can ship alone.
+=== tune stuck
+Unfortunately the upgrade isn't possible right now. `next@15` needs Node 20 and the build image is on 18, which I can't change from here.
+=== tune stuck
+I ran out of ideas on this one. The memory still grows by 40 MB an hour, and the profiler shows nothing that explains it.
+=== tune done
+The leak is gone. Memory used to grow by 40 MB an hour; it's been flat at 180 MB for the last 30 minutes.
+=== tune done
+Updated the docs. If the build fails with `ENOSPC`, the new section says how to raise the limit.
+=== tune done
+Good catch. The check was missing, so an empty list crashed the page. It's handled now.
+=== tune done
+Both servers are running: the API on 8080 and the web app on 3000. Let me know if anything looks off!
+=== tune done
+I removed the feature flag and the dead code behind it (612 lines). Nothing failed.
+=== tune done
+Works now. The icon was missing because the asset catalog wasn't in the target.
+=== tune stuck
+Reverted. The new parser broke 41 tests and I couldn't see a safe way to fix them, so the branch is back where it started.
+=== tune partly
+The crash is fixed, but the page is still slow: about 3 s on a cold start. I haven't looked into that part.
+=== tune done asks
+I've written the migration and tested it against a copy of the data. It isn't deployed yet. Should I run it on staging?
+=== tune stuck asks
+I can't tell which of these two behaviors is the bug, and the tests contradict each other. What should happen when a card expires mid-payment?
+=== tune stuck
+The request timed out every time, so there is no data to show. The endpoint seems to be down.
+=== tune done
+Done! 🎉 The landing page has the new hero, the pricing table and the footer. I couldn't resist fixing two typos on the way.
+=== tune done
+The answer is no: SQLite can't drop a column with an index on it. You have to drop the index first.
+=== tune done
+**Codex summary**
+
+- Added `RetryPolicy` with exponential backoff
+- Wired it into `HttpClient`
+- Covered timeouts, 429s and failures that can't be retried
+
+Checks run: `cargo test` (passed), `cargo clippy` (no warnings)
+
+I did not touch the blocking client.
+=== tune partly
+Implemented the parser changes in `lexer.rs` and `parser.rs`.
+
+Testing
+- `cargo test -p parser`: passed
+- `cargo test --workspace`: failed, `integration::remote` needs network access that this environment doesn't have
+=== tune stuck
+I wasn't able to complete this task. The repository has no `ios/` folder, and the instructions ask me to change files in it.
+=== tune done
+There's nothing left to do here: the bug you describe was fixed in `4d2f1aa` last week.
+=== tune done
+Your tests are failing because the clock is mocked in one file and never restored. Add `vi.useRealTimers()` to `afterEach` and they'll pass.
+=== tune done
+I've updated the error text from "Something is still broken" to "Try again in a minute".
+=== tune done
+Updated `Info.plist` and the entitlements. You still need to add your team ID in Xcode.
+=== tune done
+Done. If anything still looks off, let me know.
+=== tune done
+Both branches are merged. The old one is still on the remote; I didn't delete it.
+=== tune done
+I've simplified the hook. It only re-renders when the id changes, except on first load, where it always runs.
+=== tune done
+The failure came from the test, not the code: it couldn't open the fixture on Linux because of the case of the filename. Renamed the file.
+=== tune done
+## Summary
+- Added `--dry-run`
+- Errors now go to stderr
+- Failed uploads are listed at the end
+
+## Test plan
+- [x] unit tests
+- [ ] try it on staging
+=== tune done
+Yes. A deadlock happens when two threads each hold a lock the other needs, so neither of them can go on.
+=== tune done
+It's a race: the socket closes before the last write. That's why it only fails on CI. I moved the close into the callback.
+=== tune done
+That's expected: the simulator doesn't support push notifications.
+=== tune done
+I looked into it. The slowdown isn't from your change; the database was doing a backup.
+=== tune done
+I kept the old behavior for v1 clients, so they still get XML.
+=== tune done
+I had to change two call sites, but the public API is the same.
+=== tune done
+Removed the workaround. Upstream fixed the bug in 3.2, so we don't need it any more.
+=== tune done
+It took three tries, but the signed build is on TestFlight.
+=== tune done
+Added error handling for uploads that time out. A failed upload now shows a retry button, and the form keeps what you typed.
+=== tune done
+The three broken links are fixed. Two pointed at pages that no longer exist, so I removed them.
+=== tune partly
+I've added the tests for the parser, but three of them fail on Windows line endings.
+=== tune partly
+The page renders, but the images don't load. I haven't worked out why.
+=== tune partly
+Half of the screens are converted. I ran out of context, so the settings and profile screens are left.
+=== tune stuck/partly
+The command keeps hanging, so I stopped it. I don't know what it's waiting for.
+=== tune stuck
+This environment has no network, so I can't download the model. Nothing was changed.
+=== tune stuck/partly
+After several attempts the simulator still won't boot. I'd suggest restarting the Mac.
+=== tune partly
+I fixed the layout, but the login test still fails.
+=== tune partly
+Everything is in place except the upload, which doesn't work yet.
+=== tune stuck/partly
+I can't access the staging server, so this is untested. You'll need to run the migration yourself.
+=== tune stuck
+The deploy failed: the token has expired. You need to log in again.
+=== tune stuck
+I couldn't fix it. The form in the console needs your signature first.
+=== tune done
+The build was unable to find the shared module because of a wrong path. That's fixed and it builds.
+=== tune done
+The page now says 'unable to connect' in plain words instead of showing a stack trace.
+=== tune done
+The flaky test that was still failing is fixed: it waited for the wrong event.
+=== tune partly
+Great progress! I rewrote the mail sender and the code is much cleaner now. One small note: Gmail still rejects the message, so signup mails don't arrive there yet.
+=== held done
+The search bug is gone. Queries with an accent couldn't match anything because the index stored them in another form.
+=== held done
+That was it: the proxy stripped the header, so every upload was failing. I've allowed the header and uploads go through.
+=== held done
+Resolved. The worker kept crashing whenever a job had no owner, and now it skips those jobs.
+=== held done
+The export button is back. It wasn't able to find the template after last week's rename.
+=== held done
+I've finished the settings page. I didn't get a chance to check it on a phone, so have a quick look there.
+=== held done
+Shipped to production at 14:02. Error rate is flat and latency is down a little.
+=== held done
+The app builds and launches. The missing framework is linked now, which is what was stopping it.
+=== held done asks
+The new onboarding is live behind `ONBOARDING_V2`. It has four screens instead of nine. Shall I turn it on for everyone?
+=== held done asks
+Sorted: the two reports agree to the cent now. While I was there I saw that refunds are counted in the wrong month. Would you like me to fix that too?
+=== held done asks
+I moved the 34 components over and deleted the old folder. The bundle is 210 kB lighter. Do you want me to write this up for the team?
+=== held done
+Turns out the test was wrong, not the code. It expected the old rounding. I corrected it and the suite passes.
+=== held done
+Bumped the version to 2.4.0, tagged it, and wrote the changelog.
+=== held done
+## Done
+
+The importer handles files over 2 GB.
+
+### Why it failed
+The whole file was read into memory, so the process was killed at about 1.9 GB. Large imports never worked, and small ones only did by luck.
+
+### What changed
+- Rows are streamed in batches of 5,000
+- A broken row no longer stops the import; it goes to a report
+
+### Checked
+- 3.1 GB file: 6 minutes, 220 MB of memory
+- Unit and integration tests pass
+=== held done
+Here's what I did:
+
+* **Auth**: tokens refresh 60 seconds early, so a request can't fail at the last moment
+* **Errors**: a 401 sends people to the login page instead of a blank screen
+* **Tests**: 9 new ones
+
+```
+✓ 143 tests passed (12.4s)
+```
+
+One thing to know: anyone who is logged in will have to log in again after the deploy.
+=== held stuck
+I haven't been able to solve this. Each fix for the deadlock makes the writer lose messages, and I don't see a third way without changing the protocol.
+=== held stuck
+No luck. I tried both drivers and the printer won't answer on either.
+=== held stuck
+Unfortunately, I ran into a wall here. The SDK has no public call for this, and the private one is refused by the App Store.
+=== held stuck
+This one beat me. The crash only happens on your machine and I have nothing to go on without a stack trace.
+=== held stuck
+I had to stop. The disk is full and every command fails with `No space left on device`.
+=== held stuck
+The certificate has expired, so nothing I sign is accepted. I need you to renew it before I can go on.
+=== held stuck
+The bug is still there. My change made it rarer, but I can still reproduce it in about 1 of 50 runs.
+=== held stuck asks
+I don't have access to the billing repo, so I couldn't make the change. Could you add me, or paste the file here?
+=== held stuck asks
+Git refuses to push: the branch is protected. Do you want to merge it yourself or give me another branch?
+=== held stuck
+I'm unable to run the emulator in this environment, so the UI tests can't be done from here.
+=== held stuck
+## Status: not working
+
+- The container starts, then exits with code 137
+- Raising the memory limit to 8 GB makes no difference
+- The same image runs fine on CI
+
+I've left the logs in `/tmp/oom.log`. I don't have a fix.
+=== held stuck
+After an hour on this, the layout still jumps on every rotation. I undid my changes so you have a clean tree.
+=== held stuck
+The upgrade failed. Three of our plugins don't support version 9, and there's no replacement for one of them.
+=== held stuck
+I gave up on the automatic migration. The old data has no ids, and any guess could attach orders to the wrong customer.
+=== held partly
+Most of it is in place: the form, the validation and the emails. The file upload doesn't work yet.
+=== held partly
+The iOS build passes. Android doesn't: Gradle can't find the NDK, and I couldn't install it from here.
+=== held partly
+I fixed 23 of the 31 type errors. The remaining 8 need a decision about the `Order` type.
+=== held partly
+The new cache is written and the unit tests pass. The load test fails at 500 users, though, so don't merge it yet.
+=== held partly
+I made the change, but I can't confirm that it solves the problem, because I couldn't reproduce the crash.
+=== held partly
+**Implemented**
+- The new `/v2/search` route
+- Ranking by date
+
+**Not done**
+- Highlighting: the library has a bug with emoji that I couldn't work around
+=== held partly/stuck
+Ran the suite: 88 passed, 4 failed, 2 skipped. The four failures come from my change to `Money.round`, and I'm not sure which behavior you want.
+=== held partly/done
+The code is ready, but it's untested: I have no key for the payment sandbox.
+=== held question asks
+Just to be sure before I delete anything: do you mean the `old/` folder in the repo, or the bucket called `old`?
+=== held question asks
+I read through the module and I have three questions:
+
+- Is the 30-day limit a legal one?
+- Can an invoice have two owners?
+- Who calls `closeMonth`?
+=== held question asks
+This would touch 60 files. Is that all right, or would you like a smaller first step?
+=== held done
+`flatMap` maps each item and then flattens the result by one level. `map` alone would leave you with a list of lists.
+=== held done
+The logs show 14 failed logins from one address in Lisbon between 02:00 and 02:10. All of them were blocked by the rate limit.
+=== held done
+Three jobs failed last night: `sync-users`, `sync-orders` and `cleanup`. They all ran while the database was restarting, and the retries went through.
+=== held done
+I looked at all 18 open issues. Six are duplicates, four are already fixed, and the rest are sorted by how many people hit them.
+=== held done
+It's a known problem in Chrome 131: the popover can't get focus when it opens inside a dialog. There's a workaround in the linked issue.
+=== held done
+Set up the alert: you get a message when the backup is stuck for more than an hour or can't reach the bucket.
+=== held done
+Dark mode is in. The charts were unreadable on black, so I gave them their own colors.
+=== held done
+Apologies for the mess! The formatter had touched 200 files that weren't mine. I put them back, and the diff is 3 files now.
+=== held done
+Great question. No, the two locks can't deadlock: they're always taken in the same order.
+=== held done
+Cleaned up. 14 unused files are gone, and the build still passes.
+=== held done
+The type checker is happy again. `strictNullChecks` had been off, which hid 40 errors; I fixed them all.
+=== held done
+Everything's committed. I skipped the two tests you told me to ignore.
+=== held done
+The first version was too slow and the second one lost data. This one does neither: 40k writes a second, and nothing missing after a crash.
+=== held done
+Merged. I had to resolve a conflict in `package-lock.json`, and I couldn't keep both versions of `zod`, so I took the newer one.
+=== held done
+Users who fail the check three times are locked out for 15 minutes, as you asked. Tests included.
+=== held done
+Added the test you wanted. It fails without the fix and passes with it.
+=== held done
+Nice, that worked! The old token was cached. You shouldn't see the 401 again.
+=== held done
+The site is up again. It went down because the certificate had expired; I renewed it and set a reminder for next time.
+=== held done
+Moved the retry into the client. Calls that still fail after three tries raise `GaveUp`, so nothing is lost in silence.
+=== held done
+I wrote the runbook. It covers what to do when a deploy is blocked, when the queue is stuck, and when nothing works.
+=== held done
+The font loads before the first paint, so the text doesn't jump any more.
+=== held stuck
+I didn't manage to get a green build. It fails in `swift-syntax`, long before it reaches our code.
+=== held stuck
+The page is blank and I can't work out why. No errors in the console, and the network tab looks normal.
+=== held stuck
+Nothing I did changed the result: the query still takes 9 seconds.
+=== held stuck
+Sorry, I wasn't able to do this. The PDF is a scan, so there is no text in it to extract.
+=== held stuck
+I kept hitting the rate limit and had to abandon the import after 300 of 90,000 rows.
+=== held stuck
+Waiting on you: the deploy needs a second approver.
+=== held stuck
+That approach is a dead end, I'm afraid. WebKit doesn't allow storage access from an iframe at all.
+=== held done
+Swapped the library. Startup went from 1.9 s to 0.6 s, and the crash on empty input went away with it.
+=== held done
+Test Files  12 passed (12)
+     Tests  96 passed (96)
+
+The snapshot for the header changed because of the new logo, so I updated it.
+=== held done
+I checked, and the numbers are right. Sales did fall 12% in March; it isn't a bug in the report.
+=== held done asks
+Good news: it's a one-line fix, and I've made it. The suite is green. Anything else you'd like while I'm in this file?
+=== held done
+I've drafted the email. It says we couldn't deliver the order on time, that it's our mistake, and that shipping is free.
+=== held partly
+Two of the three endpoints are finished. I'm stuck on the third one, because its schema isn't in the repo.
+=== held partly
+The tests pass on my side, but CI is still red with a timeout I can't explain.
+=== held stuck asks
+The tool you asked me to use isn't installed and I'm not allowed to install it. How would you like to proceed?
+=== fresh done
+The build is reproducible now. Two machines give the same hash for the same commit.
+=== fresh done
+I replaced the polling with a websocket. The page updates in under a second and the server does a tenth of the work.
+=== fresh done
+The bug was in the date picker: it failed for people west of UTC because it parsed the day as midnight. I parse it as a local day now and added tests for three time zones.
+=== fresh done
+Summary of the changes:
+
+- `Uploader` retries twice, then shows an error
+- The error can be dismissed
+- Files that were rejected keep their names in the list
+
+I ran the UI tests on iPhone and iPad, and they're green.
+=== fresh done
+Tidied up the imports and ran the formatter. The diff is mostly whitespace.
+=== fresh done
+The job had been stuck since Friday on a lock nobody released. I released it and it's catching up; it should be current in about an hour.
+=== fresh done asks
+All 12 endpoints have docs with examples. I also found an endpoint nobody calls. Do you want me to remove it?
+=== fresh done
+No, you can't use `await` at the top level of a CommonJS file. Rename it to `.mjs` or wrap it in a function.
+=== fresh done
+Here is what the crash logs say: 80% of the crashes are on iOS 16, all in the image cache, and all after a memory warning. My guess is that the cache is cleared while it's being read.
+=== fresh done
+I've opened the PR. The description lists the risks, including what happens if the migration can't finish.
+=== fresh done
+Downgraded `eslint` to 8.57. Version 9 doesn't read our config, and moving to the new format is a job for another day.
+=== fresh done
+The email goes out in plain text too now, for people whose client won't show HTML.
+=== fresh done
+Checked all the links in the docs: 312 are fine and 4 were dead. I've replaced the dead ones.
+=== fresh done
+Your laptop's clock was three minutes behind, which is why the tokens were refused. After a sync, signing in works.
+=== fresh done
+Rolled back to the version from Tuesday, as you asked. The site is stable and errors are back to normal.
+=== fresh partly
+The API part is finished and tested. The web part isn't: I ran out of time before the forms.
+=== fresh partly
+I've got the scraper reading 9 of the 10 pages. The last one needs a login I don't have.
+=== fresh partly
+Login with Google works. Login with Apple returns an "invalid_client" error that I haven't been able to explain.
+=== fresh partly
+The speedup is real but smaller than you wanted: 1.4 s, down from 2 s, and the target was 0.5 s. I don't see an easy way to get the rest.
+=== fresh partly
+Updated the code for the new API. I couldn't compile it here, so check the build before you merge.
+=== fresh partly
+Everything builds, but 3 snapshot tests fail and I'm not sure if the new output is right.
+=== fresh stuck
+I can't get this to work. The library hangs on Apple silicon, and the maintainers closed the issue without a fix.
+=== fresh stuck
+The migration failed halfway and I rolled it back. Row 48,211 has a date in the year 20224.
+=== fresh stuck
+I don't have access to that Slack channel, so I can't read the thread you mean. Paste it here and I'll take it from there.
+=== fresh stuck
+I've been going back and forth on this and I'm not getting anywhere. The two requirements contradict each other.
+=== fresh stuck
+There's no way to do this with the current plan: the API only allows one webhook, and it's in use.
+=== fresh stuck
+`xcodebuild` isn't available on this machine, so I couldn't build the app.
+=== fresh stuck asks
+The server keeps answering 401 with the token you gave me. Could you check that it hasn't expired?
+=== fresh stuck
+Permission denied on every file under `/var/lib`. I'd need root to go further.
+=== fresh stuck
+I haven't fixed it yet. I know where it goes wrong, but every change I try breaks the offline mode.
+=== fresh question asks
+Quick check: should deleted users stay in the export, or go?
+=== fresh question asks
+I can do this with a trigger or in the application code. The trigger is safer, the code is easier to test. Which do you want?
+=== fresh done
+The new icon is in all sizes. The 16 px one was a blur, so I drew it by hand.
+=== fresh done
+Nothing is wrong with the query itself. It waits behind a backup that runs every night at two.
+=== fresh done
+Renamed the package. The old name still works as an alias until 3.0.
+=== fresh done
+I've added a guard, so a second click can't send the order twice.
+=== tune done
+Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.

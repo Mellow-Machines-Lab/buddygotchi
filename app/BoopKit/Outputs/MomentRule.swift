@@ -34,7 +34,7 @@ public enum MomentRule {
     /// | --- | --- |
     /// | A work turn finished, failed or its last message giving up | failure |
     /// | A chat turn finished, failed or its last message giving up | wince |
-    /// | A turn finished, done, its last message asking | tilt: it turns to you, its head tilted |
+    /// | A turn finished, done, its last message asking, or saying part of it isn't working | tilt: it turns to you, its head tilted |
     /// | A chat turn finished, done | a nod, by its length (`nod`) |
     /// | A work turn finished, done | success |
     /// | A turn stopped | none |
@@ -46,7 +46,7 @@ public enum MomentRule {
             switch finish {
             case .failure: return TurnMode.of(facts) == .chat ? "wince" : "failure"
             case .success: return "success"
-            case .reply: return asks(facts) ? "tilt" : nod(lengthMs: facts["length_ms"]?.int ?? 0)
+            case .reply: return asks(facts) || partly(facts) ? "tilt" : nod(lengthMs: facts["length_ms"]?.int ?? 0)
             case .stopped: return nil
             }
         }
@@ -68,6 +68,7 @@ public enum MomentRule {
     /// | --- | --- | --- |
     /// | done | reply | success |
     /// | done, its last message asking | reply | reply |
+    /// | done, its last message saying part of it isn't working | reply | reply: no win yet |
     /// | failed, or its last message giving up | failure: a wince, small, naming nothing | failure |
     static func finish(_ facts: [String: JSONValue]) -> Finish? {
         guard let outcome = facts["outcome"]?.string else { return nil }
@@ -76,6 +77,7 @@ public enum MomentRule {
         switch (facts["message"]?.object?["kind"]?.string).flatMap(MessageText.Kind.init(rawValue:)) {
         case .stuck?: return .failure
         case .question?: return .reply
+        case .partly?: return .reply
         default: return TurnMode.of(facts) == .work ? .success : .reply
         }
     }
@@ -89,7 +91,14 @@ public enum MomentRule {
 
     /// Whether a finished turn's last message asks you something.
     static func asks(_ facts: [String: JSONValue]) -> Bool {
-        facts["message"]?.object?["kind"]?.string == MessageText.Kind.question.rawValue
+        let message = facts["message"]?.object
+        return message?["asks"]?.bool == true || message?["kind"]?.string == MessageText.Kind.question.rawValue
+    }
+
+    /// Whether a finished turn's last message says part of it isn't
+    /// working, or that it can't tell.
+    static func partly(_ facts: [String: JSONValue]) -> Bool {
+        facts["message"]?.object?["kind"]?.string == MessageText.Kind.partly.rawValue
     }
 
     /// A chat turn that ends well nods, by how long it ran: one small nod
@@ -144,7 +153,8 @@ public enum MomentRule {
             ("question", asks(facts)), ("minute", tier >= 1), ("long", tier >= 2),
             ("hard", won && (facts["checks_failed"]?.int ?? 0) > 0),
             ("run", won && (facts["wins_in_a_row"]?.int ?? 0) >= Int64(streakFrom)), ("fixed", facts["reacted_to_fix"]?.bool == true)]
-        return on.filter(\.1).map(\.0)
+        let said: [(String, Bool)] = [("partly", partly(facts)), ("fedup", facts[TranscriptView.fedUpFact]?.bool == true)]
+        return (on + said).filter(\.1).map(\.0)
     }
 
     // MARK: The size
