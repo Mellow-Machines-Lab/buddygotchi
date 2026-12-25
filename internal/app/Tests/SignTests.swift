@@ -157,21 +157,22 @@ final class SignTests: XCTestCase {
     /// Pins `Signs.maxPhrase`: every line of Boop's `sign-lines/replies.md` fits a
     /// sign in the board's fonts once filled with the longest phrase of
     /// what you said, its first tag a reply (not `status`, which holds up
-    /// the agents' facts; `dunno` too, a huh at a question), any more the
-    /// calendar's or the moment's.
+    /// the agents' facts; `dunno` and `listen` too, which a huh plays as), any
+    /// more the calendar's, the moment's or a tag of `words.md`'s.
     func testThePacksRepliesFit() throws {
-        let replies = Set(MomentOutput.replies.map(\.name)).subtracting(["status"]).union(["dunno"])
+        let replies = Set(MomentOutput.replies.map(\.name)).subtracting(["status"]).union(["dunno", "listen"])
         let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/replies.md")
         let lines = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertEqual(Set(lines.compactMap(\.tags.first)), replies, "a line or more for every reply")
         XCTAssertEqual(Signs.maxPhrase, 12)
+        let known = CharacterPack.active.saidWords.tags.union(Days.calendarTags + MomentOutput.momentTags)
         let longest = String(repeating: "x", count: Signs.maxPhrase)
         for line in lines {
             let filled = line.text.replacingOccurrences(of: "{words}", with: longest).replacingOccurrences(of: "{turns}", with: "123")
             XCTAssertLessThanOrEqual(filled.count, Signs.maxLength, line.text)
             XCTAssertNotNil(Signs.drawn(filled), line.text)
             XCTAssertFalse(filled.contains("{"), "only {words} and {turns}: \(line.text)")
-            XCTAssertTrue(Set(line.tags.dropFirst()).isSubset(of: Days.calendarTags + MomentOutput.momentTags), "\(line.tags)")
+            XCTAssertTrue(Set(line.tags.dropFirst()).isSubset(of: known), "\(line.tags)")
         }
     }
 

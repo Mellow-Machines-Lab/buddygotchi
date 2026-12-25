@@ -51,6 +51,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         case prompt, promptFrustrated, promptPlayful, promptPolite, promptNamed
         case poke, pokes, pokesMany, stroke, hold, shake, pickup, otherTouch
         case words, wordsKind, wordsPraise, wordsRude, wordsSad, wordsSorry, wordsThanks, wordsHello, wordsBye, wordsQuestion, wordsHush
+        case wordsYes, wordsNo, wordsNews, wordsWorn, wordsFedUp, wordsLaugh, wordsTold
         case back, backDays, backMissingYou
         case idle, quick, other
         /// Something Boop noticed of your day (`Signal`): the rules answer
@@ -64,10 +65,14 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         public var slot: Slot
         public var cues: Set<MoodRules.Cue> = []
         public var reply: String?
+        /// How that reply plays, where the table says (`SaidWords`): a huh as a `dunno` or a `listen`.
+        public var plays: String?
         public var inARow = 1
         /// A signal's labels and the facts the feelings read of it.
         public var signal: SignalRead?
-        /// The moods you asked Boop about (`Words.moodAsked`): its reply is
+        /// You put off what an agent waits for ("not now", "in a minute").
+        public var putOff = false
+        /// The moods you asked Boop about (the table's `mood` rows): its reply is
         /// yes in one of them, else no.
         public var moodAsked: Set<String>?
         /// A poke Boop asked for: it's glad of it.
@@ -175,8 +180,7 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
             default: return Read(slot: .otherTouch)
             }
         case .said?:
-            let words = (f["words"]?.string ?? e["words"]?.string ?? "")
-            return Words.read(words)
+            return Words.read(f["words"]?.string ?? e["words"]?.string ?? "", facts: f)
         case .presence? where e.phase == .end:
             let ms = f["away_ms"]?.int ?? 0
             return Read(slot: ms >= MomentRule.daysMs ? .backDays : .back, cues: [.back])
@@ -410,7 +414,16 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         .shake: ["surprised", "annoyed"],
         .pickup: ["happy", "curious"],
         .otherTouch: ["surprised", "curious"],
-        .words: ["curious", "happy"],
+        // Words it doesn't know may be bad news, so a huh never beams.
+        .words: ["curious"],
+        .wordsTold: ["curious", "calm"],
+        .wordsYes: ["happy", "calm"],
+        .wordsNo: ["amused", "smug"],
+        .wordsNews: ["excited", "happy", "proud"],
+        .wordsWorn: ["affectionate", "calm"],
+        // On your side, against the work.
+        .wordsFedUp: ["determined", "annoyed"],
+        .wordsLaugh: ["amused", "mischievous", "happy"],
         .wordsKind: ["affectionate", "happy"],
         .wordsPraise: ["proud", "smug", "happy", "affectionate"],
         .wordsRude: ["wounded"],
@@ -502,7 +515,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     static let wins: Set<Slot> = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .echo]
     /// Your hand and your words to Boop: what may cheer a lonely moment.
     static let touchesAndWords: Set<Slot> = [.poke, .pokes, .pokesMany, .stroke, .hold, .shake, .pickup, .otherTouch, .words, .wordsKind, .wordsPraise,
-                                             .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush]
+                                             .wordsRude, .wordsSad, .wordsSorry, .wordsThanks, .wordsHello, .wordsBye, .wordsQuestion, .wordsHush,
+                                             .wordsYes, .wordsNo, .wordsNews, .wordsWorn, .wordsFedUp, .wordsLaugh, .wordsTold]
 
     /// The meme face (the pack's `board_faces`) a moment calls for, by its
     /// slot and its line's facts, or nil at every other: the rules show it
@@ -560,10 +574,8 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         // Shakes that keep coming wear thin as pokes do.
         let table: Slot = read.slot == .shake && read.inARow >= 2 ? (read.inARow >= 4 ? .pokesMany : .pokes) : read.slot
         let extra = felt == nil ? [] : Self.variations[table] ?? []
-        // Words it doesn't know may be bad news, so a huh never beams.
         // Told to hush in a low mood, it keeps that mood's own face.
-        let own = read.reply == "huh" ? ["curious"]
-            : read.slot == .wordsHush ? Self.resting(mood, level: level).map { [$0] } ?? Self.faces[table] ?? [] : Self.faces[table] ?? []
+        let own = read.slot == .wordsHush ? Self.resting(mood, level: level).map { [$0] } ?? Self.faces[table] ?? [] : Self.faces[table] ?? []
         var options = Self.colour(own + extra, mood: mood, level: level, slot: read.slot).reduce(into: [String]()) {
             if !$0.contains($1) { $0.append($1) }
         }
@@ -634,134 +646,42 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         }
     }
 
-    /// Your words to Boop, by plain matching: what they are to the mood
-    /// map and the reply they get. With no match, a curious huh.
+    /// Your words to Boop, as the pack's table reads them (`SaidWords`).
     public enum Words {
-        static let sorry = ["sorry", "my bad", "apolog", "didn't mean", "just kidding", "jk", "it's fine", "its fine"]
-        static let thanks = ["thank", "thx", "ty "]
-        static let kind = ["love you", "good boy", "good girl", "you're the best", "youre the best", "best buddy",
-                           "cute", "cheer up", "love ya", "awesome", "shipped", "we did it", "nailed it", "wish me luck", "wish us luck", "fingers crossed", "you rock", "amazing", "thanks for",
-                           "it's ok", "its ok", "it's alright", "don't worry", "dont worry",
-                           "no worries", "not your fault", "you tried", "did your best", "hang in there",
-                           "missed you", "miss you", "high five", "a hug", "hug me", "a kiss",
-                           "merry christmas", "happy new year", "happy holidays", "happy birthday", "happy halloween",
-                           "yay", "woohoo", "woo hoo", "hooray", "good news", "great news", "got the job", "promoted", "i passed",
-                           "i won", "we won", "my birthday", "i'm happy", "im happy", "so happy", "it's friday", "its friday"]
-        /// Praise for the work: Boop's, an agent's or the day's.
-        static let praise = ["good job", "great job", "nice job", "well done", "good work", "great work", "nice work", "proud of you",
-                             "nice one", "good one", "well played", "you did it"]
-        /// You off to something and wishing for luck, and your good news:
-        /// both get a cheer, not a thank-you (`cheer`).
-        static let luck = ["wish me luck", "wish us luck", "fingers crossed"]
-        static let news = ["shipped", "we did it", "nailed it", "yay", "woohoo", "woo hoo", "hooray", "good news", "great news", "got the job",
-                           "promoted", "i passed", "i won", "we won", "my birthday", "i'm happy", "im happy", "so happy", "it's friday", "its friday"]
+        /// The facts a line of yours has for the table: the words in it
+        /// that name an open thread, and that an agent waits for you.
+        static let namesFact = "names", waitsFact = "waits"
 
-        /// The tag of the reply's lines that cheer you on at `said`
-        /// (`MomentOutput.luckTag`, `newsTag`), or nil when it asks for none.
-        static func cheer(_ said: String) -> String? {
-            let w = " " + said.lowercased() + " "
-            guard !said.contains("?"), [.wordsKind, .wordsPraise].contains(read(said).slot) else { return nil }
-            if luck.contains(where: w.contains) { return MomentOutput.luckTag }
-            return news.contains(where: w.contains) ? MomentOutput.newsTag : nil
-        }
-
-        /// The whole of what you said, for kind words: "be nice" is none.
-        static let glad: Set<String> = ["nice", "cool", "so cool", "very cool", "wow", "sweet", "great", "perfect", "lovely", "hug", "hugs", "kiss",
-                                        "ok cool", "very nice", "that's great", "that's awesome"]
-        static let rude = ["stupid", "idiot", "dumb", "hate you", "useless", "ugly", "shut up", "go away", "annoying", "suck",
-                           "fuck you", "fuck off", "fuck yourself", "screw you", "piss off"]
-        /// Cross with something, not with Boop: a comfort.
-        static let fedUp = ["ugh ", "ugh,", "ugh.", "ugh!", "damn", "dammit", "fuck", "shit", "frustrat", "hate this", "hate that", "headache", "need help",
-                            "need a hug"]
-        /// What you're cross with, when it isn't Boop: "this bug is so
-        /// annoying".
-        static let things = [" this ", " that ", " it ", " it's ", " that's ", " bug", " code", " build", " test", " the ", " my "]
-        static let sad = ["i'm sad", "im sad", "pretty sad", "so sad", "been sad", "bad day", "rough day", "feel down",
-                          "feeling down", "depressed", "lonely", "died", "passed away", "lost my", "awful day", "terrible day", "is sick",
-                          "am sick", "i'm sick", "exhausted", "so tired", "i'm tired", "stressed", "burnt out", "burned out", "hurts",
-                          "in hospital", "in the hospital", "to the hospital", "funeral", "got fired", "laid off", "broke up", "heartbroken"]
-        static let hush = ["shh", "hush", "be quiet", "quiet please", "stop talking"]
-        /// The whole of what you said, for a hush: "stop the tests" is none.
-        static let stops: Set<String> = ["stop", "stop it", "stop that", "please stop", "stop please"]
-        static let hello = ["hello", "hi ", "hey", "good morning", "morning", "howdy", "yo ", "i'm back", "im back", "i'm home", "im home"]
-        static let bye = ["bye", "good night", "goodnight", "see you", "see ya", "later", "night night", "go to sleep", "nap time",
-                          "sleep well", "sweet dreams", "sleep tight", "brb", "be right back", "be back", "going to lunch", "gotta go",
-                          "heading out", "heading home", "have a meeting"]
-        static let laugh = ["haha", "lol", "hehe", "silly", "funny", "tickle", "joke"]
-        static let status = ["claude", "codex", "agent", "working on", "how's it going", "hows it going", "how is it going", "how long", "how many",
-                             "is it done", "are they", "status", "progress", "the tests", "test pass", "tests pass", "finished",
-                             "going on", "the build", "is it working", "still working", "done yet",
-                             "did it work", "did it pass", "did it finish", "did it break", "is it ready", "any news",
-                             "what happened", "what did it do", "what did they do"]
-        /// Asking Boop to do something for an agent, which it never does: no.
-        static let forAgent = ["tell claude", "tell codex", "tell it", "tell the agent", "approve", "say yes to", "click yes",
-                               "accept it", "answer it"]
-        static let allowed = ["you can talk", "talk now", "you can speak", "go ahead", "okay", "ok ", "alright", "sure", "yes", "yeah", "a break", "back to work",
-                              "let's work", "let's go", "lets go", "let's do", "never mind", "nevermind", "forget it", "hold on", "one sec",
-                              "one moment"]
-        /// The whole of what you said, for the same.
-        static let nods: Set<String> = ["wait", "really", "no way", "yup", "yep"]
-        static let tricks = ["roll over", "dance", " sit ", "fetch", "do a trick", "jump", "sing", "spin"]
-        /// Questions about Boop itself: yes.
-        static let aboutBoop = ["are you", "you ok", "you okay", "can you hear", "can you see", "do you", "you there", "you awake", "wake up", "miss me"]
-        /// A question a yes doesn't answer: "how old are you?" gets a shrug.
-        static let open: Set<String> = ["what", "what's", "why", "how", "where", "when", "which"]
-        /// Asking what's wrong with it: no, nothing is.
-        static let fine = ["what's wrong", "whats wrong", "what's the matter", "whats the matter"]
-        /// Asking who it is: a hello.
-        static let who = ["your name", "who are you", "what are you called"]
-        /// Asking after a mood of Boop's: the words, and the moods they name.
-        static let moods: [(words: [String], moods: Set<String>)] = [
-            (["mad", "angry", "cross", "grumpy", "annoyed"], [MomentRule.cross]),
-            (["upset"], [MomentRule.cross, MomentRule.sad]),
-            (["sad", "crying"], [MomentRule.sad, MoodOutput.missing]), (["lonely"], [MoodOutput.missing]),
-            (["happy"], ["happy", "proud", "calm"]), (["proud"], ["proud"]),
+        /// What a row is to the faces and the mood map: the first of these
+        /// whose tags it all has. The reply is the first tag.
+        static let slots: [(tags: Set<String>, slot: Slot, cues: Set<MoodRules.Cue>)] = [
+            (["hush"], .wordsHush, [.hush]), (["ouch"], .wordsRude, [.rudeWords]),
+            // Sad news makes Boop sad with you; work that makes you cross, focused on it.
+            (["comfort", "sad"], .wordsSad, [.sadNews]), (["comfort", "code"], .wordsFedUp, [.frustrated]), (["comfort"], .wordsWorn, []),
+            (["thanks", "sorry"], .wordsSorry, [.sorry]),
+            (["thanks", "praise"], .wordsPraise, [.kindWords, .praise]), (["thanks", "thanked"], .wordsThanks, [.kindWords]),
+            (["thanks", "news"], .wordsNews, [.kindWords]), (["thanks", "luck"], .wordsNews, [.kindWords]), (["thanks"], .wordsKind, [.kindWords]),
+            (["put_off"], .wordsHush, []), (["yes", "loved"], .wordsKind, []), (["yes"], .wordsYes, []), (["no"], .wordsNo, []), (["hehe"], .wordsLaugh, []),
+            (["hello"], .wordsHello, []), (["bye"], .wordsBye, []),
+            (["status"], .wordsQuestion, []), (["dunno"], .wordsQuestion, []), (["mood"], .wordsQuestion, []),
+            (["listen"], .wordsTold, []),
         ]
 
-        /// The moods `said` asks Boop about ("are you mad at me?", "why are
-        /// you sad?"), or nil when it asks about none: the answer is yes or
-        /// no, as its mood is.
-        static func moodAsked(_ said: String) -> Set<String>? {
-            let words = said.lowercased().split { !$0.isLetter && $0 != "'" }.map(String.init)
-            guard words.count <= 7, let first = words.first, MomentOutput.questionWords.contains(first) || said.contains("?"),
-                  let you = words.firstIndex(where: { $0 == "you" || $0 == "you're" }),
-                  words[you] == "you're" || (you > 0 && words[you - 1] == "are") else { return nil }
-            let after = words[(you + 1)...]
-            return moods.first { $0.words.contains(where: after.contains) }?.moods
+        /// What the table makes of `said`, with its line's facts `f`.
+        public static func reading(_ said: String, facts f: [String: JSONValue] = [:]) -> SaidWords.Reading {
+            CharacterPack.active.saidWords.read(said, names: Set(f[namesFact]?.array?.compactMap(\.string) ?? []), waits: f[waitsFact]?.bool == true)
         }
 
-        public static func read(_ said: String) -> Read {
-            let w = " " + said.lowercased() + " "
-            let whole = said.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-            func has(_ list: [String]) -> Bool { list.contains { w.contains($0) } }
-            if has(forAgent) { return Read(slot: .wordsQuestion, reply: "no") }
-            if let asked = moodAsked(said) { return Read(slot: .wordsQuestion, reply: "yes", moodAsked: asked) }
-            if stops.contains(whole) {
-                return Read(slot: .wordsHush, cues: [.hush], reply: "hush")
-            }
-            if has(who) { return Read(slot: .wordsHello, reply: "hello") }
-            if has(hush), !has(["you can talk", "talk now"]) { return Read(slot: .wordsHush, cues: [.hush], reply: "hush") }
-            if has(sorry) { return Read(slot: .wordsSorry, cues: [.sorry], reply: "thanks") }
-            // Hard words with no "you" in them, about a thing, are for the thing.
-            let atBoop = w.contains(" you") || w.contains(" u ") || w.contains("boop") || !has(things)
-            if has(rude), atBoop { return Read(slot: .wordsRude, cues: [.rudeWords], reply: "ouch") }
-            if has(sad) || has(fedUp) || has(rude) { return Read(slot: .wordsSad, cues: [.sadNews], reply: "comfort") }
-            if StatusReply.isWorkQuestion(said) { return Read(slot: .wordsQuestion, reply: "status") }
-            let greets = hello.contains { w.hasPrefix(" " + $0) } || w.hasPrefix(" hi ")
-            if greets { return Read(slot: .wordsHello, reply: "hello") }
-            if has(status) { return Read(slot: .wordsQuestion, reply: "status") }
-            if has(thanks) { return Read(slot: .wordsThanks, cues: [.kindWords], reply: "thanks") }
-            if has(praise) { return Read(slot: .wordsPraise, cues: [.kindWords, .praise], reply: "thanks") }
-            if has(kind) || glad.contains(whole) { return Read(slot: .wordsKind, cues: [.kindWords], reply: "thanks") }
-            if has(bye) { return Read(slot: .wordsBye, reply: "bye") }
-            if has(hello) || w.contains("how are you") { return Read(slot: .wordsHello, reply: "hello") }
-            if has(laugh) { return Read(slot: .words, reply: "hehe") }
-            if has(tricks) || has(fine) { return Read(slot: .wordsQuestion, reply: "no") }
-            let asksOpenly = whole.split(separator: " ").first.map { open.contains(String($0)) } ?? false
-            if has(allowed) || nods.contains(whole) || (has(aboutBoop) && !asksOpenly) {
-                return Read(slot: .wordsQuestion, reply: "yes")
-            }
-            return Read(slot: .words, reply: "huh")
+        public static func read(_ said: String, facts f: [String: JSONValue] = [:]) -> Read {
+            let reading = reading(said, facts: f), tags = reading.tags.union([reading.reply])
+            let row = slots.first { $0.tags.isSubset(of: tags) }
+            var read = Read(slot: row?.slot ?? .words, cues: row?.cues ?? [])
+            // A shrug and an "mm-hm" are how a huh plays (`MomentOutput.played`).
+            read.plays = reading.reply
+            read.reply = ["dunno", "listen"].contains(reading.reply) ? "huh" : reading.reply == "mood" ? "yes" : reading.reply
+            if reading.reply == "mood" { read.moodAsked = reading.tags }
+            read.putOff = tags.contains("put_off")
+            return read
         }
     }
 }

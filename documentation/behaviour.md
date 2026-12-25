@@ -394,23 +394,32 @@ Without the Mac, Boop still answers your hand, but it earns nothing and is not r
 <details>
 <summary>What Boop understands when you talk</summary>
 
-These are the instant answers, picked by key phrases. In Lively, the writer then answers in its
-own words.
+These are the instant answers. The phrases are in the character's own table,
+[`words.md`](../characters/boop/steering/words.md), so they can change with no code. In Lively, the
+writer then answers in its own words.
 
 | You say something like | Boop |
 | --- | --- |
-| "approve it", "tell claude…" | Refuses. "ask them!" |
+| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "tests failed", "checkout: done!" |
+| "who needs me?", "what should I look at?" | Names what waits, else what finished last |
+| "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job" |
+| "not now", "in a minute" while an agent waits | "ok. later", with no sound |
+| "shh", or only "stop" | A whisper, then quiet for 30 minutes. Your next words to it end that |
+| "I'm on a call", "not now" | The same quiet, shown on the sign with no word |
 | "are you mad at me?" | Answers truthfully |
-| "shh", or only "stop" | Quiet for 30 minutes. Your next words to it end that |
-| "sorry", "just kidding" | Forgives you |
+| "sorry", "just kidding" | Forgives you. "it's ok <3" |
 | "you're stupid", "shut up" | Is hurt |
-| "bad day", "ugh, this bug" | Comforts you, and is sad with you. "\*hug\*" |
-| "what's claude doing?", "did it pass?" | Looks it up. "tests failed", "2 working, 1 idle" |
-| "hi", "I'm back", "bye", "good night" | Greets you, or says bye |
-| "thanks", "love you" | "i know ;)" |
+| "my grandma died", "bad day" | Comforts you, and is sad with you. "\*hug\*" |
+| "I'm tired" | Comforts you, and keeps its own mood |
+| "ugh, this bug" | Is on your side. "u got this" |
+| "hi", "how are you?", "who are you?" | "hi hi!", "good, u?", "i'm boop!" |
+| "bye", "good night" | Says bye |
+| "thanks", "good job", "love you" | "anytime!", "i know ;)", "love u too" |
 | "we did it", "wish me luck" | Cheers. "you got this!" |
 | "dance", "roll over" | "make me" |
-| Any other question | "beats me" |
+| Any other question | A shrug. "beats me" |
+| Anything else you tell it | A nod. "mm-hm" |
+| A word or two that make no sense | "huh?" |
 
 </details>
 

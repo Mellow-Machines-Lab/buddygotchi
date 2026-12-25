@@ -1,0 +1,135 @@
+morning you little blob	hello
+heyyy buddy	hello
+good to have you here	hello|thanks
+i'm back from lunch	hello
+just got to my desk	hello|listen
+what's new with you	hello|dunno|status
+how have you been	hello
+how was your night	hello|dunno
+right i'm off	bye
+heading to the gym, back later	bye
+catch you tomorrow	bye
+logging off now	bye
+that's me for today	bye|listen
+see you after the weekend	bye
+thanks so much little one	thanks
+i really like having you around	thanks
+you're my favourite thing on this desk	thanks
+you make this job better	thanks
+you're too cute for this world	thanks
+you're a star	thanks|listen
+such a clever little thing	thanks
+i owe you one	thanks|listen
+sorry for shaking you	thanks
+sorry about earlier	thanks
+i didn't mean to poke you so hard	thanks
+that was my fault not yours	thanks|listen
+i got into college!	thanks
+my sister just had a baby	thanks|listen
+we finally launched	thanks
+i got promoted today	thanks
+the demo went really well	thanks
+tests are all passing now	thanks
+i aced my exam	thanks|listen
+we're live!	thanks|listen
+pr got merged	thanks
+wish me luck for my driving test	thanks
+nobody asked you	ouch|listen
+i'm going to return you to the shop	ouch|listen
+you are the worst	ouch
+what a useless toy you are	ouch
+i hate your face	ouch
+you're really annoying today	ouch
+you smell	ouch|listen
+i can't do this anymore	comfort
+my cat died last night	comfort
+i feel like such a failure	comfort
+today was horrible	comfort
+i'm really worried about tomorrow	comfort
+i've been crying all morning	comfort
+i'm so behind on everything	comfort
+everything is going wrong	comfort
+i'm knackered	comfort|listen
+i feel sick	comfort
+my back is killing me	comfort|listen
+the server is down again	comfort
+this api is a nightmare	comfort
+codex is being so slow	comfort
+claude deleted my file	comfort|listen
+why is this so hard	comfort|dunno
+i keep getting the same error	comfort|listen
+i'm such an idiot	comfort
+nobody likes my design	comfort|listen
+i'm scared of flying	comfort
+my grandfather passed away	comfort
+my mum is in hospital	comfort
+quiet please, i'm in a meeting	hush
+could you be quiet for a bit	hush
+not right now	hush|listen
+stop making that sound	hush
+i'm on the phone	hush
+shush	hush
+ok you can speak again	yes
+you don't have to be quiet anymore	yes|listen
+you're not annoying	thanks
+don't leave me	yes|no|comfort|listen
+you aren't ugly	thanks
+i am not happy with this code	comfort|listen
+is the refactor finished?	status
+did the build go through	status
+how are the agents doing	status
+is claude still thinking	status
+is codex stuck?	status
+anything i need to approve?	status
+does anyone need me?	status
+what are they working on	status
+did codex finish the migration	status
+how many are still running	status
+can i go get a coffee or does something need me	status|bye|dunno
+nice work codex	thanks
+claude is driving me crazy	comfort
+codex broke my build	comfort
+approve that for me	no
+tell codex to stop	no
+can you write my email	no
+can you do a little dance	no
+are you listening to everything i say	no|dunno|yes
+are you watching me	no|dunno
+do you hate it here	no
+are you a real animal	no|dunno|hehe
+are you alive in there	yes|dunno|hehe
+are you hungry	yes|no|dunno
+are you comfy	yes
+are you my friend	yes|thanks
+can you hear me okay	yes
+what do you eat	dunno
+what's your favourite colour	dunno
+who is the president of france	dunno
+should i take the job	dunno
+is it going to snow	dunno
+what year is it	dunno
+how do you make pancakes	dunno
+where did i put my keys	dunno
+hahahaha good one	hehe|thanks
+lmaooo	hehe
+that tickles	hehe
+want to hear a joke	hehe|yes
+i had pasta for lunch	listen
+my brother is visiting next week	listen
+i bought a new keyboard	listen
+the meeting moved to three	listen
+it's raining again	listen
+i might rewrite the parser tomorrow	listen
+the client wants it in blue	listen
+i think we should use redis instead	listen
+i'm reading a book about whales	listen
+though the city was pretty empty	listen
+we have twelve customers now	listen|thanks
+i can't execute the script through ssh	listen|comfort
+gibble	huh
+fnord blip	huh|listen
+the the	huh
+que tal	hello
+muchas gracias	thanks
+gute nacht boop	bye
+je t'adore	thanks|listen

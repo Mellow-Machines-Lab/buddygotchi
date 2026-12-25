@@ -74,6 +74,7 @@ The same flow with real data is in
 | --- | --- |
 | What Boop says, its moods' texts, when it holds up a sign, a small habit | `characters/boop/steering/`, with no code ([CHARACTER.md](../characters/CHARACTER.md)) |
 | A question Boop decides, or its choices | One file in `BoopKit/Decision/Decisions/` |
+| What Boop understands of what you say to it | The pack's `words.md`, read by `Decision/SaidWords.swift` |
 | When a mood starts, and how it fades | `Decision/MoodRules.swift` |
 | How big a finish is, or its move | The pack's `manners.md`, then `Outputs/MomentRule.swift` |
 | Which agent is in front | `Core/Core+Watch.swift` |

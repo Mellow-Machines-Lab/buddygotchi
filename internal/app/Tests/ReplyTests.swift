@@ -55,16 +55,20 @@ final class ReplyTests: XCTestCase {
 
     /// Pins `replyFloor`: a missing pick, one below the floor or
     /// one that isn't a reply is `huh`, never silence or a guess; and a
-    /// `huh` at a question plays as a shrug (`dunno`).
+    /// `huh` plays as a shrug at a question (`dunno`) and as an "mm-hm" at
+    /// something you told it (`listen`).
     func testAnUnsureReplyIsHuh() {
         XCTAssertEqual(MomentOutput.reply(["react.reply": a("thanks")]), "thanks")
         XCTAssertEqual(MomentOutput.reply(["react.reply": a("thanks", 0.3)]), "huh", "below the floor of 0.35")
         XCTAssertEqual(MomentOutput.reply(["react.reply": a("success")]), "huh")
         XCTAssertEqual(MomentOutput.reply([:]), "huh")
-        XCTAssertEqual(MomentOutput.played("huh", words: "will it rain tomorrow?"), "dunno")
-        XCTAssertEqual(MomentOutput.played("huh", words: "what's the capital of France"), "dunno", "a question word")
-        XCTAssertEqual(MomentOutput.played("huh", words: "glorp fizzle banana sprocket"), "huh")
-        XCTAssertEqual(MomentOutput.played("thanks", words: "do you love me?"), "thanks", "only huh shrugs")
+        func played(_ reply: String, _ words: String) -> String { MomentOutput.played(reply, as: RulesDecision.Words.reading(words)) }
+        XCTAssertEqual(played("huh", "will it rain tomorrow?"), "dunno")
+        XCTAssertEqual(played("huh", "what's the capital of France"), "dunno", "a question word")
+        XCTAssertEqual(played("huh", "glorp fizzle banana sprocket"), "huh")
+        XCTAssertEqual(played("huh", "the meeting got moved to Friday"), "listen", "something it was told")
+        XCTAssertEqual(played("huh", "good job"), "huh", "the brain's own huh")
+        XCTAssertEqual(played("thanks", "do you love me?"), "thanks", "only huh shrugs")
     }
 
     /// A reply rides on the reaction as `reply`, which the board plays its
@@ -298,21 +302,24 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(Signs.phrases(of: "why? why!", name: "Boop"), ["why why", "why"], "the whole, then its parts, each once")
 
         let lines = TaggedLine.parse("""
-            - [hello] hi hi!
-            - [hello] good, u?
-            - [hello] {words} 2 u!
+            - [hello greet] hi hi!
+            - [hello greet] good, u?
+            - [hello greet] {words} 2 u!
+            - [hello asked] good, u?
             - [dunno] no idea!
             - [dunno] {words}? idk
             - [huh] huh?
             - [yes] yep!
             - [bye] {words} 2 u!
+            - [bye] good, u?
             """)
         var queued: [Moment] = []
         let react = MomentOutput(queue: { r, _ in queued.append(r) }, blocked: { nil }, replies: lines)
         let hello = Event(at: 0, source: .mic, type: .said, specificType: "device", data: ["words": "Hello!"])
         let sign = try XCTUnwrap(react.questions(now: hello, log: Self.log).first { $0.key == Signs.questionKey })
         XCTAssertEqual(sign.options.map(\.name), ["facts", "yep!", "huh?", "no idea!", "hello? idk", "hi hi!", "good, u?", "hello 2 u!"])
-        XCTAssertEqual(sign.options.last?.what, "With a hello or bye reply.", "one caption, both its replies")
+        XCTAssertEqual(sign.options[6].what, "With a hello or bye reply.", "one caption, both its replies")
+        XCTAssertEqual(sign.options.last?.what, "With a hello reply.", "a hello played back is no bye")
         XCTAssertEqual(sign.options[3].what, "With a dunno reply (dunno, a huh to a question).")
         XCTAssertNil(react.questions(now: poke, log: Self.log).first { $0.key == Signs.questionKey }, "a poke holds up no reply")
         let asked = Event(at: 0, source: .mic, type: .said, specificType: "words", data: ["words": "how are you?"])
@@ -332,7 +339,7 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(held("hello", ["hello 2 u!": 0.6, "good, u?": 0.3]), "hello 2 u!", "your words, played back")
         XCTAssertEqual(held("hello", ["good, u?": 0.4, "yep!": 0.5]), "good, u?", "the likeliest of the reply's own")
         XCTAssertEqual(held("hello", ["yep!": 0.9]), "hi hi!", "none of the reply's: a line at random, not the last one")
-        XCTAssertEqual(held("bye", ["hello 2 u!": 0.7]), "hello 2 u!", "a caption bye shares")
+        XCTAssertEqual(held("bye", ["good, u?": 0.7]), "good, u?", "a caption bye shares")
         let why = Event(at: 0, source: .mic, type: .said, specificType: "device", data: ["words": "why?"])
         XCTAssertEqual(held("huh", ["why? idk": 0.8], why), "why? idk", "a huh to a question shrugs with dunno's")
     }
@@ -478,6 +485,56 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(StatusReply.answer([fixing, resting], words: "how long have I been at it?", at: now, stretchSince: now - 80 * min),
                        .init(sign: "at it 1 h 20"), "about you, so no count and no drawer")
         XCTAssertEqual(StatusReply.duration(2 * 60 * min), "2 h")
+    }
+
+    /// Several threads of one agent: a sign says the thread's name, cut at
+    /// a word where it won't fit; and which one, or how many, failed, is
+    /// done or asked you something is answered as asked.
+    func testSeveralThreadsAreToldApart() {
+        let now: Int64 = 100 * min
+        func thread(_ name: String, _ outcome: String? = nil, ago: Int64 = 1) -> Agent {
+            var s = Agent(agent: "claude", places: [name], result: outcome.map { Result(topic: nil, outcome: $0, at: now - ago * min) })
+            s.name = name
+            return s
+        }
+        var working = thread("search")
+        working.workingSince = now - 4 * min
+        let docs = thread("docs", "done", ago: 2), mobile = thread("mobile", "failed", ago: 3)
+        var billing = thread("billing")
+        func sign(_ s: [Agent], _ words: String) -> String { StatusReply.answer(s, words: words, at: now).sign }
+        let all = [working, docs, mobile, billing]
+        XCTAssertEqual(sign(all, "is the docs one done?"), "docs: done!")
+        XCTAssertEqual(sign(all, "how's the search going"), "search: 4 min in")
+        XCTAssertEqual(sign(all, "which one failed?"), "mobile: failed :(")
+        XCTAssertEqual(sign(all, "how many failed?"), "1 failed")
+        XCTAssertEqual(sign([working, docs], "did anything fail?"), "nothing failed")
+        XCTAssertEqual(sign(all, "who just finished?"), "docs: done!")
+        XCTAssertEqual(sign([working], "who's done?"), "none done yet")
+        XCTAssertEqual(sign(all, "what should i look at?"), "docs: done!", "nothing waits: the latest")
+        XCTAssertEqual(sign(all, "who needs me?"), "nobody right now")
+        billing.askedYou = true
+        XCTAssertEqual(sign([working, docs, billing], "does anyone need me?"), "billing asked you", "its turn ended with a question")
+        billing.needsYou = true
+        XCTAssertEqual(sign([working, docs, billing], "which one needs me?"), "billing needs you")
+        XCTAssertEqual(sign([working, docs, billing], "what should i look at?"), "billing needs you")
+        var long = thread("landing-page-redesign")
+        long.needsYou = true
+        XCTAssertEqual(sign([working, long], "who needs me?"), "landing needs you")
+        XCTAssertEqual(sign([long], "who needs me?"), "claude needs you", "the only one: its agent's name will do")
+    }
+
+    /// A check asked for by its name is answered by it, with other agents
+    /// at work and its turn since over.
+    func testDidTheTestsPassIsAboutTheTests() {
+        let now: Int64 = 100 * min
+        var api = Agent(agent: "claude", places: ["api"], result: Result(topic: nil, outcome: "done", at: now - min))
+        api.checks = ["tests": Result(topic: "tests", outcome: "failed", at: now - 3 * min), "build": Result(topic: "build", outcome: "passed", at: now - 2 * min)]
+        let other = Agent(agent: "codex", places: ["web"], workingSince: now - min)
+        func sign(_ words: String) -> String { StatusReply.answer([api, other], words: words, at: now).sign }
+        XCTAssertEqual(sign("did the tests pass?"), "tests failed")
+        XCTAssertEqual(sign("is the build green?"), "build passed")
+        XCTAssertEqual(sign("is codex done?"), "codex: 1 min in")
+        XCTAssertEqual(sign("how many are working?"), "1 working, 1 idle")
     }
 
     /// The transcript keeps each session's latest check or finished turn,

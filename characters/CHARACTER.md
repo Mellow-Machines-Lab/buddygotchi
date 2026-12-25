@@ -98,7 +98,7 @@ characters/boop/
   character.json          its name, moods, faces and skits            §4, §5
   steering/               who it is, in Markdown                      §7
     souls/classic.md  souls/<id>.md  writer/instructions.md  moods/<mood>.md  memory/nightly-instructions.md
-    manners.md  feelings.md  feelings.json  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
+    manners.md  words.md  feelings.md  feelings.json  sign-lines/everyday.md  sign-lines/replies.md  sign-lines/dreams.md
   voice/voice.bin         its recordings, for the board's card; built  §8
   mac/takes.tsv           the table of those recordings               §8
   mac/passing.tsv         the Mac's words for what the face does
@@ -252,6 +252,7 @@ while the app runs.
 | `recordings.jsonl` | no | A label for each recorded line (§8) | The search |
 | `memory/nightly-instructions.md` | no | How the memory is written again each night | The dream. Without it, no dream writes |
 | `manners.md` | no | What it does at a lock, an unlock, a hello, a check-in, an answered agent, another Boop's wave and an idle sign, and how it takes a finish: its size, its card, which line fits and whether it may ask for a touch, by mood and moment | The rules |
+| `words.md` | no | What you may say to it, and the reply each phrase gets | The rules |
 | `feelings.md` | no | What moves it to a face, an ask, a whim or small talk, in your words | The training, never the app |
 | `feelings.json` | no | The numbers learned from those words, the souls and the moods | The rules |
 | `sign-lines/everyday.md` | no | The captions it holds up, and what it says of a moment | The rules |
@@ -398,15 +399,32 @@ Limits:
 Keep the pack's own lines in printable ASCII. Your phrases may also hold
 [Chinese, Japanese and Korean text](../firmware/README.md#display-text).
 
+### `words.md`
+
+One row is `- [reply tags] phrase | phrase`, such as `- [thanks luck] wish me luck |
+fingers crossed`. The first row with a phrase that is in your words wins, so the
+order is the priority. The file's comment has the format: sets of words
+(`<good>`), a gap (`...`), "the whole of it" (`=`), "only in a question" (`?`),
+and how a "not" turns a word round. Code knows these rules and no phrase.
+
+The tags after the reply pick its sign in `sign-lines/replies.md`, its recording,
+its face and what it does to the mood. For example, `[comfort sad]` makes Boop
+sad with you, and `[comfort code]` puts it on your side against the work.
+
+With no row, a question gets a shrug (`dunno`), a few plain words an "mm-hm"
+(`listen`), and the rest a `huh`. To teach Boop a phrase, add it to the row that
+fits, and to `internal/app/Tests/examples/words/said.tsv`.
+
 ### `sign-lines/replies.md` and `sign-lines/dreams.md`
 
 **Replies.** When you talk to Boop, its answer is one of 11 replies: yes, no,
 huh, hello, bye, thanks, ouch, comfort, hehe, status or hush. A line's first
 tag is the reply, and more tags narrow it: `[hello morning] morning!`,
 `[bye working] i got this`. While Boop is cross, sad or lonely, a `low` line
-beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". A
-wish for luck gets a `luck` line and good news a `news` line, so both get a
-cheer: `[thanks news] go you!`. A `huh` to a question plays as `dunno`.
+beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". The tags of
+your words' row in `words.md` narrow it too: good news gets a `news` line,
+`[thanks news] go you!`, and a sorry a `sorry` one. A `huh` plays as `dunno` at
+a question, and as `listen` at something you told it.
 A `status` reply needs no line: it holds up a fact, such as `2 working, 1 idle`.
 A `hush` makes Boop quiet for half an hour. The `bye` lines also show at your
 lock of the Mac.

@@ -51,7 +51,7 @@ final class ExpressiveVoiceTests: XCTestCase {
     func testReplyContextExcludesInapplicablePhrases() throws {
         let output = MomentOutput(queue: { _, _ in }, blocked: { nil })
         func words(_ reply: String, _ words: String, tags: [String] = []) -> Set<String> {
-            let room = output.room(reply: reply, tags: tags, words: words, night: false)
+            let room = output.room(reply: reply, tags: tags + RulesDecision.Words.reading(words).tags, night: false)
             let wish = Wish(purpose: room.purpose!, length: .long, facts: room.facts, face: "happy")
             return Set(RecordingSearch.fitting(wish, in: .active).map(\.take.text))
         }
@@ -61,6 +61,13 @@ final class ExpressiveVoiceTests: XCTestCase {
         XCTAssertFalse(words("bye", "good night").isDisjoint(with: sleep))
         XCTAssertTrue(words("thanks", "good job").isDisjoint(with: ["Love you too", "Forgiven", "We did it"]))
         XCTAssertTrue(words("thanks", "sorry").contains("Forgiven"))
+        XCTAssertTrue(words("thanks", "sorry").isDisjoint(with: ["Yay", "Woo", "Nice", "You made my day"]), "never glad of a sorry")
+        XCTAssertTrue(words("thanks", "good job").isDisjoint(with: ["Prego!", "Anytime"]), "no you're welcome for praise")
+        XCTAssertTrue(words("thanks", "thank you").contains("Anytime"))
+        XCTAssertTrue(words("no", "are you mad at me?").isDisjoint(with: ["Not today", "No can do", "Count me out", "Basta"]), "a question turns nothing down")
+        XCTAssertTrue(words("no", "dance").contains("Not today"))
+        XCTAssertTrue(words("listen", "the meeting got moved to friday").isSuperset(of: ["Mhm", "Uh-huh"]))
+        XCTAssertFalse(words("listen", "the meeting got moved to friday").contains("Yes"), "it agrees to nothing")
         XCTAssertTrue(words("thanks", "I love you").contains("Love you too"))
         XCTAssertFalse(words("no", "dance").contains("Ask the Mac"))
     }

@@ -181,7 +181,7 @@ final class NearestRecordingTests: XCTestCase {
             XCTAssertFalse(run.speaksLive)
             XCTAssertTrue(run.oneVoice && run.writerAloud)
         }
-        run.said("thank you boop, you are the best")
+        run.said("you are the best, boop")
         settle(run)
         let wake = try XCTUnwrap(stub.texts.last)
         XCTAssertTrue(wake.contains(WriterAnswer.recorded), wake)

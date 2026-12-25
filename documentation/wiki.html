@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 9574594c368dcf6c -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 953028d547782434 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1084,8 +1084,9 @@ answers there and on its board. It counts once.</p>
 </details>
 <details>
 <summary>What Boop understands when you talk</summary>
-<p>These are the instant answers, picked by key phrases. In Lively, the writer then answers in its
-own words.</p>
+<p>These are the instant answers. The phrases are in the character's own table,
+<a href="../characters/boop/steering/words.md"><code>words.md</code></a>, so they can change with no code. In Lively, the
+writer then answers in its own words.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -1095,40 +1096,64 @@ own words.</p>
 </thead>
 <tbody>
 <tr>
-<td class="wrap">&quot;approve it&quot;, &quot;tell claude…&quot;</td>
-<td>Refuses. &quot;ask them!&quot;</td>
+<td class="wrap">&quot;what's claude doing?&quot;, &quot;did the tests pass?&quot;, &quot;how's the checkout going?&quot;</td>
+<td>Looks it up. &quot;tests failed&quot;, &quot;checkout: done!&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;who needs me?&quot;, &quot;what should I look at?&quot;</td>
+<td>Names what waits, else what finished last</td>
+</tr>
+<tr>
+<td class="wrap">&quot;yes&quot;, &quot;ok&quot;, &quot;approve it&quot; while an agent waits</td>
+<td>Never answers for you. &quot;that's ur job&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;not now&quot;, &quot;in a minute&quot; while an agent waits</td>
+<td>&quot;ok. later&quot;, with no sound</td>
+</tr>
+<tr>
+<td class="wrap">&quot;shh&quot;, or only &quot;stop&quot;</td>
+<td>A whisper, then quiet for 30 minutes. Your next words to it end that</td>
+</tr>
+<tr>
+<td class="wrap">&quot;I'm on a call&quot;, &quot;not now&quot;</td>
+<td>The same quiet, shown on the sign with no word</td>
 </tr>
 <tr>
 <td class="wrap">&quot;are you mad at me?&quot;</td>
 <td>Answers truthfully</td>
 </tr>
 <tr>
-<td class="wrap">&quot;shh&quot;, or only &quot;stop&quot;</td>
-<td>Quiet for 30 minutes. Your next words to it end that</td>
-</tr>
-<tr>
 <td class="wrap">&quot;sorry&quot;, &quot;just kidding&quot;</td>
-<td>Forgives you</td>
+<td>Forgives you. &quot;it's ok &lt;3&quot;</td>
 </tr>
 <tr>
 <td class="wrap">&quot;you're stupid&quot;, &quot;shut up&quot;</td>
 <td>Is hurt</td>
 </tr>
 <tr>
-<td class="wrap">&quot;bad day&quot;, &quot;ugh, this bug&quot;</td>
+<td class="wrap">&quot;my grandma died&quot;, &quot;bad day&quot;</td>
 <td>Comforts you, and is sad with you. &quot;*hug*&quot;</td>
 </tr>
 <tr>
-<td class="wrap">&quot;what's claude doing?&quot;, &quot;did it pass?&quot;</td>
-<td>Looks it up. &quot;tests failed&quot;, &quot;2 working, 1 idle&quot;</td>
+<td class="wrap">&quot;I'm tired&quot;</td>
+<td>Comforts you, and keeps its own mood</td>
 </tr>
 <tr>
-<td class="wrap">&quot;hi&quot;, &quot;I'm back&quot;, &quot;bye&quot;, &quot;good night&quot;</td>
-<td>Greets you, or says bye</td>
+<td class="wrap">&quot;ugh, this bug&quot;</td>
+<td>Is on your side. &quot;u got this&quot;</td>
 </tr>
 <tr>
-<td class="wrap">&quot;thanks&quot;, &quot;love you&quot;</td>
-<td>&quot;i know ;)&quot;</td>
+<td class="wrap">&quot;hi&quot;, &quot;how are you?&quot;, &quot;who are you?&quot;</td>
+<td>&quot;hi hi!&quot;, &quot;good, u?&quot;, &quot;i'm boop!&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;bye&quot;, &quot;good night&quot;</td>
+<td>Says bye</td>
+</tr>
+<tr>
+<td class="wrap">&quot;thanks&quot;, &quot;good job&quot;, &quot;love you&quot;</td>
+<td>&quot;anytime!&quot;, &quot;i know ;)&quot;, &quot;love u too&quot;</td>
 </tr>
 <tr>
 <td class="wrap">&quot;we did it&quot;, &quot;wish me luck&quot;</td>
@@ -1140,7 +1165,15 @@ own words.</p>
 </tr>
 <tr>
 <td class="wrap">Any other question</td>
-<td>&quot;beats me&quot;</td>
+<td>A shrug. &quot;beats me&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Anything else you tell it</td>
+<td>A nod. &quot;mm-hm&quot;</td>
+</tr>
+<tr>
+<td class="wrap">A word or two that make no sense</td>
+<td>&quot;huh?&quot;</td>
 </tr>
 </tbody>
 </table></div>
@@ -4804,6 +4837,12 @@ place and size.</p>
 <td>manners</td>
 <td>What Boop does at the small moments no brain is asked about, and how it takes a finish, one row for each case (<code>steering/manners.md</code>, <code>Manners</code>)</td>
 <td></td>
+<td></td>
+</tr>
+<tr>
+<td>what you said</td>
+<td>The pack's table of what you may say to Boop and the reply each phrase gets (<code>steering/words.md</code>, <code>SaidWords</code>)</td>
+<td>keywords, intents</td>
 <td></td>
 </tr>
 <tr>
