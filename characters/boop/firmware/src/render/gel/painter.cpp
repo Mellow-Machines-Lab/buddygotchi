@@ -76,6 +76,26 @@ GEL_HOT void texture(uint16_t* row, int ut, int vt, int ux, int vx, int n, const
   ut += 1 << shift >> 1, vt += 1 << shift >> 1;
   for (int x = 0; x < n; ++x, ut += ux, vt += vx) row[x] = texels[(vt >> shift) * width + (ut >> shift)];
 }
+// What a triangle's UVs are at its first pixel's centre, and their steps
+// across and down. The three edge functions sum to `area` and their steps
+// to nothing, so a corner's own drops out and, the others being a grid's
+// step or two from it, the sums keep to 32 bits.
+struct Uvs {
+  int u, v, ux, vx, uy, vy;
+};
+GEL_HOT inline Uvs uvsOf(const Vertex& a, const Vertex& b, const Vertex& c, int area, int e1, int e2, int dx1, int dx2,
+                         int dy1, int dy2) {
+  const int reciprocal = (1 << 24) / area;
+  const int bu = b.u - a.u, cu = c.u - a.u, bv = b.v - a.v, cv = c.v - a.v;
+  const auto step = [&](int d1, int d2, int q1, int q2) {
+    return int(int64_t(d1 * q1 + d2 * q2) * reciprocal / 65536);
+  };
+  const auto at = [&](int q, int q1, int q2) {
+    return int((int64_t(area) * q + int64_t(e1) * q1 + int64_t(e2) * q2) * reciprocal / 65536);
+  };
+  return {at(a.u, bu, cu),        at(a.v, bv, cv),        step(dx1, dx2, bu, cu),
+          step(dx1, dx2, bv, cv), step(dy1, dy2, bu, cu), step(dy1, dy2, bv, cv)};
+}
 // The rows drawn at a time (draw).
 constexpr int kEraseBand = 16;
 // An inner triangle, by pixel centre: most of the body, kept to the
@@ -94,13 +114,7 @@ GEL_HOT void fill(Surface& s, Vertex a, Vertex b, Vertex c, const Level& level, 
   int dy0 = (c.x - b.x) * 16, dy1 = (a.x - c.x) * 16, dy2 = (b.x - a.x) * 16;
   int e0 = edge(b, c, x0 * 16 + 8, y0 * 16 + 8), e1 = edge(c, a, x0 * 16 + 8, y0 * 16 + 8),
       e2 = edge(a, b, x0 * 16 + 8, y0 * 16 + 8);
-  const int reciprocal = (1 << 24) / area;
-  auto color = [&](int ar, int br, int cr, int u, int v, int w) {
-    return int((int64_t(ar) * u + int64_t(br) * v + int64_t(cr) * w) * reciprocal / 65536);
-  };
-  int tu = color(a.u, b.u, c.u, e0, e1, e2), tv = color(a.v, b.v, c.v, e0, e1, e2);
-  int ux = color(a.u, b.u, c.u, dx0, dx1, dx2), vx = color(a.v, b.v, c.v, dx0, dx1, dx2);
-  int uy = color(a.u, b.u, c.u, dy0, dy1, dy2), vy = color(a.v, b.v, c.v, dy0, dy1, dy2);
+  auto [tu, tv, ux, vx, uy, vy] = uvsOf(a, b, c, area, e1, e2, dx1, dx2, dy1, dy2);
   // Set up at the triangle's own first row and stepped to `from`: the same
   // numbers as stepping row by row, so rows split between cores match.
   const int skip = start - y0;
@@ -183,13 +197,7 @@ GEL_HOT void triangle(Surface& s, Vertex a, Vertex b, Vertex c, unsigned outline
     before[k] = (q.x - x0 * 16 - 8) * qx + (q.y - y0 * 16 - 8) * qy + (q.bx == kOverlap ? past : 0);
     afterX[k] = px * 16, afterY[k] = py * 16, beforeX[k] = -qx * 16, beforeY[k] = -qy * 16;
   }
-  const int reciprocal = (1 << 24) / area;
-  auto color = [&](int ar, int br, int cr, int u, int v, int w) {
-    return int((int64_t(ar) * u + int64_t(br) * v + int64_t(cr) * w) * reciprocal / 65536);
-  };
-  int tu = color(a.u, b.u, c.u, e[0], e[1], e[2]), tv = color(a.v, b.v, c.v, e[0], e[1], e[2]);
-  int ux = color(a.u, b.u, c.u, dx[0], dx[1], dx[2]), vx = color(a.v, b.v, c.v, dx[0], dx[1], dx[2]);
-  int uy = color(a.u, b.u, c.u, dy[0], dy[1], dy[2]), vy = color(a.v, b.v, c.v, dy[0], dy[1], dy[2]);
+  auto [tu, tv, ux, vx, uy, vy] = uvsOf(a, b, c, area, e[1], e[2], dx[1], dx[2], dy[1], dy[2]);
   // The columns from 0 where value + step * x >= 0 stay within [lo, hi].
   auto clip = [](int value, int step, int& lo, int& hi) {
     if (step > 0) {
@@ -305,7 +313,7 @@ GEL_HOT void body(Surface& s, int from, int to) {
   };
   for (int ring = 1; ring <= kRings; ++ring)
     for (int col = 0; col < kSectors && ringTop[ring] < to && ringLow[ring] >= from; ++col) {
-      if (!reaches(ring, col)) continue;
+      if (!((tris[ring][col][0] | tris[ring][col][1]) & kToward) || !reaches(ring, col)) continue;
       for (int which = 0; which < 2; ++which) {
         const uint8_t t = tris[ring][col][which];
         if (!(t & kToward)) continue;
@@ -618,7 +626,7 @@ void drawBody(Surface& s, const PaintControls& c, rig::Anchors* anchors, const S
   for (int ring = 1; ring <= kRings; ++ring)
     for (int col = 0; col < kSectors; ++col)
       for (int which = 0; which < 2; ++which)
-        for (int k = 0; k < 3; ++k) {
+        for (int k = 0; k < 3 && tris[ring][col][which] & 7; ++k) {
           if ((tris[ring][col][which] & (kToward | 1 << k)) != (kToward | 1 << k)) continue;
           const Tri t{ring, col, which};
           const Vertex p = corner(t, (k + 1) % 3), q = corner(t, (k + 2) % 3);
