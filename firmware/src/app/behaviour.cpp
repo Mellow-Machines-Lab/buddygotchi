@@ -264,16 +264,14 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     bool look = back || m.attn != model_.attn || m.look() != model_.look();
     // A call coming on, or Boop falling asleep, ends an invite: on a call it
     // keeps still, and asleep it asks for nothing. Its reaction plays out.
-    // A new turn starting ends one still asking too, the last turn's high
-    // five being no news of the new one's; an ask held at its side stays.
+    // A new turn starting ends one too, and one held at its side: the last
+    // turn's high five is no news of the new one's.
     const bool call = render::hasTag(m.when, "oncall") && !render::hasTag(model_.when, "oncall");
     const bool turned = m.base == render::SceneState::kWorking && model_.base != render::SceneState::kWorking;
     if (turned) turnSinceFinish_ = true;
-    if (call || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
+    if (call || turned || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
       cutInvite(CutBy::kNone, t);
       if (invite_.stage == Invite::kHeld) invite_ = Invite{};
-    } else if (turned) {
-      cutInvite(CutBy::kNone, t);
     }
     // A card rises as it comes; a picture rises once, as it first shows or
     // changes kind, and updates in place after.
@@ -1113,8 +1111,7 @@ bool Behaviour::inviteTouch(render::InviteTouch touch, uint32_t t, bool injected
   using render::InviteTouch;
   Invite& v = invite_;
   const bool waiting = v.stage == Invite::kPose, late = v.stage == Invite::kShrug || v.stage == Invite::kHeld;
-  const bool pat =
-      touch == InviteTouch::kTap && v.in.touch == InviteTouch::kStroke && v.in.pose == render::InvitePose::kBack;
+  const bool pat = touch == InviteTouch::kTap && v.in.touch == InviteTouch::kStroke;
   if (!(waiting || late) || (v.in.touch != touch && !pat) || noApp(t) || held(t) || faceDown_) return false;
   touchAlone(t);
   // One that takes more touches shrugs this one off, while it still waits:

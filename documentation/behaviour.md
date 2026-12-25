@@ -79,8 +79,8 @@ asks a question or shows a plan. At once the top line turns **amber** and says w
 answer it wants: "needs your OK", "has a question", "has a plan". Amber means this and nothing
 else, anywhere in Boop.
 
-Then Boop tries to get your attention the way a polite colleague would. It knocks, waits, and
-comes a little closer.
+Then Boop tries to get your attention the way a polite colleague would. It looks at you,
+even when it was crying or resting its eyes. It knocks, waits, and comes a little closer.
 
 ![An approval that nobody answers: two knocks at once, a call at 2 seconds, a climb at 20, a second call at about 28 and a third about a minute later. Then it waits in silence.](media/diagrams/approval-times.svg)
 
@@ -183,7 +183,8 @@ The first row that fits wins. The sizes are lines in the character's own file,
 Each earns 3 XP. Boop's mood decides which: a happy Boop wants a high five, a lonely one wants to
 be picked up, and a cross one turns its back. They are at least twenty minutes apart, and high
 fives stop at two a day. If you miss
-a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
+a real ask, Boop shrugs, and still accepts a late answer for two minutes, or until your next prompt.
+Where it asks for a stroke, a tap is a pat and counts.
 
 </details>
 
@@ -296,10 +297,12 @@ confetti.
 | **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or a win of a minute or more takes off one |
 | **Lonely**, three levels | Boop no longer feels close to you (see [closeness](#growth)) | As closeness grows. Kind words help at once |
 
-- **A good mood is a cushion.** While Boop is happy, two pokes or one failed check get a put-out
-  face, and the mood holds.
+- **A good mood is a cushion.** While Boop is happy, one failed check gets a put-out face, and the
+  mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross.
 - **Only what you can see moves it.** Another agent's failed check stays in the row. Any agent's
   finished turn counts.
+- **It forgives you only what you did.** After pokes, shakes or rude words it may ask for a sorry
+  and says "I forgive you". After a failure it thanks you: "I needed that".
 - **Being told to hush hurts nobody.** Boop goes quiet and its mood stays.
 
 The rules are one table in the code, `MoodRules`.
@@ -334,7 +337,9 @@ A sixth, the squint, is drawn, but nothing uses it yet.
 You touch Boop as you would touch a pet, and it answers at once, because the board handles touch
 itself and tells the Mac afterwards.
 
-**Poke** it and it grins, then gets miffed, then gets fed up. **Stroke** it and it leans in and
+**Poke** it and it says something friendly, a different thing each time: "You rang?", "Hehe". Keep
+poking and it gets miffed ("Hey!"), then fed up ("Personal space"), each at once. The same step
+rests for 8 seconds. The day's first touch gets a hello. **Stroke** it and it leans in and
 calms down. Rest a finger on its face and it dozes under it. **Pick it up** and it is delighted.
 Shake it and it is dizzy, and you have earned what comes next. Tilt it and the gel sloshes. Turn
 it **face down** and it goes dark and silent until you turn it back.
@@ -361,7 +366,7 @@ Your speech becomes text on the Mac itself, and Boop keeps no audio.
 | Rest a finger for a second | Leans into it, and dozes after 5 seconds |
 | Pick it up, put it down | A happy lift, a settle |
 | Shake it | Dizzy. If you keep going, cross |
-| Thump the desk | Startled |
+| Thump the desk | Startled, and no harm done |
 | Turn it face down, and back | Do not disturb, then peekaboo |
 | Press its button | Opens the next agent on the Mac: whoever needs you, then whoever finished last. Press again for the one after. With nobody waiting, a poke |
 | Hold its button | Talk, for up to 30 seconds |

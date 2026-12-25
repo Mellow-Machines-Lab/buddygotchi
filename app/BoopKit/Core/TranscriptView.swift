@@ -502,14 +502,13 @@ public final class TranscriptView {
     ///   poke (not BOOT's), a stroke, a hold, a swipe, a finger held on
     ///   the needs-you screen, a row picked in the drawer, an invite
     ///   answered.
-    /// Not a shake: the Mac reads a thump on the desk as one
-    /// (`Touch.read`), and the sensor feels both face down. Not BOOT, on
+    /// Not a shake or a thump, which the sensor feels face down too. Not BOOT, on
     /// the board's edge, nor push-to-talk on it. The board's tilt never
     /// reaches the Mac.
     static func turnedUp(_ e: Event) -> Bool {
         switch e.type {
         case .poke?: e["src"]?.string != Core.buttonSource
-        case .gesture?: e.specificType != Touch.shake.rawValue
+        case .gesture?: ![.shake, .thump].contains(Touch(rawValue: e.specificType))
         case .press?: e.specificType == Core.drawerPick
         case .invite?: Touch.answering(e) != nil
         default: false
@@ -1118,7 +1117,7 @@ public final class TranscriptView {
         let asleep = count == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
         return Line(EventLine.poke(inARow: count, name: name, asleep: asleep),
                     facts: ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep),
-                            "tickle": .bool(e["tickle"]?.bool == true)].merging(asked ? ["asked": true] : [:]) { $1 })
+                            "tickle": .bool(e["way"]?.string == Touch.Way.tickle.rawValue)].merging(asked ? ["asked": true] : [:]) { $1 })
     }
 
     /// A shake, with how many came in a row.

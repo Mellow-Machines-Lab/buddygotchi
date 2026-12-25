@@ -208,11 +208,11 @@ the touch `lift` and `times`). The gel does; a face that doesn't plays a
    card has) the payoff says that take, its words in the bubble, in its
    own sound's place. It never rests, so nothing
    queued replaces it.
-5. After a miss the invite is held, for up to 30 minutes
+5. After a miss the invite is held, for up to 2 minutes
    (`Behaviour::kHeldMs`): Boop is back at its look, with the invite kept
-   out small over it, and a touch of its kind still pays off, late. The
-   next finished turn (`task_complete`, `reply_ready`) or sleep takes it
-   back; while Boop needs you, listens or lies face down it waits unseen.
+   out small over it, and a touch of its kind still pays off, late. A
+   new turn, the next finished one (`task_complete`, `reply_ready`) or
+   sleep takes it back; while Boop needs you, listens or lies face down it waits unseen.
 
 Needs you, face down, listening or a `now` reaction cut it before its
 answer. The board says how it ended before the `do`'s `ended`:

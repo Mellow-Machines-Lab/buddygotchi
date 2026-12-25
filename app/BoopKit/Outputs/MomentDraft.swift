@@ -41,7 +41,7 @@ extension MomentOutput {
         var said: [Recording] = []
         /// The kind of line it wished for, and whether the voice has one.
         var wish: Wish?, asWished = true
-        var touchWord = false
+        var touchWord: Fact?
         var sign: String?, show: Moment.Screen?
         /// What it earned, on the sign that names it.
         var earnedSign: String?
@@ -148,7 +148,7 @@ extension MomentOutput {
                                          face: choice, log: log) {
             (d.said, d.wish, d.asWished) = line
             if talk, d.said.last?.kind == .phrase { d.size = Self.sizes[MomentRule.big] }
-            d.touchWord = ruled == nil && Touch(about) != nil && !room.facts.isDisjoint(with: [.poked, .tickled, .woken, .lifted])
+            d.touchWord = ruled == nil && Touch(about) != nil ? room.facts.first(where: MomentRule.touchWords.contains) : nil
         }
         if let named = ruled?.sentence, let take = namedLine(named, face: choice, mood: moodID(log)) { d.said = [take] }
     }
@@ -318,13 +318,14 @@ extension MomentOutput {
 
     /// Your making up with an upset: a stroke or your words took a step
     /// off it and it holds, or ended it. Boop says so, low, and the
-    /// first time in an upset the line says what would help.
+    /// first time in an upset the line says what would help. On Quiet the
+    /// sign says it alone, or you'd never know what helps.
     func makeUp(_ d: inout Draft) {
         if d.ruled == nil, d.asided == nil, !d.offered, d.beat == nil, d.remembering == nil, d.m.skit == nil, let about = d.about,
            d.talk || Touch(about) != nil, let eased = eased(about, d.log) {
             let (moment, made) = Asides.makingUp(eased)
             if let text = aside(moment, slot: d.m.slot ?? .other, facts: d.m.facts.merging(made) { _, new in new }, calendar: calendar(about),
-                                mood: eased.mood, swears: false) {
+                                mood: eased.mood, swears: false, quiet: false) {
                 d.thought.low = !d.talk
                 d.thought.sign = text
                 d.sign = text
@@ -372,7 +373,7 @@ extension MomentOutput {
         d.thought.voice = d.said.isEmpty ? .nothing : .recorded(d.said)
         // A routine moment that was let speak starts the rest for the next.
         d.routineSaid = d.routineSays && !d.said.isEmpty
-        if d.touchWord, let about = d.about { lastTouchWordAt = about.at }
+        if let fact = d.touchWord, let about = d.about { lastTouchWord = (about.at, fact) }
         if let notice = d.notice {
             d.brings["notice"] = .string(notice.kind.rawValue)
             d.brings["notice_key"] = .string(notice.key)
@@ -519,7 +520,7 @@ extension MomentOutput {
             facts["wish"] = .string(wish.name)
             if !d.asWished { facts["wish_missed"] = true }
         }
-        if d.touchWord, !d.said.isEmpty { facts[Self.touchWordFact] = true }
+        if d.touchWord != nil, !d.said.isEmpty { facts[Self.touchWordFact] = true }
         if d.routineSaid { facts[Self.routineSaidFact] = true }
         if let reply = d.reply { facts["reply"] = .string(reply) }
         if let sign = d.sign { facts["sign"] = .string(sign) }

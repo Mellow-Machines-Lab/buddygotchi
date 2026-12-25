@@ -1,0 +1,14 @@
+{
+  "name": "One poke is friendly, two are a habit, the third makes it cross",
+  "case": "The person pokes Boop once, and again half a minute later: each gets a friendly face and a playful word, never a pained one. Then three quick pokes: the second gets an annoyed face and a miffed word at once, and Boop's mood holds; the third makes it cross, with a fed-up word at once. A thump on the desk startles it and is no rough hand.",
+  "why": "The owner, 2026-12-24: a poke should nearly always get a reaction. One word rested the next for 20 s, so a run went from \"Hey!\" to angry in silence, two taps made a calm Boop cross for minutes, and a single poke got \"Ouch\" (MomentRule.touchWord, MoodRules).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "poke", "at": "1m", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "90s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "2m", "kind": "thump", "expect": {"react": "surprised|curious", "mood": "calm", "said": "none"}, "brain": {"react.face": "surprised"}},
+    {"event": "poke", "at": "3m", "expect": {"mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "181s", "expect": {"react": "annoyed|grumpy", "mood": "calm", "said": "some"}, "brain": {"react.face": "annoyed"}},
+    {"event": "poke", "at": "182s", "expect": {"react": "annoyed|grumpy|angry", "mood": "cross", "said": "some"}, "brain": {"react.face": "grumpy", "mood": "cross"}}
+  ]
+}

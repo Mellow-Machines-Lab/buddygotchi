@@ -200,9 +200,9 @@ public final class MomentOutput: Output {
         if kind.leaves { lastBye = clip } else { lastHello = clip }
         return clip
     }
-    /// When a touch last got a word, which the next waits a while after
-    /// (`MomentRule.touchWordRestMs`).
-    var lastTouchWordAt: Int64?
+    /// The last word a touch got, and when, which the next waits a while
+    /// after (`MomentRule.touchWord`). What it was is lost at a relaunch.
+    var lastTouchWord: (at: Int64, fact: Fact?)?
     /// When a routine moment last spoke (`Asides.routineSays`), which the
     /// next routine one waits a while after.
     var lastRoutineSaidAt: Int64?
@@ -221,7 +221,7 @@ public final class MomentOutput: Output {
             let ids = event["takes"]?.array?.compactMap(\.string) ?? []
             let said = ids.compactMap { Voice.recorded($0, in: pack) }
             lately.say(said)
-            if event[Self.touchWordFact]?.bool == true, !said.isEmpty, event.at <= log.now { lastTouchWordAt = event.at }
+            if event[Self.touchWordFact]?.bool == true, !said.isEmpty, event.at <= log.now { lastTouchWord = (event.at, nil) }
             if event[Self.routineSaidFact]?.bool == true, event.at <= log.now { lastRoutineSaidAt = event.at }
         }
         lastSign = lastSign ?? mine.last { $0["sign"] != nil }?["sign"]?.string
@@ -634,9 +634,9 @@ public final class MomentOutput: Output {
     }
 
     func aside(_ moment: String, slot: RulesDecision.Slot, facts: [String: JSONValue], work: String? = nil, calendar: [String],
-                       mood: String, swears: Bool) -> String? {
+                       mood: String, swears: Bool, quiet: Bool? = nil) -> String? {
         guard let pick = Asides.pick(signs, moment: moment, slot: slot, facts: facts, work: work, calendar: calendar, mood: mood,
-                                     swears: swears, quiet: talk() == .quiet, avoiding: lastAsideRow, rng: &asideRng) else { return nil }
+                                     swears: swears, quiet: quiet ?? (talk() == .quiet), avoiding: lastAsideRow, rng: &asideRng) else { return nil }
         lastAsideRow = pick.row
         return pick.text
     }

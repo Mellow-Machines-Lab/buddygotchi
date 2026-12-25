@@ -329,7 +329,7 @@ on a window. A hit on it adds a ring and a small shake.
 
 | Move | When | What you see |
 | --- | --- | --- |
-| Palm up | The `win` skit's invite | A hop, then one palm flat on the glass beside its right eye, about 85 px across, the glow round it and "Tap" under it. A tap: a ring, a hop and a wobble. No tap: it looks at its palm and lowers it off the glass, then goes back to what it was doing with the palm still up at its side, small, a soft glow round it, until a tap, the next finished turn or 30 minutes |
+| Palm up | The `win` skit's invite | A hop, then one palm flat on the glass beside its right eye, about 85 px across, the glow round it and "Tap" under it. A tap: a ring, a hop and a wobble. No tap: it looks at its palm and lowers it off the glass, then goes back to what it was doing with the palm still up at its side, small, a soft glow round it, until a tap, your next prompt, the next finished turn or 2 minutes |
 | The lean | The `back` skit's invite | It perks up and rests its cheek on the glass, a streak of light passing across its brow, above its eyes, again and again, as a finger stroking, "Pet" over it. A stroke: a fast small purr, eyes shut |
 | The knock | Needs you, for an approval or a request of no known kind | A fist knocks twice on the glass at the body's upper right. If nobody comes it climbs: a bigger fist, three knocks; both fists by turns; then its forehead on the glass, palms sliding down |
 | The flop | A check passes after failing: the `fix` skit's Moment names it (`clip`) | Flat against the glass, both palms on it, sliding down, then peels off |

@@ -82,14 +82,16 @@ final class ExpressiveVoiceTests: XCTestCase {
             })
             return takes
         }
-        let pokes = try (0..<4).map { at in try XCTUnwrap(poke(Int64(at) * 20_000).first?.text) }
-        XCTAssertEqual(Set(pokes).count, 4)
+        let pokes = try (0..<16).map { at in try XCTUnwrap(poke(Int64(at) * 8000).first?.text) }
+        XCTAssertGreaterThanOrEqual(Set(pokes).count, 12, "\(pokes)")
+        XCTAssertTrue(zip(pokes, pokes.dropFirst()).allSatisfy { $0 != $1 }, "never the same twice in a row")
+        XCTAssertTrue(Set(pokes).isDisjoint(with: ["Ow!", "Ouch", "Oof", "Rude"]), "one poke doesn't hurt")
         tickle = true
-        try XCTAssertTrue(poke(79_999).isEmpty)
-        let laughs = try (4..<10).map { at in try XCTUnwrap(poke(Int64(at) * 20_000).first?.text) }
+        try XCTAssertTrue(poke(15 * 8000 + 7999).isEmpty)
+        let laughs = try (16..<22).map { at in try XCTUnwrap(poke(Int64(at) * 8000).first?.text) }
         XCTAssertEqual(Set(laughs).count, 6)
         quiet = true
-        try XCTAssertTrue(poke(200_000).isEmpty)
+        try XCTAssertTrue(poke(400_000).isEmpty)
     }
 
     func testTouchRestSurvivesRelaunch() throws {
@@ -102,7 +104,7 @@ final class ExpressiveVoiceTests: XCTestCase {
                                  at: 1000), now: 1000)
         var sent: [Moment] = []
         let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil })
-        for at: Int64 in [20_999, 21_000] {
+        for at: Int64 in [8999, 9000] {
             let event = Event(at: at, source: .device, type: .poke, specificType: "input")
             _ = output.run(["react.face": answer("happy")], now: event, log: log.view(now: at))
         }
@@ -111,12 +113,13 @@ final class ExpressiveVoiceTests: XCTestCase {
         XCTAssertNotEqual(next.text, first.text)
     }
 
-    /// A soul that talks back says "Rude" to a poke now and then; a gentle
+    /// A soul that talks back says "Rude" to a run of pokes now and then; a gentle
     /// one never.
     func testOnlyASoulThatTalksBackSaysRude() throws {
         func sample(_ temperament: Temperament) -> Set<String> {
             var sent: [Moment] = []
-            let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, seed: 4)
+            let output = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil },
+                                      line: { _ in Line("", facts: ["in_a_row": 2]) }, seed: 4)
             output.temperament = { temperament }
             for i in 1...80 {
                 var poke = Event(at: Int64(i) * 20_000, source: .device, type: .poke, specificType: "input")

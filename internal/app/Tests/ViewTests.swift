@@ -596,7 +596,7 @@ final class ViewTests: XCTestCase {
     /// A shake's line counts the shakes in a row, each within 4 s of the
     /// last (`InARow.Kind.shakes`), so Boop can go from whoa to cross;
     /// every shake wakes the brain, even while Boop reacts to one. The
-    /// board's `dizzy`, and its `startle`, are shakes.
+    /// board's `startle`, a thump on the desk, is none.
     func testShakesInARow() {
         XCTAssertEqual(InARow.Kind.shakes.gapMs, 4000)
         let shake = "dizzy"
@@ -617,7 +617,8 @@ final class ViewTests: XCTestCase {
                                             "You shook \(creature), the 5th in a row."])
         XCTAssertEqual(shakes[2].facts["in_a_row"], .int(3))
         rig.wait(4000)
-        XCTAssertEqual(events(rig.gesture("startle"))[0].line, "You shook \(creature).", "4 s apart is a new run")
+        XCTAssertEqual(events(rig.gesture("startle"))[0].line, "Something thumped the desk by \(creature).")
+        XCTAssertEqual(events(rig.gesture(shake))[0].line, "You shook \(creature).", "4 s apart is a new run")
         XCTAssertEqual(events(rig.gesture("stroke"))[0].line, "You stroked \(creature).", "other gestures aren't counted")
     }
 
@@ -966,8 +967,7 @@ final class ViewTests: XCTestCase {
         }
         XCTAssertEqual(Array(woke.prefix(2)), [true, true], "the pokes wake the brain")
         XCTAssertGreaterThan(played, 0, "and Boop reacts")
-        XCTAssertEqual(faces[1], "annoyed", "\(faces)")
-        XCTAssertTrue(["grumpy", "angry"].contains(faces[3]), "\(faces)")
+        XCTAssertEqual(faces, ["calm", "calm", "grumpy", "angry"], "two are a habit, the third makes it cross")
     }
 
     /// A write a full disk cut short inside a multi-byte
