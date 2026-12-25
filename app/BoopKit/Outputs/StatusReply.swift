@@ -219,7 +219,9 @@ public enum StatusReply {
         let results = all.filter { isNews($0.result!, at: now, away: away) }
         let show: Moment.Screen? = results.count > 1 ? .drawer : nil
         guard let (latest, r) = newest(results, at: now, away: away) else {
-            if !count, let s = all.filter({ $0.workingSince == nil }).max(by: { $0.result!.at < $1.result!.at }) {
+            // Asked what failed, one cut off is worth a word too.
+            let last = all + (wanted == "failed" ? these.filter { $0.result?.outcome == "stopped" } : [])
+            if !count, let s = last.filter({ $0.workingSince == nil }).max(by: { $0.result!.at < $1.result!.at }) {
                 return Answer(sign: about(s, s.result!.words, among: names))
             }
             return Answer(sign: wanted == "done" ? "none done yet" : "nothing failed")

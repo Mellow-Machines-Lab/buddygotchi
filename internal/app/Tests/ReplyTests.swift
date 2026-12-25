@@ -576,6 +576,9 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(answer("how many finished?", away).sign, "1 done")
         XCTAssertEqual(answer("how many finished?", nil).sign, "none done yet", "here all along: old news")
         XCTAssertEqual(answer("did anything fail?", nil).sign, "nav: failed :(", "old, and still the answer")
+        let cut = [thread("docs", "done", ago: 3), thread("nav", "stopped", ago: 5)]
+        XCTAssertEqual(StatusReply.answer(cut, words: "did anything fail?", at: now).sign, "nav: stopped", "cut off, so not nothing")
+        XCTAssertEqual(StatusReply.answer(cut, words: "how many failed?", at: now).sign, "nothing failed")
         XCTAssertEqual(answer("how many finished?", .init(left: now - 40 * min, back: now - StatusReply.recentMs)).sign, "none done yet")
     }
 
