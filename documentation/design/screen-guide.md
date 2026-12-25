@@ -500,7 +500,7 @@ One mono face. Nothing under 14 px.
 | --- | --- | --- | --- |
 | A card's, a held picture's and a show's title | 26 px, smaller past what fits | Bold | 28 characters |
 | Top line: the name and the phrase; "+N"; the list's header | 22 px (the large font, 13 px a column) | SemiBold | State words whole; beside a work's term, the name about 14 columns |
-| Picture rows, sign | 18–26 px | Bold | Sign: 40 characters, on two lines |
+| Picture rows, sign | 18–26 px | Bold | Sign: 50 characters, on two lines |
 | Picture small line | 16–17 px | Regular | |
 | Names in the row and the list, a cell's second line, "3 need you", today's line | 17 px (the names font, `kFontName`, 10×24 cells) | SemiBold | A name in the row: 10 columns, 8 with four |
 | Text in a show's picture | 14–15 px | Bold | 16 words |

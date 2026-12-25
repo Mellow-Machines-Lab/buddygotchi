@@ -161,6 +161,24 @@ static void test_if_free_is_skipped_while_a_busy_one_plays() {
   TEST_ASSERT_EQUAL(3, r.kit.queue().id);
 }
 
+// `first` reads the `do` that waits first and leaves it waiting; an app that
+// rests the one playing lets it in.
+static void test_first_reads_the_one_that_waits() {
+  Rig r;
+  JsonDocument doc;
+  linkkit::Do next;
+  r.doLine(1, "say", "now");
+  TEST_ASSERT_FALSE(r.kit.first(next, doc));
+  r.doLine(2, "show", "next");
+  TEST_ASSERT_TRUE(r.kit.first(next, doc));
+  TEST_ASSERT_EQUAL(2, next.id);
+  TEST_ASSERT_EQUAL_STRING("show", next.name);
+  TEST_ASSERT_EQUAL(1, r.kit.queue().id);
+  r.app.k().rest(r.app.started[0].key);
+  r.kit.tick();
+  TEST_ASSERT_EQUAL(2, r.kit.queue().id);
+}
+
 // §3: `play` missing or unknown is `next`.
 static void test_play_defaults_to_next() {
   Rig r;
@@ -460,6 +478,7 @@ int main() {
   RUN_TEST(test_ttl_is_held_to_its_range);
   RUN_TEST(test_if_free_is_skipped_while_a_busy_one_plays);
   RUN_TEST(test_play_defaults_to_next);
+  RUN_TEST(test_first_reads_the_one_that_waits);
   RUN_TEST(test_refuse_skips_and_leaves_the_one_playing_alone);
   RUN_TEST(test_a_refused_head_is_skipped_and_the_next_tries);
   RUN_TEST(test_at_most_4_wait);

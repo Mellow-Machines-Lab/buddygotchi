@@ -1634,3 +1634,50 @@
 {"line": "sentence.noticing.app-first-social-1", "words": "Just a quick scroll?", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first social."}
 {"line": "sentence.noticing.app-first-social-2", "words": "Five minutes, right?", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first social."}
 {"line": "sentence.noticing.app-first-social-3", "words": "Social time", "purpose": "notice", "subject": "app", "needs": ["noticed"], "say_when": "Boop notices this: app first social."}
+{"line": "reply.hehe", "words": "Hehe", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Heh...", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Hehehe...", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Ha!", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Ehehe!", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Hee hee hee!", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Ho ho!", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Hah hah!", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.hehe", "words": "Keh keh!", "purpose": "tease", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Mmm", "purpose": "thanks", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Awww!", "purpose": "thanks", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Ooh hoo!", "purpose": "thanks", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Hoo boy!", "purpose": "thanks", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Ah, aw!", "purpose": "thanks", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Eep!", "purpose": "thanks", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.win", "words": "Ooh!", "purpose": "cheer", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.win", "words": "Whee!", "purpose": "cheer", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.win", "words": "Whoop!", "purpose": "cheer", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.win", "words": "Woo wee!", "purpose": "cheer", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.win", "words": "Heh heh!", "purpose": "brag", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.win", "words": "Tee hee hee!", "purpose": "brag", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.fix", "words": "Ahh...", "purpose": "relief", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "skit.fix", "words": "Hoo!", "purpose": "relief", "needs": ["written_bright"], "say_when": "The sign has Boop's own line, and its face is bright."}
+{"line": "reply.thanks", "words": "Mmm", "purpose": "thanks", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.thanks", "words": "Aww", "purpose": "comfort", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.comfort", "words": "Aww", "purpose": "comfort", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.comfort", "words": "Aww...", "purpose": "comfort", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.comfort", "words": "Mm...", "purpose": "comfort", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.status", "words": "Hmm", "purpose": "report", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.status", "words": "Hup!", "purpose": "report", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.status", "words": "Bop!", "purpose": "report", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.dunno", "words": "Hmm...", "purpose": "report", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.hello", "words": "Oh!", "purpose": "surprise", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "skit.fix", "words": "Ahh...", "purpose": "relief", "needs": ["written_soft"], "say_when": "The sign has Boop's own line, and its face is neither bright nor cross."}
+{"line": "reply.comfort", "words": "Aww...", "purpose": "comfort", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "reply.dunno", "words": "Hmm...", "purpose": "report", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "reply.dunno", "words": "Pff", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "reply.no", "words": "Hmph", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "reply.no", "words": "Tsk...", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "reply.no", "words": "Pfft", "purpose": "tease", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "reply.ouch", "words": "Oof", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "skit.upset", "words": "Ugh...", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "skit.upset", "words": "Hff", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "skit.upset", "words": "Hrr...", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "skit.upset", "words": "Tch...", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "skit.upset", "words": "Agh...", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}
+{"line": "skit.upset", "words": "Uff...", "purpose": "complain", "needs": ["written_cross"], "say_when": "The sign has Boop's own line, and its face is cross."}

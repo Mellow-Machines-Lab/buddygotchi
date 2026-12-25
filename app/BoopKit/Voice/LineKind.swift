@@ -105,6 +105,9 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
     case remarkRun = "remark_run", remarkFast = "remark_fast", remarkSlow = "remark_slow", remarkFive = "remark_five", remarkTen = "remark_ten"
     case remarkBest = "remark_best", remarkFirst = "remark_first", remarkLateOne = "remark_late_one", remarkEarly = "remark_early"
     case remarkLate = "remark_late"
+    /// A sound that goes with a line the writer wrote, which the sign
+    /// shows: by its face, bright, cross or neither (`NearestRecording`).
+    case writtenBright = "written_bright", writtenSoft = "written_soft", writtenCross = "written_cross"
     /// Never true: a line recorded once that Boop no longer says.
     case retired
 

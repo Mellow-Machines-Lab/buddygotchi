@@ -114,10 +114,14 @@ extension Runtime {
             let dawn = words.dawn
             words.dawn = { [weak self] in max(dawn($0), self?.writerSince ?? 0) }
             words.agentTalk = { [weak self] seq in self?.writerTalk[seq] }
-            words.callsThem = { [weak self] in
-                guard let self else { return nil }
-                return soul.calls.map { WriterAnswer.called($0.title, name: self.name) }
+            words.callsThem = { [weak self] log in
+                guard let self, let title = soul.calls?.title else { return nil }
+                let rests = log.recent(within: Feelings.Speaking.windowMs).reversed().lazy
+                    .filter { $0.kind == Event.did && $0["by"]?.string == "mind" && $0.action == MomentOutput.outputName }
+                    .prefix(Self.writerCallsRest).contains { $0["message"]?.string?.localizedCaseInsensitiveContains(title) == true }
+                return WriterAnswer.called(title, name: name, rests: rests)
             }
+            words.doing = { [weak self] in self?.writerDoing(at: $0) }
             words.memory = { [weak self] in
                 guard let self else { return PageFields.Memory() }
                 return PageFields.Memory(knows: memory.written().notes.map(\.text),
@@ -127,6 +131,21 @@ extension Runtime {
             pages.words = words
         } catch { options.log("steering: \(error)") }
         return pages
+    }
+
+    /// How many lines the name Boop calls you by (`Soul.calls`) rests for.
+    static let writerCallsRest = 4
+
+    /// What Boop is doing at `now`, for the writer: asked, it answers that,
+    /// not what it last heard of.
+    func writerDoing(at now: Int64) -> String {
+        let desks = core.crew(at: now), working = desks.rows.filter { $0.status == .working }
+        guard let key = core.watched(at: now), working.contains(where: { $0.id == desks.watched }),
+              let who = view.who(about: key, harness.log.view(now: now)) else {
+            return core.dozes(at: now) ? "\(name) was asleep a moment ago; no agent is working." : "\(name) is awake at its desk; no agent is working."
+        }
+        let more = working.count - 1
+        return "\(name) is watching \(who.agent) work on \"\(who.thread)\"" + (more > 0 ? ", and \(more) more" : "") + "."
     }
 
     /// What the writer reads for `wish`, a line about `e`, at `now`.
@@ -213,14 +232,15 @@ extension Runtime {
     /// answer (`RulesDecision.speaks`): nil for a moment that always does (a
     /// high five's payoff). Over a request that needs you nothing is said,
     /// whatever the head answers: that screen holds the board, the core's
-    /// rule, so no line could play.
-    func writerSpeaks(_ kind: Feelings.Speaking.Kind?, at now: Int64) -> Bool {
-        writerSpeaks(kind, log: harness.log.view(now: now))
+    /// rule, so no line could play. Only what you say to Boop is still
+    /// answered (`about`): its sign goes under the request, which stays up.
+    func writerSpeaks(_ kind: Feelings.Speaking.Kind?, about e: Event? = nil, at now: Int64) -> Bool {
+        writerSpeaks(kind, answering: e?.type == .said, log: harness.log.view(now: now))
     }
 
     /// The same, read off `log`, at its time.
-    func writerSpeaks(_ kind: Feelings.Speaking.Kind?, log: LogView) -> Bool {
-        guard !core.needsYouShowing else { return false }
+    func writerSpeaks(_ kind: Feelings.Speaking.Kind?, answering: Bool = false, log: LogView) -> Bool {
+        guard answering || !core.needsYouShowing else { return false }
         guard let kind else { return true }
         let answer = rules?.speaks(log, kind: kind).choice ?? Feelings.Speaking.answer(kind, said: Feelings.Speaking.said(log), now: log.now).choice
         return answer != .quiet
@@ -268,7 +288,7 @@ extension Runtime {
         writerAlertOwed = (seq, options.clock(), { [weak self] in
             self?.home.async { [weak self] in
                 guard let self else { return }
-                run(core.ruleSays(takes, sign: answer.sign, show: answer.show, for: seq, about: key, at: options.clock()))
+                run(core.ruleSays(takes, sign: answer.sign, show: answer.show, reply: writerReplies(e), for: seq, about: key, at: options.clock()))
             }
         }, {}, false)
     }
@@ -291,9 +311,11 @@ extension Runtime {
 
     /// The work line a working check-in leaves to the writer, as its wake
     /// says it (`WriterAnswer.work`): the kind of work alone, as the recorded
-    /// lines go by. Whether it gets words is the speaking head's.
+    /// lines go by. None while the last still rests, nor early in a turn.
+    /// Whether it gets words is the speaking head's.
     func writerWorkLine(_ log: LogView) -> String? {
-        guard workLinesWriters, let work = writerWork(at: log.now), let who = view.who(about: work.key, log) else { return nil }
+        guard workLinesWriters, let work = writerWork(at: log.now),
+              Feelings.Speaking.mayKeepCompany(Feelings.Speaking.said(log), began: core.sessions[work.key]?.turn.startedAt, now: log.now), let who = view.who(about: work.key, log) else { return nil }
         writerWorkKey = work.key
         return WriterAnswer.work(work.kind, agent: who.agent, thread: who.thread)
     }
@@ -342,21 +364,39 @@ extension Runtime {
                                  slot: slot).first
     }
 
-    /// What says the writer's `line` about `e` where no live speech does: the
-    /// recording nearest to it (`NearestRecording`) of those that are true at
-    /// the moment, in `face`, else the one the rules chose (`Withheld.takes`).
-    func writerTakes(_ line: String, sign: String?, face: String?, about e: Event, at now: Int64) -> NearestRecording.Pick {
-        let log = harness.log.view(now: now), left = withheld(for: e)
-        var wish = left?.wish
-        // A high five given: the payoff. One left hanging has no take.
+    /// The recordings that may go with a line about `e`, as the rules'
+    /// wish and the mood have it now: what the writer picks from and what is
+    /// looked through for its answer (`NearestRecording`).
+    private func writerWish(_ e: Event, face: String?, at now: Int64) -> Wish {
+        let log = harness.log.view(now: now)
+        var wish = withheld(for: e)?.wish
+        // A high five given: the payoff.
         if e.type == .invite, let end = Moment.Invite.End(rawValue: e.specificType), end == .answered || end == .late {
             wish = MomentOutput.wish(for: .highfive)
         }
-        wish?.face = face ?? MoodOutput.face(rig.mood, log, pack: core.config.pack)
-        wish?.mood = MoodOutput.value(rig.mood, log, pack: core.config.pack)
+        let mood = MoodOutput.value(rig.mood, log, pack: core.config.pack)
+        var it = wish ?? Wish(purpose: .report, length: .short, facts: [], face: mood)
+        it.face = face ?? MoodOutput.face(rig.mood, log, pack: core.config.pack)
+        it.mood = mood
+        return it
+    }
+
+    /// The recordings the writer is shown for its line about `e`.
+    private func writerOffers(_ e: Event, at now: Int64) -> [String] {
+        var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 37 &+ UInt64(truncatingIfNeeded: now))
+        return NearestRecording.offer(writerWish(e, face: nil, at: now), words: e.type == .said, lately: writerSaidLately,
+                                      in: core.config.pack, rng: &rng)
+    }
+
+    /// What is heard with the writer's `line` about `e` where no live speech
+    /// says it, in `face`: a recording that means it, else a little sound
+    /// (`NearestRecording`).
+    private func writerTakes(_ line: String, _ reply: WriterAnswer.Reply, face: String?, about e: Event, at now: Int64) -> NearestRecording.Pick {
         warmTakes()
+        let wish = writerWish(e, face: face, at: now)
         var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
-        let pick = NearestRecording.pick(line: line, sign: sign, wish: wish, rules: left?.takes ?? [], title: soul.calls,
+        let sad = reply.heard == .sadNews || reply.heard == .frustrated || wish.facts.contains(.personSad)
+        let pick = NearestRecording.pick(line: line, sign: reply.sign, wish: wish, words: e.type == .said, gentle: sad, title: soul.calls,
                                          lately: writerSaidLately, match: recordingMatch, in: core.config.pack, rng: &rng)
         writerSaidLately.say(pick.takes)
         return pick
@@ -455,12 +495,15 @@ extension Runtime {
         } else if let own = left?.reserve {
             writerStatus(e, StatusReply.Answer(sign: own), takes: [])
         }
+        if let step = MoodOutput.eased(rig.mood, harness.log.view(now: now), at: e, cues: RulesDecision.read(e, facts: facts).cues, pack: core.config.pack) {
+            moment += ". " + WriterAnswer.eased(step, name: name)
+        }
         if let who = writerAnother(e, facts: facts, at: now) { moment += ". " + WriterAnswer.another(agent: who.agent, thread: who.thread) }
         let kind = writerKind(e, facts: facts, left: left)
         // The pass's answer stands where the pass asked of this kind; a
         // kind the runtime alone knows (`writerKind`) is asked now.
         let asked = kind == Feelings.Speaking.kind(e, facts: facts, name: name) ? answered.flatMap(Feelings.Speaking.Choice.init(rawValue:)) : nil
-        let speaks = !core.needsYouShowing && (asked.map { $0 != .quiet } ?? writerSpeaks(kind, at: now))
+        let speaks = (e.type == .said || !core.needsYouShowing) && (asked.map { $0 != .quiet } ?? writerSpeaks(kind, about: e, at: now))
         // No words for it, and none of yours to read.
         guard speaks || words else { return }
         if e.type == .checkIn {
@@ -598,7 +641,7 @@ extension Runtime {
         writerWaiting = nil
         // What was said while it waited may have taken its words: a
         // second poke behind the first's answer.
-        if why == nil, !w.words, !writerSpeaks(w.kind, at: now) {
+        if why == nil, !w.words, !writerSpeaks(w.kind, about: w.e, at: now) {
             // The head turned quiet for your alert: no words, no take.
             if writerAlertOwed?.seq == w.e.seq { writerAlertSettled() }
             return
@@ -611,8 +654,8 @@ extension Runtime {
     private func writerWake(_ e: Event, moment: String, words: Bool, kind: Feelings.Speaking.Kind?, at now: Int64) {
         guard let lineWriter else { return }
         let picked = withheld(for: e)?.wish
-        let wish = WriterAnswer.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: writerSpeaks(kind, at: now),
-                                 aloud: writerAloud, recorded: !speaksLive)
+        let wish = WriterAnswer.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: writerSpeaks(kind, about: e, at: now),
+                                 aloud: writerAloud, recorded: !speaksLive, takes: speaksLive ? [] : writerOffers(e, at: now))
         lineWriter.wake(at: now, writerPrompt(e, wish, at: now)) { [weak self, lineWriter] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
@@ -627,15 +670,19 @@ extension Runtime {
     /// The Moment a line about `e` belongs to, as its late thought.
     func writerKey(_ e: Event) -> Int { TranscriptView.key(e, harness.log.view(now: options.clock())) }
 
+    /// The reply a Moment about `e` is, where it answers your words: the
+    /// board shows it over a request that waits on you, too.
+    func writerReplies(_ e: Event) -> String? { e.type == .said ? MomentOutput.answerReply : nil }
+
     /// The writer had no answer for `e` (trouble, or none in time): the takes
     /// the rules chose for the moment are said after all, if it's still
     /// fresh and still gets words, so the moment isn't silent for it.
     func writerUnanswered(_ e: Event, kind: Feelings.Speaking.Kind?, askedAt: Int64) {
         let now = options.clock()
         guard let rules = withheld(for: e), !rules.takes.isEmpty, now - askedAt <= Self.writerFreshMs,
-              writerSpeaks(kind, at: now) else { return }
+              writerSpeaks(kind, about: e, at: now) else { return }
         writerHas = nil
-        let effects = core.ruleSays(rules.takes, for: e.seq, about: writerKey(e), at: now)
+        let effects = core.ruleSays(rules.takes, reply: writerReplies(e), for: e.seq, about: writerKey(e), at: now)
         guard !effects.isEmpty else { return }
         options.log("writer: no line, so the rules' take is said")
         run(effects)
@@ -689,7 +736,7 @@ extension Runtime {
         if kind == .work, writerWork(at: now)?.key != writerWorkKey {
             return options.log("writer: the work it speaks of is off the screen, so its line is dropped")
         }
-        guard writerSpeaks(kind, at: now) else {
+        guard writerSpeaks(kind, about: e, at: now) else {
             // The head turned quiet meanwhile (a call): no words, no take.
             if owed { writerAlertSettled() }
             return options.log("writer: the moment gets no words now, so its line is dropped")
@@ -717,11 +764,12 @@ extension Runtime {
             }
         }
         let sound = live ? voiced?.sound : nil
-        let said = loud && !live ? writerTakes(line, sign: reply.sign, face: face, about: e, at: now) : nil
+        let said = loud && !live ? writerTakes(line, reply, face: face, about: e, at: now) : nil
         // Out loud, the whole line and its short form on the sign, if a sign draws one; shown only, what fits the sign.
         // It waits in the device's queue no longer than it stays fresh:
         // behind an invite, it would play over what came after.
-        let effects = core.writerSays(line, sign: reply.sign, face: face, sound: sound, said: said, saidBy: writerSaidBy(sound, said), touch: reflex, work: kind == .work,
+        let effects = core.writerSays(own, sign: reply.sign, face: face, sound: sound, said: said, saidBy: writerSaidBy(sound, said), touch: reflex, work: kind == .work,
+                                    reply: writerReplies(e), show: withheld(for: e)?.status?.show,
                                     waitsMs: Int(Self.writerFreshMs - (now - askedAt)), facts: withheld(for: e)?.brings ?? [:],
                                     for: e.seq, about: writerKey(e), at: now)
         guard !effects.isEmpty else { return }
@@ -744,10 +792,12 @@ extension Runtime {
     }
 
     /// Whether the moment of `e` is over: a Moment about a newer event of
-    /// another kind has played since (a poke after the pick-up, the lock's
-    /// bye after your words), so a line about `e` would be about the past.
+    /// another kind has played since (a poke after the pick-up), so a line
+    /// about `e` would be about the past. Your words are owed an answer, so
+    /// only newer ones or your lock end theirs.
     func writerMomentOver(_ e: Event) -> Bool {
         let since = harness.log.events.reversed().prefix { $0.seq > e.seq }
+        if e.type == .said { return since.contains { $0.type == .said || ($0.type == .lock && $0.phase == .start) } }
         let kinds = Dictionary(since.filter { $0.source != Event.harness }.map { ($0.seq, $0.kind) }) { a, _ in a }
         return since.contains { x in
             x.kind == Event.did && x.action == MomentOutput.outputName && x["by"]?.string != "mind"

@@ -41,6 +41,8 @@ extension MomentOutput {
         var said: [Recording] = []
         /// The kind of line it wished for, and whether the voice has one.
         var wish: Wish?, asWished = true
+        /// The kind of line it first wished for, a remark or not.
+        var wished: Wish?
         var touchWord = false
         var sign: String?, show: Moment.Screen?
         /// What it earned, on the sign that names it.
@@ -147,6 +149,7 @@ extension MomentOutput {
         if let room, let line = findLine(room, wanted(d.answers), slot: m.slot, work: m.skit == nil ? nil : work(about, facts: m.facts, log: log),
                                          face: choice, log: log) {
             (d.said, d.wish, d.asWished) = line
+            d.wished = d.wish
             if talk, d.said.last?.kind == .phrase { d.size = Self.sizes[MomentRule.big] }
             d.touchWord = ruled == nil && Touch(about) != nil && !room.facts.isDisjoint(with: [.poked, .tickled, .woken, .lifted])
         }
@@ -439,7 +442,10 @@ extension MomentOutput {
                 var left = Withheld(about: about, routine: routineLike && !highFive, context: context,
                                  brings: d.brings.merging(d.beat.map { [IdleBeat.fact: .string($0.kind.rawValue)] } ?? [:]) { a, _ in a }, highFive: highFive,
                                  noticed: noticing.map { WriterAnswer.noticed($0, name: pack.name) },
-                                 kind: noticing?.wordsKind, takes: d.said, wish: d.wish)
+                                 kind: noticing?.wordsKind, takes: d.said, wish: d.wish ?? d.wished)
+                // Left with them, the words count as said: they rest, and a
+                // remark isn't due again at the next win.
+                lately.say(d.said)
                 // Your alert is never lost: with no line of the writer's in
                 // time, the pack's own shows after all.
                 if let noticing, noticing.asked {
@@ -447,8 +453,12 @@ extension MomentOutput {
                     left.reserve = noticing.line.text
                 }
                 toWriter?(left)
-            } else if Self.faceAlone(d.ruled, at: d.now), let work = workLine?(d.log) {
-                toWriter?(Withheld(about: about, routine: false, noticed: work, kind: .work))
+            } else {
+                // Its words go nowhere, so a remark is still owed.
+                d.remarked = nil
+                if Self.faceAlone(d.ruled, at: d.now), let work = workLine?(d.log) {
+                    toWriter?(Withheld(about: about, routine: false, noticed: work, kind: .work))
+                }
             }
             d.brings = [:]
             d.said = []
@@ -459,7 +469,6 @@ extension MomentOutput {
             d.offered = false
             d.sign = status
             d.asided = nil
-            d.remarked = nil
             if case .asks(var invite) = d.invited {
                 invite.say = nil
                 if highFive { invite.ms = max(invite.ms, Self.oneVoiceAskMs) }

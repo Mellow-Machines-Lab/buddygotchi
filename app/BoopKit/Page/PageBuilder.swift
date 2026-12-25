@@ -39,10 +39,12 @@ public struct PageBuilder {
         /// Boop's day of a time, and when that day began.
         var today: (Int64) -> String, dawn: (Int64) -> Int64
         /// The writer's only: what the turn that an event tells of was about,
-        /// by the event's seq, what Boop remembers, and what it calls you.
+        /// by the event's seq, what Boop remembers, what it calls you, and
+        /// what it is doing now.
         var agentTalk: (Int) -> PageFields.AgentTalk? = { _ in nil }
         var memory: () -> PageFields.Memory = { PageFields.Memory() }
-        var callsThem: () -> String? = { nil }
+        var callsThem: (LogView) -> String? = { _ in nil }
+        var doing: (Int64) -> String? = { _ in nil }
     }
 
 }
@@ -124,7 +126,8 @@ extension PageBuilder {
         page.fields.mood.level = level
         page.fields.mood.text = Self.moodText(current, words)
         page.fields.mood.feelings = feels(log).map { Feelings.inWords($0.feels, mood: current) } ?? ""
-        page.fields.personality.callsThem = words.callsThem()
+        page.fields.trueNow.callsThem = words.callsThem(log)
+        page.fields.trueNow.doing = words.doing(log.now)
         page.fields.memory = words.memory()
         page.fields.agentTalk = words.agentTalk(event.seq) ?? PageFields.AgentTalk()
         page.fields.wish = wish
@@ -190,15 +193,18 @@ extension PageBuilder {
 
     /// What Boop did, without the words it said, and with them. A line of
     /// the writer's is its words alone; the rules' own has them in quotes.
+    /// The reply the rules guessed at ("replying yes") is not in what the
+    /// writer reads: it would answer the same, and it has read your words whole.
     static func did(_ e: Event, _ message: String, name: String) -> (plain: String, full: String) {
         if e["by"]?.string == "mind", e.action == MomentOutput.outputName {
             return ("\(name) said something.", "\(name) said: \"\(message)\"")
         }
-        guard let open = message.firstIndex(of: "\""), let close = message.lastIndex(of: "\""), open < close else { return (message, message) }
+        let full = message.replacing(/, replying [\w-]+/, with: "")
+        guard let open = message.firstIndex(of: "\""), let close = message.lastIndex(of: "\""), open < close else { return (message, full) }
         var before = message[..<open].trimmingCharacters(in: .whitespaces)
         if before.hasSuffix(":") { before.removeLast() }
         if before.hasSuffix(" said") { before += " something" }
-        return (before + message[message.index(after: close)...], message)
+        return (before + message[message.index(after: close)...], full)
     }
 
     /// A mood's file, as both pages have it.

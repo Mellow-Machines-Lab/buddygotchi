@@ -15,6 +15,12 @@ public enum Fit {
     /// The faces that cheer, tease or beam.
     public static let bright: Set<String> = ["happy", "excited", "amused", "mischievous", "smug", "affectionate", "pleased", "proud"]
 
+    /// How a face sounds: bright, cross, or soft for the rest, the sad ones too.
+    enum Tone { case bright, soft, cross }
+    static func tone(_ face: String) -> Tone {
+        bright.contains(face) ? .bright : ["annoyed", "grumpy", "angry", "silent_scream"].contains(face) ? .cross : .soft
+    }
+
     /// The voice bank's families (a take id's second part) whose words
     /// celebrate, boast, cheer a success, delight, laugh or love, whatever
     /// delivery they were said in: lent flat to a low face, the words still

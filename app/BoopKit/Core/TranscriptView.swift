@@ -220,9 +220,6 @@ public final class TranscriptView {
     /// The idle check-in's schedule: the activity it follows, and when it's
     /// next due, drawn after that activity and after each check-in.
     var idleBeat: (after: Int64, due: Int64)?
-    /// The working check-in's wait in place of the personality's, or nil
-    /// for the personality's: the runtime's, while the writer says the work lines.
-    var workPace: () -> ClosedRange<Int>? = { nil }
     var reactSeen = 0
     var rng: SplitMix64
 
@@ -1277,13 +1274,12 @@ public final class TranscriptView {
         }
         let working = !working(at: now).isEmpty
         if working, let own = rules.workCheckInMs {
-            let gap = workPace() ?? own
             guard let due = nextWorkBeatAt else {
-                nextWorkBeatAt = now + Int64(rng.int(in: gap))
+                nextWorkBeatAt = now + Int64(rng.int(in: own))
                 return nil
             }
             guard now >= due else { return nil }
-            nextWorkBeatAt = now + Int64(rng.int(in: gap))
+            nextWorkBeatAt = now + Int64(rng.int(in: own))
             return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .working))
         }
         nextWorkBeatAt = nil

@@ -476,8 +476,10 @@ a recording fills in.
 
 ![The rules react at once and wake the writer. Its line is said by the closest recording, or by a made voice if you added a speech key.](media/diagrams/writer-lines.svg)
 
-In Lively the sign shows the writer's own words, and Boop plays the recording closest in meaning.
-If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
+In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
+that means the same, which the writer picks from a few that are true right then. When none does,
+you hear a little sound that suits the face, never words that say something else. A recording just
+said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.
 
 <details>
@@ -488,7 +490,7 @@ Codex plan. We have not yet measured how much.
 | Always, you | Your words. A prompt that sounds fed up, or that names Boop. The day's first hello. You, back after days | At once |
 | Always, the work | A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix. A push. An agent that gives up | At once |
 | Cheer | A win of a minute or more | About 2 minutes |
-| Company | A line about the work while an agent works | About 2 minutes |
+| Company | A line about the work while an agent works, only with an ElevenLabs key | 8 to 12 minutes after the last one, none in a turn's first 5 |
 | Musing | A quiet moment | About 12 minutes |
 | Routine | A small finish, a first or second failure, a short break | About 30 minutes |
 | Touch | Your hand | 3 seconds after its last sound |
@@ -509,7 +511,7 @@ recorded word, and a routine one gets a full sentence at most every 30 minutes.
 | Face down | Dark and silent. A request still lights the screen |
 | A call, or you dictating | Silent |
 | The Mac is locked | Finishes are shown and not spoken. A request still calls out |
-| An agent needs you | Other words wait |
+| An agent needs you | Other words wait. Talk to Boop and it still answers, on the sign under the request |
 | Another agent's routine finish | A nod, no words |
 | Dozing, or low spirits in a quiet moment | No musings |
 

@@ -6,7 +6,7 @@ import Foundation
 /// (`DreamWrite`).
 public enum NoteRules {
     /// What may go on a sign: at most `signMax` printable ASCII characters.
-    public static let signMax = 40
+    public static let signMax = 50
     /// The longest note.
     public static let maxLength = 140
 

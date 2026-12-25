@@ -23,6 +23,7 @@ struct WrappedFace : render::Face {
   bool drawers = true;          // it has a drawer
   bool native = false;          // it draws natively, and draws nothing
   bool invites = false;         // it draws invites (render::InviteShow)
+  bool lines = false;           // it holds a low sign, as the gel does
 
   const char* name() const override { return f->name(); }
   bool drawsNative() const override { return native || f->drawsNative(); }
@@ -60,6 +61,7 @@ struct WrappedFace : render::Face {
   void finger(bool down, int x, int y) override { f->finger(down, x, y); }
   void letGo(int vx, int vy) override { f->letGo(vx, vy); }
   bool drawsInvites() const override { return invites || f->drawsInvites(); }
+  bool holdsUpFinish() const override { return lines; }
 
   bool hasDrawer() const override { return drawers; }
   // The device's drawer, as it last set it, and the strip it last drew.

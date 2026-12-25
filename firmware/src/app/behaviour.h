@@ -186,7 +186,7 @@ constexpr int kSignGlyphs = 18;
 constexpr size_t kSignBytes = 2 * kSignGlyphs + 1;
 // A low sign's (`low`, render/gel/low_sign.h): the Mac sends at most this many,
 // bytes of NFC UTF-8. A face that holds none cuts it as any other sign.
-constexpr int kLowGlyphs = 40;
+constexpr int kLowGlyphs = 50;
 // A card's main thing and its small line (`card.t`, `card.d`), in glyphs:
 // the Mac's limits (Card.textMost, detailMost).
 constexpr int kCardGlyphs = 24, kCardSmallGlyphs = 28;
@@ -451,6 +451,9 @@ class Behaviour {
   // The `say`'s text in the bubble, or null: from the `say`'s start, which
   // can wait for its animation's voice window, to its bubble's end.
   const char* bubble(uint32_t t) const;
+  // The same, as the screen draws it: null while the line's own sign is up,
+  // which is what the take was said for.
+  const char* words(uint32_t t) const;
   // The caption under the bubble at t, or null: the reaction's reason, the
   // app's narration of why, for as long as its sign would show, under the
   // same rules (none with no app, nor while something needs you unless
@@ -460,6 +463,9 @@ class Behaviour {
   // A `do` that is only a reason: nothing plays and nothing already up is
   // taken down (a falling asleep's, a mood's that moved). It waits for no one.
   static bool noteOnly(const ReactionIn& in);
+  // Whether a reaction is a line and no more: a face, words held low and
+  // maybe a take under them. It goes over an invite, which holds its pose.
+  static bool isLine(const ReactionIn& in);
   void note(const char* text, uint32_t t);
   // A touch the board answered itself says why itself, on a face that does
   // (Face::captionsTouches), as the Mac hasn't heard of it yet. A reason in
@@ -492,6 +498,8 @@ class Behaviour {
   // Whether the reaction `key` has an invite still to play out: it never
   // rests, as its pose and payoff are its point.
   bool invites(uint32_t key) const;
+  // The reaction whose pose waits for your touch now, 0 for none.
+  uint32_t posing() const;
   // The invite as the face draws it at t (render::InviteShow), and how it
   // stands, by name, for dbg.state: "ahead" (its reaction still plays),
   // "pose", "payoff", "shrug", "held" (after a miss) or "late"; null for

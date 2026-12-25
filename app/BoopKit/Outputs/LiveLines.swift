@@ -9,7 +9,7 @@ public enum LiveLines {
     public static let breathMs: Int64 = 3000
     /// What the writer is asked to keep to: under a low sign's room
     /// (`NoteRules.signMax`), since it counts loosely.
-    public static let asked = 34
+    public static let asked = 44
 
     /// A day as the page says it, counts only.
     public static func lately(_ d: DayDigest) -> String {

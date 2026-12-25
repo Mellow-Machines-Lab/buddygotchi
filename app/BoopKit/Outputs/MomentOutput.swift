@@ -490,6 +490,10 @@ public final class MomentOutput: Output {
     /// Standard keeps the card.
     public var statusWriters: () -> Bool = { false }
 
+    /// The reply a written answer to your words is, to the board: it has no
+    /// clip of its own, as the rules' reflex has played one.
+    public static let answerReply = "answer"
+
     /// A moment whose words the rules left to the writer.
     public struct Withheld: Equatable, Sendable {
         /// The event the Moment was about.
@@ -519,9 +523,8 @@ public final class MomentOutput: Output {
         /// noticing's, an alert's), for the speaking head; nil: the
         /// runtime reads it off the event (`Runtime.writerKind`).
         public var kind: Feelings.Speaking.Kind?
-        /// The takes the rules would have said: where the writer's line is
-        /// said with the recorded takes, the ladder's safe choice for it
-        /// (`NearestRecording`), and what is said if the writer has no answer.
+        /// The takes the rules would have said: what is said if the writer
+        /// has no answer.
         public var takes: [Recording] = []
         /// The kind of line the rules wanted, and what was true there.
         public var wish: Wish?

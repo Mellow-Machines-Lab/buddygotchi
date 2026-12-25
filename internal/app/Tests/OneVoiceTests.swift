@@ -190,7 +190,7 @@ final class OneVoiceTests: XCTestCase {
         on.run(Self.poke(5000), [:], face: "curious")
         XCTAssertEqual(on.left.count, 1, "a run of pokes is one moment")
         let wake = WriterAnswer.voiced(Self.poke(1000), facts: [:], name: "Pip", routine: false)
-        XCTAssertEqual(wake, "the person poked Pip, once. " + WriterAnswer.reflex)
+        XCTAssertEqual(wake, "the person poked Pip, once, to say hi. " + WriterAnswer.reflex)
     }
 
     /// A status sign isn't Boop's words: a fix's "fixed" with its XP stays.
@@ -531,25 +531,27 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertTrue(company(run, clock, stub, minutes: 25), "and comes again")
     }
 
-    /// The writer's work lines come 2 to 3 minutes apart, never at one fixed
-    /// gap; a check-in that shows something else instead may leave one out.
-    func testWorkLinesComeEveryTwoToThreeMinutes() throws {
+    /// The writer's work lines rest 8 to 12 minutes, never at one fixed gap,
+    /// and none comes in a turn's first 5: most work is quiet company.
+    func testWorkLinesRestAndLeaveATurnsStartAlone() throws {
         let clock = VirtualClock(harnessT0)
         let stub = LineWriterTests.Stub((0..<40).map { .success("{\"say\": \"\($0) taps and counting\"}") })
         let run = try runtime(stub, speech: true, clock: clock)
         defer { run.stop() }
         try start(run, speech: true)
+        let began = clock.now
         begins(run, clock)
-        for _ in 0..<12 {
-            XCTAssertTrue(company(run, clock, stub, minutes: 15))
+        for _ in 0..<10 {
+            XCTAssertTrue(company(run, clock, stub, minutes: 25))
             answered(run)
         }
         let at = workLines(run).map(\.at)
+        XCTAssertGreaterThanOrEqual((at.first ?? 0) - began, Feelings.Speaking.companyAfterMs)
         let gaps = zip(at.dropFirst(), at).map { Int($0 - $1) / 1000 }
         print("work line gaps, s: \(gaps)")
         XCTAssertGreaterThanOrEqual(gaps.count, 8)
-        XCTAssertGreaterThanOrEqual(gaps.min() ?? 0, 110)
-        XCTAssertLessThanOrEqual(gaps.sorted()[gaps.count / 2], 200, "the usual gap")
+        XCTAssertGreaterThanOrEqual(gaps.min() ?? 0, 470)
+        XCTAssertLessThanOrEqual(gaps.sorted()[gaps.count / 2], 1080, "the usual gap")
         XCTAssertGreaterThan(Set(gaps).count, 2, "not like a clock")
     }
 

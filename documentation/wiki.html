@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: fa31009fb3c8a691 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 644e6c04eb3afe5a -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1237,8 +1237,10 @@ a recording fills in.</p>
 <path class="l" d="M460 100 L500 100 L500 140 L540 140"/>
 <path class="h" d="M540 140l-9 -5v10z"/>
 </svg></div>
-<p>In Lively the sign shows the writer's own words, and Boop plays the recording closest in meaning.
-If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
+<p>In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
+that means the same, which the writer picks from a few that are true right then. When none does,
+you hear a little sound that suits the face, never words that say something else. A recording just
+said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.</p>
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
@@ -1268,8 +1270,8 @@ Codex plan. We have not yet measured how much.</p>
 </tr>
 <tr>
 <td>Company</td>
-<td>A line about the work while an agent works</td>
-<td>About 2 minutes</td>
+<td>A line about the work while an agent works, only with an ElevenLabs key</td>
+<td>8 to 12 minutes after the last one, none in a turn's first 5</td>
 </tr>
 <tr>
 <td>Musing</td>
@@ -1328,7 +1330,7 @@ recorded word, and a routine one gets a full sentence at most every 30 minutes.<
 </tr>
 <tr>
 <td class="wrap">An agent needs you</td>
-<td>Other words wait</td>
+<td>Other words wait. Talk to Boop and it still answers, on the sign under the request</td>
 </tr>
 <tr>
 <td class="wrap">Another agent's routine finish</td>
@@ -4651,7 +4653,7 @@ place and size.</p>
 </tr>
 <tr>
 <td>the ladder</td>
-<td>How a recorded take is found for the writer's line: a close match, a plain line, a sound (<code>NearestRecording</code>)</td>
+<td>How a recorded take is found for the writer's line: one that means it, else a sound (<code>NearestRecording</code>); <code>plain</code> is the rules' own, when the writer has no line</td>
 <td>fallback voice</td>
 <td><code>ladder</code>, <code>ladder_score</code></td>
 </tr>
@@ -5056,7 +5058,7 @@ place and size.</p>
 <tr>
 <td class="wrap">Standard and Lively</td>
 <td><span class="tag">built, check in the app</span></td>
-<td>Lively is a tool to think with, with a soul. With no speech key a recorded take says the writer's line (the ladder). Not yet heard on a board, and the match limit (<code>NearestRecording.near</code>) is a first guess, to tune from the records' <code>ladder</code> steps.</td>
+<td>Lively is a tool to think with, with a soul. With no speech key the writer picks a recorded take for its line, or a sound goes with it (the ladder). Not yet heard on a board.</td>
 </tr>
 <tr>
 <td class="wrap">Full voice</td>

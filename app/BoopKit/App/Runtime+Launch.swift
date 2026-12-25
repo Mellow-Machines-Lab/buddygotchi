@@ -133,10 +133,6 @@ extension Runtime {
         wires.toWriter = { [weak self] in self?.writerVoiced($0) }
         wires.statusWriters = { [weak self] in self?.statusWriters ?? false }
         wires.workLine = { [weak self] in self?.writerWorkLine($0) }
-        view.workPace = { [weak self] in
-            guard let self, workLinesWriters, core.talk(talk, at: options.clock()) != .quiet else { return nil }
-            return Feelings.Speaking.companyPaceMs
-        }
         wires.open = { [weak self] in self?.openConditions.open ?? [:] }
         wires.running = { [weak self] in self?.sourcesRunning ?? [:] }
         wires.tellsAlert = { [weak self] in self?.tellsAlert }
