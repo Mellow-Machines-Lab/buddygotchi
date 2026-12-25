@@ -523,6 +523,19 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
     # Not AGENTS: with their pips it's past a message's 512 bytes, and dropped.
     ("list", {**WORKING, "busy": 5, "idle": 1, "list": LIST, "unlisted": 14},
      [(t, {"t": "dbg.touch", "x": 160, "y": 232, "to_x": 160, "to_y": 40, "ms": 320}) for t in (2,)], 10),
+    # What goes by a fade: a finish a request cuts short, what's under the
+    # list in the first of its way, the top line as another agent comes to the
+    # front, and the lane's words as the row gives way to today's.
+    ("cut", WORKING, [step for t in (1, 6) for step in (
+        (t, do("task_complete", outcome="success", mood="happy", loops=3)),
+        (t + 1.5, {**WORKING, "attn": {"id": 5100 + t, "agent": "codex", "project": "perf"}}),
+        (t + 3.5, WORKING))], 11),
+    ("nudge", AGENTS, [(t, {"t": "dbg.touch", "x": 160, "y": 232, "to_x": 160, "to_y": 200, "ms": 1500})
+                       for t in (2, 5, 8)], 11),
+    ("swipe", AGENTS, [step for t in (2, 4, 6, 8) for step in (
+        (t, {"t": "dbg.touch", "x": 250, "y": 228, "to_x": 90, "to_y": 212, "ms": 400}),
+        (t + 0.5, {**AGENTS, "watch": t // 2 % 2 * 2}))], 10),
+    ("words", AGENTS, [(t, AGENTS if t % 4 else {**WORKING, "today": [3, 45]}) for t in (2, 4, 6, 8)], 10),
     ("finish-little", *_finish(loops=1), 8),
     ("finish-confetti", *_finish(loops=2), 8),
     ("finish-gold", *_finish(loops=3), 10),
