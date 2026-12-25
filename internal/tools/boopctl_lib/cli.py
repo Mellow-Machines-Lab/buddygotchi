@@ -525,7 +525,8 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
      [(t, {"t": "dbg.touch", "x": 160, "y": 232, "to_x": 160, "to_y": 40, "ms": 320}) for t in (2,)], 10),
     # What goes by a fade: a finish a request cuts short, what's under the
     # list in the first of its way, the top line as another agent comes to the
-    # front, and the lane's words as the row gives way to today's.
+    # front, and the lane's words as the row gives way to today's. And six
+    # agents with a request put off, which has a small Boop of its own.
     ("cut", WORKING, [step for t in (1, 6) for step in (
         (t, do("task_complete", outcome="success", mood="happy", loops=3)),
         (t + 1.5, {**WORKING, "attn": {"id": 5100 + t, "agent": "codex", "project": "perf"}}),
@@ -535,6 +536,7 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
     ("swipe", AGENTS, [step for t in (2, 4, 6, 8) for step in (
         (t, {"t": "dbg.touch", "x": 250, "y": 228, "to_x": 90, "to_y": 212, "ms": 400}),
         (t + 0.5, {**AGENTS, "watch": t // 2 % 2 * 2}))], 10),
+    ("put-off", {**AGENTS, "pips": "w0l1w2w3d-w1"}, [], 14),
     ("words", AGENTS, [(t, AGENTS if t % 4 else {**WORKING, "today": [3, 45]}) for t in (2, 4, 6, 8)], 10),
     ("finish-little", *_finish(loops=1), 8),
     ("finish-confetti", *_finish(loops=2), 8),
@@ -636,6 +638,7 @@ def perf_plays(args: argparse.Namespace) -> int:
                                              "props_us", "clear_us", "lane_us", "stream_us", "behind_us", "front_us",
                                              "hands_us")},
                      "internal_min": min(x["internal_min"] for x in samples),
+                     "psram_free": min(x["psram_free"] for x in samples),
                      "audio_write_errors": most("audio_write_errors"),
                      "mac_states": after["state"] - before["state"] - sent_states,
                      "mac_dos": after["do"] - before["do"] - sent_dos}
