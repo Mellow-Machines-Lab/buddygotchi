@@ -1,6 +1,6 @@
 ---
 name: tune
-description: Improve Boop's behaviour from real use — read its last day and the bug reports, find what was off, try small fixes in the places made for tuning, and give the owner a page where each change is accepted or rejected; then make the accepted ones. Use when the owner asks: "tune Boop", "tune: more playful in the evening", "what did Boop get wrong today", "/tune", "apply" after a report, or from the nightly task the owner set up. It never changes the architecture, and changes nothing before the owner's answer.
+description: Improve Boop's behaviour from real use — read its last day and the bug reports, find what was off, try small fixes in the places made for tuning, and give the owner a page where each change is accepted or rejected; then make the accepted ones. Use when the owner asks: "tune Boop", "tune: more playful in the evening", "what did Boop get wrong today", "/tune", "apply" after a report. Only when the owner asks: it is never scheduled, and never started on your own. It never changes the architecture, and changes nothing before the owner's answer.
 ---
 
 # Tune Boop
@@ -90,9 +90,11 @@ Something that would change how the parts fit together, the board's
 drawing, the art or a new recording is one line under `rest`, never a
 card.
 
-Try each fix on its own: change the file, replay the same case, run the
-whole `boopdev eval`, then put the file back (`eval` also takes a copy,
-`--steering DIR`). Compare the same cases before and after. For
+Try each fix on its own: change the file, replay the same case, run
+`python3 internal/tools/behaviour.py`, then put the file back (it also takes a
+copy, `--steering DIR`). It plays every scenario and prints each thing Boop
+now does differently ([EVALS.md](../../EVALS.md) §6). A difference the card
+doesn't mean is a regression: make the fix narrower, or drop it. Compare the same cases before and after. For
 Lively, 10 lines or more on each side. A fix that changed nothing is not a
 suggestion: say so under `rest`.
 
@@ -109,12 +111,13 @@ is a good answer too.
    "story": ["when, what Boop did, why it's off"], "quotes": [["what it said", "when"]],
    "pair": [{"label": "Now.", "text": "or image: a PNG in RUN", "alt": "…", "caption": "…"}, {"label": "Suggested.", "…": "…"}],
    "fix": ["what I would change"], "tried": "…", "moves": "…", "stays": "…",
-   "change": "the file, and the lines with - and +", "kind": "Text only", "reports": ["a report's name"]}],
+   "change": "the file, and the lines with - and +", "kind": "Text only", "differs": "what behaviour.py printed, or left out when nothing ran", "reports": ["a report's name"]}],
  "rest": [{"title": "Already better", "text": "…"}],
  "reports": {"a report's name": "what came of it, in one line with no private detail"}}
 ```
 
-`pair`, `quotes` and `reports` are optional. `tried` says what ran, with
+`pair`, `quotes`, `differs` and `reports` are optional. `moves` counts what
+`differs` lists: how many scenarios, and whether each is meant. `tried` says what ran, with
 its numbers, or that nothing did.
 
 Write it for someone with their coffee: short, warm, plain sentences, the
@@ -146,17 +149,13 @@ on a card is a no for now.
    brings that branch's work too.
 2. One commit a card, with the unit tests that pinned the old way. Its replay becomes a scenario in
    `characters/boop/evals/`, with a `why`, where Standard can show it.
-3. `.build/debug/boopdev check`, the whole `boopdev eval` and
-   `make -C internal quick`. A card that fails one is taken out, and the
-   owner hears why.
+   Then `make -C internal behaviour`: when only what the card promised
+   differs, record it (`RECORD=1`) in the same commit.
+3. `.build/debug/boopdev check` and `make -C internal quick`. A card that
+   fails one, or changes more than it promised, is taken out, and the owner
+   hears why.
 4. `python3 internal/skills/tune/tune.py close RUN RUN/choices.json`. It
    keeps the answers, and deletes the bug reports whose cards are all
    answered. It leaves the rest.
 5. Tell the owner the branch, the commits and the checks. Pushing and
    merging are the owner's.
-
-## At night
-
-The same run, steps 1 to 5, with nobody to ask: end with the link. When the
-last report has no answer yet, still make the new one, and carry over the cards that
-still hold. Never apply at night.

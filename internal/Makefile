@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app dev-app dev-cert simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e wiki tools-test feelings
+.PHONY: build app dev-app dev-cert simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e wiki tools-test feelings behaviour
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -73,8 +73,13 @@ quick:
 
 # Every check that needs no board or camera, one after another:
 # the Swift tests, the firmware's, the tools', the simulator's scenarios
-# against the goldens and the Boop the Mac app shows.
-check: test fw-test tools-test sim mirror
+# against the goldens, the Boop the Mac app shows and what Boop does.
+check: test fw-test tools-test sim mirror behaviour
+
+# Everything Boop does in the eval scenarios, against its recording
+# (internal/EVALS.md §6): 2 to 4 minutes. RECORD=1 keeps what it does now.
+behaviour: build
+	cd $(ROOT) && python3 internal/tools/behaviour.py $(if $(RECORD),--record)
 
 # The board's firmware, as CI builds it, with Boop's pack: apart from
 # `check`, as it takes minutes.

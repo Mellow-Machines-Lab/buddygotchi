@@ -328,3 +328,30 @@ blocks.
 Test the judge before you trust it: `judge/test/runs.jsonl` is made-up runs,
 some plainly wrong (Boop celebrating a failed turn), and `expected.json` says
 which. If it passes a bad one, fix that first.
+
+## 6. The recording: has anything changed?
+
+A scenario checks what must hold. It says nothing of the rest: another
+sign, a bigger cheer or a new word passes. So everything Boop does in every
+scenario is recorded, in `characters/boop/tests/behaviour.txt`: each
+moment's face, move, words, size and lasting mood, and each Moment as the
+board gets it. The rules brain does the same at the same steps every time,
+so any difference comes from the change.
+
+```sh
+make -C internal behaviour              # play all, compare, and run every scenario's own checks
+make -C internal behaviour RECORD=1     # keep what Boop does now
+python3 internal/tools/behaviour.py --steering DIR     # other steering files, after a build
+python3 internal/tools/behaviour.py --only pokes       # the files with this in their name
+```
+
+- **When.** With every change to the rules, the feelings, the steering, the
+  signs, the takes' labels or the core. `make -C internal check` runs it.
+- **It differs.** Read every line. One you didn't mean is a regression: fix
+  it. When all are meant, record again and commit the recording with the
+  change, so its diff says what the change does to Boop.
+- **A new habit** gets a scenario of its own (§3), and then the recording
+  holds it.
+- **Not in it:** what the writer says (Lively's words are a model's, new
+  each time), the drawing (the simulator's goldens hold that) and
+  anything no scenario plays.

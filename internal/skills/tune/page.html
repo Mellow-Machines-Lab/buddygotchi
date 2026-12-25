@@ -74,6 +74,7 @@ for(const c of F.cards){
   add(a,...paras(c.fix||[]));
   a.append(add(el('div',null,{className:'facts'}),...[['What I tried. ',c.tried],['What else moves. ',c.moves],['What stays. ',c.stays]].map(([b,t])=>add(el('p'),el('b',b),t))));
   a.append(add(el('details'),el('summary','The exact change'),el('pre',c.change)));
+  if(c.differs)a.append(add(el('details'),el('summary','Everything Boop does differently in the test scenarios'),el('pre',c.differs)));
   const y=el('button','Accept',{className:'yes'}),n=el('button','Reject',{className:'nope'}),i=el('input',null,{placeholder:"Or say how you'd change it"});
   i.setAttribute('aria-label','A note on this change');
   y.onclick=()=>put(c.id,{pick:'accept'});n.onclick=()=>put(c.id,{pick:'reject'});i.onchange=()=>put(c.id,{note:i.value.trim()});

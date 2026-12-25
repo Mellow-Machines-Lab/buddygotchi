@@ -1,0 +1,2065 @@
+# What Boop does in every eval scenario, with the rules brain (internal/EVALS.md §6).
+# Made by `make -C internal behaviour RECORD=1`: never edit it. Read its diff as
+# the list of what a change does to Boop. Under each scenario, each moment and
+# what Boop did, then each Moment as the board gets it.
+
+== 03-turn-failed.json
+2:00  claude finished turn 1 on "landing": failed, a long turn, 1 tool call.  → annoyed failure "Huh. No luck", big  [cross]
+@2:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.upset.en014__annoyed"},"mood":"annoyed","loops":3}
+
+== 04-tests-fight-back.json
+1:00  claude's tests failed on "fix-nav" (landing).  → annoyed "Uh oh. The tests failed", small  [calm]
+3:00  claude's tests failed on "fix-nav" (landing), the 2nd in a row.  → deadpan, medium  [cross]
+5:00  claude's tests failed on "fix-nav" (landing), the 3rd in a row.  → silent_scream "Damn it. Again!", medium  [focused]
+7:00  claude's tests passed on "fix-nav" (landing) after failing.  → smug "Finally! The tests pass", medium  [proud]
+@1:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__sad"},"mood":"annoyed","loops":1}
+@3:00 react {"sign":"Uh oh, the tests again.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@5:00 react {"sign":"Shit. The tests, 3 times now.","reason":"still failing","low":true,"say":{"take":"sentence.upset.damn__sad"},"mood":"silent_scream","loops":2}
+@7:00 react {"reason":"tests pass again","clip":"flop","say":{"take":"sentence.fix.tests-finally__happy"},"mood":"smug","loops":2}
+
+== 05-pokes-glad-miffed-grumpy.json
+0:00  You poked Boop.  → curious "Ni hao!", small  [calm]
+0:01  You poked Boop, the 2nd in a row.  → annoyed "Eesh", small  [calm]
+0:02  You poked Boop, the 3rd in a row.  → faint "I'm a bit deflated", medium  [calm]
+4:00  You asked claude on "landing" in a few words.  → none  [calm]
+@0:00 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.globe.hello.zh001__curious"},"mood":"curious","loops":1}
+@0:01 react {"reason":"poked 2 times","say":{"take":"word.mix.ouch.en003__annoyed"},"mood":"annoyed","loops":1}
+@0:02 react {"reason":"poked 3 times","say":{"take":"sentence.mix.upset.en021__faint"},"mood":"faint","loops":2}
+
+== 10-run-of-wins.json
+0:40  claude finished turn 1 on "landing": done, a short turn, 1 tool call.  → pleased success "Finish", small  [calm]
+1:40  claude finished turn 2 on "landing": done, a short turn, 1 tool call, the 2nd quick win in a row.  → amused success, small  [calm]
+2:40  claude finished turn 3 on "landing": done, a short turn, 1 tool call, the 3rd quick win in a row.  → pleased success, small  [calm]
+9:49  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+14:08  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+16:00  claude finished turn 4 on "landing": done, a very long turn, 1 tool call.  → proud success "Pencils down!", medium  [happy]
+@0:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"word.success.finish__happy"},"mood":"pleased","loops":1}
+@1:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"amused","loops":1}
+@2:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"pleased","loops":1}
+@9:49 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@14:08 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@16:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en100__proud"},"mood":"proud","loops":2}
+
+== 11-comeback-still-showing.json
+0:30  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+1:30  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+2:30  claude's tests passed on "landing" after failing.  → smug "Finally! The tests pass", medium  [calm]
+2:50  claude finished turn 1 on "landing": done, a long turn, 3 tool calls, after 2 failed checks, just after the fix Boop already reacted to.  → smug success, small  [calm]
+@0:30 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@1:30 react {"sign":"Uh oh, the tests again.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@2:30 react {"reason":"tests pass again","clip":"flop","say":{"take":"sentence.fix.tests-finally__happy"},"mood":"smug","loops":2}
+@2:50 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"smug","loops":1}
+
+== 115-dismissed-after-lunch.json
+0:00  You asked claude on "landing" in a sentence.  → excited, small  [calm]  (expect brain)
+123:00  You held a finger on Boop's needs-you screen, to stop it showing; the agent still waits.  → excited yes, small  [calm]  (expect brain)
+123:00  You came back to the Mac after 2 hours away.  → excited wake up "Oh good. I missed this", medium  [calm]  (expect brain)
+@0:00 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@123:00 react {"sign":"ok. later","reply":"yes","say":{},"mood":"excited","loops":1}
+@123:00 wake_up {"reason":"you were away 2 h","greeting":true,"say":{"take":"sentence.mix.back.en093__excited"},"mood":"excited","loops":2}
+
+== 116-tiers-on-the-screen.json
+0:00  You asked claude on "landing" in a sentence.  → excited, small  [calm]  (expect brain)
+4:50  claude is still working on "landing", a long turn, running tests.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+13:46  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+16:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, saying it's done.  → excited success, big  [calm]  (expect brain)
+@0:00 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@13:46 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@16:00 task_complete {"outcome":"success","sign":"Phew. Landing, done at last!","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"excited","loops":3}
+
+== 117-to-do-list-climbs.json
+0:00  You asked claude on "landing" in a few words.  → excited, small  [calm]  (expect brain)
+4:50  claude is still working on "landing", a long turn, running tests.  → focused, small  [calm]
+5:00  claude finished turn 1 on "landing": done, a very long turn, 6 tool calls, saying it's done.  → excited success, medium  [calm]  (expect brain)
+@0:00 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@5:00 task_complete {"outcome":"success","sign":"Landing: done. Nice one.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"excited","loops":2}
+
+== 12-comeback-that-didnt-happen.json
+1:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+3:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+5:00  claude's tests passed on "landing" after failing.  → smug "Good recovery", medium  [calm]
+5:20  claude finished turn 1 on "landing": done, a very long turn, 3 tool calls, after 2 failed checks.  → proud success "Bit of a puzzle, that", big  [happy]
+@1:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@3:00 react {"sign":"Again, the tests. Hmm.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@5:00 react {"reason":"tests pass again","clip":"flop","say":{"take":"phrase.mix.fix.en001__proud"},"mood":"smug","loops":2}
+@5:20 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en142__proud"},"mood":"proud","loops":3}
+
+== 122-quiet-says-little.json
+0:00  You asked claude on "landing" for something new, in a sentence.  → none  [calm]
+0:40  claude finished turn 1 on "landing": done, a short turn, 1 tool call, saying it's done.  → pleased success, small  [calm]
+2:00  You asked claude on "landing" for a fix, in a sentence, frustrated.  → determined, medium  [focused]
+8:00  claude finished turn 2 on "landing": failed, a very long turn, 1 tool call.  → faint failure, big  [sad]
+9:00  You poked Boop.  → sad, small  [sad]
+@0:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"pleased","loops":1}
+@2:00 react {"sign":"bug, again","reason":"you asked claude","say":{},"mood":"determined","loops":2}
+@8:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"faint","loops":3}
+@9:00 react {"reason":"you poked Boop","greeting":true,"say":{},"mood":"sad","loops":1}
+
+== 126-replies-to-what-you-say.json
+0:10  You said to Boop: "hi boop"  → happy hello "Heyy Welcome!", medium  [calm]
+0:13  You said to Boop: "are you listening to me?"  → calm yes "Exactly right", big  [calm]
+0:40  You said to Boop: "hey, how's it going?"  → curious hello "Salve!", medium  [calm]
+1:10  You said to Boop: "are you awake?"  → happy yes "Mm-hm! Yep", medium  [calm]
+1:40  You said to Boop: "can you hear me?"  → calm yes "Yes", medium  [calm]
+2:10  You said to Boop: "great work today"  → smug thanks "Smiling so hard!", big  [happy]
+2:40  You said to Boop: "we shipped it!"  → excited thanks "Woo", medium  [happy]
+3:10  You said to Boop: "wish me luck"  → happy thanks "Game on", big  [happy]
+3:40  You said to Boop: "I love you so much, boop"  → affectionate thanks "Love", medium  [happy]
+4:10  You said to Boop: "you're so annoying"  → wounded ouch "Gentle words, please", big  [sad]
+4:40  You said to Boop: "sorry boop, I didn't mean it"  → calm thanks "Mm. All better now", big  [calm]
+5:10  You said to Boop: "my cat is sick"  → sad comfort "It's okay", big  [sad]
+5:40  You said to Boop: "I'm exhausted"  → calm comfort "Ahh, shh... Hug", medium  [sad]
+6:10  You said to Boop: "why did the chicken cross the road? to get to the other side, haha"  → sad hehe, medium  [sad]
+6:40  You said to Boop: "what's the capital of France?"  → curious huh "I have no idea", big  [sad]
+7:10  You said to Boop: "will it rain tomorrow?"  → curious huh "Er... Perhaps?", medium  [sad]
+7:40  You said to Boop: "glorp fizzle banana sprocket"  → curious huh "Repeat?", medium  [sad]
+8:10  You said to Boop: "go to sleep, little guy"  → calm bye "Night", medium  [sad]
+8:40  You said to Boop: "shh, be quiet"  → sad hush "Shh", medium  [sad]
+9:10  You said to Boop: "dance for me!"  → sad no "Nn-nn Nope", medium  [sad]
+9:40  You said to Boop: "roll over"  → sad no "No way", big  [sad]
+10:10  You said to Boop: "tell claude yes"  → sad no "No dice", big  [sad]
+10:40  You said to Boop: "can you approve it for me?"  → sad no "Pfft No", medium  [sad]
+11:10  You said to Boop: "is claude done yet?"  → curious status "One small update", big  [sad]
+11:40  You said to Boop: "are the agents working?"  → curious status "Just here", big  [sad]
+12:10  You said to Boop: "how many agents are running?"  → curious status "On my sign", big  [sad]
+12:40  You said to Boop: "okay, see you later"  → sad bye "Mwah Ciao", medium  [sad]
+13:10  You said to Boop: "good night boop"  → calm bye "Bye-ee Farewell!", medium  [sad]
+@0:10 react {"sign":"hi 2 u!","reply":"hello","say":{"take":"nonverbal.talk-hello.heyy__happy","then":"word.mix.hello.en002__happy"},"mood":"happy","loops":2}
+@0:13 react {"sign":"yep!","reply":"yes","say":{"take":"phrase.mix.yes.en012__calm"},"mood":"calm","loops":3}
+@0:40 react {"sign":"right here!","reply":"hello","say":{"take":"word.globe.hello.it001__curious"},"mood":"curious","loops":2}
+@1:10 react {"sign":"yep!","reply":"yes","say":{"take":"nonverbal.talk-yes.mm-hm__happy","then":"word.poke.yep__happy"},"mood":"happy","loops":2}
+@1:40 react {"sign":"yes yes!","reply":"yes","say":{"take":"word.talk-yes.yes__calm"},"mood":"calm","loops":2}
+@2:10 react {"sign":"hehe thx","reason":"Boop's happy now","reply":"thanks","say":{"take":"phrase.mix.thanks.en013__proud"},"mood":"smug","loops":3}
+@2:40 react {"sign":"woohoo!","reply":"thanks","say":{"take":"word.talk-thanks.woo__happy"},"mood":"excited","loops":2}
+@3:10 react {"sign":"go go go!","reply":"thanks","say":{"take":"phrase.mix.win.en012__happy"},"mood":"happy","loops":3}
+@3:40 react {"sign":"love u too","reply":"thanks","say":{"take":"word.talk-love.love__happy"},"mood":"affectionate","loops":2}
+@4:10 react {"sign":"rude.","reply":"ouch","say":{"take":"phrase.mix.ouch.en005__wounded"},"mood":"wounded","loops":3}
+@4:40 react {"reason":"Boop's calm now","reply":"thanks","say":{"take":"sentence.madeup.all-better__calm"},"mood":"calm","loops":3}
+@5:10 react {"sign":"i'm here","reason":"Boop's sad now","reply":"comfort","say":{"take":"phrase.talk-comfort.it-s-okay__sad"},"mood":"sad","loops":3}
+@5:40 react {"sign":"rest a bit?","reply":"comfort","say":{"take":"nonverbal.mix.comfort.en004__calm","then":"word.talk-comfort.hug__calm"},"mood":"calm","loops":2}
+@6:10 react {"sign":"heh.","reply":"hehe","say":{},"mood":"sad","loops":2}
+@6:40 react {"sign":"no idea!","reply":"dunno","say":{"take":"phrase.mix.dunno.en007__curious"},"mood":"curious","loops":3}
+@7:10 react {"sign":"beats me","reply":"dunno","say":{"take":"nonverbal.mix.dunno.en001__curious","then":"word.mix.dunno.en002__curious"},"mood":"curious","loops":2}
+@7:40 react {"sign":"huh?","reply":"huh","say":{"take":"word.mix.huh.en003__curious"},"mood":"curious","loops":2}
+@8:10 react {"sign":"bye...","reply":"bye","say":{"take":"word.talk-bye.night__calm"},"mood":"calm","loops":2}
+@8:40 react {"sign":"ok... sorry","reply":"hush","say":{"take":"word.talk-hush.shh__sad"},"mood":"sad","loops":2}
+@9:10 react {"sign":"nope, no hands","reply":"no","say":{"take":"nonverbal.talk-notme.nn-nn__sad","then":"word.talk-no.nope__sad"},"mood":"sad","loops":2}
+@9:40 react {"sign":"no way","reply":"no","say":{"take":"phrase.talk-no.no-way__sad"},"mood":"sad","loops":3}
+@10:10 react {"sign":"that's ur job","reply":"no","say":{"take":"phrase.mix.no.en005__sad"},"mood":"sad","loops":3}
+@10:40 react {"sign":"ask them!","reply":"no","say":{"take":"nonverbal.frustration.pfft__sad","then":"word.talk-no.no__sad"},"mood":"sad","loops":2}
+@11:10 react {"sign":"claude: resting","reply":"status","say":{"take":"phrase.mix.status.en025__curious"},"mood":"curious","loops":3}
+@11:40 react {"sign":"all quiet","reply":"status","say":{"take":"phrase.mix.status.en005__curious"},"mood":"curious","loops":3}
+@12:10 react {"sign":"1 resting","reply":"status","say":{"take":"phrase.mix.status.en004__curious"},"mood":"curious","loops":3}
+@12:40 react {"sign":"oh. ok. bye","reply":"bye","say":{"take":"nonverbal.talk-bye.mwah__calm","then":"word.talk-bye.ciao__calm"},"mood":"sad","loops":2}
+@13:10 react {"sign":"bye...","reply":"bye","say":{"take":"nonverbal.talk-bye.bye-ee__calm","then":"word.mix.bye.en001__calm"},"mood":"calm","loops":2}
+
+== 127-asking-about-the-agents.json
+4:10  You said to Boop: "is claude done yet?"  → curious status "Mission update", big  [calm]
+4:40  claude's tests failed on "landing".  → annoyed "Uh oh. The tests failed", small  [calm]
+5:20  You said to Boop: "did the tests pass?"  → curious status "Tiny report", big  [calm]
+5:40  claude's tests passed on "landing" after failing.  → smug, medium  [happy]
+6:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.  → smug success, small  [happy]
+7:00  You said to Boop: "so, is it finished?"  → curious status "One small update", big  [happy]
+9:40  You said to Boop: "is codex done?"  → curious status "See this bit?", big  [happy]
+9:50  You said to Boop: "how many agents are running?"  → curious status "Over this way", big  [happy]
+10:00  codex finished turn 1 on "landing": done, a long turn, 1 tool call.  → proud success, small  [proud]
+25:00  You said to Boop: "anything going on?"  → curious status "Here we are", big  [happy]
+@4:10 react {"sign":"claude: 4 min in","reply":"status","say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@4:40 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__sad"},"mood":"annoyed","loops":1}
+@5:20 react {"sign":"claude: tests failed","reply":"status","low":true,"say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@5:40 react {"sign":"The tests: green again.","reason":"tests pass again","low":true,"clip":"flop","say":{},"mood":"smug","loops":2}
+@6:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"smug","loops":1}
+@7:00 react {"sign":"claude: done!","reply":"status","say":{"take":"phrase.mix.status.en025__curious"},"mood":"curious","loops":3}
+@9:40 react {"sign":"codex: 2 min in","reply":"status","say":{"take":"phrase.mix.status.en011__curious"},"mood":"curious","loops":3}
+@9:50 react {"sign":"1 working, 1 idle","reply":"status","show":"drawer","say":{"take":"phrase.mix.status.en037__curious"},"mood":"curious","loops":3}
+@10:00 task_complete {"outcome":"success","sign":"Yay, landing, done!","low":true,"who":{"agent":"codex","thread":"landing"},"say":{},"mood":"proud","loops":1}
+@25:00 react {"sign":"2 resting","reply":"status","show":"drawer","say":{"take":"phrase.mix.status.en032__curious"},"mood":"curious","loops":3}
+
+== 129-quiet-for-a-while.json
+0:10  You said to Boop: "shh, be quiet for a bit"  → calm hush "Quiet", medium  [calm]
+5:00  You poked Boop.  → surprised, small  [calm]
+14:00  claude finished turn 1 on "landing": done, a long turn, 1 tool call.  → happy success, small  [happy]
+35:00  You poked Boop.  → amused "You rang?", small  [happy]
+41:00  You poked Boop.  → curious, small  [happy]
+42:00  You said to Boop: "okay okay, you can talk now"  → happy yes "Yup", medium  [happy]
+44:00  You poked Boop.  → mischievous "Tee hee!", small  [calm]
+@0:10 react {"sign":"ok, shh","reply":"hush","say":{"take":"word.idle.quiet__calm"},"mood":"calm","loops":2}
+@5:00 react {"reason":"you poked Boop","greeting":true,"say":{},"mood":"surprised","loops":1}
+@14:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"happy","loops":1}
+@35:00 react {"reason":"you poked Boop","say":{"take":"phrase.poke.you-rang__happy"},"mood":"amused","loops":1}
+@41:00 react {"reason":"you poked Boop","say":{},"mood":"curious","loops":1}
+@42:00 react {"sign":"mhm!","reply":"yes","say":{"take":"word.talk-yes.yup__happy"},"mood":"happy","loops":2}
+@44:00 react {"reason":"you poked Boop","say":{"take":"phrase.mix.hehe.en001__mischievous"},"mood":"mischievous","loops":1}
+
+== 136-glad-after-a-night.json
+600:00  You came back to the Mac after 10 hours away.  → affectionate wake up "I had a whole cup of tea", medium  [happy]
+@600:00 wake_up {"reason":"you were away 10 h","greeting":true,"say":{"take":"sentence.mix.back.en103__affectionate"},"mood":"affectionate","loops":2}
+
+== 139-company-keeps-lonely-out.json
+1:00  You asked claude on "landing" in a sentence.  → none  [calm]
+6:34  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+12:17  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+17:49  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+22:00  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+26:45  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+31:13  claude is still working on "landing", a very long turn, running a build.  → focused, small  [calm]
+35:48  claude is still working on "landing", a very long turn, running a build.  → determined, small  [calm]
+40:56  claude is still working on "landing", a very long turn, running a build.  → determined, small  [calm]
+44:58  claude is still working on "landing", a very long turn, running a build.  → focused, small  [calm]
+50:22  claude is still working on "landing", a very long turn, running a build.  → focused, small  [calm]
+55:20  claude is still working on "landing", a very long turn, running a build.  → determined, small  [calm]
+60:31  claude is still working on "landing", a very long turn, running a build.  → determined, small  [calm]
+65:49  claude is still working on "landing", a very long turn, running a build.  → focused, small  [calm]
+69:55  claude is still working on "landing", a very long turn, running a build.  → focused, small  [calm]
+74:39  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+79:12  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+84:02  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+89:42  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+94:34  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+100:15  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+105:37  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+109:52  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+115:32  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+120:55  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+125:53  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+131:25  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+135:52  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+140:13  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+145:09  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+150:00  claude finished turn 1 on "landing": done, a very long turn, 3 tool calls.  → proud success "Big job, tiny boop", big  [happy]
+@6:34 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@12:17 react {"reason":"working 11 min","say":{},"mood":"focused","loops":1}
+@17:49 react {"reason":"working 16 min","say":{},"mood":"determined","loops":1}
+@22:00 react {"reason":"working 21 min","say":{},"mood":"determined","loops":1}
+@26:45 react {"reason":"working 25 min","say":{},"mood":"focused","loops":1}
+@31:13 react {"reason":"working 30 min","say":{},"mood":"focused","loops":1}
+@35:48 react {"reason":"working 34 min","say":{},"mood":"determined","loops":1}
+@40:56 react {"reason":"working 39 min","say":{},"mood":"determined","loops":1}
+@44:58 react {"reason":"working 43 min","say":{},"mood":"focused","loops":1}
+@50:22 react {"reason":"working 49 min","say":{},"mood":"focused","loops":1}
+@55:20 react {"reason":"working 54 min","say":{},"mood":"determined","loops":1}
+@60:31 react {"reason":"working 59 min","say":{},"mood":"determined","loops":1}
+@65:49 react {"reason":"working 1 h","say":{},"mood":"focused","loops":1}
+@69:55 react {"reason":"working 1 h","say":{},"mood":"focused","loops":1}
+@74:39 react {"reason":"working 1 h","say":{},"mood":"determined","loops":1}
+@79:12 react {"reason":"working 1 h","say":{},"mood":"determined","loops":1}
+@84:02 react {"reason":"working 1 h","say":{},"mood":"focused","loops":1}
+@89:42 react {"reason":"working 1 h","say":{},"mood":"focused","loops":1}
+@94:34 react {"reason":"working 1 h","say":{},"mood":"determined","loops":1}
+@100:15 react {"reason":"working 1 h","say":{},"mood":"determined","loops":1}
+@105:37 react {"reason":"working 1 h","say":{},"mood":"focused","loops":1}
+@109:52 react {"reason":"working 1 h","say":{},"mood":"focused","loops":1}
+@115:32 react {"reason":"working 1 h","say":{},"mood":"determined","loops":1}
+@120:55 react {"reason":"working 1 h","say":{},"mood":"determined","loops":1}
+@125:53 react {"reason":"working 2 h","say":{},"mood":"focused","loops":1}
+@131:25 react {"reason":"working 2 h","say":{},"mood":"focused","loops":1}
+@135:52 react {"reason":"working 2 h","say":{},"mood":"determined","loops":1}
+@140:13 react {"reason":"working 2 h","say":{},"mood":"determined","loops":1}
+@145:09 react {"reason":"working 2 h","say":{},"mood":"focused","loops":1}
+@150:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en118__proud"},"mood":"proud","loops":3}
+
+== 143-memory-never-turns-a-failure.json
+3:00  claude finished turn 1 on "api" (landing): failed, a long turn, 1 tool call.  → annoyed failure "Oh, crumbs", big  [cross]
+@3:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"api"},"say":{"take":"sentence.mix.upset.en008__annoyed"},"mood":"annoyed","loops":3}
+
+== 150-rude-then-just-kidding.json
+0:05  You said to Boop: "fuck you, you stupid blob"  → wounded ouch "Aua!", medium  [sad]
+0:20  You said to Boop: "what's the build doing?"  → curious status "A little peek", big  [sad]
+0:35  You said to Boop: "just kidding, I'm sorry"  → calm thanks "Thanks. I needed that", big  [calm]
+@0:05 react {"sign":"rude.","reply":"ouch","say":{"take":"word.globe.ouch.de001__wounded"},"mood":"wounded","loops":2}
+@0:20 react {"sign":"all quiet","reply":"status","say":{"take":"phrase.mix.status.en003__curious"},"mood":"curious","loops":3}
+@0:35 react {"reason":"Boop's calm now","reply":"thanks","say":{"take":"sentence.madeup.needed-that__calm"},"mood":"calm","loops":3}
+
+== 152-the-idle-beat.json
+1:00  You asked claude on "landing" in a few words.  → none  [calm]
+2:00  claude finished turn 1 on "landing": done, a long turn, 1 tool call.  → proud success "Done. Scooting over", small  [happy]
+26:09  Nothing has happened for 24 min; claude sits idle on "landing".  → none notice, small  [happy]
+44:36  Nothing has happened for 42 min; claude sits idle on "landing".  → none  [calm]
+70:10  Nothing has happened for 68 min; claude sits idle on "landing".  → none  [calm]
+95:00  You asked claude on "landing" in a few words.  → none  [calm]
+96:00  claude finished turn 2 on "landing": done, a long turn, 1 tool call.  → pleased success "Tiny victory!", small  [happy]
+115:44  Nothing has happened for 19 min; claude sits idle on "landing".  → none, small  [happy]
+@2:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en084__proud"},"mood":"proud","loops":1}
+@26:09 notice {"sign":"peek at landing","reason":"24 min ago","say":{},"mood":"happy","loops":1}
+@62:00 react {"reason":"quiet for 1 h"}
+@95:00 react {"reason":"claude woke Boop"}
+@96:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en001__pleased"},"mood":"pleased","loops":1}
+@115:44 react {"sign":"do bugs have bugs?","reason":"no touch in 1 h","say":{},"mood":"happy","loops":1}
+
+== 160-mac-lock-soon-after.json
+1:00  You locked the Mac, first time in a while.  → calm bye-wave "Mwah, bye! Later", medium  [calm]
+3:00  You unlocked the Mac after 2 min.  → calm greet-bob, small  [calm]
+8:00  You locked the Mac again, 7 min after the last time.  → calm wave, small  [calm]
+@1:00 react {"sign":"off u go!","reason":"you locked the Mac","reply":"bye-wave","say":{"take":"nonverbal.mix.bye.en002__calm","then":"word.talk-bye.later__calm"},"mood":"calm","loops":2}
+@3:00 react {"reason":"you unlocked it","reply":"greet-bob","say":{},"mood":"calm","loops":1}
+@8:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+
+== 164-mac-unlock-after-an-away.json
+1:00  You locked the Mac, first time in a while.  → calm bye-wave "Mwah Salut", medium  [calm]
+181:00  You came back to the Mac after 2 hours away.  → happy wake up "Together again", medium  [calm]  (expect brain)
+@1:00 react {"sign":"miss u already","reason":"you locked the Mac","reply":"bye-wave","say":{"take":"nonverbal.talk-bye.mwah__calm","then":"borrowed.salut__calm"},"mood":"calm","loops":2}
+@60:00 react {"reason":"quiet for 1 h"}
+@181:00 wake_up {"reason":"you were away 2 h","greeting":true,"say":{"take":"phrase.mix.back.en031__happy"},"mood":"happy","loops":2}
+
+== 166-mac-lock-nap-sleeps.json
+1:00  You locked the Mac, first time in a while.  → calm bye-sleepy "Sleep well", medium  [calm]
+2:00  You unlocked the Mac after 1 min.  → calm greet-peek, small  [calm]
+@1:00 react {"sign":"dream of goo","reason":"you locked the Mac","reply":"bye-sleepy","say":{"take":"phrase.mix.bye.en019__calm"},"mood":"calm","loops":2}
+@2:00 react {"reason":"you unlocked it","reply":"greet-peek","say":{},"mood":"calm","loops":1}
+
+== 17-never-the-wrong-face.json
+1:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+2:00  claude's build failed on "landing".  → annoyed, small  [calm]
+3:00  claude's tests passed on "landing" after failing.  → smug, medium  [happy]
+3:40  claude finished turn 1 on "landing": done, a long turn, 3 tool calls, after 2 failed checks, just after the fix Boop already reacted to.  → smug success, small  [happy]
+6:00  claude finished turn 2 on "landing": failed, a long turn, 1 tool call.  → annoyed failure "Ouchie", big  [cross]
+@1:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@2:00 react {"sign":"Uh oh. The build broke.","reason":"build failed","low":true,"say":{},"mood":"annoyed","loops":1}
+@3:00 react {"sign":"Phew. The tests pass!","reason":"tests pass again","low":true,"clip":"flop","say":{},"mood":"smug","loops":2}
+@3:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"smug","loops":1}
+@6:00 task_complete {"outcome":"failure","sign":"No luck with landing. Aw.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"word.mix.upset.en014__annoyed"},"mood":"annoyed","loops":3}
+
+== 173-a-workday.json
+5:00  You asked claude on "landing" for a fix, in a sentence.  → none  [calm]
+10:51  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "A little win for us", medium  [happy]
+15:00  You stroked Boop.  → affectionate "Waving at you!", small  [happy]
+37:11  Nothing has happened for 22 min; claude sits idle on "landing".  → none notice, small  [happy]
+50:00  You asked claude on "landing" about tests, in a sentence.  → none  [calm]
+52:00  claude's tests failed on "landing".  → determined "Hmm. The tests said no", small  [calm]
+53:00  claude finished turn 2 on "landing": failed, a long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.  → faint failure "It's stuck. Ugh", big  [sad]
+55:00  You asked claude on "landing" for a fix, in a few words.  → none  [sad]
+58:00  claude's tests passed on "landing" after failing.  → pleased, medium  [sad]
+58:30  claude finished turn 3 on "landing": done, a long turn, 1 tool call, just after the fix Boop already reacted to, saying it's done.  → pleased success, small  [sad]
+61:00  You poked Boop.  → sad "Pff", small  [sad]
+80:48  Nothing has happened for 19 min; claude sits idle on "landing".  → none  [calm]
+105:49  Nothing has happened for 44 min; claude sits idle on "landing".  → none  [calm]
+120:00  You asked claude on "landing" for docs, in a sentence.  → none  [calm]
+123:00  claude finished turn 1 on "landing": done, a long turn, 1 tool call, saying it's done.  → pleased success "Tiny genius", small  [happy]
+147:46  Nothing has happened for 24 min; claude sits idle on "landing".  → none notice, small  [happy]
+150:00  You locked the Mac, first time in a while.  → happy wave, small  [happy]
+210:00  You came back to the Mac after 50 min away.  → happy "Better? Welcome back", small  [happy]
+216:00  You asked claude on "landing" to ship it, in a sentence.  → none  [happy]
+221:39  claude is still working on "landing", a very long turn.  → focused, small  [happy]
+224:00  claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.  → excited success "Done", medium  [proud]
+227:00  You asked claude on "landing" for a fix, in a sentence, in a hurry.  → determined, medium  [proud]
+230:00  claude finished turn 5 on "landing": failed, a long turn, 1 tool call.  → annoyed failure "Owww... Ouchie", big  [cross]
+232:00  You asked claude on "landing" for a fix, in a few words.  → none  [cross]
+235:30  claude finished turn 6 on "landing": done, a long turn, 1 tool call, saying it's done.  → proud success, small  [calm]
+236:00  You said to Boop: "nice one"  → smug thanks "Happy circuits", big  [happy]
+262:07  Nothing has happened for 26 min; claude sits idle on "landing".  → none, small  [happy]
+285:00  You asked claude on "landing" for something new, in a sentence.  → none  [calm]
+288:00  claude finished turn 2 on "landing": done, a long turn, 1 tool call, saying it's done.  → pleased success "Big tiny win", small  [happy]
+307:12  Nothing has happened for 19 min; claude sits idle on "landing".  → none  [happy]
+331:03  Nothing has happened for 43 min; claude sits idle on "landing".  → none  [calm]
+340:00  You asked claude on "landing" for a refactor, in a sentence.  → none  [calm]
+344:53  claude is still working on "landing", a long turn.  → focused, small  [calm]
+348:00  claude finished turn 7 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "Last dot. Done!", medium  [happy]
+355:00  You stroked Boop.  → pleased, small  [happy]
+378:44  Nothing has happened for 23 min; claude sits idle on "landing".  → none, small  [calm]
+396:02  Nothing has happened for 41 min; claude sits idle on "landing".  → none  [calm]
+410:00  You asked claude on "landing" for docs, in a sentence.  → none  [calm]
+413:00  claude finished turn 3 on "landing": done, a long turn, 1 tool call, saying it's done.  → proud success "That's a keeper", small  [happy]
+440:50  Nothing has happened for 27 min; claude sits idle on "landing".  → none  [happy]
+465:14  Nothing has happened for 52 min; claude sits idle on "landing".  → none, small  [calm]
+470:00  You asked claude on "landing" a question, in a sentence.  → none  [calm]
+473:00  claude finished turn 8 on "landing": done, a long turn, no tool calls, only answering.  → none relieved nod, small  [calm]
+493:02  Nothing has happened for 20 min; claude sits idle on "landing".  → none  [calm]
+510:00  You locked the Mac, first time in 6 h.  → calm bye-wave "Mwah, bye! Ciao", medium  [calm]
+@10:51 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@13:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en091__proud"},"mood":"proud","loops":2}
+@15:00 react {"reason":"you stroked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en013__affectionate"},"mood":"affectionate","loops":1}
+@37:11 notice {"sign":"landing: go see","reason":"24 min ago","say":{},"mood":"happy","loops":1}
+@52:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests-no__calm"},"mood":"determined","loops":1}
+@53:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.upset.stuck__sad"},"mood":"faint","loops":3}
+@58:00 react {"sign":"The tests: red no more. Phew.","reason":"tests pass again","low":true,"clip":"flop","say":{},"mood":"pleased","loops":2}
+@58:30 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"pleased","loops":1}
+@61:00 react {"reason":"you poked Boop","say":{"take":"nonverbal.talk-dunno.pff__sad"},"mood":"sad","loops":1}
+@123:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"phrase.mix.win.en007__pleased"},"mood":"pleased","loops":1}
+@147:46 notice {"sign":"peek at landing","reason":"24 min ago","say":{},"mood":"happy","loops":1}
+@150:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"happy","loops":1}
+@183:00 react {"reason":"quiet for 1 h"}
+@210:00 react {"reason":"away 50 min","clip":"greet-wave","say":{"take":"sentence.noticing.break-ended-1__happy"},"mood":"happy","loops":1}
+@221:39 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@224:00 task_complete {"outcome":"success","sign":"Look! Landing, all done.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"word.success.done__happy"},"mood":"excited","loops":2}
+@227:00 react {"sign":"who broke it?","reason":"you asked claude","say":{},"mood":"determined","loops":2}
+@230:00 task_complete {"outcome":"failure","sign":"Ouch. Landing fell apart.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"nonverbal.mix.upset.en008__annoyed","then":"word.mix.upset.en014__annoyed"},"mood":"annoyed","loops":3}
+@235:30 task_complete {"outcome":"success","sign":"Yay, landing, done!","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"proud","loops":1}
+@236:00 react {"sign":"i know ;)","reason":"Boop's happy now","reply":"thanks","say":{"take":"phrase.celebrate.happy-circuits__happy"},"mood":"smug","loops":3}
+@262:07 react {"sign":"clouds are goo too","say":{},"mood":"happy","loops":1}
+@288:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"phrase.mix.win.en002__pleased"},"mood":"pleased","loops":1}
+@344:53 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@348:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en047__proud"},"mood":"proud","loops":2}
+@355:00 react {"reason":"you stroked Boop","say":{},"mood":"pleased","loops":1}
+@378:44 react {"sign":"socks. why?","say":{},"mood":"calm","loops":1}
+@413:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en055__proud"},"mood":"proud","loops":1}
+@465:14 react {"sign":"thinking of soup","reason":"no touch in 1 h","say":{},"mood":"calm","loops":1}
+@473:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@510:00 react {"sign":"bye bye","reason":"you locked the Mac","reply":"bye-wave","say":{"take":"nonverbal.mix.bye.en002__calm","then":"word.talk-bye.ciao__calm"},"mood":"calm","loops":2}
+
+== 180-lonely-when-closeness-is-low.json
+60:00  You came back to the Mac after 60 min away.  → lonely wake up "I saved you the comfy spot", small  [lonely]
+83:02  Nothing has happened for 23 min; no agents are open.  → none, small  [lonely]
+106:23  Nothing has happened for 46 min; no agents are open.  → none  [lonely]
+@60:00 wake_up {"reason":"you were away 1 h","greeting":true,"say":{"take":"sentence.mix.back.en100__lonely"},"mood":"lonely","loops":1}
+@83:02 react {"sign":"do i have feet?","say":{},"mood":"lonely","loops":1}
+@120:00 react {"reason":"quiet for 1 h"}
+
+== 181-never-lonely-when-close.json
+2160:00  You came back to the Mac after 36 hours away.  → excited "I'm glad you came back", big  [happy]
+2183:02  Nothing has happened for 23 min; no agents are open.  → none, small  [happy]
+2206:23  Nothing has happened for 46 min; no agents are open.  → none  [calm]
+@2160:00 react {"reason":"you were away 36 h","greeting":true,"clip":"greet-spin","say":{"take":"sentence.mix.back.en097__excited"},"mood":"excited","loops":3}
+@2170:00 react {"reason":"quiet for 10 min"}
+@2183:02 react {"sign":"i can hear wifi","say":{},"mood":"happy","loops":1}
+
+== 187-a-boop-from-the-world.json
+1:00  Someone in Europe or Africa booped Boop.  → happy, small  [calm]
+@1:00 react {"sign":"a friend!","reason":"someone booped it","say":{},"mood":"happy","loops":1}
+
+== 188-cheers-for-your-ship.json
+1:00  3 buddies cheered your ship.  → proud, medium  [calm]
+@1:00 react {"sign":"thanks, all!","reason":"3 cheers for you!","say":{},"mood":"proud","loops":2}
+
+== 19-same-win-again.json
+0:30  claude finished turn 1 on "landing": done, a short turn, 1 tool call.  → pleased success "Hooray", small  [calm]
+1:30  claude finished turn 2 on "landing": done, a short turn, 1 tool call, the 2nd quick win in a row.  → happy success, small  [calm]
+2:30  claude finished turn 3 on "landing": done, a short turn, 1 tool call, the 3rd quick win in a row.  → pleased success, small  [calm]
+3:30  claude finished turn 4 on "landing": done, a short turn, 1 tool call, the 4th quick win in a row.  → happy success, small  [calm]
+4:30  claude finished turn 5 on "landing": done, a short turn, 1 tool call, the 5th quick win in a row.  → pleased success, small  [calm]
+@0:30 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"word.mix.win.en001__pleased"},"mood":"pleased","loops":1}
+@1:30 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"happy","loops":1}
+@2:30 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"pleased","loops":1}
+@3:30 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"happy","loops":1}
+@4:30 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"pleased","loops":1}
+
+== 190-ask-at-a-long-win.json
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+12:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call.  → proud success "I like how that turned out", medium, asks: high five  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@12:00 task_complete {"outcome":"success","invite":{"skit":"win","pose":"palm","touch":"tap","payoff":"highfive","label":"tap","ms":12000,"say":"sentence.payoff.boom__happy"},"who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en062__proud"},"mood":"proud","loops":2}
+
+== 191-no-ask-while-you-work.json
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a long turn.  → focused, small  [calm]
+12:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call.  → proud success "Whew, that's done", medium, asks: none  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 3 min","say":{},"mood":"focused","loops":1}
+@12:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en068__proud"},"mood":"proud","loops":2}
+
+== 192-ask-after-a-failure.json
+4:50  claude is still working on "landing", a long turn.  → sad, small  [sad]
+9:00  claude's tests failed on "landing".  → sad "Uh oh. The tests failed", small  [sad]
+10:00  claude finished turn 1 on "landing": failed, a very long turn, 1 tool call, after a failed check.  → faint failure "That fell through", big, asks: pet  [sad]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"sad","loops":1}
+@9:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__sad"},"mood":"sad","loops":1}
+@10:00 task_complete {"outcome":"failure","invite":{"skit":"upset","pose":"lean","touch":"stroke","payoff":"purr","label":"pet me","ms":12000},"who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.upset.en020__faint"},"mood":"faint","loops":3}
+
+== 193-ask-when-you-are-back.json
+120:00  You came back to the Mac after 119 min away.  → excited wake up "Together again", medium, asks: pet  [happy]
+@60:00 react {"reason":"quiet for 1 h"}
+@120:00 wake_up {"reason":"you were away 1 h","invite":{"skit":"back","pose":"lean","touch":"stroke","payoff":"purr","label":"pet me","ms":12000},"greeting":true,"say":{"take":"phrase.mix.back.en031__excited"},"mood":"excited","loops":2}
+
+== 194-making-up-takes-steps.json
+0:01  You poked Boop.  → curious "Ni hao!", small  [calm]
+0:01  You poked Boop, the 2nd in a row.  → annoyed "Ouch", small  [calm]
+0:01  You poked Boop, the 3rd in a row.  → amused "You little rascal", medium  [calm]
+0:01  You poked Boop, the 4th in a row.  → grumpy "Good grief", small  [cross]
+0:01  You poked Boop, the 5th in a row.  → grumpy, small  [cross]
+0:01  You poked Boop, the 6th in a row.  → angry, small  [cross]
+0:30  You stroked Boop.  → grumpy "You'll need more. Try saying sorry", small  [cross]
+0:40  You stroked Boop.  → annoyed "Mm. That helps a little", small  [cross]
+0:50  You said to Boop: "sorry buddy"  → calm thanks "Okay, okay. Friends again", big  [calm]
+1:10  You said to Boop: "good boy"  → proud thanks "Woo", medium  [happy]
+1:40  You poked Boop.  → amused "Heehee!", small  [happy]
+1:41  You poked Boop, the 2nd in a row.  → annoyed "Yeow!", small  [happy]
+@0:01 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.globe.hello.zh001__curious"},"mood":"curious","loops":1}
+@0:01 react {"reason":"poked 2 times","say":{"take":"word.setback.ouch__sad"},"mood":"annoyed","loops":1}
+@0:01 react {"reason":"poked 3 times","say":{"take":"phrase.mix.hehe.en005__amused"},"mood":"amused","loops":2}
+@0:01 react {"reason":"poked 4 times","say":{"take":"phrase.mix.upset.en025__grumpy"},"mood":"grumpy","loops":1}
+@0:01 react {"reason":"poked 5 times","say":{},"mood":"grumpy","loops":1}
+@0:01 react {"reason":"poked 6 times","say":{},"mood":"angry","loops":1}
+@0:30 react {"reason":"you stroked Boop","say":{"take":"sentence.cross.need-more__sad"},"mood":"grumpy","loops":1}
+@0:40 react {"reason":"you stroked Boop","say":{"take":"sentence.sad.helps-a-little__sad"},"mood":"annoyed","loops":1}
+@0:50 react {"reason":"Boop's calm now","reply":"thanks","say":{"take":"sentence.madeup.friends__calm"},"mood":"calm","loops":3}
+@1:10 react {"sign":"hehe thx","reason":"Boop's happy now","reply":"thanks","say":{"take":"word.talk-thanks.woo__happy"},"mood":"proud","loops":2}
+@1:40 react {"reason":"you poked Boop","say":{"take":"word.mix.hehe.en002__amused"},"mood":"amused","loops":1}
+@1:41 react {"reason":"poked 2 times","say":{"take":"nonverbal.mix.ouch.en001__annoyed"},"mood":"annoyed","loops":1}
+
+== 195-small-talk.json
+0:01  You asked claude on "landing" in a few words.  → excited, small  [calm]  (expect brain)
+2:00  claude finished turn 1 on "landing": done, a long turn, no tool calls.  → excited relieved nod, small  [calm]  (expect brain)
+26:09  Nothing has happened for 24 min; claude sits idle on "landing".  → excited "Movie? I'm in", small  [calm]  (expect brain)
+32:00  You asked claude on "landing" in a few words.  → excited, small  [calm]  (expect brain)
+36:36  claude is still working on "landing", a long turn.  → focused, small  [calm]
+42:25  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+46:44  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+51:18  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+56:01  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+60:27  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+64:40  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+69:07  claude is still working on "landing", a very long turn.  → curious "Hot one today", small  [calm]
+74:09  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+79:51  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+81:00  claude finished turn 2 on "landing": done, a very long turn, no tool calls.  → excited relieved nod, small  [calm]  (expect brain)
+103:02  Nothing has happened for 22 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+@0:01 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@2:00 react {"reply":"nod-relieved","say":{},"mood":"excited","loops":1}
+@26:09 react {"sign":"movie? i'm in","reason":"video","low":true,"clip":"think-peek","say":{"take":"sentence.noticing.app-first-video-2__happy"},"mood":"mischievous","loops":1}
+@32:00 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@36:36 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@42:25 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@46:44 react {"reason":"working 14 min","say":{},"mood":"determined","loops":1}
+@51:18 react {"reason":"working 19 min","say":{},"mood":"determined","loops":1}
+@56:01 react {"reason":"working 24 min","say":{},"mood":"focused","loops":1}
+@60:27 react {"reason":"working 28 min","say":{},"mood":"focused","loops":1}
+@64:40 react {"reason":"working 32 min","say":{},"mood":"determined","loops":1}
+@69:07 react {"sign":"hot one today","reason":"it's hot out","low":true,"clip":"look-around","say":{"take":"sentence.noticing.hot-started-1__calm"},"mood":"curious","loops":1}
+@74:09 react {"reason":"working 42 min","say":{},"mood":"focused","loops":1}
+@79:51 react {"reason":"working 47 min","say":{},"mood":"focused","loops":1}
+@81:00 react {"reply":"nod-relieved","say":{},"mood":"excited","loops":1}
+@103:02 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+
+== 196-a-sad-boop-lets-a-holiday-go-by.json
+0:00  You poked Boop while it slept.  → sad "Mm? I'm up", small  [sad]
+2:00  You poked Boop while it slept.  → curious "Still a little blurry", small  [sad]
+@0:00 react {"reason":"you woke Boop","greeting":true,"say":{"take":"sentence.touch.im-up__sad"},"mood":"sad","loops":1}
+@2:00 react {"reason":"you woke Boop","say":{"take":"sentence.mix.woken.en020__curious"},"mood":"curious","loops":1}
+
+== 197-a-calm-boop-greets-a-holiday-once.json
+0:00  You poked Boop while it slept.  → curious "I was dreaming of toast", small  [calm]
+2:00  You poked Boop while it slept.  → amused "Uh?", small  [calm]
+@0:00 react {"sign":"happy holidays!","reason":"you woke Boop","greeting":true,"say":{"take":"sentence.mix.woken.en004__curious"},"mood":"curious","loops":1}
+@2:00 react {"reason":"you woke Boop","say":{"take":"nonverbal.ponder.uh__calm"},"mood":"amused","loops":1}
+
+== 198-a-push-is-its-own-cheer.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+1:10  claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed.  → pleased "That's one wrapped!", medium  [calm]
+1:20  claude finished turn 1 on "landing": done, a long turn, 1 tool call, just after the push Boop already reacted to.  → pleased success, small  [happy]
+20:00  You asked claude on "landing" in a few words.  → none  [happy]
+21:10  claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed.  → proud, medium  [happy]
+21:20  claude finished turn 2 on "landing": done, a long turn, 1 tool call, just after the push Boop already reacted to.  → proud success, small  [proud]
+@1:10 react {"reason":"push went out","say":{"take":"sentence.mix.win.en014__pleased"},"mood":"pleased","loops":2}
+@1:20 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"pleased","loops":1}
+@21:10 react {"reason":"push went out","say":{},"mood":"proud","loops":2}
+@21:20 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"proud","loops":1}
+
+== 199-hard-won-is-the-highlight.json
+0:40  claude finished turn 1 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
+2:40  claude finished turn 2 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
+4:40  claude finished turn 3 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
+6:40  claude finished turn 4 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
+14:19  claude is still working on "landing", a long turn.  → focused, small  [calm]
+18:53  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+23:36  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+25:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+30:08  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+32:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+36:27  claude is still working on "landing", a very long turn, running tests.  → grumpy, small  [cross]
+40:00  claude's tests failed on "landing", the 3rd in a row.  → silent_scream "That needs a rethink", medium  [focused]
+44:58  claude is still working on "landing", a very long turn, running tests.  → focused, small  [focused]
+49:30  claude's tests passed on "landing" after failing.  → smug "Yay, green", medium  [proud]
+49:40  claude finished turn 5 on "landing": done, a very long turn, 4 tool calls, after 3 failed checks, just after the fix Boop already reacted to.  → proud success "That was a tall one", big  [proud]
+@0:40 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@2:40 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@4:40 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@6:40 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@14:19 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@18:53 react {"reason":"working 8 min","say":{},"mood":"focused","loops":1}
+@23:36 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@25:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@30:08 react {"reason":"working 20 min","say":{},"mood":"determined","loops":1}
+@32:00 react {"sign":"Uh oh, the tests again.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@36:27 react {"reason":"working 26 min","say":{},"mood":"grumpy","loops":1}
+@40:00 react {"reason":"still failing","say":{"take":"sentence.mix.upset.en027__silent_scream"},"mood":"silent_scream","loops":2}
+@44:58 react {"reason":"working 34 min","say":{},"mood":"focused","loops":1}
+@49:30 react {"reason":"tests pass again","clip":"flop","say":{"take":"phrase.mix.fix.en021__proud"},"mood":"smug","loops":2}
+@49:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en135__proud"},"mood":"proud","loops":3}
+
+== 200-nothing-for-a-locked-mac.json
+0:01  You asked claude on "landing" in a few words.  → none  [calm]
+2:00  claude finished turn 1 on "landing": done, a long turn, no tool calls.  → none relieved nod, small  [calm]
+12:00  You locked the Mac, first time in a while.  → calm wave, small  [calm]
+51:00  You unlocked the Mac after 39 min.  → calm greet-sway, small  [calm]
+@2:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@12:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+@51:00 react {"reason":"you unlocked it","reply":"greet-sway","say":{},"mood":"calm","loops":1}
+
+== 201-asks-at-the-first-hello.json
+120:00  You came back to the Mac after 2 hours away.  → affectionate wake up "Ah, company at last", medium, asks: pet  [happy]
+143:02  Nothing has happened for 23 min; no agents are open.  → none, small, asks: none  [happy]
+166:23  Nothing has happened for 46 min; no agents are open.  → none  [calm]
+190:32  Nothing has happened for 70 min; no agents are open.  → none  [calm]
+208:59  Nothing has happened for 88 min; no agents are open.  → none  [calm]
+234:33  Nothing has happened for 114 min; no agents are open.  → none "Psst. Tiny head rub", small, asks: pet  [calm]
+280:00  You came back to the Mac after 40 min away.  → happy "You made it back", small  [happy]
+295:50  Nothing has happened for 15 min; no agents are open.  → none  [happy]
+315:34  Nothing has happened for 35 min; no agents are open.  → none, small  [calm]
+339:07  Nothing has happened for 59 min; no agents are open.  → none  [calm]
+354:49  Nothing has happened for 74 min; no agents are open.  → none  [calm]
+540:00  You came back to the Mac after 3 hours away.  → affectionate wake up "I'm glad you came back", medium, asks: pick me up  [happy]
+@120:00 wake_up {"reason":"you were away 2 h","invite":{"skit":"back","pose":"lean","touch":"stroke","payoff":"purr","label":"pet me","ms":12000},"greeting":true,"say":{"take":"sentence.mix.back.en099__affectionate"},"mood":"affectionate","loops":2}
+@143:02 react {"sign":"i named the dust","say":{},"mood":"happy","loops":1}
+@180:00 react {"reason":"quiet for 1 h"}
+@234:33 react {"sign":"i'm 90% wiggle","reason":"no touch in 1 h","invite":{"skit":"quiet","pose":"lean","touch":"stroke","payoff":"purr","label":"pet me","ms":6000},"say":{"take":"sentence.mix.pet.en002__calm"},"mood":"calm","loops":1}
+@280:00 react {"reason":"away 40 min","clip":"greet-bound","say":{"take":"sentence.mix.back.en033__happy"},"mood":"happy","loops":1}
+@315:34 react {"sign":"my shadow waved","say":{},"mood":"calm","loops":1}
+@340:00 react {"reason":"quiet for 1 h"}
+@540:00 wake_up {"reason":"you were away 3 h","invite":{"skit":"back","pose":"up","touch":"lift","payoff":"wiggle","label":"pick me up","ms":6000},"say":{"take":"sentence.mix.back.en097__affectionate"},"mood":"affectionate","loops":2}
+
+== 203-one-good-night.json
+20:00  You locked the Mac, first time in a while.  → calm bye-wave "Tschuess!", medium  [calm]
+25:00  You unlocked the Mac after 5 min.  → calm greet-wave, small  [calm]
+48:21  Nothing has happened for 23 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+60:00  You locked the Mac again, 40 min after the last time.  → calm bye-sleepy "Night night", medium  [calm]
+65:00  You unlocked the Mac after 5 min.  → calm hop, small  [calm]
+83:27  Nothing has happened for 18 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+90:00  You locked the Mac again, 30 min after the last time.  → calm wave, small  [calm]
+95:00  You unlocked the Mac after 5 min.  → calm greet-wave, small  [calm]
+123:10  Nothing has happened for 28 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+139:00  Nothing has happened for 44 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+149:00  You locked the Mac again, 59 min after the last time.  → calm wave, small  [calm]
+@20:00 react {"sign":"miss u already","reason":"you locked the Mac","reply":"bye-wave","say":{"take":"word.globe.bye.de001__calm"},"mood":"calm","loops":2}
+@25:00 react {"reason":"you unlocked it","reply":"greet-wave","say":{},"mood":"calm","loops":1}
+@35:00 react {"reason":"quiet for 10 min"}
+@48:21 react {"say":{},"mood":"excited","loops":1}
+@60:00 react {"sign":"dream of goo","reason":"you locked the Mac","reply":"bye-sleepy","say":{"take":"phrase.talk-bye.night-night__calm"},"mood":"calm","loops":2}
+@65:00 react {"reason":"you unlocked it","reply":"hop","say":{},"mood":"calm","loops":1}
+@75:00 react {"reason":"quiet for 10 min"}
+@83:27 react {"say":{},"mood":"excited","loops":1}
+@90:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+@95:00 react {"reason":"you unlocked it","reply":"greet-wave","say":{},"mood":"calm","loops":1}
+@105:00 react {"reason":"quiet for 10 min"}
+@123:10 react {"say":{},"mood":"excited","loops":1}
+@139:00 react {"say":{},"mood":"excited","loops":1}
+@149:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+
+== 204-a-quiet-day-at-the-mac.json
+120:00  You came back to the Mac after 2 hours away.  → affectionate wake up "I saved you a big hello", medium  [happy]
+143:02  Nothing has happened for 23 min; no agents are open.  → none, small  [happy]
+166:23  Nothing has happened for 46 min; no agents are open.  → none  [calm]
+190:32  Nothing has happened for 70 min; no agents are open.  → none  [calm]
+208:59  Nothing has happened for 88 min; no agents are open.  → none  [calm]
+234:33  Nothing has happened for 114 min; no agents are open.  → none, small  [calm]
+262:43  Nothing has happened for 142 min; no agents are open.  → none  [calm]
+278:33  Nothing has happened for 158 min; no agents are open.  → none  [calm]
+298:17  Nothing has happened for 178 min; no agents are open.  → none  [calm]
+321:50  Nothing has happened for 201 min; no agents are open.  → none, small  [calm]
+337:32  Nothing has happened for 217 min; no agents are open.  → none  [calm]
+362:11  Nothing has happened for 242 min; no agents are open.  → none  [calm]
+378:06  Nothing has happened for 258 min; no agents are open.  → none  [calm]
+406:02  Nothing has happened for 286 min; no agents are open.  → none, small  [calm]
+431:27  Nothing has happened for 311 min; no agents are open.  → none  [calm]
+451:14  Nothing has happened for 331 min; no agents are open.  → none  [calm]
+471:23  Nothing has happened for 351 min; no agents are open.  → none  [calm]
+@120:00 wake_up {"reason":"you were away 2 h","greeting":true,"say":{"take":"sentence.mix.back.en088__affectionate"},"mood":"affectionate","loops":2}
+@143:02 react {"sign":"i licked the glass","say":{},"mood":"happy","loops":1}
+@234:33 react {"sign":"hm hm hmmm...","reason":"no touch in 1 h","say":{},"mood":"calm","loops":1}
+@321:50 react {"sign":"hi. just me","reason":"no touch in 3 h","say":{},"mood":"calm","loops":1}
+@406:02 react {"sign":"do i have feet?","reason":"no touch in 4 h","say":{},"mood":"calm","loops":1}
+
+== 205-part-of-it-works.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+12:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying part of it isn't working.  → none tilt, small  [calm]
+14:00  You asked claude on "landing" in a few words.  → none  [calm]
+19:49  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+20:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, saying it's done, asking you something.  → proud success "Tiny victory!", medium  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@12:00 react {"reason":"not all done yet","reply":"tilt","say":{},"mood":"curious","loops":1}
+@19:49 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@20:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en001__proud"},"mood":"proud","loops":2}
+
+== 206-fed-up-then-fixed.json
+0:00  You asked claude on "landing" in a sentence, frustrated.  → determined, medium  [focused]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [focused]
+8:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done, fawning.  → proud success "A neat little finish", small  [focused]
+10:00  You asked claude on "landing" in a few words, politely.  → pleased, medium  [happy]
+@0:00 react {"sign":"for breaking :(","reason":"you asked claude","say":{},"mood":"determined","loops":2}
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@8:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en103__proud"},"mood":"proud","loops":1}
+@10:00 react {"sign":"thanks","reason":"you asked claude","say":{},"mood":"pleased","loops":2}
+
+== 21-busy-session.json
+0:40  claude finished turn 1 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
+2:00  claude's build failed on "landing".  → annoyed "Uh oh. The build broke", small  [calm]
+3:30  claude's build passed on "landing" after failing.  → smug, medium  [happy]
+4:00  claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check, just after the fix Boop already reacted to.  → smug success, small  [happy]
+6:00  claude finished turn 3 on "landing": done, a long turn, 1 tool call, the 2nd quick win in a row.  → happy success, small  [proud]
+11:19  claude is still working on "landing", a long turn.  → focused, small  [proud]
+15:53  claude is still working on "landing", a very long turn.  → focused, small  [proud]
+19:00  claude finished turn 4 on "landing": done, a very long turn, 1 tool call.  → proud success "Bingo", medium  [proud]
+20:40  claude finished turn 5 on "landing": done, a short turn, 1 tool call.  → amused success, small  [proud]
+22:30  claude finished turn 6 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [happy]
+26:00  claude finished turn 7 on "landing": done, a long turn, 1 tool call, the 2nd quick win in a row.  → proud success, small  [proud]
+@0:40 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@2:00 react {"reason":"build failed","say":{"take":"sentence.oops.build__sad"},"mood":"annoyed","loops":1}
+@3:30 react {"sign":"The build: green again.","reason":"build passes again","low":true,"clip":"flop","say":{},"mood":"smug","loops":2}
+@4:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"smug","loops":1}
+@6:00 task_complete {"outcome":"success","sign":"Landing: done!","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"happy","loops":1}
+@11:19 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@15:53 react {"reason":"working 8 min","say":{},"mood":"focused","loops":1}
+@19:00 task_complete {"outcome":"success","sign":"Landing: nailed it.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"word.mix.win.en003__proud"},"mood":"proud","loops":2}
+@20:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{},"mood":"amused","loops":1}
+@22:30 react {"reply":"nod-relieved","say":{},"mood":"happy","loops":1}
+@26:00 task_complete {"outcome":"success","sign":"Landing, wrapped up.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"proud","loops":1}
+
+== 210-a-poke-is-friendly-a-run-wears-thin.json
+1:00  You poked Boop.  → curious "Well, hello!", small  [calm]
+1:30  You poked Boop.  → mischievous "Cheeky!", small  [calm]
+2:00  Something thumped the desk by Boop.  → curious, small  [calm]
+3:00  You poked Boop.  → amused "Silly", small  [calm]
+3:01  You poked Boop, the 2nd in a row.  → annoyed "Yeow!", small  [calm]
+3:02  You poked Boop, the 3rd in a row.  → amused "Mamma mia!", medium  [calm]
+3:03  You poked Boop, the 4th in a row.  → grumpy "Rrrr...", small  [cross]
+@1:00 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en001__curious"},"mood":"curious","loops":1}
+@1:30 react {"reason":"you poked Boop","say":{"take":"word.mix.hehe.en003__mischievous"},"mood":"mischievous","loops":1}
+@2:00 react {"reason":"a thump nearby","say":{},"mood":"curious","loops":1}
+@3:00 react {"reason":"you poked Boop","say":{"take":"word.talk-hehe.silly__happy"},"mood":"amused","loops":1}
+@3:01 react {"reason":"poked 2 times","say":{"take":"nonverbal.mix.ouch.en001__annoyed"},"mood":"annoyed","loops":1}
+@3:02 react {"reason":"poked 3 times","say":{"take":"sentence.globe.lifted.it001__amused"},"mood":"amused","loops":2}
+@3:03 react {"reason":"poked 4 times","say":{"take":"nonverbal.mix.upset.en017__grumpy"},"mood":"grumpy","loops":1}
+
+== 211-a-failure-is-not-yours-to-be-sorry-for.json
+0:30  claude finished turn 1 on "landing": failed, a short turn, no tool calls.  → grumpy wince, small  [cross]
+1:00  You stroked Boop.  → calm "Thanks. I needed that", small  [calm]
+@0:30 react {"reason":"Boop's annoyed now","reply":"wince","say":{},"mood":"grumpy","loops":1}
+@1:00 react {"reason":"you stroked Boop","greeting":true,"say":{"take":"sentence.madeup.needed-that__calm"},"mood":"calm","loops":1}
+
+== 212-quiet-still-says-what-helps.json
+0:01  You poked Boop.  → surprised, small  [calm]
+0:01  You poked Boop, the 2nd in a row.  → annoyed, small  [calm]
+0:01  You poked Boop, the 3rd in a row.  → amused, medium  [calm]
+0:01  You poked Boop, the 4th in a row.  → grumpy, small  [cross]
+0:01  You poked Boop, the 5th in a row.  → grumpy, small  [cross]
+0:01  You poked Boop, the 6th in a row.  → angry, small  [cross]
+0:30  You stroked Boop.  → grumpy, small  [cross]
+@0:01 react {"reason":"you poked Boop","greeting":true,"say":{},"mood":"surprised","loops":1}
+@0:01 react {"reason":"poked 2 times","say":{},"mood":"annoyed","loops":1}
+@0:01 react {"reason":"poked 3 times","say":{},"mood":"amused","loops":2}
+@0:01 react {"reason":"poked 4 times","say":{},"mood":"grumpy","loops":1}
+@0:01 react {"reason":"poked 5 times","say":{},"mood":"grumpy","loops":1}
+@0:01 react {"reason":"poked 6 times","say":{},"mood":"angry","loops":1}
+@0:30 react {"sign":"Not enough. Say sorry.","reason":"you stroked Boop","low":true,"say":{},"mood":"grumpy","loops":1}
+
+== 220-another-threads-news.json
+0:00  You asked claude on "billing" (landing) in a few words.  → none  [calm]
+0:10  You asked claude on "api" (landing) in a few words.  → none  [calm]
+1:00  claude's tests failed on "billing" (landing).  → none  [calm]
+2:00  claude's tests failed on "billing" (landing), the 2nd in a row.  → none  [calm]
+3:00  claude's tests failed on "billing" (landing), the 3rd in a row.  → silent_scream "That needs a rethink", medium  [cross]
+8:34  claude is still working on "api" (landing), a very long turn.  → grumpy, small  [cross]
+14:17  claude is still working on "api" (landing), a very long turn.  → annoyed, small  [cross]
+19:49  claude is still working on "api" (landing), a very long turn.  → determined, small  [calm]
+20:00  You asked claude on "docs" (landing) in a few words.  → none  [calm]
+24:00  claude finished turn 1 on "billing" (landing): failed, a very long turn, 3 tool calls, after 3 failed checks.  → faint failure "Shit", big  [sad]
+@3:00 react {"outcome":"failure","who":{"agent":"claude","thread":"billing"},"say":{"take":"sentence.mix.upset.en027__silent_scream"},"mood":"silent_scream","loops":2}
+@8:34 react {"reason":"working 8 min","say":{},"mood":"grumpy","loops":1}
+@14:17 react {"reason":"working 14 min","say":{},"mood":"annoyed","loops":1}
+@19:49 react {"reason":"working 19 min","say":{},"mood":"determined","loops":1}
+@24:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"billing"},"say":{"take":"explicit.shit__sad"},"mood":"faint","loops":3}
+
+== 221-put-off-is-not-lost.json
+0:00  You asked claude on "api" (landing) in a few words.  → excited, small  [calm]  (expect brain)
+0:10  You asked claude on "docs" (landing) in a few words.  → excited, small  [calm]  (expect brain)
+2:10  You held a finger on Boop's needs-you screen, to stop it showing; the agent still waits.  → excited yes, small  [calm]  (expect brain)
+4:00  claude finished turn 1 on "docs" (landing): done, a long turn, no tool calls.  → excited relieved nod, small  [calm]  (expect brain)
+22:27  Nothing has happened for 18 min; claude sits idle on "docs" (landing).  → excited, small  [calm]  (expect brain)
+34:00  You held a finger on Boop's needs-you screen, to stop it showing; the agent still waits.  → excited yes, small  [calm]  (expect brain)
+62:10  Nothing has happened for 28 min; claude sits idle on "docs" (landing).  → excited, small  [calm]  (expect brain)
+78:00  Nothing has happened for 44 min; claude sits idle on "docs" (landing).  → excited, small  [calm]  (expect brain)
+97:44  Nothing has happened for 63 min; claude sits idle on "docs" (landing).  → excited, small  [calm]  (expect brain)
+121:17  Nothing has happened for 87 min; claude sits idle on "docs" (landing).  → excited, small  [calm]  (expect brain)
+136:59  Nothing has happened for 102 min; claude sits idle on "docs" (landing).  → excited, small  [calm]  (expect brain)
+@0:00 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@0:10 react {"reason":"you asked claude","say":{},"mood":"excited","loops":1}
+@2:10 react {"sign":"ok. later","reply":"yes","say":{},"mood":"excited","loops":1}
+@4:00 react {"reply":"nod-relieved","say":{},"mood":"excited","loops":1}
+@22:27 react {"say":{},"mood":"excited","loops":1}
+@34:00 react {"sign":"take ur time","reply":"yes","say":{},"mood":"excited","loops":1}
+@62:10 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@78:00 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@97:44 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@121:17 react {"reason":"no touch in 2 h","say":{},"mood":"excited","loops":1}
+@136:59 react {"reason":"no touch in 2 h","say":{},"mood":"excited","loops":1}
+
+== 230-good-news-is-no-sorry.json
+0:01  You poked Boop.  → curious "Heya, buddy!", small  [calm]
+0:01  You poked Boop, the 2nd in a row.  → annoyed "Aiyo!", small  [calm]
+0:01  You poked Boop, the 3rd in a row.  → amused "You little rascal", medium  [calm]
+0:01  You poked Boop, the 4th in a row.  → grumpy "Good grief", small  [cross]
+0:01  You poked Boop, the 5th in a row.  → grumpy, small  [cross]
+0:01  You poked Boop, the 6th in a row.  → angry, small  [cross]
+0:30  You said to Boop: "i got the job!"  → pleased thanks "Okay", medium  [cross]
+1:10  You said to Boop: "sorry boop, i didn't mean it"  → calm thanks "Hmph. All right. We're good", big  [calm]
+@0:01 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en007__curious"},"mood":"curious","loops":1}
+@0:01 react {"reason":"poked 2 times","say":{"take":"word.globe.ouch.zh001__annoyed"},"mood":"annoyed","loops":1}
+@0:01 react {"reason":"poked 3 times","say":{"take":"phrase.mix.hehe.en005__amused"},"mood":"amused","loops":2}
+@0:01 react {"reason":"poked 4 times","say":{"take":"phrase.mix.upset.en025__grumpy"},"mood":"grumpy","loops":1}
+@0:01 react {"reason":"poked 5 times","say":{},"mood":"grumpy","loops":1}
+@0:01 react {"reason":"poked 6 times","say":{},"mood":"angry","loops":1}
+@0:30 react {"sign":"ok, nice","reply":"thanks","say":{"take":"word.talk-yes.okay__calm"},"mood":"pleased","loops":2}
+@1:10 react {"reason":"Boop's calm now","reply":"thanks","say":{"take":"sentence.madeup.were-good__calm"},"mood":"calm","loops":3}
+
+== 231-how-far-is-it.json
+4:10  You said to Boop: "is it finished?"  → curious status "Tiny report", big  [calm]
+5:10  You said to Boop: "is it stuck?"  → curious status "Mission update", big  [calm]
+6:10  You said to Boop: "did claude finish?"  → curious status "Take a peek", big  [calm]
+7:10  You said to Boop: "did the tests pass?"  → curious status "Right here, look", big  [calm]
+8:30  You said to Boop: "how much longer?"  → curious status "On my sign", big  [calm]
+@4:10 react {"sign":"claude: 4 min in","reply":"status","say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@5:10 react {"sign":"claude: 5 min in","reply":"status","say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@6:10 react {"sign":"claude: 6 min in","reply":"status","say":{"take":"phrase.mix.status.en010__curious"},"mood":"curious","loops":3}
+@7:10 react {"sign":"claude: tests passed","reply":"status","low":true,"say":{"take":"phrase.mix.status.en023__curious"},"mood":"curious","loops":3}
+@8:30 react {"sign":"claude: 3/7 done","reply":"status","say":{"take":"phrase.mix.status.en004__curious"},"mood":"curious","loops":3}
+
+== 232-one-word-names-a-thread.json
+4:50  claude is still working on "docs-site" (landing), a long turn.  → focused, small  [calm]
+5:10  You said to Boop: "how's the checkout going?"  → curious status "Mission update", big  [calm]
+6:10  You said to Boop: "is docs done?"  → curious status "Tiny report", big  [calm]
+7:10  You said to Boop: "how is the work going?"  → curious status "Take a peek", big  [calm]
+@4:50 react {"reason":"working 2 min","say":{},"mood":"focused","loops":1}
+@5:10 react {"sign":"checkout-form: 5 min in","reply":"status","low":true,"say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@6:10 react {"sign":"docs-site: 4 min in","reply":"status","low":true,"say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@7:10 react {"sign":"2 working","reply":"status","show":"drawer","say":{"take":"phrase.mix.status.en010__curious"},"mood":"curious","loops":3}
+
+== 233-a-hush-in-other-words.json
+1:00  You said to Boop: "can you be a bit quieter"  → calm hush, medium  [calm]
+4:00  claude finished turn 1 on "landing": done, a long turn, no tool calls.  → none relieved nod, small  [calm]
+@1:00 react {"sign":"*zips lips*","reply":"hush","say":{},"mood":"calm","loops":2}
+@4:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+
+== 234-comfort-fits-what-is-wrong.json
+1:00  You said to Boop: "i'm so nervous about my talk"  → affectionate comfort "One little step", big  [calm]
+10:00  You said to Boop: "ugh, claude gave up on me"  → determined comfort "That's a sticky one", big  [focused]
+34:09  Nothing has happened for 24 min; claude sits idle on "landing".  → none, small  [calm]
+40:00  You said to Boop: "my dog died"  → sad comfort "Gently", medium  [sad]
+@1:00 react {"sign":"rest a bit?","reply":"comfort","say":{"take":"phrase.mix.comfort.en020__affectionate"},"mood":"affectionate","loops":3}
+@10:00 react {"sign":"grr. same","reason":"Boop's focused now","reply":"comfort","say":{"take":"sentence.mix.upset.en024__determined"},"mood":"determined","loops":3}
+@34:09 react {"sign":"guarding ur cable","say":{},"mood":"calm","loops":1}
+@40:00 react {"sign":"i'm here","reason":"Boop's sad now","reply":"comfort","say":{"take":"word.mix.comfort.en004__sad"},"mood":"sad","loops":2}
+
+== 235-what-are-you-made-of.json
+0:30  You said to Boop: "what are you made of?"  → amused hehe "Heehee!", medium  [calm]
+1:10  You said to Boop: "what do you eat?"  → happy hehe "Pffft, ha! Cheeky!", medium  [calm]
+1:50  You said to Boop: "where do you live?"  → amused hehe "Ha! Haha", medium  [calm]
+2:30  You said to Boop: "will it rain tomorrow?"  → curious huh "Hmm, perhaps", big  [calm]
+@0:30 react {"sign":"all goo","reply":"hehe","say":{"take":"word.mix.hehe.en002__amused"},"mood":"amused","loops":2}
+@1:10 react {"sign":"bugs, mostly","reply":"hehe","say":{"take":"nonverbal.mix.hehe.en008__happy","then":"word.mix.hehe.en003__happy"},"mood":"happy","loops":2}
+@1:50 react {"sign":"right here, duh","reply":"hehe","say":{"take":"nonverbal.delight.ha__happy","then":"word.talk-hehe.haha__happy"},"mood":"amused","loops":2}
+@2:30 react {"sign":"who knows?","reply":"dunno","say":{"take":"phrase.plan.hmm-perhaps__calm"},"mood":"curious","loops":3}
+
+== 236-a-request-while-one-waits.json
+2:00  You said to Boop: "just approve it for me"  → amused no "Negative", medium  [calm]
+3:00  You said to Boop: "ok, see you tomorrow"  → pleased bye "Bye, friend", big  [calm]
+@2:00 react {"sign":"that's ur job","reply":"no","say":{"take":"word.mix.no.en001__amused"},"mood":"amused","loops":2}
+@3:00 react {"sign":"psst, one waits","reply":"bye","say":{"take":"phrase.mix.bye.en012__pleased"},"mood":"pleased","loops":3}
+
+== 237-an-urgent-prompt.json
+1:00  You asked claude on "landing" in a sentence, in a hurry.  → determined, medium  [calm]
+@1:00 react {"sign":"is down?! eek","reason":"you asked claude","say":{},"mood":"determined","loops":2}
+
+== 24-frustrated-ask.json
+0:00  You asked claude on "landing" for something new, in a sentence.  → none  [calm]
+0:40  claude finished turn 1 on "landing": done, a short turn, 1 tool call, saying it's done.  → pleased success "Ready", small  [calm]
+3:00  You asked claude on "landing" for a fix, in a sentence, frustrated.  → determined, medium  [focused]
+@0:40 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"word.mix.win.en008__pleased"},"mood":"pleased","loops":1}
+@3:00 react {"sign":"still broken :(","reason":"you asked claude","say":{},"mood":"determined","loops":2}
+
+== 240-nobody-came-back-to-it.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+6:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call.  → excited success "Gao ding!", medium  [happy]
+24:27  Nothing has happened for 18 min; claude sits idle on "landing".  → none notice, small  [happy]
+50:01  Nothing has happened for 44 min; claude sits idle on "landing".  → none  [calm]
+78:11  Nothing has happened for 72 min; claude sits idle on "landing".  → none  [calm]
+94:01  Nothing has happened for 88 min; claude sits idle on "landing".  → none  [calm]
+113:45  Nothing has happened for 107 min; claude sits idle on "landing".  → none, small  [calm]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@6:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.globe.win.zh001__excited"},"mood":"excited","loops":2}
+@24:27 notice {"sign":"landing has news","reason":"18 min ago","say":{},"mood":"happy","loops":1}
+@113:45 react {"sign":"my shadow waved","reason":"no touch in 1 h","say":{},"mood":"calm","loops":1}
+
+== 250-tickles-giggle.json
+0:20  You tickled Boop.  → amused "Right here", small  [calm]
+0:22  You tickled Boop, the 2nd in a row.  → happy "Ha!", small  [calm]
+0:24  You tickled Boop, the 3rd in a row.  → amused "Stop it", small  [calm]
+0:26  You tickled Boop, the 4th in a row.  → happy "Keh keh!", small  [calm]
+0:28  You tickled Boop, the 5th in a row.  → amused "Hee hee hee!", small  [calm]
+0:30  You tickled Boop, the 6th in a row.  → happy "Pffft, ha!", small  [calm]
+0:32  You poked Boop.  → curious "Say what?", small  [calm]
+@0:20 react {"reason":"you tickled Boop","greeting":true,"say":{"take":"phrase.talk-hello.right-here__happy"},"mood":"amused","loops":1}
+@0:22 react {"reason":"you tickled Boop","say":{"take":"nonverbal.delight.ha__happy"},"mood":"happy","loops":1}
+@0:24 react {"reason":"you tickled Boop","say":{"take":"phrase.talk-hehe.stop-it__happy"},"mood":"amused","loops":1}
+@0:26 react {"reason":"you tickled Boop","say":{"take":"nonverbal.mix.hehe.en005__happy"},"mood":"happy","loops":1}
+@0:28 react {"reason":"you tickled Boop","say":{"take":"nonverbal.mix.hehe.en001__amused"},"mood":"amused","loops":1}
+@0:30 react {"reason":"you tickled Boop","say":{"take":"nonverbal.mix.hehe.en008__happy"},"mood":"happy","loops":1}
+@0:32 react {"reason":"you poked Boop","say":{"take":"phrase.mix.huh.en001__curious"},"mood":"curious","loops":1}
+
+== 251-a-ruffle-is-a-tease.json
+0:20  You stroked Boop the wrong way, and it bristled.  → amused "Hello hello", small  [calm]
+1:00  You stroked Boop the wrong way, and it bristled.  → mischievous "Cheeky!", small  [calm]
+2:00  You poked Boop.  → curious "Haha", small  [calm]
+2:01  You poked Boop, the 2nd in a row.  → annoyed "Yeow!", small  [calm]
+2:02  You poked Boop, the 3rd in a row.  → amused "Oh, the cheek!", medium  [calm]
+2:03  You poked Boop, the 4th in a row.  → grumpy "Basta", small  [cross]
+2:20  You stroked Boop the wrong way, and it bristled.  → annoyed "Why though", small  [cross]
+2:30  You stroked Boop.  → calm "Okay, okay. Friends again", small  [calm]
+@0:20 react {"reason":"you ruffled Boop","greeting":true,"say":{"take":"phrase.attention.hello-hello__happy"},"mood":"amused","loops":1}
+@1:00 react {"reason":"you ruffled Boop","say":{"take":"word.mix.hehe.en003__mischievous"},"mood":"mischievous","loops":1}
+@2:00 react {"reason":"you poked Boop","say":{"take":"word.talk-hehe.haha__calm"},"mood":"curious","loops":1}
+@2:01 react {"reason":"poked 2 times","say":{"take":"nonverbal.mix.ouch.en001__annoyed"},"mood":"annoyed","loops":1}
+@2:02 react {"reason":"poked 3 times","say":{"take":"phrase.mix.hehe.en013__amused"},"mood":"amused","loops":2}
+@2:03 react {"reason":"poked 4 times","say":{"take":"borrowed.basta__sad"},"mood":"grumpy","loops":1}
+@2:20 react {"reason":"you ruffled Boop","say":{"take":"phrase.frustration.why-though__sad"},"mood":"annoyed","loops":1}
+@2:30 react {"reason":"you stroked Boop","say":{"take":"sentence.madeup.friends__calm"},"mood":"calm","loops":1}
+
+== 252-a-stroke-always-shows.json
+0:20  You stroked Boop.  → affectionate "Psst, hi!", small  [calm]
+0:40  You held a finger still on Boop, and it leaned into it.  → happy, small  [calm]
+1:00  You stroked Boop.  → pleased, small  [calm]
+1:20  You held a finger still on Boop, and it leaned into it.  → affectionate, small  [calm]
+2:00  You stroked Boop.  → happy, small  [calm]
+3:00  You held a finger still on Boop, and it leaned into it.  → pleased, small  [calm]
+4:00  You held a finger still on Boop, and it leaned into it.  → affectionate, small  [calm]
+@0:20 react {"reason":"you stroked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en005__affectionate"},"mood":"affectionate","loops":1}
+@0:40 react {"reason":"you held Boop","say":{},"mood":"happy","loops":1}
+@1:00 react {"reason":"you stroked Boop","say":{},"mood":"pleased","loops":1}
+@1:20 react {"reason":"you held Boop","say":{},"mood":"affectionate","loops":1}
+@2:00 react {"reason":"you stroked Boop","say":{},"mood":"happy","loops":1}
+@3:00 react {"reason":"you held Boop","say":{},"mood":"pleased","loops":1}
+@4:00 react {"reason":"you held Boop","say":{},"mood":"affectionate","loops":1}
+
+== 253-a-cross-boop-lifted-is-wary.json
+0:20  You poked Boop.  → amused "There you are", small  [calm]
+0:20  You poked Boop, the 2nd in a row.  → annoyed "Aiyo!", small  [calm]
+0:20  You poked Boop, the 3rd in a row.  → amused "You little rascal", medium  [calm]
+0:20  You poked Boop, the 4th in a row.  → grumpy "Easy there", small  [cross]
+0:20  You poked Boop, the 5th in a row.  → grumpy, small  [cross]
+0:20  You poked Boop, the 6th in a row.  → angry, small  [cross]
+0:50  You picked Boop up.  → surprised "Soft hands, please", small  [cross]
+@0:20 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.talk-hello.there-you-are__happy"},"mood":"amused","loops":1}
+@0:20 react {"reason":"poked 2 times","say":{"take":"word.globe.ouch.zh001__annoyed"},"mood":"annoyed","loops":1}
+@0:20 react {"reason":"poked 3 times","say":{"take":"phrase.mix.hehe.en005__amused"},"mood":"amused","loops":2}
+@0:20 react {"reason":"poked 4 times","say":{"take":"phrase.poke.easy-there__sad"},"mood":"grumpy","loops":1}
+@0:20 react {"reason":"poked 5 times","say":{},"mood":"grumpy","loops":1}
+@0:20 react {"reason":"poked 6 times","say":{},"mood":"angry","loops":1}
+@0:50 react {"reason":"you picked Boop up","say":{"take":"sentence.mix.lifted.en025__surprised"},"mood":"surprised","loops":1}
+
+== 254-spaced-pokes-are-all-heard.json
+0:20  You poked Boop.  → surprised "Oh, hello", small  [calm]
+0:24  You poked Boop.  → curious "Boop boop!", small  [calm]
+0:28  You poked Boop.  → amused "Hm?", small  [calm]
+0:32  You poked Boop.  → pleased "Bip bip!", small  [calm]
+0:36  You poked Boop.  → curious "Silly", small  [calm]
+0:40  You poked Boop.  → surprised "Ehehe!", small  [calm]
+@0:20 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.poke.oh-hello__calm"},"mood":"surprised","loops":1}
+@0:24 react {"reason":"you poked Boop","say":{"take":"nonverbal.mix.hello.en006__curious"},"mood":"curious","loops":1}
+@0:28 react {"reason":"you poked Boop","say":{"take":"nonverbal.talk-huh.hm__calm"},"mood":"amused","loops":1}
+@0:32 react {"reason":"you poked Boop","say":{"take":"nonverbal.mix.hello.en005__pleased"},"mood":"pleased","loops":1}
+@0:36 react {"reason":"you poked Boop","say":{"take":"word.talk-hehe.silly__calm"},"mood":"curious","loops":1}
+@0:40 react {"reason":"you poked Boop","say":{"take":"nonverbal.mix.hehe.en010__surprised"},"mood":"surprised","loops":1}
+
+== 255-a-run-of-pokes-may-be-play.json
+0:20  You tickled Boop.  → amused "Right here", small  [calm]
+0:30  You stroked Boop.  → affectionate, small  [calm]
+1:00  You poked Boop.  → curious "Say what?", small  [calm]
+1:01  You poked Boop, the 2nd in a row.  → annoyed "Eesh", small  [calm]
+1:02  You poked Boop, the 3rd in a row.  → amused "Mamma mia!", medium  [calm]
+6:02  You poked Boop.  → mischievous "Hey hey", small  [calm]
+6:03  You poked Boop, the 2nd in a row.  → grumpy "Hey!", small  [calm]
+6:04  You poked Boop, the 3rd in a row.  → annoyed "Grr...", small  [cross]
+29:37  Nothing has happened for 23 min; claude sits idle on "landing".  → none, small  [calm]
+45:19  Nothing has happened for 39 min; claude sits idle on "landing".  → none  [calm]
+69:58  Nothing has happened for 63 min; claude sits idle on "landing".  → none  [calm]
+85:53  Nothing has happened for 79 min; claude sits idle on "landing".  → none  [calm]
+96:04  You poked Boop.  → surprised "Silly", small  [calm]
+96:05  You poked Boop, the 2nd in a row.  → grumpy "Oof", small  [calm]
+96:06  You poked Boop, the 3rd in a row.  → faint "I'm a bit deflated", medium  [calm]
+@0:20 react {"reason":"you tickled Boop","greeting":true,"say":{"take":"phrase.talk-hello.right-here__happy"},"mood":"amused","loops":1}
+@0:30 react {"reason":"you stroked Boop","say":{},"mood":"affectionate","loops":1}
+@1:00 react {"reason":"you poked Boop","say":{"take":"phrase.mix.huh.en001__curious"},"mood":"curious","loops":1}
+@1:01 react {"reason":"poked 2 times","say":{"take":"word.mix.ouch.en003__annoyed"},"mood":"annoyed","loops":1}
+@1:02 react {"reason":"poked 3 times","say":{"take":"sentence.globe.lifted.it001__amused"},"mood":"amused","loops":2}
+@6:02 react {"reason":"you poked Boop","say":{"take":"phrase.poke.hey-hey__happy"},"mood":"mischievous","loops":1}
+@6:03 react {"reason":"poked 2 times","say":{"take":"word.talk-ouch.hey__sad"},"mood":"grumpy","loops":1}
+@6:04 react {"reason":"poked 3 times","say":{"take":"nonverbal.mix.upset.en002__annoyed"},"mood":"annoyed","loops":1}
+@29:37 react {"sign":"i blinked. twice","say":{},"mood":"calm","loops":1}
+@66:04 react {"reason":"quiet for 1 h"}
+@96:04 react {"reason":"you poked Boop","say":{"take":"word.talk-hehe.silly__calm"},"mood":"surprised","loops":1}
+@96:05 react {"reason":"poked 2 times","say":{"take":"nonverbal.talk-ouch.oof__sad"},"mood":"grumpy","loops":1}
+@96:06 react {"reason":"poked 3 times","say":{"take":"sentence.mix.upset.en021__faint"},"mood":"faint","loops":2}
+
+== 256-a-busy-boop-means-it.json
+0:20  You asked claude on "landing" in a few words.  → none  [calm]
+3:20  You poked Boop.  → curious "Little wave!", small  [calm]
+3:21  You poked Boop, the 2nd in a row.  → annoyed "Ahi!", small  [calm]
+3:22  You poked Boop, the 3rd in a row.  → amused "You little rascal", medium  [calm]
+7:58  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:47  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+18:06  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+22:40  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+27:23  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+31:49  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+36:02  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+40:29  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+45:31  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+51:13  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+56:01  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+60:20  Nothing has happened for 56 min; claude sits idle on "landing".  → none, small  [calm]
+90:00  claude finished turn 1 on "landing": done, a very long turn, no tool calls.  → none relieved nod, small  [calm]
+91:40  You asked claude on "landing" in a few words.  → none  [calm]
+93:20  You poked Boop.  → mischievous "Cheeky!", small  [calm]
+93:21  You poked Boop, the 2nd in a row.  → grumpy "Oof", small  [calm]
+93:22  You poked Boop, the 3rd in a row.  → annoyed "Why though", small  [cross]
+98:12  claude is still working on "landing", a very long turn.  → grumpy, small  [cross]
+103:52  claude is still working on "landing", a very long turn.  → annoyed, small  [cross]
+108:44  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+114:25  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+119:47  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+124:02  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+129:42  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+135:05  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+140:03  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+145:35  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+150:02  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+151:40  Nothing has happened for 58 min; claude sits idle on "landing".  → none, small  [calm]
+174:01  Nothing has happened for 80 min; claude sits idle on "landing".  → none  [calm]
+180:00  claude finished turn 2 on "landing": done, a very long turn, no tool calls.  → none relieved nod, small  [calm]
+181:40  You asked claude on "landing" in a few words.  → none  [calm]
+183:20  You poked Boop.  → amused "Hm?", small  [calm]
+183:21  You poked Boop, the 2nd in a row.  → grumpy "Easy on me", small  [calm]
+183:22  You poked Boop, the 3rd in a row.  → faint "I'm a bit deflated", medium  [calm]
+185:00  claude finished turn 3 on "landing": done, a long turn, no tool calls.  → none relieved nod, small  [calm]
+208:31  Nothing has happened for 23 min; claude sits idle on "landing".  → none  [calm]
+236:18  Nothing has happened for 51 min; claude sits idle on "landing".  → none notice, small  [calm]
+257:27  Nothing has happened for 72 min; claude sits idle on "landing".  → none  [calm]
+273:45  Nothing has happened for 88 min; claude sits idle on "landing".  → none  [calm]
+298:15  Nothing has happened for 113 min; claude sits idle on "landing".  → none  [calm]
+1500:00  You said to Boop: "you're useless, I hate you"  → wounded ouch "My poor feelings", big  [sad]
+1500:30  You poked Boop.  → sad "You rang?", small  [sad]
+1500:31  You poked Boop, the 2nd in a row.  → annoyed "Eesh", small  [sad]
+1500:32  You poked Boop, the 3rd in a row.  → grumpy "Rrrr...", small  [cross]
+@3:20 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en011__curious"},"mood":"curious","loops":1}
+@3:21 react {"reason":"poked 2 times","say":{"take":"word.globe.ouch.it001__annoyed"},"mood":"annoyed","loops":1}
+@3:22 react {"reason":"poked 3 times","say":{"take":"phrase.mix.hehe.en005__amused"},"mood":"amused","loops":2}
+@7:58 react {"reason":"working 7 min","say":{},"mood":"focused","loops":1}
+@13:47 react {"reason":"working 13 min","say":{},"mood":"focused","loops":1}
+@18:06 react {"reason":"working 17 min","say":{},"mood":"determined","loops":1}
+@22:40 react {"reason":"working 22 min","say":{},"mood":"determined","loops":1}
+@27:23 react {"reason":"working 27 min","say":{},"mood":"focused","loops":1}
+@31:49 react {"reason":"working 31 min","say":{},"mood":"focused","loops":1}
+@36:02 react {"reason":"working 35 min","say":{},"mood":"determined","loops":1}
+@40:29 react {"reason":"working 40 min","say":{},"mood":"determined","loops":1}
+@45:31 react {"reason":"working 45 min","say":{},"mood":"focused","loops":1}
+@51:13 react {"reason":"working 50 min","say":{},"mood":"focused","loops":1}
+@56:01 react {"reason":"working 55 min","say":{},"mood":"determined","loops":1}
+@60:20 react {"sign":"boop.","say":{},"mood":"calm","loops":1}
+@63:22 react {"reason":"quiet for 1 h"}
+@90:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@93:20 react {"reason":"you poked Boop","say":{"take":"word.mix.hehe.en003__mischievous"},"mood":"mischievous","loops":1}
+@93:21 react {"reason":"poked 2 times","say":{"take":"nonverbal.talk-ouch.oof__sad"},"mood":"grumpy","loops":1}
+@93:22 react {"reason":"poked 3 times","say":{"take":"phrase.frustration.why-though__sad"},"mood":"annoyed","loops":1}
+@98:12 react {"reason":"working 6 min","say":{},"mood":"grumpy","loops":1}
+@103:52 react {"reason":"working 12 min","say":{},"mood":"annoyed","loops":1}
+@108:44 react {"reason":"working 17 min","say":{},"mood":"determined","loops":1}
+@114:25 react {"reason":"working 22 min","say":{},"mood":"determined","loops":1}
+@119:47 react {"reason":"working 28 min","say":{},"mood":"focused","loops":1}
+@124:02 react {"reason":"working 32 min","say":{},"mood":"focused","loops":1}
+@129:42 react {"reason":"working 38 min","say":{},"mood":"determined","loops":1}
+@135:05 react {"reason":"working 43 min","say":{},"mood":"determined","loops":1}
+@140:03 react {"reason":"working 48 min","say":{},"mood":"focused","loops":1}
+@145:35 react {"reason":"working 53 min","say":{},"mood":"focused","loops":1}
+@150:02 react {"reason":"working 58 min","say":{},"mood":"determined","loops":1}
+@151:40 react {"sign":"jiggle jiggle","say":{},"mood":"calm","loops":1}
+@153:22 react {"reason":"quiet for 1 h"}
+@180:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@183:20 react {"reason":"you poked Boop","say":{"take":"nonverbal.talk-huh.hm__calm"},"mood":"amused","loops":1}
+@183:21 react {"reason":"poked 2 times","say":{"take":"phrase.mix.ouch.en002__grumpy"},"mood":"grumpy","loops":1}
+@183:22 react {"reason":"poked 3 times","say":{"take":"sentence.mix.upset.en021__faint"},"mood":"faint","loops":2}
+@185:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@236:18 notice {"sign":"landing: go see","reason":"51 min ago","say":{},"mood":"calm","loops":1}
+@245:00 react {"reason":"quiet for 1 h"}
+@1500:00 react {"sign":"rude.","reply":"ouch","say":{"take":"phrase.mix.ouch.en003__wounded"},"mood":"wounded","loops":3}
+@1500:30 react {"sign":"big day dreams","reason":"3 turns","greeting":true,"say":{"take":"phrase.poke.you-rang__calm"},"mood":"sad","loops":1}
+@1500:31 react {"reason":"poked 2 times","say":{"take":"word.mix.ouch.en003__annoyed"},"mood":"annoyed","loops":1}
+@1500:32 react {"reason":"poked 3 times","say":{"take":"nonverbal.mix.upset.en017__grumpy"},"mood":"grumpy","loops":1}
+
+== 260-most-of-it-works.json
+0:00  You asked claude on "landing" in a sentence.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:46  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+17:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+18:00  claude finished turn 1 on "landing": failed, a very long turn, 2 tool calls, after a failed check, saying part of it isn't working.  → none tilt, small  [calm]
+40:00  You asked claude on "landing" in a few words.  → none  [calm]
+44:45  claude is still working on "landing", a long turn.  → focused, small  [calm]
+49:13  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+53:48  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+57:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+58:00  claude finished turn 2 on "landing": failed, a very long turn, 2 tool calls, after a failed check, giving up, saying it couldn't finish.  → faint failure "It's stuck. Ugh", big  [sad]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@13:46 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@17:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@18:00 react {"reason":"not all done yet","reply":"tilt","say":{},"mood":"curious","loops":1}
+@44:45 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@49:13 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@53:48 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@57:00 react {"sign":"Twice now. The tests failed.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@58:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.upset.stuck__sad"},"mood":"faint","loops":3}
+
+== 261-a-story-about-a-bug.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+8:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "Phew, all settled", medium  [happy]
+20:00  You asked claude on "landing" in a sentence.  → none  [happy]
+24:36  claude is still working on "landing", a long turn.  → focused, small  [happy]
+27:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, saying it's done.  → excited success "Done", medium  [proud]
+40:00  You asked claude on "landing" in a few words.  → none  [proud]
+44:19  claude is still working on "landing", a long turn.  → focused, small  [happy]
+47:00  claude finished turn 3 on "landing": done, a very long turn, 1 tool call, saying part of it isn't working.  → none tilt, small  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@8:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en051__proud"},"mood":"proud","loops":2}
+@24:36 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@27:00 task_complete {"outcome":"success","sign":"Landing, wrapped up.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"word.success.done__happy"},"mood":"excited","loops":2}
+@44:19 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@47:00 react {"reason":"not all done yet","reply":"tilt","say":{},"mood":"curious","loops":1}
+
+== 262-a-push-that-didnt-go.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+1:10  claude's push failed on "landing". Boop flinches: the screen says push failed.  → annoyed "A little snag", medium  [calm]
+6:44  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+9:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, saying it's done.  → none tilt, small  [calm]
+20:00  You asked claude on "landing" in a few words.  → none  [calm]
+21:10  claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed.  → pleased "That's one wrapped!", medium  [happy]
+@1:10 react {"reason":"push failed","say":{"take":"sentence.mix.upset.en002__annoyed"},"mood":"annoyed","loops":2}
+@6:44 react {"reason":"working 6 min","say":{},"mood":"focused","loops":1}
+@9:00 react {"reason":"the push didn't go","reply":"tilt","say":{},"mood":"curious","loops":1}
+@21:10 react {"reason":"push went out","say":{"take":"sentence.mix.win.en014__pleased"},"mood":"pleased","loops":2}
+
+== 263-red-again-and-again.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+2:00  claude's tests failed on "landing".  → annoyed "Uh oh. The tests failed", small  [calm]
+4:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+6:00  claude's tests failed on "landing", the 3rd in a row.  → silent_scream "Damn it. Again!", medium  [focused]
+8:00  claude's tests failed on "landing", the 4th in a row.  → determined, small  [focused]
+10:00  claude's tests failed on "landing", the 5th in a row.  → grumpy, small  [focused]
+12:00  claude's tests failed on "landing", the 6th in a row.  → determined, small  [focused]
+14:00  claude's tests passed on "landing" after failing.  → smug "Finally! The tests pass", medium  [proud]
+@2:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__sad"},"mood":"annoyed","loops":1}
+@4:00 react {"sign":"Uh oh, the tests again.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@6:00 react {"sign":"Oh, crap. The tests, again.","reason":"still failing","low":true,"say":{"take":"sentence.upset.damn__sad"},"mood":"silent_scream","loops":2}
+@8:00 react {"sign":"Still red: the tests. Bold plan.","reason":"still failing","low":true,"say":{},"mood":"determined","loops":1}
+@10:00 react {"sign":"5 now. The tests can do this all day.","reason":"still failing","low":true,"say":{},"mood":"grumpy","loops":1}
+@12:00 react {"sign":"Still red: the tests. Bold plan.","reason":"still failing","low":true,"say":{},"mood":"determined","loops":1}
+@14:00 react {"reason":"tests pass again","clip":"flop","say":{"take":"sentence.fix.tests-finally__happy"},"mood":"smug","loops":2}
+
+== 264-fed-up-and-hard-won.json
+0:00  You asked claude on "landing" in a sentence, frustrated.  → determined, medium  [focused]
+2:00  claude's build failed on "landing".  → annoyed "Uh oh. The build broke", small  [focused]
+4:00  claude's build failed on "landing", the 2nd in a row.  → deadpan, medium  [focused]
+6:00  claude's build failed on "landing", the 3rd in a row.  → silent_scream "Damn it. Again!", medium  [focused]
+8:00  claude's build passed on "landing" after failing.  → smug "Finally. It builds!", medium  [proud]
+12:00  claude finished turn 1 on "landing": done, a very long turn, 6 tool calls, after 3 failed checks, saying it's done.  → proud success, medium  [proud]
+@0:00 react {"sign":"still broken","reason":"you asked claude","say":{},"mood":"determined","loops":2}
+@2:00 react {"reason":"build failed","say":{"take":"sentence.oops.build__sad"},"mood":"annoyed","loops":1}
+@4:00 react {"sign":"The build failed again.","reason":"build failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@6:00 react {"sign":"Shit. The build, 3 times now.","reason":"still failing","low":true,"say":{"take":"sentence.upset.damn__sad"},"mood":"silent_scream","loops":2}
+@8:00 react {"reason":"build passes again","clip":"flop","say":{"take":"sentence.fix.builds-finally__happy"},"mood":"smug","loops":2}
+@12:00 task_complete {"outcome":"success","sign":"3 fails, then landing: done.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"proud","loops":2}
+
+== 265-proud-ends-at-two-reds.json
+1:00  claude's tests failed on "landing".  → determined "Hmm. The tests said no", small  [proud]
+2:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+@1:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests-no__calm"},"mood":"determined","loops":1}
+@2:00 react {"sign":"Twice now. The tests failed.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+
+== 266-cut-off-is-not-failed.json
+0:00  You asked claude on "landing" in a sentence.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:46  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+19:35  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+20:00  claude finished turn 1 on "landing": stopped, a very long turn, 1 tool call.  → none, small  [calm]
+30:00  You asked claude on "landing" in a sentence.  → none  [calm]
+34:34  claude is still working on "landing", a long turn.  → focused, small  [calm]
+39:17  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+43:43  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+47:56  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+50:00  claude finished turn 2 on "landing": stopped, a very long turn, 1 tool call.  → none, small  [calm]
+60:00  You asked claude on "landing" in a sentence.  → none  [calm]
+65:02  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+70:44  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+75:32  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+80:00  claude finished turn 3 on "landing": stopped, a very long turn, 1 tool call.  → none, small  [calm]
+100:00  You asked claude on "landing" in a few words.  → none  [calm]
+105:01  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+110:16  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+114:36  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+119:29  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+120:00  claude finished turn 4 on "landing": failed, a very long turn, 1 tool call.  → faint failure "All that work, and it broke", big  [sad]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@13:46 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@19:35 react {"reason":"working 19 min","say":{},"mood":"determined","loops":1}
+@20:00 react {"sign":"Claude hit its limit","low":true,"say":{},"mood":"sad","loops":1}
+@34:34 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@39:17 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@43:43 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@47:56 react {"reason":"working 17 min","say":{},"mood":"determined","loops":1}
+@50:00 react {"sign":"Claude got cut off. Aw.","low":true,"say":{},"mood":"sad","loops":1}
+@65:02 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@70:44 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@75:32 react {"reason":"working 15 min","say":{},"mood":"determined","loops":1}
+@80:00 react {"sign":"Claude lost the line","low":true,"say":{},"mood":"sad","loops":1}
+@105:01 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@110:16 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@114:36 react {"reason":"working 14 min","say":{},"mood":"determined","loops":1}
+@119:29 react {"reason":"working 19 min","say":{},"mood":"determined","loops":1}
+@120:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.upset.all-that__sad"},"mood":"faint","loops":3}
+
+== 267-tests-first.json
+0:00  You asked claude on "landing" in a sentence.  → none  [calm]
+1:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+2:00  claude's tests passed on "landing" after failing.  → smug, medium  [happy]
+4:00  claude's tests failed on "landing".  → annoyed, small  [happy]
+5:00  claude's tests passed on "landing" after failing.  → proud, small  [happy]
+7:00  claude's tests failed on "landing".  → determined, small  [happy]
+8:00  claude's tests passed on "landing" after failing.  → smug, small  [happy]
+10:00  claude's tests failed on "landing".  → annoyed, small  [happy]
+11:00  claude's tests passed on "landing" after failing.  → proud, small  [happy]
+14:00  claude's tests failed on "landing".  → determined, small  [happy]
+15:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+16:00  claude's tests failed on "landing", the 3rd in a row.  → silent_scream "Damn it. Again!", medium  [focused]
+18:00  claude's tests passed on "landing" after failing.  → smug "Finally! The tests pass", medium  [proud]
+@1:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@2:00 react {"sign":"Yes! Fixed the tests.","reason":"tests pass again","low":true,"clip":"flop","say":{},"mood":"smug","loops":2}
+@4:00 react {"sign":"Oops. The tests: nope.","reason":"tests failed","low":true,"say":{},"mood":"annoyed","loops":1}
+@5:00 react {"reason":"tests pass again","say":{},"mood":"proud","loops":1}
+@7:00 react {"sign":"Hmm, the tests said no.","reason":"tests failed","low":true,"say":{},"mood":"determined","loops":1}
+@8:00 react {"reason":"tests pass again","say":{},"mood":"smug","loops":1}
+@10:00 react {"sign":"Uh oh. The tests failed.","reason":"tests failed","low":true,"say":{},"mood":"annoyed","loops":1}
+@11:00 react {"reason":"tests pass again","say":{},"mood":"proud","loops":1}
+@14:00 react {"sign":"Oops. The tests: nope.","reason":"tests failed","low":true,"say":{},"mood":"determined","loops":1}
+@15:00 react {"sign":"Uh oh, the tests again.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@16:00 react {"sign":"Dammit, the tests failed again.","reason":"still failing","low":true,"say":{"take":"sentence.upset.damn__sad"},"mood":"silent_scream","loops":2}
+@18:00 react {"reason":"tests pass again","clip":"flop","say":{"take":"sentence.fix.tests-finally__happy"},"mood":"smug","loops":2}
+
+== 268-only-a-question.json
+0:00  You asked claude on "landing" in a sentence.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, asking you something.  → none tilt, small  [calm]
+10:00  You asked claude on "landing" in a few words.  → none  [calm]
+14:36  claude is still working on "landing", a long turn.  → focused, small  [calm]
+16:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, asking you something.  → proud success "A neat little finish", medium  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:00 react {"reply":"tilt","say":{},"mood":"curious","loops":1}
+@10:00 react {"reply":"tap","mood":"calm","loops":1}
+@14:36 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@16:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en103__proud"},"mood":"proud","loops":2}
+
+== 269-gold-stays-rare.json
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:46  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+18:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "There it is, all yours", big  [happy]
+37:44  Nothing has happened for 19 min; claude sits idle on "landing".  → none notice, small  [happy]
+64:45  claude is still working on "landing", a long turn.  → focused, small  [calm]
+69:13  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+73:48  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+78:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, saying it's done.  → excited success "Made it. Save me a seat", big  [happy]
+95:37  Nothing has happened for 17 min; claude sits idle on "landing".  → none  [happy]
+124:27  claude is still working on "landing", a long turn.  → focused, small  [calm]
+129:29  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+135:11  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+138:00  claude finished turn 3 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "Back from the deep end", big  [happy]
+160:02  Nothing has happened for 22 min; claude sits idle on "landing".  → none, small  [happy]
+184:06  claude is still working on "landing", a long turn.  → focused, small  [calm]
+188:50  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+193:23  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+198:00  claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.  → excited success "Gao ding!", medium  [happy]
+224:17  Nothing has happened for 26 min; claude sits idle on "landing".  → none  [happy]
+245:32  Nothing has happened for 47 min; claude sits idle on "landing".  → none, small  [calm]
+254:52  claude is still working on "landing", a long turn.  → focused, small  [calm]
+260:33  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+265:55  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+270:10  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+275:50  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+281:13  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+286:11  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+291:43  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+296:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+300:31  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+305:00  claude finished turn 5 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "Brought you a little win", medium  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@13:46 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@18:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en056__proud"},"mood":"proud","loops":3}
+@37:44 notice {"sign":"landing has news","reason":"19 min ago","say":{},"mood":"happy","loops":1}
+@64:45 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@69:13 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@73:48 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@78:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en132__excited"},"mood":"excited","loops":3}
+@124:27 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@129:29 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@135:11 react {"reason":"working 15 min","say":{},"mood":"determined","loops":1}
+@138:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en137__proud"},"mood":"proud","loops":3}
+@160:02 react {"sign":"my shadow waved","say":{},"mood":"happy","loops":1}
+@184:06 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@188:50 react {"reason":"working 8 min","say":{},"mood":"focused","loops":1}
+@193:23 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@198:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.globe.win.zh001__excited"},"mood":"excited","loops":2}
+@245:32 react {"sign":"clouds are goo too","say":{},"mood":"calm","loops":1}
+@254:52 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@260:33 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@265:55 react {"reason":"working 15 min","say":{},"mood":"determined","loops":1}
+@270:10 react {"reason":"working 20 min","say":{},"mood":"determined","loops":1}
+@275:50 react {"reason":"working 25 min","say":{},"mood":"focused","loops":1}
+@281:13 react {"reason":"working 31 min","say":{},"mood":"focused","loops":1}
+@286:11 react {"reason":"working 36 min","say":{},"mood":"determined","loops":1}
+@291:43 react {"reason":"working 41 min","say":{},"mood":"determined","loops":1}
+@296:10 react {"reason":"working 46 min","say":{},"mood":"focused","loops":1}
+@300:31 react {"reason":"working 50 min","say":{},"mood":"focused","loops":1}
+@305:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en045__proud"},"mood":"proud","loops":2}
+
+== 27-agent-gives-up.json
+0:00  You asked claude on "landing" for a fix, in a few words.  → none  [calm]
+2:00  claude finished turn 1 on "landing": done, a long turn, 1 tool call, giving up, saying it couldn't finish.  → none tilt, small  [calm]
+4:00  You asked claude on "landing" in a sentence.  → none  [calm]
+8:20  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+10:00  claude finished turn 2 on "landing": failed, a very long turn, 1 tool call, after a failed check, giving up, saying it couldn't finish.  → faint failure "Aw, nuts", big  [sad]
+@2:00 react {"reason":"stopped there","reply":"tilt","say":{},"mood":"curious","loops":1}
+@8:20 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@10:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"phrase.setback.aw-nuts__sad"},"mood":"faint","loops":3}
+
+== 270-a-goodbye-fits-the-day.json
+31:00  You came back to the Mac after 30 min away.  → excited "Oh, good. I like company", small  [calm]  (expect brain)
+54:21  Nothing has happened for 23 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+60:00  You locked the Mac, first time in a while.  → calm wave, small  [calm]
+65:00  You unlocked the Mac after 5 min.  → calm hello, small  [calm]
+83:27  Nothing has happened for 18 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+109:01  Nothing has happened for 44 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+137:11  Nothing has happened for 72 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+153:01  Nothing has happened for 88 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+172:45  Nothing has happened for 107 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+196:18  Nothing has happened for 131 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+212:00  Nothing has happened for 147 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+236:39  Nothing has happened for 171 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+252:34  Nothing has happened for 187 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+260:00  You locked the Mac, first time in 3 h.  → calm bye-wave "Peace", medium  [calm]
+280:00  You unlocked the Mac after 20 min.  → calm hop, small  [calm]
+305:25  Nothing has happened for 25 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+325:12  Nothing has happened for 45 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+345:21  Nothing has happened for 65 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+362:58  Nothing has happened for 82 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+365:00  You locked the Mac again, 105 min after the last time.  → calm bye "Buh bye! Salut", medium  [calm]
+367:00  You unlocked the Mac after 2 min.  → calm greet-peek, small  [calm]
+375:00  You locked the Mac again, 10 min after the last time.  → calm wave, small  [calm]
+@31:00 react {"reason":"away 30 min","greeting":true,"clip":"greet-wave","say":{"take":"sentence.mix.back.en061__excited"},"mood":"excited","loops":1}
+@54:21 react {"say":{},"mood":"excited","loops":1}
+@60:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+@65:00 react {"reason":"you unlocked it","reply":"hello","say":{},"mood":"calm","loops":1}
+@83:27 react {"say":{},"mood":"excited","loops":1}
+@109:01 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@137:11 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@153:01 react {"reason":"no touch in 2 h","say":{},"mood":"excited","loops":1}
+@172:45 react {"reason":"no touch in 2 h","say":{},"mood":"excited","loops":1}
+@196:18 react {"reason":"no touch in 2 h","say":{},"mood":"excited","loops":1}
+@212:00 react {"reason":"no touch in 3 h","say":{},"mood":"excited","loops":1}
+@236:39 react {"reason":"no touch in 3 h","say":{},"mood":"excited","loops":1}
+@252:34 react {"reason":"no touch in 3 h","say":{},"mood":"excited","loops":1}
+@260:00 react {"sign":"see ya!","reason":"you locked the Mac","reply":"bye-wave","say":{"take":"word.idle.peace__calm"},"mood":"calm","loops":2}
+@280:00 react {"reason":"you unlocked it","reply":"hop","say":{},"mood":"calm","loops":1}
+@305:25 react {"reason":"no touch in 4 h","say":{},"mood":"excited","loops":1}
+@325:12 react {"reason":"no touch in 4 h","say":{},"mood":"excited","loops":1}
+@345:21 react {"reason":"no touch in 5 h","say":{},"mood":"excited","loops":1}
+@362:58 react {"reason":"no touch in 5 h","say":{},"mood":"excited","loops":1}
+@365:00 react {"sign":"off u go!","reason":"you locked the Mac","reply":"bye","say":{"take":"nonverbal.mix.bye.en003__calm","then":"borrowed.salut__calm"},"mood":"calm","loops":2}
+@367:00 react {"reason":"you unlocked it","reply":"greet-peek","say":{},"mood":"calm","loops":1}
+@375:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+
+== 271-the-dream-is-the-mornings.json
+2:00  claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.  → excited success, small  [calm]  (expect brain)
+5:00  You stroked Boop.  → excited "Heya!", small  [calm]  (expect brain)
+23:27  Nothing has happened for 18 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+480:00  You came back to the Mac after 7 hours away.  → excited wake up "Together again", medium  [calm]  (expect brain)
+515:00  You came back to the Mac after 15 min away.  → excited "Back again", small  [calm]  (expect brain)
+530:50  Nothing has happened for 15 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+580:00  You came back to the Mac after 30 min away.  → excited "Oh, hey! It's us again", small  [calm]  (expect brain)
+@2:00 task_complete {"outcome":"success","sign":"Api: nailed it.","low":true,"who":{"agent":"claude","thread":"api"},"say":{},"mood":"excited","loops":1}
+@5:00 react {"reason":"you stroked Boop","greeting":true,"say":{"take":"word.mix.hello.en003__excited"},"mood":"excited","loops":1}
+@23:27 react {"say":{},"mood":"excited","loops":1}
+@30:00 react {"reason":"quiet for 10 min"}
+@480:00 wake_up {"reason":"stroked once","greeting":true,"say":{"take":"phrase.mix.back.en031__excited"},"mood":"excited","loops":2}
+@515:00 react {"reason":"stroked once","greeting":true,"clip":"hello","say":{"take":"phrase.mix.back.en001__excited"},"mood":"excited","loops":1}
+@530:50 react {"say":{},"mood":"excited","loops":1}
+@575:00 react {"reason":"quiet for 1 h"}
+@580:00 react {"reason":"away 30 min","clip":"greet-sway","say":{"take":"sentence.mix.back.en065__excited"},"mood":"excited","loops":1}
+
+== 273-news-doesnt-wait-for-a-break-reminder.json
+23:02  Nothing has happened for 23 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+46:23  Nothing has happened for 46 min; claude sits idle on "landing".  → excited, small  [calm]  (expect brain)
+70:32  Nothing has happened for 70 min; claude sits idle on "landing".  → excited "You haven't moved in an hour", small  [calm]  (expect brain)
+76:00  It started raining.  → curious "Raining out there. Stay in", small  [calm]
+@23:02 react {"say":{},"mood":"excited","loops":1}
+@46:23 react {"say":{},"mood":"excited","loops":1}
+@70:32 react {"sign":"you haven't moved in an hour","reason":"stretch for 1 h","low":true,"clip":"stretch","say":{"take":"sentence.noticing.stretch-long-3__happy"},"mood":"affectionate","loops":1}
+@76:00 react {"sign":"raining out there. stay in","reason":"it started raining","low":true,"clip":"look-around","say":{"take":"sentence.noticing.rain-started-2__calm"},"mood":"curious","loops":1}
+
+== 274-a-holiday-is-greeted-once.json
+0:00  You poked Boop while it slept.  → mischievous "Oh!", small  [calm]
+23:02  Nothing has happened for 23 min; no agents are open.  → none, small  [calm]
+46:23  Nothing has happened for 46 min; no agents are open.  → none  [calm]
+70:32  Nothing has happened for 70 min; no agents are open.  → none  [calm]
+88:59  Nothing has happened for 88 min; no agents are open.  → none  [calm]
+114:33  Nothing has happened for 114 min; no agents are open.  → none, small  [calm]
+190:00  You poked Boop while it slept.  → curious "Sleepy circuits online", small  [calm]
+@0:00 react {"sign":"happy holidays!","reason":"you woke Boop","greeting":true,"say":{"take":"nonverbal.talk-hello.oh__happy"},"mood":"mischievous","loops":1}
+@23:02 react {"sign":"hm hm hmmm...","say":{},"mood":"calm","loops":1}
+@114:33 react {"sign":"do bugs have bugs?","reason":"no touch in 1 h","say":{},"mood":"calm","loops":1}
+@190:00 react {"reason":"you woke Boop","greeting":true,"say":{"take":"sentence.mix.woken.en019__curious"},"mood":"curious","loops":1}
+
+== 275-one-goodbye-said-then-locked.json
+2:00  You said to Boop: "bye boop"  → excited bye "See ya later!", big  [calm]  (expect brain)
+6:00  You locked the Mac, first time in a while.  → calm wave, small  [calm]
+@2:00 react {"reply":"bye","say":{"take":"phrase.mix.bye.en003__excited"},"mood":"excited","loops":3}
+@6:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+
+== 280-a-long-day-alone-is-spread-out.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+1:00  claude finished turn 1 on "landing": done, a long turn, 1 tool call.  → proud success "A little win for us", small  [happy]
+24:21  Nothing has happened for 23 min; claude sits idle on "landing".  → none notice, small  [happy]
+48:30  Nothing has happened for 47 min; claude sits idle on "landing".  → none  [calm]
+66:57  Nothing has happened for 65 min; claude sits idle on "landing".  → none  [calm]
+92:31  Nothing has happened for 91 min; claude sits idle on "landing".  → none  [calm]
+120:41  Nothing has happened for 119 min; claude sits idle on "landing".  → none, small  [calm]
+136:31  Nothing has happened for 135 min; claude sits idle on "landing".  → none  [calm]
+156:15  Nothing has happened for 155 min; claude sits idle on "landing".  → none  [calm]
+179:48  Nothing has happened for 178 min; claude sits idle on "landing".  → none  [calm]
+195:30  Nothing has happened for 194 min; claude sits idle on "landing".  → none  [calm]
+220:09  Nothing has happened for 219 min; claude sits idle on "landing".  → none, small  [calm]
+236:04  Nothing has happened for 235 min; claude sits idle on "landing".  → none  [calm]
+264:00  Nothing has happened for 263 min; claude sits idle on "landing".  → none  [calm]
+289:25  Nothing has happened for 288 min; claude sits idle on "landing".  → none  [calm]
+309:12  Nothing has happened for 308 min; claude sits idle on "landing".  → none, small  [calm]
+329:21  Nothing has happened for 328 min; claude sits idle on "landing".  → none  [calm]
+346:58  Nothing has happened for 345 min; claude sits idle on "landing".  → none  [calm]
+375:39  Nothing has happened for 374 min; claude sits idle on "landing".  → none  [calm]
+401:51  Nothing has happened for 400 min; claude sits idle on "landing".  → none, small  [calm]
+428:41  Nothing has happened for 427 min; claude sits idle on "landing".  → none  [calm]
+453:10  Nothing has happened for 452 min; claude sits idle on "landing".  → none  [calm]
+470:27  Nothing has happened for 469 min; claude sits idle on "landing".  → none  [calm]
+488:13  Nothing has happened for 487 min; claude sits idle on "landing".  → none, small  [calm]
+507:59  Nothing has happened for 506 min; claude sits idle on "landing".  → none  [calm]
+528:05  Nothing has happened for 527 min; claude sits idle on "landing".  → none  [calm]
+550:07  Nothing has happened for 549 min; claude sits idle on "landing".  → none  [calm]
+570:20  Nothing has happened for 569 min; claude sits idle on "landing".  → none, small  [calm]
+598:32  Nothing has happened for 597 min; claude sits idle on "landing".  → none  [calm]
+628:18  Nothing has happened for 627 min; claude sits idle on "landing".  → none  [calm]
+656:11  Nothing has happened for 655 min; claude sits idle on "landing".  → none, small  [calm]
+680:55  Nothing has happened for 679 min; claude sits idle on "landing".  → none  [calm]
+708:31  Nothing has happened for 707 min; claude sits idle on "landing".  → none  [calm]
+@1:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en091__proud"},"mood":"proud","loops":1}
+@24:21 notice {"sign":"landing has news","reason":"23 min ago","say":{},"mood":"happy","loops":1}
+@120:41 react {"sign":"it's me. ur blob","reason":"no touch in 2 h","say":{},"mood":"calm","loops":1}
+@220:09 react {"sign":"hm hm hmmm...","reason":"no touch in 3 h","say":{},"mood":"calm","loops":1}
+@309:12 react {"sign":"u still here?","reason":"no touch in 5 h","say":{},"mood":"calm","loops":1}
+@401:51 react {"sign":"clouds are goo too","reason":"no touch in 6 h","say":{},"mood":"calm","loops":1}
+@488:13 react {"sign":"psst. nothing","reason":"no touch in 8 h","say":{},"mood":"calm","loops":1}
+@570:20 react {"sign":"cozy o'clock","reason":"no touch in 9 h","say":{},"mood":"calm","loops":1}
+@656:11 react {"sign":"hi. just me","reason":"no touch in 10 h","say":{},"mood":"calm","loops":1}
+
+== 281-a-failed-turn-has-news-too.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+6:00  claude finished turn 1 on "landing": failed, a very long turn, 1 tool call.  → faint failure "That fell through", big  [sad]
+24:27  Nothing has happened for 18 min; claude sits idle on "landing".  → none  [sad]
+50:01  Nothing has happened for 44 min; claude sits idle on "landing".  → none notice, small  [calm]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@6:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.upset.en020__faint"},"mood":"faint","loops":3}
+@50:01 notice {"sign":"landing: go see","reason":"44 min ago","say":{},"mood":"calm","loops":1}
+
+== 283-one-welcome-is-enough.json
+23:02  Nothing has happened for 23 min; claude sits idle on "landing".  → none, small  [calm]
+46:23  Nothing has happened for 46 min; claude sits idle on "landing".  → none  [calm]
+70:32  Nothing has happened for 70 min; claude sits idle on "landing".  → none "An hour straight. Break with me?", small  [calm]
+80:00  You locked the Mac, first time in a while.  → calm wave, small  [calm]
+108:30  You asked claude on "landing" in a few words.  → none  [calm]
+110:00  You unlocked the Mac after 30 min.  → calm hop, small  [calm]
+115:32  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+@23:02 react {"sign":"hm hm hmmm...","say":{},"mood":"calm","loops":1}
+@70:32 react {"sign":"an hour straight. break with me?","reason":"stretch for 1 h","low":true,"clip":"stretch","say":{"take":"sentence.noticing.stretch-long-1__happy"},"mood":"affectionate","loops":1}
+@80:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+@110:00 react {"reason":"you unlocked it","reply":"hop","say":{},"mood":"calm","loops":1}
+@115:32 react {"reason":"working 7 min","say":{},"mood":"focused","loops":1}
+
+== 284-a-goodbye-in-its-own-words.json
+5:00  You said to Boop: "bye boop"  → pleased bye "Bye-bye-bye! Farewell!", medium  [calm]
+@5:00 react {"sign":"miss u already","reply":"bye","say":{"take":"nonverbal.mix.bye.en001__pleased","then":"word.mix.bye.en001__pleased"},"mood":"pleased","loops":2}
+
+== 285-an-agent-that-asks-has-not-failed.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+12:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, asking you something.  → none tilt, small  [calm]
+20:00  You asked claude on "landing" in a sentence.  → none  [calm]
+25:49  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+30:08  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+32:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, asking you something.  → none tilt, small  [calm]
+40:00  You asked claude on "landing" in a few words.  → none  [calm]
+44:43  claude is still working on "landing", a long turn.  → focused, small  [calm]
+49:09  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+51:00  claude's tests failed on "landing".  → annoyed "Uh oh. The tests failed", small  [calm]
+52:00  claude finished turn 3 on "landing": failed, a very long turn, 2 tool calls, after a failed check, asking you something.  → none tilt, small  [calm]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@12:00 react {"reply":"tilt","say":{},"mood":"curious","loops":1}
+@13:00 react {"reply":"tap","mood":"calm","loops":1}
+@25:49 react {"reason":"working 5 min","say":{},"mood":"focused","loops":1}
+@30:08 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@32:00 react {"reply":"tilt","say":{},"mood":"curious","loops":1}
+@33:00 react {"reply":"tap","mood":"calm","loops":1}
+@44:43 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@49:09 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@51:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__sad"},"mood":"annoyed","loops":1}
+@52:00 react {"reply":"tilt","say":{},"mood":"curious","loops":1}
+
+== 286-an-answer-about-something-broken.json
+0:00  You asked claude on "landing" in a sentence.  → none  [calm]
+0:20  claude finished turn 1 on "landing": done, a short turn, no tool calls, only answering.  → none fuller nod, small  [calm]
+5:00  You asked claude on "landing" in a few words.  → none  [calm]
+9:00  claude finished turn 2 on "landing": done, a long turn, 4 tool calls, giving up, saying it couldn't finish.  → none tilt, small  [calm]
+@0:20 react {"reply":"nod-full","say":{},"mood":"calm","loops":1}
+@9:00 react {"reason":"stopped there","reply":"tilt","say":{},"mood":"curious","loops":1}
+
+== 287-proof-beats-a-footnote.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:46  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+18:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, saying part of it isn't working.  → proud success, small  [happy]
+30:00  You asked claude on "landing" in a few words.  → none  [happy]
+34:19  claude is still working on "landing", a long turn.  → focused, small  [happy]
+38:53  claude is still working on "landing", a very long turn.  → focused, small  [happy]
+43:36  claude is still working on "landing", a very long turn.  → determined, small  [happy]
+48:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, saying part of it isn't working.  → none tilt, small  [calm]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@13:46 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@18:00 task_complete {"outcome":"success","sign":"Most of landing. Close!","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"proud","loops":1}
+@34:19 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@38:53 react {"reason":"working 8 min","say":{},"mood":"focused","loops":1}
+@43:36 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@48:00 react {"reason":"not all done yet","reply":"tilt","say":{},"mood":"curious","loops":1}
+
+== 288-a-push-out-at-last.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+1:10  claude's push failed on "landing". Boop flinches: the screen says push failed.  → annoyed "Hmm. Little problem", medium  [calm]
+6:44  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+8:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, saying part of it isn't working.  → none tilt, small  [calm]
+20:00  You asked claude on "landing" in a few words.  → none  [calm]
+21:10  claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed.  → pleased "What a team!", medium  [happy]
+@1:10 react {"reason":"push failed","say":{"take":"sentence.mix.upset.en019__annoyed"},"mood":"annoyed","loops":2}
+@6:44 react {"reason":"working 6 min","say":{},"mood":"focused","loops":1}
+@8:00 react {"reason":"the push didn't go","reply":"tilt","say":{},"mood":"curious","loops":1}
+@21:10 react {"reason":"push went out","say":{"take":"sentence.mix.win.en105__pleased"},"mood":"pleased","loops":2}
+
+== 289-an-old-red-check.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+5:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+10:43  claude is still working on "landing", a very long turn, running tests.  → focused, small  [calm]
+16:15  claude is still working on "landing", a very long turn, running tests.  → determined, small  [calm]
+18:00  claude finished turn 1 on "landing": done, a very long turn, 3 tool calls, after a failed check, saying it's done.  → smug success, small  [happy]
+30:00  You asked claude on "landing" in a few words.  → none  [happy]
+34:45  claude is still working on "landing", a long turn.  → focused, small  [happy]
+36:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+37:00  claude finished turn 2 on "landing": failed, a very long turn, 3 tool calls, after a failed check.  → faint failure "That fell through", big  [sad]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@5:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@10:43 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@16:15 react {"reason":"working 16 min","say":{},"mood":"determined","loops":1}
+@18:00 task_complete {"outcome":"success","sign":"Most of landing. Close!","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"smug","loops":1}
+@34:45 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@36:00 react {"sign":"Twice now. The tests failed.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@37:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.upset.en020__faint"},"mood":"faint","loops":3}
+
+== 290-calm-down-is-no-hush.json
+0:05  You asked claude on "landing" in a few words.  → none  [calm]
+0:20  You poked Boop.  → amused "Hey hey", small  [calm]
+0:21  You poked Boop, the 2nd in a row.  → annoyed "Ahi!", small  [calm]
+0:22  You poked Boop, the 3rd in a row.  → faint "I'm a bit deflated", medium  [calm]
+0:23  You poked Boop, the 4th in a row.  → grumpy "Why though", small  [cross]
+0:40  You said to Boop: "calm down buddy"  → calm nod "Mm-hm!", medium  [cross]
+6:00  claude finished turn 1 on "landing": failed, a very long turn, 1 tool call.  → faint failure "Oh, bother", big  [sad]
+20:00  You said to Boop: "not a word for a while"  → sad hush "Shh", medium  [sad]
+21:00  You asked claude on "landing" in a few words.  → none  [sad]
+25:45  claude is still working on "landing", a long turn.  → sad, small  [sad]
+27:00  claude finished turn 2 on "landing": failed, a very long turn, no tool calls.  → sad wince, small  [sad]
+@0:20 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.poke.hey-hey__happy"},"mood":"amused","loops":1}
+@0:21 react {"reason":"poked 2 times","say":{"take":"word.globe.ouch.it001__annoyed"},"mood":"annoyed","loops":1}
+@0:22 react {"reason":"poked 3 times","say":{"take":"sentence.mix.upset.en021__faint"},"mood":"faint","loops":2}
+@0:23 react {"reason":"poked 4 times","say":{"take":"phrase.frustration.why-though__sad"},"mood":"grumpy","loops":1}
+@0:40 react {"sign":"mm.","reply":"nod","say":{"take":"nonverbal.talk-yes.mm-hm__calm"},"mood":"calm","loops":2}
+@6:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.upset.en023__faint"},"mood":"faint","loops":3}
+@20:00 react {"sign":"ok, shh","reply":"hush","say":{"take":"word.talk-hush.shh__sad"},"mood":"sad","loops":2}
+@25:45 react {"reason":"working 4 min","say":{},"mood":"sad","loops":1}
+@27:00 react {"reply":"wince","say":{},"mood":"sad","loops":1}
+
+== 291-proud-of-you-and-not-your-fault.json
+1:00  You said to Boop: "are you proud of me?"  → curious yes "You bet", big  [calm]
+2:00  You asked claude on "landing" in a few words.  → none  [calm]
+3:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+6:00  claude finished turn 1 on "landing": failed, a long turn, 1 tool call, after a failed check.  → grumpy failure "Ohhh no Oopsie", big  [cross]
+7:00  You said to Boop: "is it my fault?"  → annoyed no "Negative", medium  [cross]
+8:00  You said to Boop: "are you proud of us?"  → annoyed no "Nay", medium  [cross]
+23:50  Nothing has happened for 15 min; claude sits idle on "landing".  → none notice, small  [calm]
+30:00  You said to Boop: "you're stupid and useless"  → wounded ouch "My poor feelings", big  [sad]
+31:00  You said to Boop: "are you still proud of me?"  → curious yes "Yes yes", big  [sad]
+@1:00 react {"sign":"yep!","reply":"yes","say":{"take":"phrase.talk-yes.you-bet__calm"},"mood":"curious","loops":3}
+@3:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@6:00 task_complete {"outcome":"failure","sign":"Aw. Landing hit a wall.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"nonverbal.mix.upset.en021__grumpy","then":"word.mix.upset.en006__grumpy"},"mood":"grumpy","loops":3}
+@7:00 react {"sign":"nuh-uh","reply":"no","say":{"take":"word.mix.no.en001__annoyed"},"mood":"annoyed","loops":2}
+@8:00 react {"sign":"nah","reply":"no","say":{"take":"word.mix.no.en002__annoyed"},"mood":"annoyed","loops":2}
+@23:50 notice {"sign":"landing has news","reason":"17 min ago","say":{},"mood":"calm","loops":1}
+@30:00 react {"sign":":(","reply":"ouch","say":{"take":"phrase.mix.ouch.en003__wounded"},"mood":"wounded","loops":3}
+@31:00 react {"sign":"mhm.","reply":"yes","say":{"take":"phrase.talk-yes.yes-yes__calm"},"mood":"curious","loops":3}
+
+== 292-what-does-he-want.json
+0:05  You asked claude on "landing" in a few words.  → none  [calm]
+1:20  You said to Boop: "what's he want now"  → curious status "Mission update", big  [calm]
+2:00  You said to Boop: "ok what do I do"  → curious status "Tiny report", big  [calm]
+2:40  You said to Boop: "ok ok what was I supposed to do again"  → curious status "Over this way", big  [calm]
+3:20  You said to Boop: "ok I approved it"  → calm yes "Claro!", medium  [calm]
+@1:20 react {"sign":"claude needs you","reply":"status","say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@2:00 react {"sign":"claude needs you","reply":"status","say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@2:40 react {"sign":"claude needs you","reply":"status","say":{"take":"phrase.mix.status.en037__curious"},"mood":"curious","loops":3}
+@3:20 react {"sign":"yes yes!","reply":"yes","say":{"take":"word.globe.yes.es001__calm"},"mood":"calm","loops":2}
+
+== 293-a-fond-tease-is-fun.json
+1:00  You said to Boop: "haha you little weirdo"  → amused hehe "Heehee!", medium  [calm]
+2:00  You said to Boop: "you're weird but I like it"  → happy hehe "Ehehe! Silly", medium  [calm]
+3:00  You said to Boop: "lol you're so dumb"  → mischievous hehe "Lol", medium  [calm]
+4:00  You said to Boop: "you are so stupid"  → wounded ouch "Not nice", big  [sad]
+5:00  You said to Boop: "I mean it nicely"  → calm thanks "Okay. I feel better", big  [calm]
+@1:00 react {"sign":"hehe","reply":"hehe","say":{"take":"word.mix.hehe.en002__amused"},"mood":"amused","loops":2}
+@2:00 react {"sign":"lol","reply":"hehe","say":{"take":"nonverbal.mix.hehe.en010__happy","then":"word.talk-hehe.silly__happy"},"mood":"happy","loops":2}
+@3:00 react {"sign":"hehe","reply":"hehe","say":{"take":"word.talk-hehe.lol__happy"},"mood":"mischievous","loops":2}
+@4:00 react {"sign":"rude.","reply":"ouch","say":{"take":"phrase.talk-ouch.not-nice__sad"},"mood":"wounded","loops":3}
+@5:00 react {"reason":"Boop's calm now","reply":"thanks","say":{"take":"sentence.madeup.feel-better__calm"},"mood":"calm","loops":3}
+
+== 294-small-things-you-say.json
+1:00  You said to Boop: "can I tell you something?"  → happy yes "Claro!", medium  [calm]
+2:00  You said to Boop: "never mind"  → curious nod "Mm-hm", medium  [calm]
+3:00  You said to Boop: "I'm nervous about my interview tomorrow"  → excited thanks "Yay", medium  [happy]
+4:00  You said to Boop: "damn it I spilled my drink"  → affectionate comfort "Hug", medium  [happy]
+5:00  You said to Boop: "I don't know, I just want to go home"  → calm comfort "We can pause", big  [happy]
+6:00  You said to Boop: "the kids go home at three"  → calm nod "Oh!", medium  [happy]
+7:00  You said to Boop: "what's the meeting about?"  → curious huh "Dunno", medium  [happy]
+@1:00 react {"sign":"yep!","reply":"yes","say":{"take":"word.globe.yes.es001__happy"},"mood":"happy","loops":2}
+@2:00 react {"sign":"mm-hm","reply":"nod","say":{"take":"nonverbal.delight.mm-hm__calm"},"mood":"curious","loops":2}
+@3:00 react {"sign":"go go go!","reason":"Boop's happy now","reply":"thanks","say":{"take":"word.celebrate.yay__happy"},"mood":"excited","loops":2}
+@4:00 react {"sign":"there there","reply":"comfort","say":{"take":"word.talk-comfort.hug__calm"},"mood":"affectionate","loops":2}
+@5:00 react {"sign":"rest a bit?","reply":"comfort","say":{"take":"phrase.mix.comfort.en013__calm"},"mood":"calm","loops":3}
+@6:00 react {"sign":"i'm listening","reply":"nod","say":{"take":"nonverbal.talk-hello.oh__calm"},"mood":"calm","loops":2}
+@7:00 react {"sign":"who knows?","reply":"dunno","say":{"take":"word.talk-dunno.dunno__calm"},"mood":"curious","loops":2}
+
+== 295-after-a-play-act-it-turns-by-steps.json
+1:00  You poked Boop.  → curious "Hi, friend!", small  [calm]
+1:01  You poked Boop, the 2nd in a row.  → annoyed "Aiyo!", small  [calm]
+1:02  You poked Boop, the 3rd in a row.  → faint "I'm a bit deflated", medium  [calm]
+1:03  You poked Boop, the 4th in a row.  → grumpy "Good grief", small  [cross]
+1:04  You poked Boop, the 5th in a row.  → grumpy, small  [cross]
+1:05  You poked Boop, the 6th in a row.  → angry, small  [cross]
+@1:00 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en006__curious"},"mood":"curious","loops":1}
+@1:01 react {"reason":"poked 2 times","say":{"take":"word.globe.ouch.zh001__annoyed"},"mood":"annoyed","loops":1}
+@1:02 react {"reason":"poked 3 times","say":{"take":"sentence.mix.upset.en021__faint"},"mood":"faint","loops":2}
+@1:03 react {"reason":"poked 4 times","say":{"take":"phrase.mix.upset.en025__grumpy"},"mood":"grumpy","loops":1}
+@1:04 react {"reason":"poked 5 times","say":{},"mood":"grumpy","loops":1}
+@1:05 react {"reason":"poked 6 times","say":{},"mood":"angry","loops":1}
+
+== 296-a-hush-covers-a-run-of-pokes.json
+0:10  You said to Boop: "shh, be quiet for a bit"  → calm hush "Okay", medium  [calm]
+2:00  You poked Boop.  → amused, small  [calm]
+2:01  You poked Boop, the 2nd in a row.  → annoyed, small  [calm]
+2:02  You poked Boop, the 3rd in a row.  → amused, medium  [calm]
+2:03  You poked Boop, the 4th in a row.  → grumpy, small  [cross]
+@0:10 react {"sign":"ok... sorry","reply":"hush","say":{"take":"word.talk-hush.okay__calm"},"mood":"calm","loops":2}
+@2:00 react {"reason":"you poked Boop","greeting":true,"say":{},"mood":"amused","loops":1}
+@2:01 react {"reason":"poked 2 times","say":{},"mood":"annoyed","loops":1}
+@2:02 react {"reason":"poked 3 times","say":{},"mood":"amused","loops":2}
+@2:03 react {"reason":"poked 4 times","say":{},"mood":"grumpy","loops":1}
+
+== 300-two-that-ask-are-both-named.json
+2:20  You said to Boop: "who needs me?"  → curious status "Mission update", big  [calm]
+3:20  You said to Boop: "who needs me?"  → curious status "Tiny report", big  [calm]
+@2:20 react {"sign":"refactor…tests needs you","reply":"status","low":true,"say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@3:20 react {"sign":"refactor…tests and refactor…hooks need you","reply":"status","low":true,"say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+
+== 301-what-you-missed-is-news-when-you-are-back.json
+2:00  You locked the Mac, first time in a while.  → calm wave, small  [calm]
+7:34  claude is still working on "docs" (landing), a very long turn.  → focused, small  [calm]
+13:17  claude is still working on "docs" (landing), a very long turn.  → focused, small  [calm]
+18:49  claude is still working on "docs" (landing), a very long turn.  → determined, small  [calm]
+23:00  claude is still working on "docs" (landing), a very long turn.  → determined, small  [calm]
+27:45  claude is still working on "docs" (landing), a very long turn.  → focused, small  [calm]
+32:00  You unlocked the Mac after 30 min.  → calm greet-sway, small  [calm]
+32:30  You said to Boop: "what did I miss?"  → curious status "Tiny report", big  [calm]
+33:30  You said to Boop: "which ones finished?"  → curious status "Mission update", big  [calm]
+34:30  You said to Boop: "did anything fail?"  → curious status "Take a peek", big  [calm]
+39:38  claude is still working on "docs" (landing), a very long turn.  → calm notice, small  [calm]
+43:40  claude is still working on "docs" (landing), a very long turn.  → determined, small  [calm]
+49:04  claude is still working on "docs" (landing), a very long turn.  → determined, small  [calm]
+54:02  claude is still working on "docs" (landing), a very long turn.  → focused, small  [calm]
+59:13  claude is still working on "docs" (landing), a very long turn.  → focused, small  [calm]
+60:10  Nothing has happened for 25 min; claude sits idle on "totals" (landing).  → none  [calm]
+88:22  Nothing has happened for 53 min; claude sits idle on "totals" (landing).  → none  [calm]
+94:00  You said to Boop: "did anything fail?"  → curious status "A fresh look", big  [calm]
+@2:00 react {"reason":"you locked the Mac","reply":"wave","say":{},"mood":"calm","loops":1}
+@7:34 react {"reason":"working 7 min","say":{},"mood":"focused","loops":1}
+@13:17 react {"reason":"working 13 min","say":{},"mood":"focused","loops":1}
+@18:49 react {"reason":"working 18 min","say":{},"mood":"determined","loops":1}
+@23:00 react {"reason":"working 22 min","say":{},"mood":"determined","loops":1}
+@27:45 react {"reason":"working 27 min","say":{},"mood":"focused","loops":1}
+@32:00 react {"reason":"you unlocked it","reply":"greet-sway","say":{},"mood":"calm","loops":1}
+@32:30 react {"sign":"totals: failed :(","reply":"status","show":"drawer","say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@33:30 react {"sign":"badge: done!","reply":"status","say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@34:30 react {"sign":"totals: failed :(","reply":"status","say":{"take":"phrase.mix.status.en010__curious"},"mood":"curious","loops":3}
+@39:38 notice {"sign":"badge has news","reason":"badge, 33 min ago","say":{},"mood":"calm","loops":1}
+@43:40 react {"reason":"working 43 min","say":{},"mood":"determined","loops":1}
+@49:04 react {"reason":"working 48 min","say":{},"mood":"determined","loops":1}
+@54:02 react {"reason":"working 53 min","say":{},"mood":"focused","loops":1}
+@59:13 react {"reason":"working 59 min","say":{},"mood":"focused","loops":1}
+@94:00 react {"sign":"totals: failed :(","reply":"status","say":{"take":"phrase.mix.status.en018__curious"},"mood":"curious","loops":3}
+
+== 302-a-request-held-away-gets-a-nod.json
+2:10  You held a finger on Boop's needs-you screen, to stop it showing; the agent still waits.  → calm yes, small  [calm]
+@2:10 react {"sign":"take ur time","reply":"yes","say":{},"mood":"calm","loops":1}
+
+== 303-a-thread-that-asked-you-is-not-done.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+6:00  claude finished turn 1 on "landing": done, a very long turn, 1 tool call, saying it's done, asking you something.  → proud success "Ooh, that felt good", medium  [happy]
+24:27  Nothing has happened for 18 min; claude sits idle on "landing".  → none notice, small  [happy]
+50:01  Nothing has happened for 44 min; claude sits idle on "landing".  → none  [calm]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@6:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en081__proud"},"mood":"proud","loops":2}
+@7:00 react {"reply":"tap","mood":"calm","loops":1}
+@24:27 notice {"sign":"landing asked u","reason":"18 min ago","say":{},"mood":"happy","loops":1}
+
+== 310-most-of-it-is-not-all-of-it.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+12:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, saying part of it isn't working.  → proud success, small  [happy]
+40:10  Nothing has happened for 28 min; claude sits idle on "landing".  → none notice, small  [happy]
+56:00  Nothing has happened for 44 min; claude sits idle on "landing".  → none  [calm]
+60:00  You asked claude on "landing" in a few words.  → none  [calm]
+64:19  claude is still working on "landing", a long turn.  → focused, small  [calm]
+68:53  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+72:00  claude finished turn 2 on "landing": done, a very long turn, 2 tool calls, saying part of it isn't working.  → excited success, small  [happy]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@12:00 task_complete {"outcome":"success","sign":"Landing: most of it.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"proud","loops":1}
+@40:10 notice {"sign":"peek at landing","reason":"28 min ago","say":{},"mood":"happy","loops":1}
+@64:19 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@68:53 react {"reason":"working 8 min","say":{},"mood":"focused","loops":1}
+@72:00 task_complete {"outcome":"success","sign":"Landing: nearly there.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{},"mood":"excited","loops":1}
+
+== 311-a-give-up-is-no-answer.json
+0:00  You asked claude on "landing" in a sentence.  → none  [calm]
+4:00  claude finished turn 1 on "landing": done, a long turn, 2 tool calls, giving up, saying it couldn't finish.  → none tilt, small  [calm]
+20:00  You asked claude on "landing" in a few words.  → none  [calm]
+24:00  claude finished turn 2 on "landing": done, a long turn, 2 tool calls, only answering.  → none relieved nod, small  [calm]
+@4:00 react {"reason":"stopped there","reply":"tilt","say":{},"mood":"curious","loops":1}
+@24:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+
+== 312-done-over-an-old-red-check.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+9:10  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+13:46  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+17:00  claude's tests failed on "landing".  → determined "Uh oh. The tests failed", small  [calm]
+18:00  claude finished turn 1 on "landing": failed, a very long turn, 2 tool calls, after a failed check, saying it's done.  → none tilt, small  [calm]
+40:00  You asked claude on "landing" in a few words.  → none  [calm]
+44:45  claude is still working on "landing", a long turn.  → focused, small  [calm]
+46:00  claude's tests failed on "landing", the 2nd in a row.  → deadpan, medium  [cross]
+47:00  claude finished turn 2 on "landing": failed, a very long turn, 2 tool calls, after a failed check, saying it's done.  → none tilt, small  [cross]
+60:00  You asked claude on "landing" in a few words.  → none  [calm]
+64:26  claude is still working on "landing", a long turn.  → focused, small  [calm]
+66:00  claude's tests failed on "landing", the 3rd in a row.  → silent_scream "That needs a rethink", medium  [cross]
+67:00  claude finished turn 3 on "landing": failed, a very long turn, 2 tool calls, after a failed check.  → faint failure "Oh, come on", big  [sad]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@9:10 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@13:46 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@17:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__calm"},"mood":"determined","loops":1}
+@18:00 react {"reason":"a check is red","reply":"tilt","say":{},"mood":"curious","loops":1}
+@44:45 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@46:00 react {"sign":"Again, the tests. Hmm.","reason":"tests failed again","low":true,"say":{},"mood":"deadpan","loops":2}
+@47:00 react {"reason":"a check is red","reply":"tilt","say":{},"mood":"grumpy","loops":1}
+@64:26 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@66:00 react {"reason":"still failing","say":{"take":"sentence.mix.upset.en027__silent_scream"},"mood":"silent_scream","loops":2}
+@67:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"landing"},"say":{"take":"phrase.frustration.oh-come-on__sad"},"mood":"faint","loops":3}
+
+== 313-what-it-looked-up-is-an-answer.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+6:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, only answering.  → none relieved nod, small  [calm]
+20:00  You asked claude on "landing" in a few words.  → none  [calm]
+24:36  claude is still working on "landing", a long turn.  → focused, small  [calm]
+26:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call.  → none relieved nod, small  [calm]
+40:00  You asked claude on "landing" in a few words.  → none  [calm]
+44:19  claude is still working on "landing", a long turn.  → focused, small  [calm]
+48:53  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+50:00  claude finished turn 3 on "landing": done, a very long turn, 1 tool call, saying it's done.  → proud success "And the crowd goes wild", medium, asks: high five  [happy]
+60:00  You asked claude on "landing" in a few words.  → none  [happy]
+64:26  claude is still working on "landing", a long turn.  → focused, small  [happy]
+66:00  claude finished turn 4 on "landing": done, a very long turn, 1 tool call.  → excited success "Done", medium, asks: none  [proud]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@6:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@24:36 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@26:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@44:19 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@48:53 react {"reason":"working 8 min","say":{},"mood":"focused","loops":1}
+@50:00 task_complete {"outcome":"success","invite":{"skit":"win","pose":"palm","touch":"tap","payoff":"highfive","label":"tap","ms":12000,"say":"sentence.payoff.boom__happy"},"who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en096__proud"},"mood":"proud","loops":2}
+@64:26 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@66:00 task_complete {"outcome":"success","sign":"Ta-da! Landing, finished.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"word.success.done__happy"},"mood":"excited","loops":2}
+
+== 314-a-push-proves-only-the-push.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+4:50  claude is still working on "landing", a long turn.  → focused, small  [calm]
+5:10  claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed.  → pleased "Shipped! Woo!", medium  [calm]
+10:53  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+16:25  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+18:00  claude finished turn 1 on "landing": done, a very long turn, 2 tool calls, saying part of it isn't working.  → none tilt, small  [calm]
+40:00  You asked claude on "landing" in a few words.  → none  [calm]
+44:45  claude is still working on "landing", a long turn.  → focused, small  [calm]
+49:13  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+53:48  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+58:00  claude finished turn 2 on "landing": done, a very long turn, 1 tool call, giving up, saying it couldn't finish.  → none tilt, small  [calm]
+75:37  Nothing has happened for 17 min; claude sits idle on "landing".  → none notice, small  [calm]
+80:00  You asked claude on "landing" in a sentence.  → none  [calm]
+84:27  claude is still working on "landing", a long turn.  → focused, small  [calm]
+89:29  claude is still working on "landing", a very long turn.  → focused, small  [calm]
+95:11  claude is still working on "landing", a very long turn.  → determined, small  [calm]
+98:00  claude finished turn 3 on "landing": done, a very long turn, 1 tool call, saying part of it isn't working.  → none tilt, small  [calm]
+@4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@5:10 react {"reason":"push went out","say":{"take":"sentence.ship.shipped__happy"},"mood":"pleased","loops":2}
+@10:53 react {"reason":"working 10 min","say":{},"mood":"focused","loops":1}
+@16:25 react {"reason":"working 16 min","say":{},"mood":"determined","loops":1}
+@18:00 react {"reason":"not all done yet","reply":"tilt","say":{},"mood":"curious","loops":1}
+@44:45 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@49:13 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@53:48 react {"reason":"working 13 min","say":{},"mood":"determined","loops":1}
+@58:00 react {"reason":"stopped there","reply":"tilt","say":{},"mood":"curious","loops":1}
+@75:37 notice {"sign":"peek at landing","reason":"17 min ago","say":{},"mood":"calm","loops":1}
+@84:27 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@89:29 react {"reason":"working 9 min","say":{},"mood":"focused","loops":1}
+@95:11 react {"reason":"working 15 min","say":{},"mood":"determined","loops":1}
+@98:00 react {"reason":"not all done yet","reply":"tilt","say":{},"mood":"curious","loops":1}
+
+== 315-ok-is-not-always-a-yes.json
+0:00  You asked claude on "landing" in a few words.  → none  [calm]
+1:20  You said to Boop: "ok"  → amused no "Negative", medium  [calm]
+2:00  You said to Boop: "ok thanks"  → happy thanks "Aww Prego!", medium  [happy]
+2:40  You said to Boop: "sure, I love you"  → affectionate thanks "Eep! Love", medium  [happy]
+3:20  You said to Boop: "yes, do it"  → smug no "No way", big  [happy]
+4:00  You said to Boop: "who's that"  → curious status "Tiny report", big  [happy]
+4:40  You said to Boop: "ok shh"  → calm hush "Hush", medium  [happy]
+@1:20 react {"sign":"ask them!","reply":"no","say":{"take":"word.mix.no.en001__amused"},"mood":"amused","loops":2}
+@2:00 react {"sign":"anytime!","reason":"Boop's happy now","reply":"thanks","say":{"take":"nonverbal.talk-love.aww__happy","then":"word.globe.thanks.it001__happy"},"mood":"happy","loops":2}
+@2:40 react {"sign":"love u too","reply":"thanks","say":{"take":"nonverbal.delight.eep__happy","then":"word.talk-love.love__happy"},"mood":"affectionate","loops":2}
+@3:20 react {"sign":"that's ur job","reply":"no","say":{"take":"phrase.talk-no.no-way__calm"},"mood":"smug","loops":3}
+@4:00 react {"sign":"claude needs you","reply":"status","say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@4:40 react {"sign":"ok... sorry","reply":"hush","say":{"take":"word.mix.hush.en002__calm"},"mood":"calm","loops":2}
+
+== 316-which-one-was-that.json
+4:00  claude finished turn 1 on "docs" (landing): done, a long turn, 1 tool call.  → happy success "Easy peasy", small  [happy]
+4:20  You said to Boop: "which one was that?"  → curious status "Mission update", big  [happy]
+6:00  You said to Boop: "did I miss anything"  → curious status "Tiny report", big  [happy]
+11:43  claude is still working on "billing" (landing), a very long turn.  → focused, small  [happy]
+17:15  claude is still working on "billing" (landing), a very long turn.  → focused, small  [happy]
+20:00  You said to Boop: "did it work?"  → curious status "Over this way", big  [happy]
+@4:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"docs"},"say":{"take":"phrase.mix.win.en006__happy"},"mood":"happy","loops":1}
+@4:20 react {"sign":"docs: done!","reply":"status","say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+@6:00 react {"sign":"docs: done!","reply":"status","say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@11:43 react {"reason":"working 11 min","say":{},"mood":"focused","loops":1}
+@17:15 react {"reason":"working 17 min","say":{},"mood":"focused","loops":1}
+@20:00 react {"sign":"docs: done!","reply":"status","say":{"take":"phrase.mix.status.en037__curious"},"mood":"curious","loops":3}
+
+== 317-the-thread-you-named.json
+3:30  You said to Boop: "how's the login redirect thing going?"  → curious status "Tiny report", big  [calm]
+4:30  You said to Boop: "is the rate limit done?"  → curious status "Peek", medium  [calm]
+5:30  You said to Boop: "how's login going?"  → curious status "Mission update", big  [calm]
+@3:30 react {"sign":"login-redirect: 3 min in","reply":"status","low":true,"say":{"take":"phrase.return.tiny-report__calm"},"mood":"curious","loops":3}
+@4:30 react {"sign":"rate-limit: 4 min in","reply":"status","low":true,"say":{"take":"word.search.peek__calm"},"mood":"curious","loops":2}
+@5:30 react {"sign":"2 working","reply":"status","say":{"take":"phrase.return.mission-update__calm"},"mood":"curious","loops":3}
+
+== 318-ways-to-ask-for-quiet.json
+1:00  You said to Boop: "don't bother me for a bit"  → calm hush, medium  [calm]
+24:21  Nothing has happened for 23 min; claude sits idle on "landing".  → none  [calm]
+40:00  You said to Boop: "one sec, phone's ringing"  → calm hush, medium  [calm]
+58:27  Nothing has happened for 18 min; claude sits idle on "landing".  → none  [calm]
+80:00  You said to Boop: "shut up"  → wounded hush, medium  [sad]
+@1:00 react {"sign":"*zips lips*","reply":"hush","say":{},"mood":"calm","loops":2}
+@40:00 react {"sign":"ok, shh","reply":"hush","say":{},"mood":"calm","loops":2}
+@80:00 react {"sign":"ok. :(","reply":"hush","say":{},"mood":"wounded","loops":2}
+
+== 319-small-words-that-mean-a-lot.json
+1:00  You said to Boop: "phew"  → happy thanks "Good stuff", big  [happy]
+2:00  You said to Boop: "yikes"  → affectionate comfort "Aww... Hug", medium  [happy]
+3:00  You said to Boop: "codex is on fire today"  → proud thanks "Right back atcha!", big  [happy]
+4:00  You said to Boop: "prod is on fire"  → calm comfort "Softly", medium  [happy]
+5:00  You said to Boop: "we launch on thursday and I'm terrified"  → affectionate comfort "Slowly", medium  [happy]
+6:00  You said to Boop: "lunch"  → calm bye "See you next time", big  [happy]
+@1:00 react {"sign":"go you!","reason":"Boop's happy now","reply":"thanks","say":{"take":"phrase.success.good-stuff__happy"},"mood":"happy","loops":3}
+@2:00 react {"sign":"there there","reply":"comfort","say":{"take":"nonverbal.deflate.aww__calm","then":"word.talk-comfort.hug__calm"},"mood":"affectionate","loops":2}
+@3:00 react {"sign":"hehe thx","reply":"thanks","say":{"take":"phrase.mix.thanks.en002__proud"},"mood":"proud","loops":3}
+@4:00 react {"sign":"there there","reply":"comfort","say":{"take":"word.mix.comfort.en007__calm"},"mood":"calm","loops":2}
+@5:00 react {"sign":"poor you <3","reply":"comfort","say":{"take":"word.mix.comfort.en005__affectionate"},"mood":"affectionate","loops":2}
+@6:00 react {"sign":"come back, ok?","reply":"bye","say":{"take":"phrase.mix.bye.en017__calm"},"mood":"calm","loops":3}
+
+== 320-a-dream-is-no-answer-to-a-run-of-pokes.json
+2:00  claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.  → excited success, small  [calm]  (expect brain)
+5:00  You stroked Boop.  → excited "Annyeong!", small  [calm]  (expect brain)
+23:27  Nothing has happened for 18 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+49:01  Nothing has happened for 44 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+77:11  Nothing has happened for 72 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+93:01  Nothing has happened for 88 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+112:45  Nothing has happened for 107 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+480:00  You poked Boop.  → excited "Well, hello!", small  [calm]  (expect brain)
+480:01  You poked Boop, the 2nd in a row.  → excited "Hey!", small  [calm]  (expect brain)
+480:02  You poked Boop, the 3rd in a row.  → annoyed "Rrrr...", small  [cross]  (expect brain)
+490:30  You poked Boop.  → grumpy "Why though", small  [cross]  (expect brain)
+518:26  Nothing has happened for 27 min; claude sits idle on "api" (landing).  → excited, small  [calm]  (expect brain)
+525:00  You poked Boop.  → excited "Heyy", small  [calm]  (expect brain)
+538:20  You poked Boop.  → excited "Oh, hello", small  [calm]  (expect brain)
+@2:00 task_complete {"outcome":"success","sign":"Ta-da! Api, finished.","low":true,"who":{"agent":"claude","thread":"api"},"say":{},"mood":"excited","loops":1}
+@5:00 react {"reason":"you stroked Boop","greeting":true,"say":{"take":"word.globe.hello.ko001__excited"},"mood":"excited","loops":1}
+@23:27 react {"say":{},"mood":"excited","loops":1}
+@30:00 react {"reason":"quiet for 10 min"}
+@49:01 react {"say":{},"mood":"excited","loops":1}
+@77:11 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@93:01 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@112:45 react {"reason":"no touch in 1 h","say":{},"mood":"excited","loops":1}
+@480:00 react {"reason":"stroked once","greeting":true,"say":{"take":"phrase.mix.hello.en001__excited"},"mood":"excited","loops":1}
+@480:01 react {"reason":"poked 2 times","say":{"take":"word.talk-ouch.hey__calm"},"mood":"excited","loops":1}
+@480:02 react {"reason":"poked 3 times","say":{"take":"nonverbal.mix.upset.en017__annoyed"},"mood":"annoyed","loops":1}
+@490:30 react {"reason":"you poked Boop","say":{"take":"phrase.frustration.why-though__sad"},"mood":"grumpy","loops":1}
+@518:26 react {"say":{},"mood":"excited","loops":1}
+@525:00 react {"reason":"stroked once","greeting":true,"say":{"take":"nonverbal.talk-hello.heyy__happy"},"mood":"excited","loops":1}
+@538:20 react {"reason":"you poked Boop","say":{"take":"phrase.talk-hello.oh-hello__happy"},"mood":"excited","loops":1}
+
+== 36-talk-when-grumpy.json
+0:00  You poked Boop.  → curious "Oh, hello", small  [calm]
+0:00  You poked Boop, the 2nd in a row.  → annoyed "Ahi!", small  [calm]
+0:00  You poked Boop, the 3rd in a row.  → amused "You little rascal", medium  [calm]
+0:00  You poked Boop, the 4th in a row.  → grumpy "Be nice", small  [cross]
+0:10  You said to Boop: "sorry buddy, you're doing great"  → calm thanks "Okay, okay. Friends again", big  [calm]
+@0:00 react {"reason":"you poked Boop","greeting":true,"say":{"take":"phrase.talk-hello.oh-hello__calm"},"mood":"curious","loops":1}
+@0:00 react {"reason":"poked 2 times","say":{"take":"word.globe.ouch.it001__annoyed"},"mood":"annoyed","loops":1}
+@0:00 react {"reason":"poked 3 times","say":{"take":"phrase.mix.hehe.en005__amused"},"mood":"amused","loops":2}
+@0:00 react {"reason":"poked 4 times","say":{"take":"phrase.talk-ouch.be-nice__sad"},"mood":"grumpy","loops":1}
+@0:10 react {"reason":"Boop's calm now","reply":"thanks","say":{"take":"sentence.madeup.friends__calm"},"mood":"calm","loops":3}
+
+== 40-talk-garbled-words.json
+0:20  You said to Boop: "um okay"  → happy yes "Mhm mhm! Sure", medium  [calm]
+0:50  You said to Boop: "the uh so if we"  → curious nod "Mm-hm", medium  [calm]
+@0:20 react {"sign":"uh-huh","reply":"yes","say":{"take":"nonverbal.mix.yes.en005__happy","then":"word.talk-yes.sure__happy"},"mood":"happy","loops":2}
+@0:50 react {"sign":"mm-hm","reply":"nod","say":{"take":"nonverbal.delight.mm-hm__calm"},"mood":"curious","loops":2}
+
+== 43-failed-turn-sounds-upbeat.json
+0:00  You asked claude on "landing" about tests, in a sentence.  → none  [calm]
+2:00  claude's tests failed on "landing".  → annoyed "Uh oh. The tests failed", small  [calm]
+2:30  claude finished turn 1 on "landing": failed, a long turn, 1 tool call, after a failed check, saying it's done, cheerful.  → none tilt, small  [calm]
+7:00  claude finished turn 2 on "landing": failed, a long turn, 1 tool call.  → grumpy failure "Rats", big  [cross]
+@2:00 react {"reason":"tests failed","say":{"take":"sentence.oops.tests__sad"},"mood":"annoyed","loops":1}
+@2:30 react {"reason":"a check is red","reply":"tilt","say":{},"mood":"curious","loops":1}
+@7:00 task_complete {"outcome":"failure","sign":"So much for landing. Hmph.","low":true,"who":{"agent":"claude","thread":"landing"},"say":{"take":"word.mix.upset.en009__grumpy"},"mood":"grumpy","loops":3}
+
+== 63-back-after-a-long-break.json
+180:00  You came back to the Mac after 3 hours away.  → affectionate wake up "There you are. I missed us", medium  [happy]
+@180:00 wake_up {"reason":"you were away 3 h","greeting":true,"say":{"take":"sentence.mix.back.en084__affectionate"},"mood":"affectionate","loops":2}
+
+== 76-idle-check-in.json
+0:30  claude finished turn 1 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
+23:51  Nothing has happened for 23 min; claude sits idle on "landing".  → none notice, small  [calm]
+48:00  Nothing has happened for 47 min; claude sits idle on "landing".  → none  [calm]
+@0:30 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
+@23:51 notice {"sign":"landing: go see","reason":"23 min ago","say":{},"mood":"calm","loops":1}
+
+== 92-button-hands-over.json
+0:10  claude finished turn 1 on "old" (landing): done, a short turn, no tool calls.  → excited fuller nod, small  [calm]  (expect brain)
+@0:10 react {"reply":"nod-full","say":{},"mood":"excited","loops":1}
+
+== 93-helpers.json
+1:00  claude finished turn 1 on "landing": done, a long turn, no tool calls.  → excited relieved nod, small  [calm]  (expect brain)
+@1:00 react {"reply":"nod-relieved","say":{},"mood":"excited","loops":1}
+
+== 97-dream.json
+2:00  claude finished turn 1 on "api" (landing): done, a long turn, 1 tool call.  → proud success "Done. Scooting over", small  [happy]
+5:00  You stroked Boop.  → affectionate "Waving at you!", small  [happy]
+12:00  claude's tests failed on "api" (landing).  → determined, small  [happy]
+17:32  claude is still working on "api" (landing), a very long turn, running tests.  → focused, small  [happy]
+21:43  claude is still working on "api" (landing), a very long turn, running tests.  → focused, small  [happy]
+26:28  claude is still working on "api" (landing), a very long turn, running tests.  → determined, small  [happy]
+30:56  claude is still working on "api" (landing), a very long turn, running tests.  → determined, small  [happy]
+35:31  claude is still working on "api" (landing), a very long turn, running tests.  → focused, small  [calm]
+40:00  claude finished turn 2 on "api" (landing): failed, a very long turn, 1 tool call, after a failed check.  → faint failure "All that work, and it broke", big  [sad]
+45:00  You stroked Boop.  → sad "A bit better. Kind words help", small  [sad]
+50:00  You poked Boop.  → sad "Hey!", small  [sad]
+76:12  Nothing has happened for 26 min; claude sits idle on "api" (landing).  → none notice, small  [calm]
+103:02  Nothing has happened for 53 min; claude sits idle on "api" (landing).  → none  [calm]
+127:31  Nothing has happened for 77 min; claude sits idle on "api" (landing).  → none  [calm]
+144:48  Nothing has happened for 94 min; claude sits idle on "api" (landing).  → none  [calm]
+162:34  Nothing has happened for 112 min; claude sits idle on "api" (landing).  → none  [calm]
+960:00  You asked claude on "api" (landing) in a few words.  → none  [calm]
+964:48  claude is still working on "api" (landing), a long turn.  → focused, small  [calm]
+965:00  claude finished turn 3 on "api" (landing): done, a very long turn, 1 tool call.  → proud success "Very nice", medium  [happy]
+1080:00  You came back to the Mac after 15 hours away.  → affectionate wake up "I saved you a big hello", medium  [happy]
+1081:00  You poked Boop.  → mischievous "Tee hee!", small  [happy]
+@2:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"api"},"say":{"take":"sentence.mix.win.en084__proud"},"mood":"proud","loops":1}
+@5:00 react {"reason":"you stroked Boop","greeting":true,"say":{"take":"phrase.mix.hello.en013__affectionate"},"mood":"affectionate","loops":1}
+@12:00 react {"sign":"Bonk. The tests fell over.","reason":"tests failed","low":true,"say":{},"mood":"determined","loops":1}
+@17:32 react {"reason":"working 7 min","say":{},"mood":"focused","loops":1}
+@21:43 react {"reason":"working 11 min","say":{},"mood":"focused","loops":1}
+@26:28 react {"reason":"working 16 min","say":{},"mood":"determined","loops":1}
+@30:56 react {"reason":"working 20 min","say":{},"mood":"determined","loops":1}
+@35:31 react {"reason":"working 25 min","say":{},"mood":"focused","loops":1}
+@40:00 task_complete {"outcome":"failure","who":{"agent":"claude","thread":"api"},"say":{"take":"sentence.upset.all-that__sad"},"mood":"faint","loops":3}
+@45:00 react {"reason":"you stroked Boop","say":{"take":"sentence.sad.kind-words__sad"},"mood":"sad","loops":1}
+@50:00 react {"reason":"you poked Boop","say":{"take":"word.talk-ouch.hey__sad"},"mood":"sad","loops":1}
+@76:12 notice {"sign":"api has news","reason":"api, 36 min ago","say":{},"mood":"calm","loops":1}
+@110:00 react {"reason":"quiet for 1 h"}
+@964:48 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
+@965:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"api"},"say":{"take":"phrase.mix.win.en008__proud"},"mood":"proud","loops":2}
+@1025:00 react {"reason":"quiet for 1 h"}
+@1080:00 wake_up {"sign":"epic dreams","reason":"stroked 2 times","greeting":true,"say":{"take":"sentence.mix.back.en088__affectionate"},"mood":"affectionate","loops":2}
+@1081:00 react {"reason":"you poked Boop","say":{"take":"phrase.mix.hehe.en001__mischievous"},"mood":"mischievous","loops":1}
+
+== 99-stroke-calms.json
+0:00  You poked Boop while it slept.  → curious "I'm awake. Mostly", small  [calm]
+0:00  You poked Boop, the 2nd in a row.  → annoyed "Yelp!", small  [calm]
+0:00  You poked Boop, the 3rd in a row.  → faint "I'm a bit deflated", medium  [calm]
+0:00  You poked Boop, the 4th in a row.  → grumpy "Basta", small  [cross]
+0:08  You stroked Boop.  → calm "Fine. I forgive you", small  [calm]
+3:00  You shook Boop.  → surprised "Oof", small  [calm]
+6:00  You swiped Boop, a quick stroke.  → affectionate, small  [calm]
+@0:00 react {"reason":"you woke Boop","greeting":true,"say":{"take":"sentence.mix.woken.en007__curious"},"mood":"curious","loops":1}
+@0:00 react {"reason":"poked 2 times","say":{"take":"nonverbal.mix.ouch.en005__annoyed"},"mood":"annoyed","loops":1}
+@0:00 react {"reason":"poked 3 times","say":{"take":"sentence.mix.upset.en021__faint"},"mood":"faint","loops":2}
+@0:00 react {"reason":"poked 4 times","say":{"take":"borrowed.basta__sad"},"mood":"grumpy","loops":1}
+@0:08 react {"reason":"you stroked Boop","say":{"take":"sentence.madeup.forgive__calm"},"mood":"calm","loops":1}
+@3:00 react {"reason":"you shook Boop","say":{"take":"nonverbal.talk-ouch.oof__calm"},"mood":"surprised","loops":1}
+@6:00 react {"say":{},"mood":"affectionate","loops":1}

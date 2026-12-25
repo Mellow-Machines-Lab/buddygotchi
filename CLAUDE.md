@@ -65,6 +65,7 @@ the owner's. For agents:
 git submodule update --init                           # first, in every new worktree
 make -C internal build                                # everything Swift
 make -C internal quick                                # while you work: the Swift and firmware tests, 2.5 to 3.5 min
+make -C internal behaviour                            # everything Boop does in the eval scenarios, against its recording
 make -C internal check                                # the tests that need no board or camera; not the board's build
 make -C internal boards                               # the board's firmware, as CI builds it
 make -C internal test                                 # the Swift tests
@@ -261,4 +262,10 @@ test again on a branch of its own, also only when the owner asks.
 
 The `tune` skill is for behaviour: it reads a day of the owner's real use,
 tries small fixes in the steering files, and gives the owner a page to
-accept or reject each one. It changes nothing before that answer.
+accept or reject each one. It changes nothing before that answer. Run it
+only when the owner asks.
+
+A change to what Boop does runs `make -C internal behaviour`. Read every
+line that differs: one you didn't mean is a regression. When all are
+meant, record it (`RECORD=1`) in the same commit
+([internal/EVALS.md](internal/EVALS.md) §6).
