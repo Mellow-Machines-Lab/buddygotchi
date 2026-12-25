@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 46e35cdc7c6359ff -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 37c99e23ba987f0e -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -763,8 +763,8 @@ a real ask, Boop shrugs, and still accepts a late answer for up to half an hour.
 <td>The Mac says &quot;Hit its limit&quot;, and later that the agent is back</td>
 </tr>
 <tr>
-<td class="wrap">An agent stops because you are signed out of it</td>
-<td>A curious look, &quot;Claude is signed out&quot;, and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed</td>
+<td class="wrap">An agent stops because it can't use its account: you are signed out, most often</td>
+<td>A curious look, &quot;Claude can't get in&quot;, and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed</td>
 </tr>
 <tr>
 <td class="wrap">You answer an agent quickly</td>
@@ -1544,8 +1544,8 @@ to the agent.</p>
 <td>&quot;… is done&quot; and the same words, then a green tick</td>
 </tr>
 <tr>
-<td>Is signed out</td>
-<td>&quot;Claude is signed out&quot;, &quot;Sign in to carry on&quot;, in amber, on one agent for all of them</td>
+<td>Can't use its account</td>
+<td>&quot;Claude can't get in&quot;, &quot;Its account needs a look&quot;, in amber, on one agent for all of them</td>
 <td>As one that needs you</td>
 </tr>
 <tr>
@@ -1571,7 +1571,7 @@ full-screen app it hides, and one that needs you peeks in.</p>
 <summary>What the menu bar can say (with the stack off)</summary>
 <p>One thing at a time, the first that applies:</p>
 <ol>
-<li>&quot;Landing page needs you&quot;, &quot;has a question&quot;, &quot;has a plan&quot;, &quot;Claude is signed out&quot;, or &quot;3 need you&quot;</li>
+<li>&quot;Landing page needs you&quot;, &quot;has a question&quot;, &quot;has a plan&quot;, &quot;Claude can't get in&quot;, or &quot;3 need you&quot;</li>
 <li>A sound wave while you talk, then &quot;Thinking&quot;</li>
 <li>&quot;Landing page is done&quot; or &quot;hit its limit&quot;, for 5 seconds; &quot;stopped&quot; stays until you look</li>
 <li>&quot;Claude has 8% left&quot;, once, for 8 seconds</li>
@@ -3918,7 +3918,7 @@ belong to one of them.</p>
 </tr>
 <tr>
 <td>signed out</td>
-<td>An agent's turn stopped because you are not signed in to it (<code>Finish.How.signedOut</code>)</td>
+<td>An agent's turn stopped because it can't use its account. You are signed out, or the account is on hold or not verified: Boop can't tell which, so it says &quot;Claude can't get in&quot; (<code>Finish.How.signedOut</code>)</td>
 <td>failed, logged out</td>
 <td><code>error</code> <code>auth</code></td>
 </tr>
@@ -5106,7 +5106,7 @@ place and size.</p>
 <tr>
 <td class="wrap">Limits, signed out, the reply's first line</td>
 <td><span class="tag">built, check in the app</span></td>
-<td>New on 2026-12-24. Claude's count was read live from Claude Code. Codex's was read live too, but its last count was weeks old. Open: neither compared with the agent's own usage page; no real signed-out turn seen yet, and an account on hold or not verified would read as signed out too.</td>
+<td>New on 2026-12-24. Claude's count was read live from Claude Code. Codex's was read live too, but its last count was weeks old. Open: neither compared with the agent's own usage page; no real signed-out turn seen yet, and Boop can't tell it from an account on hold, so its words fit both.</td>
 </tr>
 <tr>
 <td class="wrap">Face and shape passes</td>

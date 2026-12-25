@@ -103,7 +103,7 @@ belong to one of them.
 | condition | A signal that is still true, from its start to its end: raining, on a call | state, status | `signals.open` |
 | unseen | A start or an end Boop did not see happen, so it is no news. The value says why (`Signal.unseen`) | closed | `unseen` |
 | limit | How much of a plan an agent may use in a stretch of time. Boop says what is left, never what is used (`LimitsSource`) | quota, usage, budget (that is the writer's) | the signals `claude_low`, `codex_out` and others |
-| signed out | An agent's turn stopped because you are not signed in to it (`Finish.How.signedOut`) | failed, logged out | `error` `auth` |
+| signed out | An agent's turn stopped because it can't use its account. You are signed out, or the account is on hold or not verified: Boop can't tell which, so it says "Claude can't get in" (`Finish.How.signedOut`) | failed, logged out | `error` `auth` |
 | app category | The kind of app in front: code, writing, video, social and others. Never its name (`FrontAppSource`) | app, front app | the signal `app`, `category` |
 | focus | Your work kept up as the main thing, short looks elsewhere included | deep work, flow | the signal `focus` |
 | work stretch, break | Your time at the Mac with no real break, and the rest after an hour or more of it (`StretchSource`) | session, streak | the signals `stretch`, `break` |

@@ -83,7 +83,7 @@ You can also talk or type to Boop from here, hush it for half an hour, or read w
 | Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Larger, amber light, a bubble |
 | Works | Its current step, or "Working for 12 minutes" | Awake on its own light |
 | Just finished | What it said: its own words for the result, else the first line of its reply. "Done" with neither | "… is done" and the same words, then a green tick |
-| Is signed out | "Claude is signed out", "Sign in to carry on", in amber, on one agent for all of them | As one that needs you |
+| Can't use its account | "Claude can't get in", "Its account needs a look", in amber, on one agent for all of them | As one that needs you |
 | Failed or stopped | "Stopped", "You stopped it", "Hit its limit" | A bubble, then the same tick |
 | Rests | "Resting for 2 hours" | Asleep |
 
@@ -102,7 +102,7 @@ full-screen app it hides, and one that needs you peeks in.
 
 One thing at a time, the first that applies:
 
-1. "Landing page needs you", "has a question", "has a plan", "Claude is signed out", or "3 need you"
+1. "Landing page needs you", "has a question", "has a plan", "Claude can't get in", or "3 need you"
 2. A sound wave while you talk, then "Thinking"
 3. "Landing page is done" or "hit its limit", for 5 seconds; "stopped" stays until you look
 4. "Claude has 8% left", once, for 8 seconds
