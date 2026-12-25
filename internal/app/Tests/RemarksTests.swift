@@ -452,6 +452,7 @@ final class RemarksTests: XCTestCase {
             played(last: 1, "skipped", why: "late")
             XCTAssertEqual(skipped.flatMap { runtime.harness.log.view(now: now).ended($0.seq) }?["outcome"]?.string, "failed")
             XCTAssertNil(normals()?.skitsSinceRemark, "a remark skipped counts for nothing")
+            XCTAssertEqual(normals()?.days.last?.remarks ?? [], [], "nor does it rest")
 
             // The next win: the remark again, which plays.
             clock.now += 60_000
@@ -466,6 +467,7 @@ final class RemarksTests: XCTestCase {
             XCTAssertTrue(Signs.remark(RuntimeTests.steering.signs, "fast").contains(words ?? ""), "\(fast)")
             XCTAssertEqual(record()?[Normals.remarkFact]?.string, "fast")
             XCTAssertEqual(normals()?.skitsSinceRemark, 0)
+            XCTAssertEqual(normals()?.days.last?.remarks, ["fast"], "played, so it rests")
 
             // The next two skits: none, though the second just passed your best day.
             for n in 1...2 {
