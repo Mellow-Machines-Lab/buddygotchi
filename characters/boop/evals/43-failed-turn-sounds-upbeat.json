@@ -1,5 +1,6 @@
 {
   "name": "A red check is never a win, however upbeat the message",
+  "area": "finishes",
   "case": "The agent's tests fail and it ends its turn anyway, cheerfully saying it's all done and working great: the check and the agent disagree, so Boop tilts its head, and never cheers. Later a turn fails outright on an error, with no message at all: a failure.",
   "always": true,
   "why": "MomentRule.finish: a turn whose last check failed counts as failed, and a message that says it's done makes it a tilt (doneOverRed), never a success",

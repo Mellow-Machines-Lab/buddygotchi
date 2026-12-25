@@ -1,5 +1,6 @@
 {
   "name": "Told to hush, Boop plays and grumbles in silence",
+  "area": "quiet",
   "case": "The person asks Boop to be quiet, and later pokes it three times quickly, then once more. It pulls every face it would, and says nothing at all.",
   "why": "2026-12-25: a play-act is a medium Moment, and only small ones were silent under a hush, so the third poke laughed out loud (MomentOutput.silent).",
   "steps": [

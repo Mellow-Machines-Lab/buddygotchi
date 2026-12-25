@@ -1,5 +1,6 @@
 {
   "name": "Up late: one good night, then small waves",
+  "area": "comings",
   "case": "The person locks the Mac at 21:50, comes back, and locks it at 22:30, 23:00 and midnight, a few minutes each time. The lock at 22:30 is the night's first: Boop says good night. The two after it get a small silent wave. A good night at every lock would be one goodbye too many, and none at 22:30 would miss the real one.",
   "why": "The pack's manners: `[lock said]` is a good night at a lock in the last 3 hours (`MomentOutput.saidGoodNight`), above `[lock night resting]`.",
   "scripted": true,

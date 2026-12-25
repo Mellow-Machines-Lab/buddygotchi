@@ -1,5 +1,6 @@
 {
   "name": "Calm down is no order to be quiet",
+  "area": "talk",
   "case": "Four pokes make Boop cross and you say \"calm down buddy\". It hears you and stays cross, but nobody asked it to be silent: a turn that fails after it still gets a word out loud. \"Not a word\" is an order, and the next one gets only a face.",
   "why": "words.md: calm down is a [listen], and only a clear order to be quiet is a [hush], which rests the voice for 30 minutes",
   "steps": [

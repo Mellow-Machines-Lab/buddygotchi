@@ -1,5 +1,6 @@
 {
   "name": "What it looked up is an answer",
+  "area": "finishes",
   "case": "You ask about the build and the site, and the agent looks for minutes and tells you. That is no win: a nod, with no confetti, no word and no high five. A job done with commands alone is a win.",
   "always": true,
   "why": "MomentRule.finish: a turn that made nothing and claims nothing only answers; MessageText.claim: a job it tells is other or done",

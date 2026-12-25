@@ -1,5 +1,6 @@
 {
   "name": "Who needs you, told apart by the end of its name",
+  "area": "talk",
   "case": "Three threads work, two of them named refactor-payment-something. One asks for a yes, and the person asks who needs them: the sign cuts the name in the middle, so the end that tells it from the other stays. Then the other asks too, and the sign names both.",
   "why": "StatusReply.who and Core.shortName: a name is cut once, apart from the others' names, at a word; two that ask are both named",
   "steps": [

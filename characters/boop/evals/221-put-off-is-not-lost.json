@@ -1,5 +1,6 @@
 {
   "name": "A request you put off still waits, and shows again once",
+  "area": "agents",
   "case": "claude on \"api\" asks for a yes while claude also works on \"docs\". The person holds a finger on the request: it leaves the screen. Docs finishes; nothing works now, and Boop stays awake, as api waits still. Half an hour on, the request shows again. The person holds it off a second time, and it doesn't come back.",
   "why": "Core.recall: a request put off shows again once, after Core.putOffMs or as you come back after a while; Core.dozedOff: nothing dozes while a request waits",
   "scripted": true,

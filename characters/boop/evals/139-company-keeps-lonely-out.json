@@ -1,5 +1,6 @@
 {
   "name": "While an agent works, Boop has company: never lonely",
+  "area": "moods",
   "case": "The person sets claude a long job and doesn't touch or talk to Boop for two and a half hours while it works. Boop is never lonely: one quiet spell is not missing you. The working check-ins get their faces, and the finish its own.",
   "why": "lonely comes of closeness alone, over weeks, never of one quiet spell; code offers it only while closeness is low (MoodOutput.mayMiss)",
   "steps": [

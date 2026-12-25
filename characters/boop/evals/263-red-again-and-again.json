@@ -1,5 +1,6 @@
 {
   "name": "Six reds in a row: three rise, then faces, and the fix is a relief",
+  "area": "checks",
   "case": "The tests fail six times in a row, then pass. The third is the one Boop makes something of. The ones after it are the same news: a small face with no fuss. When they pass at last, Boop is glad out loud.",
   "always": true,
   "why": "Skits.checkFailingFrom: the skit plays at exactly the third; LineRoom: past it a word only after a long silence; MomentRule.size",

@@ -1,5 +1,6 @@
 {
   "name": "Nothing plays to a locked Mac",
+  "area": "comings",
   "case": "An agent has finished and the person locks the Mac for a coffee. Boop waves, and then nothing: no sign about the agent that waits, no whim, until the person is back. Nobody would see it.",
   "why": "A locked Mac gets no idle check-in (`TranscriptView.checkIn`) and nothing of Boop's own (`Core.mayBeOwnBeat`), before you count as away.",
   "checks": {

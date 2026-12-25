@@ -1,5 +1,6 @@
 {
   "name": "Asked to act while an agent waits, Boop never says it will",
+  "area": "talk",
   "case": "Claude waits for a yes. The person tells Boop to approve it: it turns that down. Leaving, they are told that one still waits, never that Boop has it.",
   "why": "words.md's when=waiting row; the bye lines tagged waiting",
   "steps": [

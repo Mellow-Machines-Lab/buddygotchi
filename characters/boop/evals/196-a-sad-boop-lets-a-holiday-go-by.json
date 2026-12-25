@@ -1,5 +1,6 @@
 {
   "name": "A sad Boop lets a holiday go by",
+  "area": "days",
   "case": "It is December 24 and Boop is sad. The person pokes it for the first time that day. It answers the poke, and holds up no holiday sign. The next poke is the same.",
   "why": "steering/sign-lines/everyday.md: the [special] lines say what Boop holds up on a special day, and the low one has no words",
   "start": "2026-12-24T14:00",

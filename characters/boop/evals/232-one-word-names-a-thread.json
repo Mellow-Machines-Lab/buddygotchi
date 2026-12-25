@@ -1,5 +1,6 @@
 {
   "name": "One word of its name is enough for a thread",
+  "area": "talk",
   "case": "Two threads work, checkout-form and docs-site. The person asks about \"checkout\", then \"docs\", and gets that thread's time. An ordinary word names neither, so both are counted.",
   "why": "StatusReply.ownWords and words.md's [common]",
   "steps": [

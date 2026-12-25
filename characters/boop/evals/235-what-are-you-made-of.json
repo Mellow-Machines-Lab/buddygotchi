@@ -1,5 +1,6 @@
 {
   "name": "Asked what it is, Boop has an answer of its own",
+  "area": "talk",
   "case": "The person asks the common questions about Boop. Each gets a giggle and its own small answer on the sign, not a shrug.",
   "why": "words.md's hehe about rows and their sign lines",
   "steps": [

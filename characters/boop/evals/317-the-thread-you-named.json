@@ -1,5 +1,6 @@
 {
   "name": "The thread you named, among its cousins",
+  "area": "talk",
   "case": "Three threads share the word login. Boop picks the one that has the most of your words, and a thread called rate limit is not your plan's limit.",
   "why": "StatusReply.matched; words.md: the [status] <thread> limit row above [status limits]",
   "steps": [

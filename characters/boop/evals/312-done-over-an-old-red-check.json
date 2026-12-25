@@ -1,5 +1,6 @@
 {
   "name": "Done, over a check that was red before",
+  "area": "checks",
   "case": "The agent runs all the tests at the end. Two were red already, or it left one red on purpose, and it says it is done. A tilt to look at, and no faint or sad mood. When it claims nothing, a red check is a failure.",
   "always": true,
   "why": "MomentRule.finish and doneOverRed: a red check under a done is no failure, and no win",

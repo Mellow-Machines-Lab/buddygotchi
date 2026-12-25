@@ -1,5 +1,6 @@
 {
   "name": "A turn that ends in only a question isn't finished",
+  "area": "finishes",
   "case": "Claude edits for nine minutes and stops to ask which way to go. Nothing is finished: a small tilt, with no cheer. Asked back, it does the work, says so, and offers more: that is a win.",
   "always": true,
   "why": "MomentRule.finish: a message that is only a question is a reply, whatever the turn edited",

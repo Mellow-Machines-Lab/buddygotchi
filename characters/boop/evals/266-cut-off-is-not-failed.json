@@ -1,5 +1,6 @@
 {
   "name": "A rate limit, a busy server or a lost line isn't the agent failing",
+  "area": "finishes",
   "case": "Three long turns are cut off from outside: by a rate limit, an error at the service, and a lost connection. Each time Boop is briefly sorry, small, with a sign that says what happened. It plays no failure, says nothing, and its mood stays as it was. Later the agent really fails: that is a failure.",
   "always": true,
   "why": "MomentRule.cutOff: the turn stopped; its face is for a moment and its sign says why ([aside cut_off])",

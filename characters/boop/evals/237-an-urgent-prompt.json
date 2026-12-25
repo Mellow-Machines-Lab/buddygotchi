@@ -1,5 +1,6 @@
 {
   "name": "An urgent prompt gets an alert face",
+  "area": "agents",
   "case": "The person tells claude that the importer is down in production. Boop looks set to work, and cheers nothing.",
   "why": "PromptReading's rushed cues; RulesDecision's promptRushed",
   "steps": [

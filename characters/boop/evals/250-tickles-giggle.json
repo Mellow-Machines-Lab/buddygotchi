@@ -1,5 +1,6 @@
 {
   "name": "Tickles that keep coming giggle, and never make it cross",
+  "area": "touch",
   "case": "The person tickles Boop six times, two seconds apart. Each one gets a laughing face and a giggle; from the third, one of them is \"enough!\", laughing. Its mood stays calm all along, and a poke right after is still a friendly one.",
   "why": "A tickle counted as a poke, so three in a row made it cross in silence (TranscriptView.poke, MomentRule.touchWord).",
   "steps": [

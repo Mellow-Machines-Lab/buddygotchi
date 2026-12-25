@@ -1,5 +1,6 @@
 {
   "name": "A red check is old news once the agent has moved on",
+  "area": "checks",
   "case": "The tests are red halfway through a long turn. Claude installs everything again, works on, and ends by saying what is done, with no new test run. That is no failure, and no gold either. A turn that ends right on its red check is one.",
   "always": true,
   "why": "TranscriptView: a red check speaks for the turn until the agent does more than look; MomentRule.finishTags: a check still red is partly",

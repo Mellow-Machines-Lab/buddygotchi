@@ -1,5 +1,6 @@
 {
   "name": "An \"ok\" with more to say, while an agent waits",
+  "area": "talk",
   "case": "An agent waits for your OK. What you say after the \"ok\" is what Boop hears: thanks, love, a hush. A yes with nothing else in it is for the agent, and Boop never gives it.",
   "why": "words.md: the [no agent request when=waiting] row stands under what else the words may say",
   "steps": [

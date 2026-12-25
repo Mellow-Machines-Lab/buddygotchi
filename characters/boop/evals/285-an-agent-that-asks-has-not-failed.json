@@ -1,5 +1,6 @@
 {
   "name": "An agent that stops to ask has not failed",
+  "area": "finishes",
   "case": "Three long turns end in a question that tells of trouble: it needs your OK, the merge was blocked, its last test run is red. Nothing failed for you: it is your turn. A tilt each time, small, and no low mood.",
   "always": true,
   "why": "MessageText.claim: a turn that asks is a question first; MomentRule.finish: so is one whose last check is red",

@@ -194,6 +194,9 @@ public struct Scenario: Sendable {
     }
 
     public var name: String
+    /// The part of Boop's life it is about, one of `AREAS` in
+    /// `internal/tools/behaviour.py`, which checks that each file has one.
+    public var area: String?
     /// The situation and what Boop should do in it, in plain words and
     /// with no harness terms, so the steps can be rewritten to fit it when
     /// the harness changes (the file's `case`).
@@ -293,9 +296,13 @@ public struct Scenario: Sendable {
         guard let name = o["name"] as? String, let story = brief?.judge ?? (o["case"] as? String),
               let why = brief != nil ? "" : (o["why"] as? String), let raw = o["steps"] as? [[String: Any]]
         else { throw bad("needs name, case, why and steps") }
-        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "invites", "here", "closeness"])
+        let unknownKeys = Set(o.keys).subtracting(["signs", "name", "area", "judge", "reasonable", "unreasonable", "case", "why", "always", "scripted", "runs", "gap", "talk", "mood", "checks", "steps", "start", "hatched", "memory", "seed", "days", "invites", "here", "closeness"])
         guard unknownKeys.isEmpty else { throw bad("unknown key \(unknownKeys.sorted().joined(separator: ", "))") }
         self.name = name
+        if let v = o["area"] {
+            guard let text = v as? String else { throw bad("area is a word, like touch") }
+            area = text
+        }
         self.story = story
         self.why = why
         always = o["always"] as? Bool ?? false

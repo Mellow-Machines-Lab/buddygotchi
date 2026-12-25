@@ -1,5 +1,6 @@
 {
   "name": "What the turn did beats a footnote",
+  "area": "finishes",
   "case": "Claude works long and its tests pass, or its push goes out, and its message ends in a footnote: something it didn't run, or left for later. The work is done: a small win, with no gold for it. With no proof the same words get a tilt.",
   "always": true,
   "why": "MomentRule.proven; manners.md: [finish partly] small",

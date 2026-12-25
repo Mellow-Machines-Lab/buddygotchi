@@ -1,5 +1,6 @@
 {
   "name": "Tests first: the first green is news, the next ones are routine",
+  "area": "checks",
   "case": "Claude writes each test first, so it's red, then makes it green, four times over. The first green gets a real Moment. The ones after it are a small face. One that took three tries is news again.",
   "always": true,
   "why": "MomentRule.size: a fix is medium the turn's first time, or after hardFrom failures",

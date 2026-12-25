@@ -1,5 +1,6 @@
 {
   "name": "A dream cut short may come at the next hello within the hour, never at lunch",
+  "area": "comings",
   "case": "The person comes back in the morning and Boop starts to tell its dream, but something cuts it off. Half an hour later they step out for a few minutes and come back: Boop tries again, and is cut off again. They go to lunch and come back: Boop doesn't tell it then.",
   "why": "TranscriptView.told: the day's first hello tells the dream, and another only within an hour of it.",
   "scripted": true,

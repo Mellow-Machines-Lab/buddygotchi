@@ -1,5 +1,6 @@
 {
   "name": "What came while you were away is news when you ask",
+  "area": "talk",
   "case": "Three threads work and the person locks the Mac. One finishes and one fails while they are gone. Half an hour later they unlock and ask what they missed, which ones finished and whether anything failed: each gets the thread that did, never \"none done yet\". Asked again an hour later, the one that failed is still the answer.",
   "why": "StatusReply.isNews: what came while you were gone is news for ten minutes from your return, as the row's is (Core.newsWaitsFrom); StatusReply.came: with only older results, the last one",
   "steps": [

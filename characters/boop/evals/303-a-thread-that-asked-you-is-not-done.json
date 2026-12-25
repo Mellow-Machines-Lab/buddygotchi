@@ -1,5 +1,6 @@
 {
   "name": "A thread that ended with a question asked you",
+  "area": "finishes",
   "case": "Claude ends its turn by asking whether to open a pull request, and the person stays at the Mac but works on something else. Within the hour Boop's sign says that this thread asked them, never that it is done.",
   "why": "Notices.Thread.asked and sign-lines' [notice waiting asked]",
   "here": true,

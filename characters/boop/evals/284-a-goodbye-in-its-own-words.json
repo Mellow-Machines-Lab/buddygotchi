@@ -1,5 +1,6 @@
 {
   "name": "A bye gets a goodbye sign",
+  "area": "comings",
   "case": "The person says bye in the afternoon, with nothing at work. Boop waves and holds up one of its goodbyes.",
   "why": "sign-lines/replies.md: [bye].",
   "start": "2026-11-04T15:00",

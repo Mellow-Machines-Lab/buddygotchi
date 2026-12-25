@@ -1,5 +1,6 @@
 {
   "name": "Work that only partly came out is no win yet",
+  "area": "finishes",
   "case": "Claude ends a twelve minute turn saying the layout is fixed but the login test still fails. It isn't a win, and it isn't a give-up: Boop tilts its head at it, small, with no cheer and no faint. Later the rest works, and that is a win, though the message tells how the bug was, and asks what's next.",
   "always": true,
   "why": "MessageText.claim: a message whose claims don't agree is partly; manners.md: [finish partly] small; a bug's story in the past is no give-up",

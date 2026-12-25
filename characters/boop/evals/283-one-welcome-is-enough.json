@@ -1,5 +1,6 @@
 {
   "name": "A break gets one welcome",
+  "area": "comings",
   "case": "After more than an hour at the Mac the person locks it for a break of half an hour. When they come back Boop says hello. A few minutes later, with an agent at work again, it doesn't welcome them a second time.",
   "why": "sign-lines has no [noticing break ended]: the hello is the welcome.",
   "start": "2026-11-04T14:00",

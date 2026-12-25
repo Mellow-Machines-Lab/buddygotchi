@@ -1,5 +1,6 @@
 {
   "name": "Most of it is not all of it",
+  "area": "finishes",
   "case": "Long turns pass their tests, and the agent says that a part is missing. A small win, but no word that says it is all done, in the voice or on the sign, and no high five.",
   "always": true,
   "why": "MomentRule.finishTags: partly reaches the asides ([aside win partly]), the voice (LineRoom) and the asks ([ask win partly])",

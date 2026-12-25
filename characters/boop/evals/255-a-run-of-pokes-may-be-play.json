@@ -1,5 +1,6 @@
 {
   "name": "A run of pokes is play once, and the next one is meant",
+  "area": "touch",
   "case": "The person tickles and strokes Boop, then pokes it three times quickly: a big mock huff or a flop, plainly play, and its mood holds. Five minutes later they do it again: now it means it, with a cross face and a fed-up word. An hour and a half on it has got over it, and plays again.",
   "why": "The owner, 2026-12-25: three pokes should make it really cross, but not always; be dynamic with it (`poked` in manners.md, PageBuilder.playsAlong).",
   "steps": [

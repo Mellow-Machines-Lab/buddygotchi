@@ -226,6 +226,7 @@ file-name order:
 ```json
 {
   "name": "Pokes make Boop curious, then miffed, then fed up",
+  "area": "touch",
   "case": "The person pokes Boop once, again a second later, and a third time a second after that. A poke is no skit: Boop says nothing. The first poke makes Boop curious or glad: a curious or happy face, and its mood stays calm or turns happy. The second, two in a row, leaves it a little miffed: an annoyed face, and its mood turns cross. The third, three in a row, makes it fed up: a grumpy face, and it stays cross, a level up, which the app counts. Four minutes later, when the agent starts a new turn, it has cooled by itself, a level or to calm, and doesn't react to the start with anything but a calm or annoyed face.",
   "always": true,
   "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. MoodRules: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
@@ -242,6 +243,7 @@ file-name order:
 | Field | Meaning |
 | --- | --- |
 | `name` | What it checks, in a line |
+| `area` | The part of Boop's life it is about: `finishes`, `checks`, `agents`, `talk`, `touch`, `asks`, `comings`, `quiet`, `days` or `moods` |
 | `judge`, `reasonable`, `unreasonable` | A feel scenario's brief, in place of `case` and `why`: what matters, a range of fine answers, and what would be wrong (§4). Its steps check no choice of the brain's |
 | `case` | A must's situation and what Boop should do in it, in plain words and no harness terms, so the steps can be rewritten to fit it when the harness changes |
 | `why` | A must's reason: the spec or steering file that says so |
@@ -292,23 +294,28 @@ the file and step.
 
 ## 4. The scenarios
 
-`boopdev eval --list` prints them all. They come in three groups. A pack
-may keep strict scenarios of its own, in its words: a scenario with no
-brief is a must.
+Read them on one page: `python3 internal/tools/behaviour.py --page FILE`
+makes it, with what happens, what Boop must do and what it does, side by
+side. `boopdev eval --list` prints them in the terminal.
 
-- **Code checks** (`92`, `93`, `115`–`117`, `160`, `164`, `166`, `168`, `187`, `188`):
-  `scripted`, the code's rules, which need no the brain: the screen, your lock's wave (a real one, a slight one, good night and the nap asleep at once), one reaction at a long unlock, a boop and a cheer from the world, a wish
-  dealt as the idle beat with no agents open.
-- **Must** (`03`, `17`, `24`, `27`, `36`, `40`, `43`, `122`, `126`,
-  `127`, `129`, `136`, `139`, `143`, `150`, `155`, `180`, `181`): would be plain wrong, so
-  exact checks stay. A failed turn is never celebrated, and neither is an agent
-  giving up. No wrong face (when Boop swears is a rule's, `SkitTests`). Talked to, Boop
-  answers, and rightly about agents. Quiet holds, the setting's and half an hour's after a hush. The moments
-  the owner loves stay. Never lonely after a night, while agents work or while you two are close.
-- **Feel** (everything else): each has a brief, `judge`, `reasonable` and
-  `unreasonable`. It checks no choice of the brain's, and a step's `brain` answers
-  stand in for the brain where it isn't asked. What the code decides stays exact:
-  the screen, what's offered, a dream told, the quiet while working.
+Each has an `area`, the part of Boop's life it is about (`AREAS` in
+`internal/tools/behaviour.py`), and is one of three kinds, which its fields say:
+
+| Kind | Has | Checks |
+| --- | --- | --- |
+| Must | `case` and `why` | What would be plain wrong, exactly: a failed turn celebrated, a lonely Boop while an agent works |
+| Taste | `judge`, `reasonable`, `unreasonable` | No choice of the brain's: a judge reads the run (§5). A step's `brain` answers stand in where the brain isn't asked. What the code decides stays exact: the screen, what's offered, a dream told, the quiet while working |
+| Rule | `case`, `why` and `scripted` | The code's rules, with no brain: the screen, a lock's wave, the world |
+
+To add one:
+
+1. `python3 internal/tools/behaviour.py --new "A push at night" --area checks`
+   starts the file.
+2. Write its `case` in plain words first, then the steps (§3), and an
+   `expect` only on what must hold. Say in `why` who says so.
+3. `boopdev eval --only NUMBER --timeline` until it does what the case says.
+4. `make -C internal behaviour RECORD=1`, and commit the file and the
+   recording together. Nothing runs while a TODO or a missing area is left.
 
 ## 5. The judge
 

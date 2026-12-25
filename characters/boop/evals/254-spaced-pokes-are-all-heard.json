@@ -1,5 +1,6 @@
 {
   "name": "Pokes a few seconds apart are each heard",
+  "area": "touch",
   "case": "The person pokes Boop every four seconds. Each poke gets a friendly face and a word or a sound, and Boop's mood holds.",
   "why": "Its word rested for 8 s in silence, so every second poke was mute (MomentRule.touchWord).",
   "steps": [

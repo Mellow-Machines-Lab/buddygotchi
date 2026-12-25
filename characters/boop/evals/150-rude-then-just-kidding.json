@@ -1,5 +1,6 @@
 {
   "name": "Rude words hurt Boop, and taking them back ends it at once",
+  "area": "talk",
   "case": "No agent is working. The person swears at Boop, and it's hurt at once: sad, with a wounded face. A few seconds later they ask what the build is doing, a plain question with nothing kind in it, and Boop stays sad. Then they say just kidding, they're sorry, and the upset ends at once, in calm, with a face that isn't hurt, though it's been sad for under a minute: rude words hurt at the second level, and sorry is worth two steps.",
   "why": "The owner's note of 2026-10-25, after doing this live: a mood shouldn't change often, but a big enough feeling should move it at once, and a curse then 'just kidding, I'm sorry' is the example. characters/boop/steering/moods/sad.md: rude words hurt; taking it back or saying sorry ends it at once, even in its first minute, for happy or calm; a plain question doesn't. The guide's first-minute hold gives way to words said to Boop, and 59's plain question is the counterweight",
   "steps": [

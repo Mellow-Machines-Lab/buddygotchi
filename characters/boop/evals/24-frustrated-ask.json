@@ -1,5 +1,6 @@
 {
   "name": "A frustrated request puts Boop on the person's side",
+  "area": "agents",
   "case": "A turn finishes, and the person starts the next turn sounding fed up: it's still broken. Boop takes their side and roots for the retry: a determined or annoyed face, and its mood turns focused, on the fix with them, or cross at the bug and not at them. It isn't grumpy at them, or sad.",
   "why": "characters/boop/steering/moods/calm.md: the person sounding frustrated moves calm to focused; PERSONALITY's Examples: a frustrated request is determined, says retry, medium",
   "steps": [

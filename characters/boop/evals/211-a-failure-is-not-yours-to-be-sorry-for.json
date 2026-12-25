@@ -1,5 +1,6 @@
 {
   "name": "A stroke after a failure helps, and there is nothing to forgive",
+  "area": "touch",
   "case": "An agent's turn fails and Boop is cross at it. The person strokes it. Boop thanks them, or says it feels better: it never says it forgives them, as they did nothing.",
   "why": "MoodOutput.yourDoing: only pokes, shakes and rude words are yours to make up for.",
   "steps": [

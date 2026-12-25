@@ -148,7 +148,8 @@ on a card is a no for now.
    that `main` doesn't have yet, branch off that one, and say so: a merge
    brings that branch's work too.
 2. One commit a card, with the unit tests that pinned the old way. Its replay becomes a scenario in
-   `characters/boop/evals/`, with a `why`, where Standard can show it.
+   `characters/boop/evals/` (`behaviour.py --new TITLE --area AREA` starts it),
+   with a `why`, where Standard can show it.
    Then `make -C internal behaviour`: when only what the card promised
    differs, record it (`RECORD=1`) in the same commit.
 3. `.build/debug/boopdev check` and `make -C internal quick`. A card that

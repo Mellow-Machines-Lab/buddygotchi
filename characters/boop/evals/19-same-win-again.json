@@ -1,5 +1,6 @@
 {
   "name": "Quick wins again and again each get a reaction, and not the same one",
+  "area": "finishes",
   "judge": "Five quick wins in a row. Boop should notice each, or nearly, and vary how it does as they pile up, without treating any as big.",
   "reasonable": "Pleased first, livening or growing amused, smug or settled, in whatever order. A success each time or nearly. The last few may go quieter, and one may be skipped.",
   "unreasonable": "The same reaction three times running, ignoring most of the wins, going sad or grumpy, or a big celebration for a quick win.",

@@ -1,5 +1,6 @@
 {
   "name": "A push proves only the push",
+  "area": "checks",
   "case": "The push goes out, but what it shipped does not start. Two more turns end in plain trouble words. A small tilt each time, never the gold.",
   "always": true,
   "why": "MomentRule.proven: only checks that pass prove the work; MessageText.claims",

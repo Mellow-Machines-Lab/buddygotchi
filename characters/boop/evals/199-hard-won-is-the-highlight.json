@@ -1,5 +1,6 @@
 {
   "name": "Quick wins stay small, and the hard-won long turn is the party",
+  "area": "finishes",
   "case": "Four quick wins in a row, then a forty-minute migration whose tests fail three times before they pass, and which ends seconds after the fix. The quick wins are small and hardly speak. The fix is a relief, and the finish is the one big moment, in a mood that isn't cross.",
   "why": "manners.md's finish rows: a run stays small, `long hard` is big above `fixed`; a fix ends what failed checks alone made cross",
   "steps": [

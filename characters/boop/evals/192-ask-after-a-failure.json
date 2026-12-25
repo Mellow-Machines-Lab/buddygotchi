@@ -1,5 +1,6 @@
 {
   "name": "A long turn fails in a sad mood: comfort, not a party",
+  "area": "asks",
   "case": "Boop is already sad. A ten-minute turn fails. Boop turns its back, sulking, or leans in for a pet. Nothing is fine too. Wrong: A high five, a playful nose, or arms up.",
   "why": "react.action: an ask is for a moment worth one, when the person looks free; the mood says which",
   "mood": "sad",

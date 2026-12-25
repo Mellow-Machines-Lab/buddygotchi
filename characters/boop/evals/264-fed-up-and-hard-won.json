@@ -1,5 +1,6 @@
 {
   "name": "A long, hard fix after a fed-up prompt gets a real nod",
+  "area": "finishes",
   "case": "The person is fed up. Claude works twelve minutes and the build breaks three times on the way before it passes. That win was earned: medium, not small and not gold.",
   "always": true,
   "why": "manners.md: [finish win long hard fedup] medium comes before [finish win fedup] small",

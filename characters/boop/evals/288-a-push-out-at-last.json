@@ -1,5 +1,6 @@
 {
   "name": "A push that goes out after one that failed cheers Boop up",
+  "area": "checks",
   "case": "The push is rejected. That is a tilt, and its mood stays. The next push goes out, and that lifts its mood, as a check that passes again does.",
   "always": true,
   "why": "RulesDecision.reading: a push out after one that failed is MoodRules' checkFixed",

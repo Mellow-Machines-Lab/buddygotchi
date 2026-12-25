@@ -1,5 +1,6 @@
 {
   "name": "What does he want, while an agent waits",
+  "area": "talk",
   "case": "An agent waits for your OK. However you ask what is wanted, Boop names who waits. Telling it you already answered is good news, not a \"later\".",
   "why": "words.md: the [status waiting when=waiting] and [yes when=waiting] rows",
   "steps": [

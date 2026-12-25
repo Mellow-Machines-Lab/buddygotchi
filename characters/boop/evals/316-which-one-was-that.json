@@ -1,5 +1,6 @@
 {
   "name": "Which one was that",
+  "area": "talk",
   "case": "Several threads work and one finishes. Asked which one that was, or whether anything was missed, Boop names it.",
   "why": "words.md: the [status outcome] rows; StatusReply names the newest result",
   "steps": [

@@ -1,5 +1,6 @@
 {
   "name": "You say bye, then lock the Mac: one goodbye",
+  "area": "comings",
   "case": "In the evening the person says bye to Boop, which waves and answers. They tidy up for four minutes and lock the Mac. Boop has said its goodbye, so the lock gets a small silent wave.",
   "why": "The pack's manners: `[lock waved]` is a real goodbye in the last hour, at a lock or as you said bye, and it stands above `[lock evening]`.",
   "scripted": true,

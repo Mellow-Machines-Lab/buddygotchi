@@ -1,5 +1,6 @@
 {
   "name": "Fed up with the agent: Boop digs in, and its fix gets no party",
+  "area": "agents",
   "case": "The person tells Claude, with no capitals and a sour thanks, that it broke the build again. Boop hears it: a determined face and a focused mood, never a thank-you. Claude says sorry and fixes it in eight minutes. That is a win, and a modest one: no gold, and Boop stays focused with the person, not proud.",
   "always": true,
   "why": "PromptText.toneCues: frustrated comes before polite; manners.md: [finish win fedup] small",

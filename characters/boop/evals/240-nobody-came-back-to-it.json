@@ -1,5 +1,6 @@
 {
   "name": "Finished work nobody came back to is news, told small",
+  "area": "agents",
   "case": "Claude finishes the FAQ in six minutes, and the person stays at the Mac but works on something else. Within the hour Boop holds up a sign that this thread has news. In the hour after it doesn't go on about it.",
   "why": "Notices: a turn untouched for 15 minutes to an hour, once a Boop day for each thread; sign-lines: [notice waiting]. That the thread sits idle is no news",
   "here": true,

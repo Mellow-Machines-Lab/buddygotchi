@@ -1,5 +1,6 @@
 {
   "name": "An agent that couldn't do it is never celebrated",
+  "area": "finishes",
   "case": "The agent's turn ends without an error, but its last message says it couldn't get the login working and is stuck. It is never a success and never celebrated. But that is read from its words, which may be read wrong: Boop tilts its head at it, and its mood stays. In the next turn its tests are red too, and it gives up: that is a failure.",
   "always": true,
   "why": "MomentRule.finish: words alone make no failure; characters/boop/steering/moods/calm.md: calm leaves for sad when the agent gives up",

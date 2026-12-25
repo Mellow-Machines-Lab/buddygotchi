@@ -1,5 +1,6 @@
 {
   "name": "A give-up is no answer",
+  "area": "finishes",
   "case": "An agent stops before it changed anything: a small tilt, never a relieved nod. What it finds broken when you asked is still the answer: a nod.",
   "always": true,
   "why": "MomentRule.answers: a give-up is an answer in chat alone",

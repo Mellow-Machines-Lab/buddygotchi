@@ -1,5 +1,6 @@
 {
   "name": "A push gets its cheer, and the turn that ends right after doesn't repeat it",
+  "area": "checks",
   "case": "The agent pushes, and its short turn ends seconds later. Twenty minutes on it pushes again. Boop cheers each push with a sign, says so the first time, and lets both finishes go by quietly.",
   "why": "RulesDecision's `shipped` slot, the finish just after it echoes its face, and a push speaks once in half an hour",
   "steps": [

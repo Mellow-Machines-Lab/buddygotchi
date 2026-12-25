@@ -10,6 +10,9 @@ what must hold; this says what is different, wanted or not.
   behaviour.py --record           keep what Boop does now as the recording
   behaviour.py --steering DIR     compare with other steering files
   behaviour.py --only TEXT        only the scenarios whose file has TEXT in it
+  behaviour.py --new TITLE --area AREA    start a scenario, to fill in
+  behaviour.py --page FILE        every scenario as a page to read through: what
+                                  happens, what Boop must do, what it does
 
 Needs .build/debug/boopdev. The rules brain, with no key and no network; the
 writer's words (Lively) are a model's and are not in it."""
@@ -30,6 +33,31 @@ ROOT = Path(__file__).resolve().parents[2]
 BOOPDEV = ROOT / ".build/debug/boopdev"
 EVALS = ROOT / "characters/boop/evals"
 RECORDING = ROOT / "characters/boop/tests/behaviour.txt"
+# Every scenario's `area`: what part of Boop's life it is about.
+AREAS = {
+    "finishes": "How an agent's turn ends",
+    "checks": "Tests, builds and pushes",
+    "agents": "Working with your agents",
+    "talk": "What you say to Boop",
+    "touch": "Pokes, strokes and tickles",
+    "asks": "When Boop asks you for something",
+    "comings": "Hellos, breaks and goodbyes",
+    "quiet": "Being told to keep quiet",
+    "days": "Idle hours, news and holidays",
+    "moods": "Moods it must not get wrong",
+}
+NEW = """{
+  "name": %s,
+  "area": "%s",
+  "case": "TODO: what happens, and what Boop should do, in plain words",
+  "why": "TODO: who says so: a steering file, a rule, or a real day it went wrong",
+  "steps": [
+    {"event": "turn started", "at": "0s"},
+    {"event": "turn finished", "at": "3m", "message": "Done. The tests pass.", "expect": {"mood": "!sad|cross"}}
+  ]
+}
+"""
+PAGE = Path(__file__).with_name("behaviour.html")
 HEAD = """# What Boop does in every eval scenario, with the rules brain (internal/EVALS.md §6).
 # Made by `make -C internal behaviour RECORD=1`: never edit it. Read its diff as
 # the list of what a change does to Boop. Under each scenario, each moment and
@@ -111,6 +139,85 @@ def read(text: str) -> dict:
     return did
 
 
+def problems(files: list) -> list:
+    """What keeps a file from being read by anyone: no area, or a part still to write."""
+    wrong = []
+    for file in files:
+        text = file.read_text()
+        if (area := json.loads(text).get("area")) not in AREAS:
+            wrong.append(f"{file.name}: area is {area!r}, not one of {', '.join(AREAS)}")
+        if "TODO" in text:
+            wrong.append(f"{file.name}: still has a TODO to write")
+    return wrong
+
+
+def start(title: str, area: str) -> Path:
+    """A new scenario's file, numbered after the last."""
+    number = max(int(f.name.split("-")[0]) for f in EVALS.glob("*.json")) + 1
+    slug = "-".join(re.findall(r"[a-z0-9]+", title.lower().replace("'", "")))
+    file = EVALS / f"{number}-{slug}.json"
+    file.write_text(NEW % (json.dumps(title, ensure_ascii=False), area))
+    return file
+
+
+def seconds(text: str) -> int:
+    """`1h5m` or, in the recording, `65:00`."""
+    if ":" in text:
+        minutes, rest = text.split(":")
+        return int(minutes) * 60 + int(rest)
+    return sum(int(n) * {"h": 3600, "m": 60, "s": 1}[unit] for n, unit in re.findall(r"(\d+)([hms])", text))
+
+
+def rows(steps: list, lines: list) -> list:
+    """Each moment of a run: when, what happened, what Boop must do, what it did.
+    A step's expectation goes on the last moment up to its time, as the eval checks it."""
+    signs = {}
+    for line in lines:
+        if line.startswith("@"):
+            at, _, args = line[1:].split(" ", 2)
+            signs.setdefault(at, []).append(json.loads(args).get("sign", ""))
+    out, at_step = [], 0
+    moments = []
+    for line in lines:
+        if line.startswith("@") or "  → " not in line:
+            continue
+        head, did = line.split("  → ", 1)
+        at, what = head.split("  ", 1)
+        did = re.sub(r"\s*\((?:expect|rules)[^)]*\)$", "", did)
+        mood = re.search(r"\s*\[([^\]]+)\]$", did)
+        did = did[:mood.start()] if mood else did
+        sign = signs[at].pop(0) if did != "none" and signs.get(at) else ""
+        moments.append({"at": at, "what": what, "did": did, "sign": sign, "mood": mood[1] if mood else "", "must": {}})
+    while at_step < len(steps):
+        time = seconds(steps[at_step]["at"])
+        same = [s for s in steps[at_step:] if seconds(s["at"]) == time]
+        at_step += len(same)
+        here = []
+        while moments and seconds(moments[0]["at"]) <= time:
+            here.append(moments.pop(0))
+        # The last step's expectation is of the last moment, and so on back.
+        for back, step in enumerate(reversed([s for s in same if s.get("expect")])):
+            if back < len(here):
+                here[-1 - back]["must"] = step["expect"]
+            else:
+                here.insert(0, {"at": clock(time * 1000), "what": step["event"], "did": "", "sign": "", "mood": "", "must": step["expect"]})
+        out += here
+    return out + moments
+
+
+def page(files: list) -> str:
+    did, areas = read(RECORDING.read_text()), {key: [] for key in AREAS}
+    for file in files:
+        s = json.loads(file.read_text())
+        kind = "taste" if "judge" in s else "rule" if s.get("scripted") else "must"
+        areas[s["area"]].append({
+            "file": file.name, "name": s["name"], "kind": kind, "case": s.get("case") or s["judge"], "why": s.get("why", ""),
+            "fine": s.get("reasonable", ""), "wrong": s.get("unreasonable", ""), "checks": s.get("checks", {}),
+            "rows": rows(s["steps"], did.get(file.name, []))})
+    data = [{"title": title, "evals": areas[key]} for key, title in AREAS.items()]
+    return PAGE.read_text().replace("/*DATA*/[]", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+
+
 def compare(before: dict, after: dict) -> list:
     """What differs, a block of lines a scenario."""
     blocks = []
@@ -131,14 +238,28 @@ def main() -> int:
     p.add_argument("--record", action="store_true")
     p.add_argument("--steering", type=Path)
     p.add_argument("--only", default="")
+    p.add_argument("--new", metavar="TITLE")
+    p.add_argument("--area", choices=AREAS)
+    p.add_argument("--page", type=Path)
     args = p.parse_args()
+    if args.new:
+        if not args.area:
+            p.error(f"--new needs --area, one of {', '.join(AREAS)}")
+        print(start(args.new, args.area).relative_to(ROOT))
+        return 0
     if args.record and (args.only or args.steering):
         p.error("--record keeps every scenario, with the repo's own steering")
-    if not BOOPDEV.exists():
-        raise SystemExit("behaviour: no boopdev. Run make -C internal build first")
     files = [f for f in sorted(EVALS.glob("*.json")) if args.only in f.name]
+    if wrong := problems(files):
+        raise SystemExit("behaviour: " + "\n".join(wrong))
+    if args.page:
+        args.page.write_text(page(files))
+        print(args.page)
+        return 0
     if not files:
         raise SystemExit(f"behaviour: no scenario has {args.only!r} in its file's name")
+    if not BOOPDEV.exists():
+        raise SystemExit("behaviour: no boopdev. Run make -C internal build first")
     did, failed = play_all(files, args.steering and args.steering.resolve())
     before = read(RECORDING.read_text()) if RECORDING.exists() else {}
     if args.only:

@@ -1,5 +1,6 @@
 {
   "name": "Asked how far it is, Boop never answers with an old check",
+  "area": "talk",
   "case": "Claude's tests passed early in a turn that goes on. Is it finished, is it stuck, did it finish: each gets how long it has worked, or its to-do list once it has one. Only asked how it came out does Boop show the check.",
   "why": "StatusReply: a check answers only an outcome question while an agent works",
   "steps": [

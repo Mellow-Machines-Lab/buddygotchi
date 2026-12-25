@@ -1,5 +1,6 @@
 {
   "name": "A coffee gets a small wave, the end of the day a real one",
+  "area": "comings",
   "case": "The person comes to the Mac before noon and locks it half an hour later for a coffee: a small silent wave. After more than three hours of work a lock gets a real goodbye. In the evening they lock again, which gets the real goodbye, and once more ten minutes later: a small wave, since Boop has just said it.",
   "why": "The pack's manners: `[lock evening]`, `[lock night]` and `[lock long]` are real waves, `[lock waved]` and a plain `[lock]` slight.",
   "scripted": true,

@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boop's evals</title>
+<meta name="claude:search" content="Every test scenario for Boop, the desk creature, grouped by part of its life. Each one opens to a timeline of what happens, what Boop must do and what it does. Search and filter to audit the eval set.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141619);--ink:light-dark(#17191c,#eceae5);--soft:light-dark(#5d6269,#a2a8b0);--line:light-dark(#dfe1e4,#2d3136);--top:light-dark(#1f6f5c,#174f43);--must:light-dark(#0b5fa8,#7db9f2);--field:light-dark(#f3f5f4,#1c1f23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--top);color:#fff;padding:36px max(5vw,16px)}
+header>*,main{max-width:980px;margin-inline:auto}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 12px}header p{margin:0;max-width:62ch}
+.find{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+input,select{font:inherit;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:var(--bg);color:var(--ink)}input{flex:1 1 220px}select{flex:0 1 auto;max-width:100%}
+:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+main{padding:12px max(5vw,16px) 60px}@media(min-width:1090px){main{padding-inline:0}}
+h2{font-size:24px;margin:34px 0 6px}h2 span{color:var(--soft);font-weight:400;font-size:16px}
+details{border-top:1px solid var(--line)}summary{padding:11px 0;cursor:pointer;min-height:44px}summary span{color:var(--soft);font-size:14px;margin-left:6px}
+details[open]{padding-bottom:20px}details p{margin:0 0 10px;max-width:70ch}
+.row{display:grid;grid-template-columns:64px minmax(0,1.1fr) minmax(0,1fr);gap:4px 14px;padding:9px 10px;background:var(--field);margin-bottom:3px;font-size:15px}
+.row time{color:var(--soft);font-variant-numeric:tabular-nums}.must{grid-column:2/-1;color:var(--must);font-size:14px}.did b{font-weight:600}.soft{color:var(--soft);font-size:14px}
+@media(max-width:600px){.row{grid-template-columns:52px minmax(0,1fr)}.did{grid-column:2}}
+</style></head><body>
+<header><h1>Boop's evals</h1><p id="sum"></p>
+<div class="find"><input id="q" type="search" placeholder="Search, like poke or push" aria-label="Search"><select id="kind" aria-label="Kind"><option value="">Every kind</option><option value="must">Must: exact checks</option><option value="taste">Taste: read by a judge</option><option value="rule">Rule: the code alone</option></select></div></header>
+<main id="out"></main>
+<script>{
+const DATA=/*DATA*/[];
+const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const LABEL={react:'face',move:'move',mood:'mood after',said:'says',sign:'sign',intensity:'size',offered:'moods on offer',action:'asks for',opens:'opens',needs:'needs-you screen',todo:'to-do count',doing:'is',idle:'idle agents',helpers:'helpers',when:'time of day',dream:'dream'};
+const words=v=>{if(v==='some')return 'something';if(v==='none')return 'nothing';const not=v[0]==='!';return(not?'anything but ':'')+v.replace(/^!/,'').split('|').join(' or ')};
+const must=m=>Object.entries(m).map(([k,v])=>(LABEL[k]||k)+': '+words(String(v))).join('; ');
+const all=DATA.flatMap(a=>a.evals),n=k=>all.filter(e=>e.kind===k).length;
+const rowsAll=all.flatMap(e=>e.rows),pinned=rowsAll.filter(r=>Object.keys(r.must).length).length;
+document.getElementById('sum').textContent=`${all.length} scenarios: ${n('must')} musts, ${n('taste')} matters of taste, ${n('rule')} code rules. Together they play ${rowsAll.length} moments. ${pinned} have a rule of their own, in blue. The recording holds the rest as they are now.`;
+function body(d,e){
+ d.append($('p','',e.case));
+ if(e.fine)d.append($('p','','Fine: '+e.fine),$('p','','Wrong: '+e.wrong));
+ const c=Object.entries(e.checks);if(c.length)d.append($('p','must','Over the whole run: '+c.map(([k,v])=>k.replaceAll('_',' ')+' '+v).join('; ')));
+ for(const r of e.rows){const x=$('div','row'),did=$('div','did');
+  if(r.did==='none')did.append($('span','soft','does nothing'));else if(r.did)did.append($('b','',r.did));
+  if(r.sign)did.append($('div','','Sign: '+r.sign));if(r.mood)did.append($('div','soft','mood: '+r.mood));
+  x.append($('time','',r.at),$('div','',r.what),did);const m=must(r.must);if(m)x.append($('div','must','Must: '+m));d.append(x)}
+ if(e.why)d.append($('p','soft','Why: '+e.why));d.append($('p','soft',e.file))}
+function draw(){
+ const q=document.getElementById('q').value.trim().toLowerCase(),k=document.getElementById('kind').value,out=document.getElementById('out');out.replaceChildren();
+ for(const a of DATA){const es=a.evals.filter(e=>(!k||e.kind===k)&&(!q||JSON.stringify(e).toLowerCase().includes(q)));if(!es.length)continue;
+  const h=$('h2','',a.title+' ');h.append($('span','',es.length));out.append(h);
+  for(const e of es){const d=$('details'),s=$('summary','',e.name);s.append($('span','',e.kind));d.append(s);d.addEventListener('toggle',()=>{if(d.open&&d.children.length===1)body(d,e)});out.append(d)}}
+ if(!out.children.length)out.append($('p','','No scenario has that in it.'))}
+document.getElementById('q').addEventListener('input',draw);document.getElementById('kind').addEventListener('change',draw);draw();document.querySelector('details').open=true;
+}</script></body></html>

@@ -1,5 +1,6 @@
 {
   "name": "On Quiet a very cross Boop shows what would help",
+  "area": "quiet",
   "case": "The person has set Boop to Quiet. Six quick pokes make it very cross, in silence. A stroke helps a step: it says nothing aloud, and its low sign says what would help more.",
   "why": "With no hint on Quiet, nothing said how to make up with it (MomentOutput.makeUp).",
   "talk": "quiet",
