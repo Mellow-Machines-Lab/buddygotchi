@@ -1061,8 +1061,11 @@ static SceneState baseOf(const FaceContext& c) { return chatOf(c) != Chat::kNone
 
 bool GelFace::factsChanged(const FaceContext& c) const {
   const auto& old = engine_->router.facts;
-  char id[12];
-  std::snprintf(id, sizeof id, "%lu", (unsigned long)c.attentionId);
+  // Its number in words, by hand: every tick asks, and printf is slow.
+  char digits[12] = {}, *id = digits + sizeof digits - 1;
+  uint32_t n = c.attentionId;
+  do *--id = char('0' + n % 10), n /= 10;
+  while (n);
   return old.base != baseOf(c) || old.chat != chatOf(c) || old.act != c.act || old.attention.on != c.attention ||
          old.attention.id != id || old.attention.agent != c.agent || old.attention.project != c.project ||
          old.attention.name != c.thread || old.attention.more != c.more || old.attention.kind != c.attentionKind;

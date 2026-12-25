@@ -32,6 +32,22 @@ void test_fixed_math_and_motion() {
     TEST_ASSERT_TRUE(std::abs(v - number(motion.modes[0].v)) <= .0005);
   }
 }
+// A product and a quotient are the exact ones cut toward zero, whether both
+// numbers fit 32 bits (the short way) or not.
+void test_products_and_quotients_cut_toward_zero() {
+  Random random{53};
+  const auto any = [&] {
+    const int64_t raw = int64_t(uint64_t(random.next()) << 32 | random.next());
+    return F::fromRaw(raw >> (28 + int(random.next() % 36)));
+  };
+  for (int i = 0; i < 20000; ++i) {
+    const F a = i % 50 ? any() : F::fromRaw(INT32_MIN), b = any();
+    TEST_ASSERT_TRUE((a * b).raw == int64_t(__int128(a.raw) * b.raw / F::scale));
+    if (b.raw) TEST_ASSERT_TRUE((a / b).raw == int64_t(__int128(a.raw) * F::scale / b.raw));
+    const int n = int(random.next() % 999) - 499;
+    if (n) TEST_ASSERT_TRUE((a / n).raw == a.raw / n);
+  }
+}
 // A Divisor's quotient is exactly `/`'s across its range: divisors from 1/2,
 // dividends under 128 either way (a face layer's ratios, motion.cpp).
 void test_a_divisor_divides_exactly() {

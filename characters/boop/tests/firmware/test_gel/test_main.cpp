@@ -2281,6 +2281,7 @@ static void test_the_rig_carries_reaches_and_melts_the_gel() {
   TEST_ASSERT_TRUE((melt.hem[kEnd].x - melt.hem[0].x) * 4 > (still.hem[kEnd].x - still.hem[0].x) * 5);
 }
 void test_fixed_math_and_motion();
+void test_products_and_quotients_cut_toward_zero();
 void test_software_clock_matches_binary64();
 void test_a_divisor_divides_exactly();
 void test_root_is_the_floor_of_the_square_root();
@@ -3801,6 +3802,7 @@ int main() {
                                                        // anything draws the
                                                        // panel's body
   RUN_TEST(test_fixed_math_and_motion);
+  RUN_TEST(test_products_and_quotients_cut_toward_zero);
   RUN_TEST(test_words_take_the_lane_from_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
   RUN_TEST(test_a_timeout_is_not_amber);

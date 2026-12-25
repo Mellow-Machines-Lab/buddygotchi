@@ -1,5 +1,6 @@
 // Signed Q24 arithmetic for the gel engine. Runtime calculations
-// use integers on both native and ESP32; decimal constants fold at compile time.
+// use integers on both native and ESP32; decimal constants fold at compile
+// time.
 #pragma once
 #include <algorithm>
 #include <cstdint>
@@ -31,7 +32,15 @@ class Fixed {
   constexpr Fixed operator-() const { return fromRaw(-raw); }
   constexpr Fixed operator+(Fixed b) const { return fromRaw(raw + b.raw); }
   constexpr Fixed operator-(Fixed b) const { return fromRaw(raw - b.raw); }
+  // Under 128 either way, as nearly all are, both raws fit 32 bits: the
+  // same product, toward zero, in one multiply and a shift, where the board
+  // does each 64-bit multiply in several.
+  bool narrow() const { return raw == int32_t(raw); }
   Fixed operator*(Fixed b) const {
+    if (narrow() && b.narrow()) {
+      const int64_t p = int64_t(int32_t(raw)) * int32_t(b.raw);
+      return fromRaw((p + ((p >> 63) & (scale - 1))) >> bits);
+    }
     int64_t a = raw, v = b.raw;
     if ((a < 0 ? -a : a) < (v < 0 ? -v : v)) std::swap(a, v);
     return fromRaw((a / scale) * v + (a % scale) * v / scale);
@@ -40,6 +49,10 @@ class Fixed {
     const bool negative = (raw < 0) != (b.raw < 0);
     uint64_t a = raw < 0 ? uint64_t(-raw) : uint64_t(raw), d = b.raw < 0 ? uint64_t(-b.raw) : uint64_t(b.raw);
     if (!d) return {};
+    if (!(a >> (64 - bits - 1))) {  // room for the fraction's bits: one division
+      const int64_t result = int64_t((a << bits) / d);
+      return fromRaw(negative ? -result : result);
+    }
     uint64_t whole = a / d, rem = a % d, frac = 0;
     for (int i = 0; i < bits; ++i) {
       rem *= 2;
@@ -50,7 +63,11 @@ class Fixed {
     return fromRaw(negative ? -result : result);
   }
   constexpr Fixed operator*(int n) const { return fromRaw(raw * n); }
-  constexpr Fixed operator/(int n) const { return fromRaw(raw / n); }
+  constexpr Fixed operator/(int n) const {
+    // In 32 bits the board divides in hardware.
+    if (raw == int32_t(raw) && int32_t(raw) != INT32_MIN) return fromRaw(int32_t(raw) / n);
+    return fromRaw(raw / n);
+  }
   Fixed& operator+=(Fixed b) {
     raw += b.raw;
     return *this;
@@ -103,7 +120,7 @@ inline F max(F a, F b) { return a > b ? a : b; }
 inline F square(F x) { return x * x; }
 constexpr F pi = q(3.14159265358979323846);
 inline F sin(F x) {
-  x = F::fromRaw(x.raw % (pi.raw * 2));
+  if (abs(x) >= pi * 2) x = F::fromRaw(x.raw % (pi.raw * 2));
   if (x > pi) x -= pi * 2;
   if (x < -pi) x += pi * 2;
   if (x > pi / 2)
@@ -114,6 +131,7 @@ inline F sin(F x) {
   F result = x, term = x;
   for (int n = 1; n < 9; ++n) {
     term = -term * xx / ((2 * n) * (2 * n + 1));
+    if (!term.raw) break;
     result += term;
   }
   return result;
