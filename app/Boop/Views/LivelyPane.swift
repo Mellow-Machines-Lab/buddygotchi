@@ -71,7 +71,7 @@ struct LivelyPane: View {
         switch what {
         case .turnOn:
             model.makeLively(with: with(status, status.writerTools), soul: picked.id)
-            model.goBack()
+            model.pane = .settings
         case .turnOff:
             model.makeStandard()
             model.pane = .settings

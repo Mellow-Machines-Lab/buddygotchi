@@ -1,11 +1,10 @@
 import BoopKit
 import SwiftUI
 
-/// Settings' last page: what most people set once or never. Who the buddy
-/// is, where it lives, how it talks, and the app itself.
+/// Settings' last page: what most people set once or never. Where the buddy
+/// lives, how it talks, and the app itself.
 struct MorePane: View {
     @ObservedObject var model: AppModel
-    @FocusState private var nameFocused: Bool
     /// The world's switch was turned off: it asks before it leaves.
     @ViewState private var leavingWorld = false
 
@@ -28,7 +27,6 @@ struct MorePane: View {
     }
 
     @ViewBuilder private func buddy(_ status: Runtime.Status) -> some View {
-        nameRow
         if !model.usingSimulator {
             OpensRow(title: "Board", value: board.words, trouble: board.trouble, tip: .board) { model.pane = .board }
         }
@@ -46,7 +44,7 @@ struct MorePane: View {
             }
         }
         if status.settings.tier == .lively {
-            let trouble = status.writerSignedOut || status.writerTrouble != nil
+            let trouble = model.livelyTrouble
             OpensRow(title: "Lively", value: trouble ? "Needs a look" : "On", trouble: trouble, tip: .lively) { model.pane = .lively }
         }
         if status.world != nil { worldRow }
@@ -79,58 +77,6 @@ struct MorePane: View {
                     model.change { $0.answerWorld(join: false) }
                 } keep: { leavingWorld = false }
             }
-        }
-    }
-
-    // MARK: The name
-
-    /// What the world made of the name, when it isn't the name itself.
-    private var nameTaken: String? {
-        guard !worldOff, let link = model.status?.world?.link else { return nil }
-        if link.nameHidden { return "The world didn’t take it, so others see “a buddy”" }
-        return link.shownName.flatMap { $0 == model.name ? nil : "Others see “\($0)”" }
-    }
-
-    /// Its name, changed in its own row; Esc leaves it as it was.
-    private var nameRow: some View {
-        let draft = model.renameDraft, issue = model.renameError ?? draft.flatMap(BuddyName.issue)
-        return DeskRow(title: "Name", sub: draft == nil ? nameTaken : issue, trouble: issue != nil, tip: .name) {
-            if let draft {
-                RowField(title: "Name", text: Binding(get: { draft }, set: {
-                    model.renameDraft = BuddyName.edited($0)
-                    model.renameError = nil
-                }), focus: $nameFocused, submit: saveName)
-                    .frame(width: 150)
-                    .onExitCommand(perform: keepName)
-                Button("Save", action: saveName).buttonStyle(.deskSmall(.ink))
-                    .disabled(!BuddyName.valid(draft) || BuddyName.trimmed(draft) == model.name)
-            } else {
-                Button {
-                    model.renameDraft = model.name
-                    model.renameError = nil
-                    nameFocused = true
-                } label: {
-                    if model.status?.nextRename == nil { Opens(value: model.name) } else { Text(model.name).font(.deskRow).foregroundStyle(Theme.inkSoft) }
-                }
-                .buttonStyle(.plain)
-                .disabled(model.status?.nextRename != nil)
-                .help(model.status?.nextRename.map { "You can change it on \($0.formatted(.dateTime.day().month(.wide)))" } ?? "Give \(model.name) a new name")
-                .accessibilityLabel("Change its name, \(model.name)")
-            }
-        }
-    }
-
-    private func keepName() {
-        model.renameDraft = nil
-        model.renameError = nil
-    }
-
-    private func saveName() {
-        guard let draft = model.renameDraft, BuddyName.valid(draft) else { return }
-        guard BuddyName.trimmed(draft) != model.name else { return keepName() }
-        model.rename(draft) { why in
-            model.renameError = why
-            if why == nil { model.renameDraft = nil }
         }
     }
 
@@ -275,6 +221,12 @@ struct VoicePane: View {
 }
 
 extension AppModel {
+    /// Lively is on, and can't write its lines.
+    var livelyTrouble: Bool {
+        guard let status, status.settings.tier == .lively else { return false }
+        return status.writerSignedOut || status.writerTrouble != nil
+    }
+
     /// Lively speaks with your key, or would: it's what you chose, and
     /// there is one.
     var speaksWithKey: Bool { (status?.settings.liveVoice ?? true) && hasSpeechKey }

@@ -263,7 +263,7 @@ enum Snapshots {
                 shot("colour", settings, pane: .colour)
                 shot("board", settings, pane: .board)
                 for tip in Tip.allCases {
-                    shot("tip-\(tip)", settings, pane: [.name, .world, .mac, .board, .lively, .login, .bug, .uninstall].contains(tip) ? .more : tip == .sits ? .board : .settings, tip: tip)
+                    shot("tip-\(tip)", settings, pane: [.world, .mac, .board, .lively, .login, .bug, .uninstall].contains(tip) ? .more : tip == .sits ? .board : .settings, tip: tip)
                 }
                 PointedTip.shared.tip = nil
                 // No tool on this Mac to think with: what Lively needs.
@@ -288,16 +288,16 @@ enum Snapshots {
                 // Renaming: the field under the Name row, and a week's wait after.
                 let renaming = model(installer, status: status())
                 renaming.renameDraft = "Mochi Jr"
-                shot("more-renaming", renaming, pane: .more)
+                shot("colour-renaming", renaming, pane: .colour)
                 renaming.renameDraft = "Mochi: the second"
-                shot("more-renaming-issue", renaming, pane: .more)
+                shot("colour-renaming-issue", renaming, pane: .colour)
                 var locked = status()
                 locked.nextRename = Date().addingTimeInterval(4 * 86_400)
-                shot("more-rename-locked", model(installer, status: locked), pane: .more)
+                shot("colour-rename-locked", model(installer, status: locked), pane: .colour)
                 // Shown in the world as "a buddy".
                 var hidden = status()
                 hidden.world?.link.nameHidden = true
-                shot("more-world-name-hidden", model(installer, status: hidden), pane: .more)
+                shot("colour-world-name-hidden", model(installer, status: hidden), pane: .colour)
                 try? installer.remove(.claude)
                 shot("agents-no-hook", model(unbuilt, status: status()), pane: .agents)
                 // A copy on another folder tried to connect Claude, and the

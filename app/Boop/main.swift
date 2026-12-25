@@ -207,6 +207,7 @@ let (launchOptions, launchFlags): (Set<String>, Set<String>) =
     : launchSnapshots ? (["--snapshots", "--only"], [])
     : launchBodyCheck ? ([], ["--body-check"])
     : launchWindowCheck ? (["--pictures"], ["--window-check"])
+    : raw.contains("--walk") ? (["--walk", "--state-dir"], ["--setup"])
     : launchCounts ? (["--state-dir", "--days"], ["--counts"])
     : (["--state-dir", "--link"], ["--debug"])
 let args = Arguments.parse(raw, options: launchOptions, flags: launchFlags, command: "boop", usage: usage)
@@ -221,4 +222,5 @@ if launchHeadless { Headless.run(args) }
 if launchSnapshots { MainActor.assumeIsolated { Snapshots.run(args) } }
 if launchBodyCheck { MainActor.assumeIsolated { BodyCheck.run() } }
 if launchWindowCheck { MainActor.assumeIsolated { WindowCheck.run(pictures: args["--pictures"].map { URL(fileURLWithPath: $0) }) } }
+if args["--walk"] != nil { MainActor.assumeIsolated { Walk.run(args) } }
 MenuBarApp.run(args)

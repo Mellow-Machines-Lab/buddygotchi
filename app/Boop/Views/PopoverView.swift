@@ -50,11 +50,13 @@ struct PopoverView: View {
         // Closed, it's out of sight but not gone: nothing loops, for nobody.
         .environment(\.stillMotion, still || !model.shown)
         // Esc goes back from another pane first, as its chevron does.
-        .onExitCommand {
-            if model.pane == .overview, model.talk.phase != .off { model.endTalk() }
-            else if model.back == nil { onClose() }
-            else if model.pane != .alerts || !CalendarReview.shared.requestingAccess { model.goBack() }
-        }
+        .onExitCommand(perform: escape)
+    }
+
+    private func escape() {
+        if model.pane == .overview, model.talk.phase != .off { model.endTalk() }
+        else if model.back == nil { onClose() }
+        else if model.pane != .alerts || !CalendarReview.shared.requestingAccess { model.goBack() }
     }
 
     /// What the keys do from anywhere in the window. A bug report works while
@@ -64,6 +66,8 @@ struct PopoverView: View {
             Button("Report a bug") { model.reportBug() }.keyboardShortcut("b", modifiers: .command)
             Button("What \(model.name) knows") { model.pane = .memory }.keyboardShortcut("m", modifiers: [.command, .shift])
             Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
+            // With no field in use, no view hears Esc, and macOS would close the window.
+            Button("Back", action: escape).keyboardShortcut(.cancelAction)
         }
         .buttonStyle(.plain).opacity(0).frame(width: 0, height: 0)
         .accessibilityHidden(true)

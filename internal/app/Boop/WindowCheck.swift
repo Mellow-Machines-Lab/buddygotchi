@@ -115,7 +115,7 @@ enum WindowCheck {
 
     /// The window as the window server has it, live layers and all: its own
     /// process may take that with no permission.
-    private static func shot(_ window: NSWindow) -> CGImage? {
+    static func shot(_ window: NSWindow) -> CGImage? {
         typealias Take = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
         return unsafeBitCast(symbol, to: Take.self)(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()

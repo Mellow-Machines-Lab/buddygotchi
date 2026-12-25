@@ -3,7 +3,7 @@ import BoopKit
 import SwiftUI
 
 /// Settings, inside the window: where your agents show, the volume, and
-/// five pages. What only some need (its name, its board, uninstalling)
+/// five pages. What only some need (its board, the world, uninstalling)
 /// waits under More. Until Boop is lively, it offers that itself, in the one
 /// box on the page: turned on, it's a row under More. Boop explains whatever
 /// you point at (`Tip`). When its board has trouble, that's at the top.
@@ -46,23 +46,30 @@ struct SettingsPane: View {
 
     @ViewBuilder private var rows: some View {
         if let settings = model.status?.settings {
+            agentsRow
             DeskRow(title: "Volume", tip: .volume) {
                 HStack(spacing: Theme.gapMid) {
-                    if settings.volume == 0 { Text("Off").font(.deskRow).foregroundStyle(Theme.inkSoft) }
+                    if settings.volume == 0 { Text("Off").font(.deskRow).foregroundStyle(Theme.inkSoft).fixedSize() }
                     StepSlider(value: Binding(get: { settings.volume }, set: { vol in model.change { $0.volume = vol } }), most: 10, color: settings.color)
                         .frame(width: 132)
                         .accessibilityLabel("Volume")
                 }
             }
-            OpensRow(title: "Colour", value: BuddyColor.of(settings.color).name, tip: .colour) { model.pane = .colour }
+            OpensRow(title: "Name and colour", value: model.name, tip: .colour) { model.pane = .colour }
+            OpensRow(title: "What \(model.name) knows", tip: .knows) { model.pane = .memory }
+        } else {
+            agentsRow
         }
         OpensRow(title: "Mail and calendar", tip: .mail) {
             CalendarReview.shared.schedule = false
             model.pane = .alerts
         }
-        if model.status != nil { OpensRow(title: "What \(model.name) knows", tip: .knows) { model.pane = .memory } }
+        // What's wrong there shows here, or nobody would look.
+        OpensRow(title: "More", value: model.livelyTrouble ? "Needs a look" : "", trouble: model.livelyTrouble, tip: .more) { model.pane = .more }
+    }
+
+    private var agentsRow: some View {
         OpensRow(title: "Agents", value: agents.words, trouble: agents.trouble, tip: .agents) { model.pane = .agents }
-        OpensRow(title: "More", tip: .more) { model.pane = .more }
     }
 
     /// The agents Boop hears, or that one wants a look.
@@ -172,25 +179,78 @@ private struct TinyDesktop: View {
     }
 }
 
-/// Boop's colour: Boop itself, large, and its eight.
+/// Who Boop is: itself, large, its name, and its eight colours.
 struct ColourPane: View {
     @ObservedObject var model: AppModel
+    @FocusState private var nameFocused: Bool
 
     /// Beside each other, the ones most alike.
     private static let order = ["Blue", "Ocean", "Indigo", "Berry", "Forest", "Slate", "Graphite", "Pearl"]
     static let colors = order.compactMap { name in BuddyColor.all.first { $0.name == name } }
 
     var body: some View {
-        SettingsPage(model: model, title: "Colour",
-                     look: DeskLook(height: 344, boop: 220, foot: 270, light: model.ownLight, glow: 264, strength: 0.6, still: model.atRest)) {
+        SettingsPage(model: model, title: "Name and colour",
+                     look: DeskLook(height: 292, boop: 184, foot: 228, light: model.ownLight, glow: 222, strength: 0.6, still: model.atRest)) {
+            DeskRows { nameRow }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 18) {
                 ForEach(Self.colors) { swatch($0) }
             }
-            .padding(.top, 10)
         }
         // Its still looks in each, so a colour you pick shows at once.
         .onAppear { SlimeStills.shared.want(Self.colors.map { SmallBoop(mood: "calm").snapshot(color: $0.id) }) }
     }
+
+    /// What the world made of the name, when it isn't the name itself.
+    private var nameTaken: String? {
+        guard model.status?.settings.worldOn != false, let link = model.status?.world?.link else { return nil }
+        if link.nameHidden { return "The world didn’t take it, so others see “a buddy”" }
+        return link.shownName.flatMap { $0 == model.name ? nil : "Others see “\($0)”" }
+    }
+
+    /// Its name, changed in its own row; Esc leaves it as it was.
+    private var nameRow: some View {
+        let draft = model.renameDraft, issue = model.renameError ?? draft.flatMap(BuddyName.issue)
+        return DeskRow(title: "Name", sub: draft == nil ? nameTaken : issue ?? "Once a week", trouble: issue != nil) {
+            if let draft {
+                RowField(title: "Name", text: Binding(get: { draft }, set: {
+                    model.renameDraft = BuddyName.edited($0)
+                    model.renameError = nil
+                }), focus: $nameFocused, submit: saveName)
+                    .frame(width: 150)
+                    .onExitCommand(perform: keepName)
+                Button("Save", action: saveName).buttonStyle(.deskSmall(.ink))
+                    .disabled(!BuddyName.valid(draft) || BuddyName.trimmed(draft) == model.name)
+            } else {
+                Button {
+                    model.renameDraft = model.name
+                    model.renameError = nil
+                    nameFocused = true
+                } label: {
+                    if model.status?.nextRename == nil { Opens(value: model.name) } else { Text(model.name).font(.deskRow).foregroundStyle(Theme.inkSoft) }
+                }
+                .buttonStyle(.plain)
+                .disabled(model.status?.nextRename != nil)
+                .help(model.status?.nextRename.map { "You can change it on \($0.formatted(.dateTime.day().month(.wide)))" } ?? "Give \(model.name) a new name")
+                .accessibilityLabel("Change its name, \(model.name)")
+            }
+        }
+    }
+
+    private func keepName() {
+        model.renameDraft = nil
+        model.renameError = nil
+    }
+
+    private func saveName() {
+        guard let draft = model.renameDraft, BuddyName.valid(draft) else { return }
+        guard BuddyName.trimmed(draft) != model.name else { return keepName() }
+        model.rename(draft) { why in
+            model.renameError = why
+            if why == nil { model.renameDraft = nil }
+        }
+    }
+
+    // MARK: The colours
 
     private func swatch(_ c: BuddyColor) -> some View {
         let on = c.id == model.color

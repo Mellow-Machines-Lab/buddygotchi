@@ -6,7 +6,7 @@ import SwiftUI
 /// VoiceOver too.
 enum Tip: CaseIterable {
     case side, menu, volume, colour, mail, knows, agents, more
-    case name, world, mac, board, sits, lively, login, bug, uninstall
+    case world, mac, board, sits, lively, login, bug, uninstall
 
     /// `tool` is what it thinks with, or would.
     func words(_ name: String, tool: String = "Claude Code") -> String {
@@ -18,8 +18,7 @@ enum Tip: CaseIterable {
         case .mail: "Meetings, invitations and mail. They stay on this Mac."
         case .knows: "What \(name) remembers about you. You can make it forget."
         case .agents: "The agents \(name) watches. It never answers for you."
-        case .more: "Name, board and the rest."
-        case .name: "You can change it once a week."
+        case .more: "Its board, the world and the app itself."
         case .world: "Others see its name, level and what it’s doing. Never your work."
         case .mac: "No board? \(name) can live on your screen."
         case .board: "The little screen on your desk where \(name) lives."
@@ -40,7 +39,7 @@ enum Tip: CaseIterable {
         case .agents: SmallBoop(mood: "focused")
         case .mac: SmallBoop(mood: "pleased")
         case .bug, .uninstall: SmallBoop(mood: "sad")
-        case .side, .menu, .colour, .more, .name, .board, .login: .awake
+        case .side, .menu, .colour, .more, .board, .login: .awake
         }
     }
 

@@ -276,7 +276,7 @@ final class AppModel: ObservableObject {
     /// Stops the runtime and starts a new one, which reads what changed
     /// on disk: a new name.
     var restart: () -> Void = {}
-    /// The new name being typed in Settings' Name row: nil while it isn't
+    /// The new name being typed on Settings' Name and colour page: nil while it isn't
     /// being renamed. Why the last rename failed, until the next try.
     @Published var renameDraft: String?
     @Published var renameError: String?
@@ -1365,11 +1365,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
     }
 
+    /// The keys go to the page, not to the popover's own window, which
+    /// closes on Esc before the page can go back.
+    static func giveKeys(_ popover: NSPopover) {
+        guard let view = popover.contentViewController?.view else { return }
+        view.window?.makeKey()
+        view.window?.makeFirstResponder(view)
+    }
+
     func showPopover() {
         guard let button = menuBar?.item.button else { return }
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        Self.giveKeys(popover)
         // Shown first: reading the agents' settings and the login item's
         // state waits on disk and on macOS, so it's done off the main
         // thread, and only what changed is shown when it's back.
