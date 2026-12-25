@@ -139,7 +139,9 @@ the Codex app, only after you turn on a setting, and we have not yet seen it cat
 
 A **Moment** is Boop's reaction to one event: a face, a move, and sometimes a sound, a word or a
 sign. Moments play one at a time and whole. Only your own hand or voice, or an agent that needs
-you, may cut in.
+you, may cut in. A line about what just happened doesn't cut in, but it doesn't dawdle either: once a
+reaction has made its move and only holds its face, the line starts. A finish, a greeting and a
+level still play to their end first.
 
 ### <a id="cheers"></a>How a turn ends
 

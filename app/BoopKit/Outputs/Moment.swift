@@ -218,6 +218,40 @@ public struct Moment: Equatable, Sendable {
     var request: Int? { reflex?.request }
     var ring: Bool { reflex?.ring ?? false }
 
+    // MARK: When a line may take over
+
+    /// What the board holds up to be read shows at least this long
+    /// (firmware `Behaviour::kSignMinMs`).
+    static let readMs = 2500
+    /// A face alone has changed by now.
+    static let faceMs = 600
+
+    /// How long after it starts a line about it may take its place, or nil
+    /// where it plays whole. A `react` is a clip and then a face that only
+    /// holds, for `loops` of 2.6 s: a line waits for the clip, for a recorded
+    /// word and for what's there to read, and not for the held face. Whole:
+    ///
+    /// | What | Why |
+    /// | --- | --- |
+    /// | a scene (a finish, a notice, a wake-up) | it moves to its end, and a finish names whose turn it was |
+    /// | a written line | it's being said |
+    /// | gold, a greeting, an invite, a request's nudge, a screen of the board's | each comes once, or waits for you |
+    ///
+    /// `clipMs` is the pack's (`CharacterPack.clipMs`); a clip it doesn't
+    /// have plays whole.
+    func settlesMs(_ clipMs: [String: Int]) -> Int? {
+        guard anim == nil, gold == nil, !greeting, invite == nil, request == nil, show == nil else { return nil }
+        if case .line = voice { return nil }
+        var ms = Self.faceMs
+        // As the board finds it (`GelFace::reply`): a reply's own clip, else the clip by that name.
+        if let move = reply ?? clip {
+            guard let moves = clipMs["reply-" + move] ?? clipMs[move] else { return nil }
+            ms = max(ms, moves)
+        }
+        if let say { ms = max(ms, say.takes.reduce(0) { $0 + $1.ms }) }
+        return sign == nil && reason == nil ? ms : max(ms, Self.readMs)
+    }
+
     // MARK: Its words for things
 
     /// The words it's said in: its recordings', or its written line's.

@@ -268,7 +268,8 @@ public final class Runtime: @unchecked Sendable {
     private(set) lazy var player = MomentPlayer(
         home: home, clock: { [unowned self] in options.clock() }, log: options.log,
         board: { [unowned self] in (rig.link, rig.reactions) }, onCall: { [unowned self] in core.along.onCall },
-        volume: { [unowned self] in core.config.volume }, busy: { [unowned self] in core.boardBusy = $0 })
+        volume: { [unowned self] in core.config.volume }, busy: { [unowned self] in core.boardBusy = $0 },
+        clipMs: { CharacterPack.active.clipMs })
     /// Why live speech says nothing, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
     /// Boop's buddy in the world, with a world server to talk to.

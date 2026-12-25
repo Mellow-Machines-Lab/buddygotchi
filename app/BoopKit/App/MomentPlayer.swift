@@ -5,8 +5,8 @@ import MellowHarness
 /// The one place that plays a Moment: it sends it to the board, and its
 /// sound with it. A recorded line needs nothing more, since the board says
 /// it from its card. A written line comes in order: get its sound
-/// (`voice`), wait until the board is free, send the Moment, then its
-/// sound. With no Moment there is no sound. All on `home`.
+/// (`voice`), wait until what plays has made its move (`free`), send the
+/// Moment, then its sound. With no Moment there is no sound. All on `home`.
 ///
 /// | What goes wrong | What you get |
 /// | --- | --- |
@@ -36,16 +36,28 @@ final class MomentPlayer: @unchecked Sendable {
     /// have had: Boop in the Mac's own window plays it by itself.
     var boardless: ((String) -> Void)?
 
-    /// How many Moments are out on the board and not yet ended. A word of
-    /// the work stream isn't one: it covers nothing.
-    private(set) var open = 0
+    /// How long each of the pack's clips moves (`CharacterPack.clipMs`).
+    private let clipMs: () -> [String: Int]
+
+    /// A Moment out on the board, until it ends.
+    private struct Out {
+        let key: Int
+        /// How long after its start a line may take its place, or nil: whole.
+        let settlesMs: Int?
+        /// A line took its place once it had made its move, so it played.
+        var gaveWay = false
+    }
+    /// The Moments out on the board and not yet ended, the one playing
+    /// first, and when that one started. A word of the work stream isn't
+    /// one: it covers nothing.
+    private var out: [Out] = [], startedAt: Int64 = 0, lastKey = 0
     /// The lines whose sound is ready, waiting for the board: the first
     /// goes as it's free, or once its time is up.
     private var waiting: [(until: Int64, go: () -> Void)] = []
 
     init(home: DispatchQueue, clock: @escaping () -> Int64, log: @escaping (String) -> Void,
          board: @escaping () -> (link: DeviceLink, reactions: Reactions), onCall: @escaping () -> Bool, volume: @escaping () -> Int,
-         busy: @escaping (Bool) -> Void) {
+         busy: @escaping (Bool) -> Void, clipMs: @escaping () -> [String: Int] = { [:] }) {
         self.home = home
         self.clock = clock
         self.log = log
@@ -53,6 +65,7 @@ final class MomentPlayer: @unchecked Sendable {
         self.onCall = onCall
         self.volume = volume
         self.busy = busy
+        self.clipMs = clipMs
     }
 
     // MARK: - A written line's voice
@@ -61,10 +74,19 @@ final class MomentPlayer: @unchecked Sendable {
     var away: Bool { sounds?.folder == nil && !board().link.connected }
 
     /// Whether a line may start now: nothing plays on the board, or what
-    /// plays is an invite, which holds its pose for you in silence.
-    private var free: Bool { open == 0 || board().reactions.invite != nil }
+    /// plays is an invite, which holds its pose for you in silence, or has
+    /// made its move and only holds its face.
+    private var free: Bool { out.isEmpty || board().reactions.invite != nil || settlesIn.map { $0 <= 0 } ?? false }
 
-    /// Gets the sound of `line` and hands it over once the board is free,
+    /// How long until the one Moment out has made its move
+    /// (`Moment.settlesMs`), or nil when it plays whole or another waits
+    /// behind it, which a line mustn't pass.
+    private var settlesIn: Int64? {
+        guard out.count == 1, let ms = out[0].settlesMs else { return nil }
+        return startedAt + Int64(ms) - clock()
+    }
+
+    /// Gets the sound of `line` and hands it over once it may start (`free`),
     /// or at `until`. `over`: the line belongs to what the board shows now
     /// (a palm held up, a request that waits), so it waits for nothing.
     func voice(_ line: SpokenLine, over: Bool, until: Int64, _ done: @escaping (LiveSpeaker.Answer) -> Void) {
@@ -73,6 +95,8 @@ final class MomentPlayer: @unchecked Sendable {
         let home = home, done = Handed(run: done)
         Task.detached { [weak self] in
             let answer = await speaker.sound(line)
+            // Made ready to play while the line waits.
+            if let sound = answer.sound { self?.sounds?.prepare(sound) }
             home.async {
                 guard let self else { return }
                 if over { return done.run(answer) }
@@ -86,13 +110,18 @@ final class MomentPlayer: @unchecked Sendable {
     private struct Handed: @unchecked Sendable { let run: (LiveSpeaker.Answer) -> Void }
 
     /// Hands over the lines that may go: one as the board is free, which it
-    /// then isn't, and every one whose time is up.
+    /// then isn't, and every one whose time is up. One that waits for a
+    /// move goes as that ends.
     private func next() {
-        while let first = waiting.first, free || first.until <= clock() { waiting.removeFirst().go() }
+        tick()
+        guard !waiting.isEmpty, let ms = settlesIn, ms > 0 else { return }
+        home.asyncAfter(deadline: .now() + .milliseconds(Int(ms) + 2)) { [weak self] in self?.tick() }
     }
 
-    /// Once a second, for a line whose time is up.
-    func tick() { next() }
+    /// Once a second too, for a line whose time is up.
+    func tick() {
+        while let first = waiting.first, free || first.until <= clock() { waiting.removeFirst().go() }
+    }
 
     // MARK: - Playing
 
@@ -112,7 +141,13 @@ final class MomentPlayer: @unchecked Sendable {
             return
         }
         let ttl = reactions.ttl(BoopDevice.ttl(moment), now: now, most: moment.reflex?.plays == .atOnce ? BoopDevice.touchTTL : moment.thought?.waitsMs)
-        let play = BoopDevice.play(moment, holdsTouch: reactions.holdsTouch)
+        var play = BoopDevice.play(moment, holdsTouch: reactions.holdsTouch)
+        // A late thought takes the place of a face that only holds, rather
+        // than wait behind it in the board's queue.
+        if moment.reflex == nil, moment.thought != nil, let ms = settlesIn, ms <= 0 {
+            play = .now
+            out[0].gaveWay = true
+        }
         let id = send(moment, play: play, ttl: ttl, by: pending == nil ? .rule : .brain) { id, outcome in
             if let id { reactions.ended(id) }
             if let pending, let end = reactions.read(outcome, pending) { pending.finish(end) }
@@ -138,16 +173,25 @@ final class MomentPlayer: @unchecked Sendable {
         BoardMoment.report(moment.name, args, note: log)
         if let words = moment.answer { onWords?(words, moment.about) }
         var sent: Int?, unplayed = false
-        open += 1
+        lastKey += 1
+        let key = lastKey
+        if out.isEmpty || play == .now { startedAt = clock() }
+        out.insert(Out(key: key, settlesMs: moment.settlesMs(clipMs())), at: play == .now ? 0 : out.count)
         busy(true)
         let id = link.do(moment.name, args: args, play: play, ttl: ttl, by: sender, now: clock()) { [weak self] outcome in
             switch outcome {
             case .ended(let end): unplayed = end.how == .skipped
             case .failed: unplayed = true
             }
-            if let self {
-                open = max(0, open - 1)
-                busy(open > 0)
+            var outcome = outcome
+            if let self, let i = out.firstIndex(where: { $0.key == key }) {
+                if out[i].gaveWay, case .ended(var end) = outcome, end.how == .cut, end.why == "now" {
+                    (end.how, end.why) = (.done, nil)
+                    outcome = .ended(end)
+                }
+                out.remove(at: i)
+                if i == 0 { startedAt = clock() }
+                busy(!out.isEmpty)
             }
             ended(sent, outcome)
             self?.home.async { [weak self] in self?.next() }

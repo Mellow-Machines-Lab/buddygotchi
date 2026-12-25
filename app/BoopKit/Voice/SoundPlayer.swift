@@ -18,6 +18,8 @@ final class SoundPlayer: @unchecked Sendable {
     private let lock = NSLock()
     private var written = 0
     private var engine: AVAudioEngine?
+    /// The last sound made ready for the board (`prepare`).
+    private var prepared: (sound: Sound, samples: Task<[Int16]?, Never>)?
 
     /// Where a line's sound goes when a board can play it.
     struct Board: Sendable {
@@ -38,6 +40,23 @@ final class SoundPlayer: @unchecked Sendable {
         self.onMac = onMac
     }
 
+    /// Starts making `sound` ready for the board, so it goes at once when
+    /// it's played. Nothing where no board would play it.
+    func prepare(_ sound: Sound) {
+        guard folder == nil, let board else { return }
+        let samples = Task.detached { [self] in await board.ready() ? render(sound.audio, rate: BoardSound.rate) : nil }
+        lock.withLock { prepared = (sound, samples) }
+    }
+
+    /// `sound` as the board plays it: as `prepare` made it, else made now.
+    private func samples(_ sound: Sound) async -> [Int16]? {
+        let made = lock.withLock {
+            defer { prepared = nil }
+            return prepared?.sound == sound ? prepared?.samples : nil
+        }
+        return await made?.value ?? render(sound.audio, rate: BoardSound.rate)
+    }
+
     /// Plays `sound`, at `volume` of 10. Returns once it has played.
     func play(_ sound: Sound, volume: Int) async {
         let data = sound.audio
@@ -48,7 +67,7 @@ final class SoundPlayer: @unchecked Sendable {
             return
         }
         if let board, await board.ready() {
-            if let samples = render(data, rate: BoardSound.rate) {
+            if let samples = await samples(sound) {
                 if await board.send(samples) {
                     return note(String(format: "full voice: %.1f s sent to the board", Double(samples.count) / Double(BoardSound.rate)))
                 }

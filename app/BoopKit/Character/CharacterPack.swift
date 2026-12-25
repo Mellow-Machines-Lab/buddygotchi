@@ -79,6 +79,10 @@ public struct CharacterPack: Sendable {
         public var words: String
         public var ofDoing: Bool
     }
+    /// How long each of the rig's clips moves, in ms, by its id
+    /// (`rig/clips/<id>.json`): when a line may start (`Moment.settlesMs`).
+    /// Empty for a pack with no rig.
+    public let clipMs: [String: Int]
     public let version: String
     /// The resting mood: a new state folder starts in it, every mood fades
     /// toward it, and a word that isn't a mood reads as it.
@@ -184,6 +188,7 @@ extension CharacterPack {
             }
         }
         self.passing = passing
+        clipMs = CharacterPack.clipMs(in: directory.appendingPathComponent("rig/clips"))
         saidWords = SaidWords(TaggedLine.parse((try? String(contentsOf: directory.appendingPathComponent("steering/words.md"), encoding: .utf8)) ?? ""))
         manners = Manners(TaggedLine.parse((try? String(contentsOf: directory.appendingPathComponent("steering/manners.md"), encoding: .utf8)) ?? ""))
         do { feelings = try FeelingsNet(steering: directory.appendingPathComponent("steering")) ?? FeelingsNet() } catch {
@@ -292,6 +297,16 @@ extension CharacterPack {
     /// levelled mood's counts): what the board and the popover show.
     public func restingFace(_ id: String, level: Int = 1) -> String {
         lastingById[id]?.face(level: level) ?? id
+    }
+
+    /// Each clip's `ms` in `folder`, by its file's name.
+    static func clipMs(in folder: URL) -> [String: Int] {
+        struct Clip: Decodable { var ms: Int }
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "json" }.reduce(into: [:]) { all, file in
+            guard let data = try? Data(contentsOf: file), let clip = try? JSONDecoder().decode(Clip.self, from: data) else { return }
+            all[file.deletingPathExtension().lastPathComponent] = clip.ms
+        }
     }
 
     /// The pack's skits, each with an id and slots that are the rules'

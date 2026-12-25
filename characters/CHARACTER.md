@@ -103,7 +103,7 @@ characters/boop/
   mac/takes.tsv           the table of those recordings               §8
   mac/passing.tsv         the Mac's words for what the face does
   firmware/               its faces' code and art                     §9
-  rig/                    its moves: looks.json, clips/<id>.json      §15
+  rig/                    its moves: looks.json, clips/<id>.json      §15 (the Mac reads each clip's `ms`: a line waits for it)
   demo/                   its demos                                   §13
   scenes/                 the shows it acts out                       §14
   studio/                 its preview in the Character Studio         §12

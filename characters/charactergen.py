@@ -718,6 +718,9 @@ def bundle(view: Path, dest: Path) -> None:
     shutil.copytree(view, dest,
                     ignore=shutil.ignore_patterns(".git", "firmware", "voice", "Makefile", "tools", "tests", "design", "evals",
                                                   "studio", "rig", "recordings"))
+    # Of the rig, only its clips, for how long each one moves.
+    if (view / "rig/clips").is_dir():
+        shutil.copytree(view / "rig/clips", dest / "rig/clips")
 
 
 def checked_pack(pack: Path, reads: Reads | None = None) -> tuple[dict, dict[str, Path]] | None:

@@ -49,7 +49,7 @@ final class MomentPlayerTests: XCTestCase {
                             link.connection(up, now: clock.now)
                         } })
             player = MomentPlayer(home: home, clock: { [clock] in clock.now }, log: { _ in }, board: { [unowned self] in (link, reactions) },
-                                  onCall: { false }, volume: { 0 }, busy: { _ in })
+                                  onCall: { false }, volume: { 0 }, busy: { _ in }, clipMs: { ["hop": 2400, "reply-yes": 1200, "melt": 6200] })
             player.speaker = LiveSpeaker(card: .example, key: { "k" }, model: speech, deadline: deadline,
                                          trouble: { [unowned self] t in lock.withLock { troubles.append(t) } })
             player.sounds = SoundPlayer(card: .example, onMac: { [unowned self] data, _ in
@@ -72,9 +72,7 @@ final class MomentPlayerTests: XCTestCase {
                 player.voice(spoken, over: over, until: until) { [unowned self] voiced in
                     lock.withLock { answers.append(voiced) }
                     guard case .sound(let sound) = voiced else { return }
-                    var m = Moment(mood: "smug", loops: 1, sign: line)
-                    m.thought = .init(voice: .line(spoken, sound))
-                    player.play(m)
+                    player.play(Moment(thought: .init(face: "smug", loops: 1, voice: .line(spoken, sound), sign: line, low: true)))
                 }
             }
         }
@@ -118,6 +116,76 @@ final class MomentPlayerTests: XCTestCase {
         XCTAssertEqual(rig.board.dos.count, 2, "one at a time")
         rig.ends("done")
         eventually("the second") { rig.heard == ["one", "two"] }
+    }
+
+    /// A first reaction moves, then only holds its face: the line takes
+    /// its place once the move is over, and it counts as played.
+    func testALineTakesThePlaceOfAHeldFace() {
+        let rig = Rig(), handle = Pending()
+        var ends: [Pending.End] = []
+        handle.bind { ends.append($0) }
+        var reaction = Moment(mood: "curious", loops: 2)
+        reaction.reflex?.clip = "hop"
+        rig.home.sync { rig.player.play(reaction, handle) }
+        rig.say("go look, goblin")
+        rig.settle()
+        rig.clock.now = 2399
+        rig.home.sync { rig.player.tick() }
+        XCTAssertEqual(rig.board.dos.count, 1, "the hop goes on")
+        rig.clock.now = 2400
+        rig.home.sync { rig.player.tick() }
+        eventually("the line") { rig.heard == ["go look, goblin"] }
+        XCTAssertEqual(rig.board.dos.count, 2)
+        XCTAssertTrue(rig.board.dos.last?.contains(#""play":"now""#) == true)
+        rig.board.onLine?(FakeTransport.ended(FakeTransport.id(rig.board.dos[0]), "cut", "now"))
+        rig.home.sync {}
+        XCTAssertEqual(ends, [.done])
+        // The line itself plays whole.
+        rig.say("another")
+        rig.clock.now = 10_000
+        rig.settle()
+        XCTAssertEqual(rig.board.dos.count, 2)
+    }
+
+    /// With another Moment behind the one that plays, a line waits for both.
+    func testALineNeverPassesWhatWaits() {
+        let rig = Rig()
+        rig.home.sync {
+            rig.player.play(Moment(mood: "curious", loops: 2, sign: "one"))
+            rig.player.play(Moment(mood: "happy", loops: 2, sign: "two"))
+        }
+        rig.say("late")
+        rig.settle()
+        rig.clock.now = 4000
+        rig.home.sync { rig.player.tick() }
+        XCTAssertEqual(rig.board.dos.count, 2)
+    }
+
+    /// When a line may start over each kind of Moment.
+    func testWhenAMomentSettles() throws {
+        let clips = CharacterPack.active.clipMs
+        XCTAssertGreaterThan(clips.count, 100)
+        func ms(_ m: Moment, _ change: (inout Moment) -> Void = { _ in }) -> Int? {
+            var m = m
+            change(&m)
+            return m.settlesMs(clips)
+        }
+        let face = Moment(mood: "happy", loops: 3)
+        XCTAssertEqual(ms(face), Moment.faceMs)
+        XCTAssertEqual(ms(face) { $0.reflex?.clip = "ack-nod" }, clips["ack-nod"])
+        XCTAssertEqual(ms(face) { $0.reflex?.move = "yes" }, clips["reply-yes"], "a reply's own clip")
+        XCTAssertEqual(ms(face) { $0.reflex?.clip = "melt" }, clips["melt"], "a long one plays out")
+        XCTAssertEqual(ms(face) { $0.reflex?.reason = "5 new invitations" }, Moment.readMs, "time to read it")
+        XCTAssertEqual(ms(face) { $0.reflex?.sign = "hi" }, Moment.readMs)
+        XCTAssertNil(ms(face) { $0.reflex?.clip = "no-such-clip" })
+        for anim in ["task_complete", "reply_ready", "wake_up", "notice"] { XCTAssertNil(ms(Moment(anim: anim)), anim) }
+        XCTAssertNil(ms(face) { $0.reflex?.gold = "level 4!" })
+        XCTAssertNil(ms(face) { $0.reflex?.greeting = true })
+        XCTAssertNil(ms(face) { $0.reflex?.request = 3 })
+        XCTAssertNil(ms(face) { $0.thought = .init(voice: .line(SpokenLine(words: "hi", feeling: ""), nil)) })
+        // Every clip a Moment can name is one the pack has, so none waits by mistake.
+        let named = MomentRule.Greeting.allCases.flatMap(\.clips) + MomentRule.acknowledgements
+        for clip in named { XCTAssertNotNil(clips["reply-" + clip] ?? clips[clip], clip) }
     }
 
     /// An invite holds its pose in silence, so a line plays over it, and so
