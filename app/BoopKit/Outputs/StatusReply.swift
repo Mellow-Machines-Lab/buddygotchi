@@ -8,8 +8,9 @@ import Foundation
 /// done?", "how's the api going?") and only those sessions count. Name
 /// none with several sessions open, or ask how many, and the sign counts
 /// them, and with several the board shows them all in its agents' drawer.
-/// Ask what it's doing and the work going on says what you asked it for;
-/// ask how long you've been at it and the working stretch answers.
+/// What else you ask is the table's to say, by the tags of its `status`
+/// rows (`steering/words.md`, `SaidWords`): who waits, which one failed,
+/// how many are done, how long you've been at it.
 public enum StatusReply {
     /// What a status reply holds up, and where the board shows the rest
     /// of it: one of its own screens, or nil for the sign alone.
@@ -29,10 +30,14 @@ public enum StatusReply {
         /// `claude` or `codex`.
         public var desk: Int?
         public var agent: String
+        /// Its row's name, which a sign says where the agent's would fit several.
+        public var name: String?
         /// What you may call it by: its project, workspace and thread's
         /// name.
         public var places: [String]
         public var needsYou = false
+        /// Its last turn ended with a question for you.
+        public var askedYou = false
         /// While it works, when its turn started.
         public var workingSince: Int64?
         /// While it rests, since when: its last turn's end, or its last event.
@@ -40,6 +45,8 @@ public enum StatusReply {
         public var todo: BoardState.Todo?
         /// The latest thing of its that came out one way or another.
         public var result: Result?
+        /// The latest result of each check of its, by topic.
+        public var checks: [String: Result] = [:]
         /// What your latest prompt to it asked for, its reading's kind.
         public var asked: PromptReading.Kind?
 
@@ -87,6 +94,8 @@ public enum StatusReply {
     public static let agents = ["claude", "codex"]
     /// A result this recent is still news once the work is over.
     public static let recentMs: Int64 = 10 * 60_000
+    /// A check asked for by name is news for longer.
+    public static let checkMs: Int64 = 60 * 60_000
     /// The shortest place name matched in what you said: shorter ones
     /// ("ui", "x") turn up in ordinary words.
     public static let shortestPlace = 3
@@ -98,66 +107,6 @@ public enum StatusReply {
         .deploy: "shipping", .docs: "docs", .question: "a question", .carryOn: "carrying on",
     ]
 
-    // Match complete phrases even with a leading greeting or punctuation.
-    // "How are you doing?" is still social and "how many" is fleet-wide.
-    static func directWork(_ words: [String]) -> Bool {
-        let phrase = " " + words.joined(separator: " ") + " "
-        guard ![" all ", " everyone ", " tomorrow ", " tonight ", " later ", " yesterday "].contains(where: phrase.contains) else { return false }
-        return ["what are you doing", "what re you doing", "what are you up to", "what re you up to",
-                "what are you building", "what are you working on", "what re you working on",
-                "are you working", "are you still working", "are you done", "what you working on",
-                "what you doing", "whatcha doing", "what s your progress", "your status"]
-            .contains { phrase.contains(" " + $0 + " ") }
-    }
-
-    static func isWorkQuestion(_ words: String) -> Bool {
-        let said = tokens(words)
-        let phrase = " " + said.joined(separator: " ") + " "
-        return directWork(said) || asksWaiting(said) || asksLimits(said) || phrase.contains(" what needs my input ")
-    }
-
-    /// Whether `said` asks who, or what, waits on you: "who needs me?",
-    /// "what does it want?".
-    static func asksWaiting(_ said: [String]) -> Bool {
-        let phrase = " " + said.joined(separator: " ") + " "
-        return ["who needs me", "anyone need me", "anybody need me", "who s waiting for me", "who is waiting for me",
-                "anyone waiting for me", "who needs my input", "who needs my approval", "what does it want", "what does it need",
-                "what do they want", "what do they need", "what does claude want", "what does claude need",
-                "what does codex want", "what does codex need"]
-            .contains { phrase.contains(" " + $0 + " ") }
-    }
-
-    /// Whether `said` asks what the work is: "doing", "building", "working
-    /// on", "up to", but not "how's it doing?", which asks how it's going.
-    static func asksDoing(_ said: [String]) -> Bool {
-        (!said.contains("how") && (said.contains("doing") || said.contains("building")))
-            || zip(said, said.dropFirst()).contains { $0 == ("working", "on") || $0 == ("up", "to") }
-    }
-
-    /// Whether `said` asks how something came out: "did it work?", "what
-    /// happened?". The newest result answers it, however many work.
-    static func asksOutcome(_ said: [String]) -> Bool {
-        let phrase = " " + said.joined(separator: " ") + " "
-        return ["did it", "did they", "what happened", "any news"].contains { phrase.contains(" " + $0 + " ") }
-    }
-
-    /// Whether `said` asks how long you've been at it: "how long" with you
-    /// its subject ("have I", "we've been"), not "how long until we're
-    /// done?" or an "I'm curious" beside a question about an agent.
-    static func asksStretch(_ said: [String]) -> Bool {
-        let pairs = Array(zip(said, said.dropFirst()))
-        let you: Set<String> = ["i", "we"], by: Set<String> = ["have", "am", "are"], after: Set<String> = ["been", "ve"]
-        return pairs.contains { $0 == ("how", "long") }
-            && pairs.contains { (by.contains($0.0) && you.contains($0.1)) || (you.contains($0.0) && after.contains($0.1)) }
-    }
-
-    /// Whether `said` asks what's left of a limit: "how much claude is
-    /// left?", "what's my usage?", not "how much is left to do?".
-    static func asksLimits(_ said: [String]) -> Bool {
-        if !["limit", "limits", "usage", "quota"].allSatisfy({ !said.contains($0) }) { return true }
-        return zip(said, said.dropFirst()).contains { $0 == ("how", "much") } && said.contains("left") && agents.contains(where: said.contains)
-    }
-
     /// What's left, of the agents you named or of every one Boop knows it of.
     static func left(_ limits: [LimitsSource.Standing], named: [String]) -> Answer {
         let these = limits.filter { named.isEmpty || named.contains($0.agent.rawValue) }
@@ -165,9 +114,6 @@ public enum StatusReply {
         if these.count == 1 { return Answer(sign: "\(these[0].agent.rawValue): \(these[0].left)% left") }
         return Answer(sign: these.map { "\($0.agent.rawValue) \($0.left)%" }.joined(separator: " "))
     }
-
-    /// Whether `said` asks how many: "how many agents do I have?".
-    static func asksCount(_ said: [String]) -> Bool { zip(said, said.dropFirst()).contains { $0 == ("how", "many") } }
 
     /// Under this long into the working stretch, it has just started.
     public static let justStartedMs: Int64 = 60_000
@@ -181,44 +127,83 @@ public enum StatusReply {
     /// The answer to `words`, what you said, about `sessions` at `now`,
     /// with the working stretch's start if one is on: a sign of at most
     /// `Signs.maxLength` characters, naming the agent when it fits; with
-    /// nothing named and several sessions, their count and the drawer;
-    /// asked how long you've been at it, the stretch, once nothing waits on
-    /// you.
+    /// nothing named and several sessions, their count and the drawer.
     public static func answer(_ sessions: [Agent], words: String, at now: Int64, stretchSince: Int64? = nil,
-                              focusedDesk: Int? = nil, limits: [LimitsSource.Standing] = []) -> Answer {
-        let said = tokens(words)
-        let named = agents.filter { said.contains($0) }
-        if asksLimits(said) { return left(limits, named: named) }
+                              focusedDesk: Int? = nil, limits: [LimitsSource.Standing] = [],
+                              table: SaidWords = CharacterPack.active.saidWords) -> Answer {
+        let said = tokens(words), named = agents.filter { said.contains($0) }
+        let read = table.read(words, names: naming(words, sessions.flatMap(\.places)))
+        let asks = read.reply == "status" ? read.tags : []
+        if asks.contains("limits") { return left(limits, named: named) }
+        // Where several are the same agent's, or you said its name, a sign
+        // says the thread.
+        let sessions = sessions.map { s in
+            var s = s
+            if sessions.filter({ $0.agent == s.agent }).count < 2, !s.places.contains(where: { mentions(said, $0) }) { s.name = nil }
+            return s
+        }
         let asked = sessions.filter { s in named.contains(s.agent) || s.places.contains { mentions(said, $0) } }
-        if named.isEmpty, asked.isEmpty, !asksCount(said), directWork(said), let focusedDesk {
+        let these = asked.isEmpty ? sessions : asked, anyNamed = !named.isEmpty || !asked.isEmpty
+        if let (s, check) = check(of: these, said, at: now), asks.isDisjoint(with: ["count", "waiting", "doing", "stretch"]) {
+            return Answer(sign: about(s, check.words))
+        }
+        // How many, or which, came out so: just that.
+        if !these.isEmpty, let wanted = ["broke": "failed", "done": "done"].first(where: { asks.contains($0.key) })?.value {
+            return came(out: wanted, these, count: asks.contains("count"), at: now)
+        }
+        if !anyNamed, asks.contains("you"), let focusedDesk {
             guard let target = sessions.first(where: { $0.desk == focusedDesk }) else {
                 return Answer(sign: "desk unavailable")
             }
-            return Answer(sign: sign([target], said: said, named: [], asked: true, at: now))
+            return Answer(sign: sign([target], asks: asks, named: [], asked: true, at: now))
         }
-        if named.isEmpty, asked.isEmpty, asksStretch(said), let since = stretchSince, !sessions.contains(where: \.needsYou) {
+        let waits = these.contains(where: \.needsYou)
+        if !anyNamed, asks.contains("stretch"), let since = stretchSince, !waits {
             return Answer(sign: now - since < justStartedMs ? "just started" : "at it \(duration(now - since))")
         }
-        // Asked who waits on you, and nobody does.
-        if asksWaiting(said), !(asked.isEmpty ? sessions : asked).contains(where: \.needsYou) {
-            return Answer(sign: said.contains("who") || said.contains("anyone") || said.contains("anybody") ? "nobody right now" : "nothing right now")
+        // Asked who waits on you, and no request does: a question left at
+        // a turn's end, or nobody. "What should I look at?" goes on to the news.
+        if asks.contains("waiting"), !waits {
+            if let s = these.first(where: \.askedYou) { return Answer(sign: fitted(s, " asked you")) }
+            if !asks.contains("next") { return Answer(sign: "nobody right now") }
         }
-        if named.isEmpty, asked.isEmpty, asksOutcome(said), !sessions.contains(where: \.needsYou),
-           let (s, r) = newest(sessions, at: now) {
+        if !anyNamed, asks.contains("outcome") || asks.contains("next"), !waits, let (s, r) = newest(sessions, at: now) {
             return Answer(sign: about(s, r.words))
         }
-        if named.isEmpty, asked.isEmpty, sessions.count > 1 || (asksCount(said) && !sessions.isEmpty) {
+        if !anyNamed, sessions.count > 1 || (asks.contains("count") && !sessions.isEmpty) {
             return Answer(sign: count(sessions), show: sessions.count > 1 ? .drawer : nil)
         }
-        return Answer(sign: sign(asked.isEmpty ? sessions : asked, said: said, named: named, asked: !asked.isEmpty, at: now))
+        return Answer(sign: sign(these, asks: asks, named: named, asked: !asked.isEmpty, at: now))
+    }
+
+    /// The latest check you asked for by its name ("did the tests pass?")
+    /// in `these`, and whose it is.
+    private static func check(of these: [Agent], _ said: [String], at now: Int64) -> (Agent, Result)? {
+        func same(_ word: String, _ topic: String) -> Bool { word == topic || word + "s" == topic || word == topic + "s" }
+        return these.flatMap { s in s.checks.values.map { (s, $0) } }
+            .filter { _, r in now - r.at < checkMs && r.topic.map { t in said.contains { same($0, t) } } == true }
+            .max { $0.1.at < $1.1.at }
+    }
+
+    /// Those of `these` whose last result is `wanted` and still news: how
+    /// many, or the latest.
+    private static func came(out wanted: String, _ these: [Agent], count: Bool, at now: Int64) -> Answer {
+        let results = these.filter { s in s.result.map { ($0.outcome == wanted || (wanted == "done" && $0.outcome == "passed")) && now - $0.at < recentMs } == true }
+        let show: Moment.Screen? = results.count > 1 ? .drawer : nil
+        guard let (latest, r) = newest(results, at: now) else { return Answer(sign: wanted == "done" ? "none done yet" : "nothing failed") }
+        if count || results.count > 1 { return Answer(sign: "\(results.count) \(wanted)", show: show) }
+        return Answer(sign: about(latest, r.words))
+    }
+
+    /// Who waits on you of `waiting`: the one, or how many.
+    private static func needs(_ waiting: [Agent]) -> String? {
+        waiting.isEmpty ? nil : waiting.count == 1 ? fitted(waiting[0], " needs you") : "\(waiting.count) need you"
     }
 
     /// Several sessions, counted: who needs you, else how many work and
     /// how many rest.
     static func count(_ sessions: [Agent]) -> String {
-        let waiting = sessions.filter(\.needsYou)
-        if waiting.count == 1 { return "\(waiting[0].agent) needs you" }
-        if waiting.count > 1 { return "\(waiting.count) need you" }
+        if let needs = needs(sessions.filter(\.needsYou)) { return needs }
         let working = sessions.filter { $0.workingSince != nil }.count, resting = sessions.count - working
         if working == 0 { return "\(resting) resting" }
         let both = "\(working) working, \(resting) idle"
@@ -226,14 +211,11 @@ public enum StatusReply {
     }
 
     /// The one fact about `these`, the sessions you asked about (`asked`)
-    /// or every one, with `said` your words and `named` the agents in them.
-    static func sign(_ these: [Agent], said: [String], named: [String], asked: Bool, at now: Int64) -> String {
+    /// or every one, with what your words ask and `named` the agents in them.
+    static func sign(_ these: [Agent], asks: Set<String>, named: [String], asked: Bool, at now: Int64) -> String {
         // An agent named that isn't here at all.
         if !asked, let missing = named.first { return "no \(missing) around" }
-
-        let waiting = these.filter(\.needsYou)
-        if waiting.count == 1 { return "\(waiting[0].agent) needs you" }
-        if waiting.count > 1 { return "\(waiting.count) need you" }
+        if let needs = needs(these.filter(\.needsYou)) { return needs }
 
         let working = these.filter { $0.workingSince != nil }
         if working.count > 1 {
@@ -242,7 +224,7 @@ public enum StatusReply {
             return !theirs.isEmpty && theirs.count <= Signs.maxLength ? theirs : "\(working.count) working"
         }
         if let s = working.first, let since = s.workingSince {
-            if asksDoing(said), let kind = s.asked, let what = doing[kind] { return about(s, what) }
+            if asks.contains("doing"), let kind = s.asked, let what = doing[kind] { return about(s, what) }
             if let r = s.result, r.topic != nil, r.at >= since { return about(s, r.words) }
             if let todo = s.todo { return about(s, "\(todo.text) done") }
             let minutes = (now - since) / 60_000
@@ -256,13 +238,29 @@ public enum StatusReply {
 
     /// `fact` with whose it is, when both fit a sign.
     static func about(_ s: Agent, _ fact: String) -> String {
-        let full = "\(s.agent): \(fact)"
-        return full.count <= Signs.maxLength ? full : String(fact.prefix(Signs.maxLength))
+        let full = "\(s.name ?? s.agent): \(fact)"
+        if full.count <= Signs.maxLength { return full }
+        return s.name == nil ? String(fact.prefix(Signs.maxLength)) : fitted(s, ": \(fact)", least: fact)
+    }
+
+    /// Whose it is with `rest` after it: a name too long is cut at a word
+    /// of its own (`landing-page` as `landing`), else it's the agent's, or `least`.
+    private static func fitted(_ s: Agent, _ rest: String, least: String? = nil) -> String {
+        var short = s.name ?? ""
+        while short.count + rest.count > Signs.maxLength, let cut = short.lastIndex(where: { !$0.isLetter && !$0.isNumber }) { short = String(short[..<cut]) }
+        if !short.isEmpty, short.count + rest.count <= Signs.maxLength { return short + rest }
+        return least.map { String($0.prefix(Signs.maxLength)) } ?? s.agent + rest
     }
 
     /// The newest result of `these`, if it's recent, and whose it is.
     static func newest(_ these: [Agent], at now: Int64) -> (Agent, Result)? {
         these.compactMap { s in s.result.map { (s, $0) } }.filter { now - $0.1.at < recentMs }.max { $0.1.at < $1.1.at }
+    }
+
+    /// The words in `said` that name one of `places`.
+    static func naming(_ said: String, _ places: [String]) -> Set<String> {
+        let words = tokens(said)
+        return places.reduce(into: []) { names, place in names.formUnion(run(words, place).map { words[$0] } ?? []) }
     }
 
     /// `words` as lowercase runs of letters and digits.
@@ -274,19 +272,21 @@ public enum StatusReply {
     /// runs in a row (`my-app` in "is my app done"), or all of them run
     /// together as you might say them in one (`buddy-gotchi` in "is
     /// buddygotchi done", or the other way round).
-    static func mentions(_ said: [String], _ place: String) -> Bool {
+    static func mentions(_ said: [String], _ place: String) -> Bool { run(said, place) != nil }
+
+    private static func run(_ said: [String], _ place: String) -> Range<Int>? {
         let parts = tokens(place)
         let joined = parts.joined()
-        guard joined.count >= shortestPlace, !parts.isEmpty else { return false }
+        guard joined.count >= shortestPlace, !parts.isEmpty else { return nil }
         for start in said.indices {
-            if said[start...].starts(with: parts) { return true }
+            if said[start...].starts(with: parts) { return start..<(start + parts.count) }
             var run = ""
-            for t in said[start...] {
+            for (i, t) in said.enumerated().dropFirst(start) {
                 run += t
-                if run == joined { return true }
+                if run == joined { return start..<(i + 1) }
                 if run.count >= joined.count { break }
             }
         }
-        return false
+        return nil
     }
 }

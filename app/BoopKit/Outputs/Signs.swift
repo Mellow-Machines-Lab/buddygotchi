@@ -124,8 +124,8 @@ public enum Signs {
 
     /// What a buddy may hold up replying `reply` to what you said: the
     /// pack's lines for it (`sign-lines/replies.md`) that fit the calendar's and the
-    /// moment's tags, only those with the most of the moment's
-    /// (`MomentOutput.momentTags`: a `nap` while an agent works beats a
+    /// moment's tags, only those with the most of the moment's and of
+    /// what you said (`MomentOutput.replyTags`: a `nap` while an agent works beats a
     /// plain one), the calendar's joining the plain ones (a night `bye`
     /// among the rest, so it's not the only one all night), a line with
     /// `{words}` once for each of `phrases`, and not `avoiding` (the last
@@ -135,7 +135,10 @@ public enum Signs {
                                avoiding: String? = nil, turns: Int = 0) -> [String] {
         let on = Set([reply] + calendar)
         let fit = lines.filter { $0.tags.first == reply && $0.fits(on) }
-        func moment(_ line: TaggedLine) -> Int { line.tags.filter(MomentOutput.momentTags.contains).count }
+        // A low mood counts twice: "ok..." beats a chirp that fits your words.
+        func moment(_ line: TaggedLine) -> Int {
+            line.tags.dropFirst().reduce(0) { $0 + (Days.calendarTags.contains($1) ? 0 : $1 == MomentOutput.lowTag ? 2 : 1) }
+        }
         guard let most = fit.map(moment).max() else { return [] }
         var pool: [String] = []
         for line in fit where moment(line) == most {

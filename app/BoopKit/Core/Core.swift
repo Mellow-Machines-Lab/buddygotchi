@@ -164,6 +164,9 @@ public final class Core {
     /// The sessions whose turn ended asking you something, and when
     /// (`asked`): a minute on, unanswered, Boop taps the glass once.
     var asking: [String: Int64] = [:]
+    /// Those of them you haven't answered, after the tap too: what "who
+    /// needs me?" says when no request waits.
+    var unanswered: Set<String> = []
     /// Only the front request has a clock. Replaying an older ask restores
     /// its card, never its speech. The runtime supplies the connected voice.
     var nudgeTalk: () -> Talk? = { nil }
@@ -535,13 +538,14 @@ public final class Core {
         switch change {
         case .turnStarted, .turnEnded, .sessionEnded:
             held[key] = nil
-            if change == .sessionEnded { turnCalls[key] = nil; asking[key] = nil }
+            if change == .sessionEnded { turnCalls[key] = nil; asking[key] = nil; unanswered.remove(key) }
             // Last turn's cards go as you prompt; its result shows as it ends.
             switch change {
             case .turnStarted:
                 cards.turnStarted(key)
                 boardShowsTurnStarted(key)
                 asking[key] = nil
+                unanswered.remove(key)
             case .turnEnded: cards.turnEnded(key, away: awayFromMac, at: event.at)
             default: break
             }
@@ -637,6 +641,7 @@ public final class Core {
     public func asked(_ key: String, at now: Int64) {
         guard sessions[key] != nil else { return }
         asking[key] = now
+        unanswered.insert(key)
     }
 
     /// A question still waits `tapAfterMs` after its turn ended, with you
@@ -1048,7 +1053,8 @@ public final class Core {
     /// you; one that shows holds every reaction back, the screen answering
     /// for it.
     public func status(at now: Int64, results: [String: StatusReply.Result],
-                       asked: [String: PromptReading.Kind] = [:], forLocalReply: Bool = false) -> [StatusReply.Agent] {
+                       checks: [String: [String: StatusReply.Result]] = [:], asked: [String: PromptReading.Kind] = [:],
+                       forLocalReply: Bool = false) -> [StatusReply.Agent] {
         let (shown, dismissed, working, idle) = nativeGroups(at: now)
         // Only the local answer to "what are you doing?" includes visible
         // approvals. The model's status and history remain hook-only.
@@ -1056,11 +1062,19 @@ public final class Core {
         if forLocalReply { needs.formUnion(desktopApprovals.compactMap { $0.value.display == nil ? nil : $0.key }) }
         let works = Set(working.map(\.key)).subtracting(needs)
         return (shown + working + dismissed + idle).map { s in
-            StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
+            var agent = StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
                          needsYou: needs.contains(s.key), workingSince: works.contains(s.key) ? s.turn.startedAt ?? now : nil,
                          restingSince: works.contains(s.key) || needs.contains(s.key) ? nil : s.turn.lastEndedAt ?? s.lastEventAt,
                          todo: works.contains(s.key) ? s.todos.map { BoardState.Todo(done: $0.done, total: $0.total) } : nil,
                          result: results[s.key], asked: asked[s.key], desk: rows[s.key])
+            // As the row has it; its folder's where it has no name of its own in a project two share.
+            agent.name = threadName(of: s.key)
+            if (s.name ?? "").isEmpty, let folder = s.workspace, visibleSessions.contains(where: { $0.key != s.key && $0.value.project == s.project }) {
+                agent.name = folder
+            }
+            agent.askedYou = unanswered.contains(s.key)
+            agent.checks = checks[s.key] ?? [:]
+            return agent
         }
     }
 

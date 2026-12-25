@@ -101,7 +101,7 @@ final class SpectrumTests: XCTestCase {
         XCTAssertEqual(RulesDecision.Words.read("Tell Codex what are you doing").reply, "no")
         XCTAssertEqual(RulesDecision.Words.read("Hey, be quiet, are you working?").reply, "hush")
         XCTAssertEqual(RulesDecision.Words.read("I'm sad. What are you doing?").reply, "comfort")
-        XCTAssertFalse(StatusReply.isWorkQuestion("What are you doing tomorrow?"))
+        XCTAssertEqual(RulesDecision.Words.reading("What are you doing tomorrow?").reply, "dunno")
     }
 
     func testSpeechTargetIsBoundToTheSpokenEvent() throws {

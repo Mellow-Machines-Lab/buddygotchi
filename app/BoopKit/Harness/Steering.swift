@@ -77,7 +77,7 @@ extension Steering {
         public static let voice = 2600
         public static let mood = 200
         /// `sign-lines/replies.md`, whose lines are offered as the sign for what you said.
-        public static let replies = 325
+        public static let replies = 650
         /// `sign-lines/dreams.md`, offered as signs a few at a time.
         public static let dreams = 150
     }

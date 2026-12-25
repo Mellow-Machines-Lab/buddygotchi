@@ -206,7 +206,8 @@ struct BrainParts {
             // each one's latest check or turn came out.
             guard let h, let words = said["words"]?.string else { return nil }
             let now = h.clock.now(), log = h.log.view(now: now)
-            return StatusReply.answer(core.status(at: now, results: view.results(log), asked: view.asked(log), forLocalReply: true),
+            return StatusReply.answer(core.status(at: now, results: view.results(log), checks: view.checks(log), asked: view.asked(log),
+                                                  forLocalReply: true),
                                       words: words, at: now,
                                       stretchSince: core.stretchSince(at: now), focusedDesk: core.deskForReply(to: said.seq), limits: core.limits)
         }, moment: { core.moment(at: $0.at) }, quiet: { at in

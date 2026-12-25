@@ -120,6 +120,10 @@ public final class MomentOutput: Output {
     /// The replies that say your words to it were rude, and that ask it
     /// to be quiet for a while.
     static let rudeReply = "ouch", hushReply = "hush"
+    /// Boop heard you, with no answer to give: an "mm-hm", and the board's nod.
+    static let listenReply = "listen", listenClip = "nod"
+    /// The tag of a reply that says no word aloud, only its sign.
+    static let silentTag = "silent"
 
     /// Whether `e` is an idle check-in, or a working one.
     static func isCheckIn(_ e: Event) -> Bool { e.type == .checkIn && e.specificType == "check_in" }
@@ -288,20 +292,18 @@ public final class MomentOutput: Output {
         pick(answers, replyKey, replies) ?? "huh"
     }
 
-    /// What the board plays for `reply` to `words`: a `huh` at a question
-    /// is a shrug (`dunno`), at anything else a head tilt.
-    public static func played(_ reply: String, words: String) -> String {
+    /// How `reply` plays to the words `read`: a `huh` is a shrug at a
+    /// question (`dunno`), a nod that says go on at something you told it
+    /// (`listen`), and a head tilt only at words that make no sense.
+    static func played(_ reply: String, as read: SaidWords.Reading) -> String {
         guard reply == "huh" else { return reply }
-        let said = words.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        let first = said.split { !$0.isLetter && $0 != "'" }.first.map(String.init) ?? ""
-        return said.hasSuffix("?") || questionWords.contains(first) ? "dunno" : "huh"
+        return ["dunno", listenReply].contains(read.reply) ? read.reply : read.miss
     }
 
-    /// Words a question starts with, for `played`.
-    static let questionWords: Set<String> = [
-        "what", "what's", "who", "who's", "where", "where's", "when", "why", "how", "how's", "which", "will", "would",
-        "is", "are", "can", "could", "do", "does", "did", "should",
-    ]
+    /// What the pack's table makes of what you said at `e` (`steering/words.md`).
+    func heard(_ e: Event) -> SaidWords.Reading {
+        RulesDecision.Words.reading(e["words"]?.string ?? "", facts: line(e)?.facts ?? [:])
+    }
 
     /// The board's reply for a slight wave, a small hello or bye: a
     /// slighter motion than `bye` or `hello`, the pack's `reply-wave` clip.
@@ -333,12 +335,9 @@ public final class MomentOutput: Output {
     /// one doesn't fit.
     static let lowTag = "low"
 
-    /// The tags of a reply's sign that cheers you on: you wished for luck,
-    /// or told it good news (`RulesDecision.Words.cheer`).
-    static let luckTag = "luck", newsTag = "news"
-
-    /// The moment's tags a reply's sign may have, beside the calendar's.
-    public static let momentTags = ["working", "waiting", lowTag, luckTag, newsTag]
+    /// The moment's tags a reply's sign may have, beside the calendar's and
+    /// those of what you said (`SaidWords.Reading.tags`).
+    public static let momentTags = ["working", "waiting", lowTag]
 
     /// Whether `e` is something you said on push-to-talk, which a reply
     /// answers.
@@ -750,19 +749,20 @@ public final class MomentOutput: Output {
 
     /// The captions a reply to `said` may hold up, each once with the
     /// replies it's for: every reply's lines that fit the moment
-    /// (`Signs.replies`), with what you said played back; `dunno`'s beside
-    /// `huh`'s, and none for `status`, whose sign is the agents' facts.
+    /// (`Signs.replies`), with what you said played back; `dunno`'s and
+    /// `listen`'s beside `huh`'s, and none for `status`, whose sign is the agents' facts.
     func replyCaptions(_ said: Event, _ log: LogView) -> [(text: String, replies: [String])] {
         let tags = replyTags(said, log)
         let phrases = Signs.phrases(of: said["words"]?.string ?? "", name: pack.name)
-        let names = Self.replies(of: pack.name).map(\.name).flatMap { $0 == "huh" ? ["huh", "dunno"] : [$0] }
+        let names = Self.replies(of: pack.name).map(\.name).flatMap { $0 == "huh" ? ["huh", "dunno", Self.listenReply] : [$0] }
+        let heard = heard(said)
         var out: [(text: String, replies: [String])] = []
         for reply in names where reply != "status" {
-            // Your question is no greeting to hand back ("how are you 2
-            // u!"), nor is what you say of yourself ("i'm back 2 u!").
+            // Of your words, those that alone get this very reply: "hi 2
+            // u!" for "hi, is it done?", never "is it done 2 u!".
             let yours = ["huh", "dunno"].contains(reply) ? phrases : phrases.filter {
-                let first = String($0.prefix { $0 != " " })
-                return !Self.questionWords.contains(first) && !(["hello", "bye"].contains(reply) && (first == "i" || first == "im" || first.hasPrefix("i'")))
+                let alone = RulesDecision.Words.reading($0)
+                return alone.reply == reply && alone.tags == heard.tags
             }
             for text in Signs.replies(replies, reply, calendar: tags, phrases: yours, avoiding: lastSign, turns: today()?.turns ?? 0) {
                 if let i = out.firstIndex(where: { $0.text == text }) { out[i].replies.append(reply) } else { out.append((text, [reply])) }
@@ -772,10 +772,9 @@ public final class MomentOutput: Output {
     }
 
     /// The calendar's and the moment's tags a reply's sign may have at
-    /// `said`: `working` and `waiting`, `low`, or the cheer your words ask for.
+    /// `said`: `working` and `waiting`, `low`, and what your words were.
     func replyTags(_ said: Event, _ log: LogView) -> [String] {
-        let cheer = Self.isTalk(said) ? RulesDecision.Words.cheer(said["words"]?.string ?? "") : nil
-        return calendar(said) + moment(said) + (Fit.low(moodID(log)) ? [Self.lowTag] : cheer.map { [$0] } ?? [])
+        calendar(said) + moment(said) + (Fit.low(moodID(log)) ? [Self.lowTag] : []) + (Self.isTalk(said) ? heard(said).tags.sorted() : [])
     }
 
     /// The fact of the writer's line, or its silence, as company while the

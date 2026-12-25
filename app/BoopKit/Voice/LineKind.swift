@@ -97,6 +97,7 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
     // Your words.
     case youSpoke = "you_spoke", greeted, praised, loved, sorry, luck, goodNews = "good_news", personSad = "person_sad"
     case playful, joked, rude, misheard, asked, askedStatus = "asked_status", agentsWork = "agents_work", hushed
+    case thanked, youTold = "you_told", requested
     // Boop itself: a low mood, a soul that swears, a soul that talks
     // back, and a title it calls you by.
     case boopLow = "boop_low", swears, sassy, titled
@@ -124,7 +125,8 @@ public enum Fact: String, Codable, CaseIterable, Sendable {
         (.wantsPet, "Boop wants a pet."), (.highFive, "The person gave Boop a high five."), (.soothed, "The person stroked Boop."),
         (.stillCross, "Boop is still cross."), (.stillSad, "Boop is still sad."), (.madeUpCross, "Boop is no longer cross."), (.madeUpSad, "Boop is no longer sad."),
         (.greeted, "The person says hello."), (.praised, "The person is kind to Boop."), (.loved, "They love Boop."), (.sorry, "They are sorry."),
-        (.luck, "The person hopes for luck."), (.goodNews, "The person has good news."), (.personSad, "The person is sad."),
+        (.thanked, "The person thanks Boop."), (.youTold, "The person tells Boop something."),
+        (.requested, "The person wants Boop to do something."), (.luck, "The person hopes for luck."), (.goodNews, "The person has good news."), (.personSad, "The person is sad."),
         (.joked, "The person tells a joke."), (.rude, "The person is mean to Boop."), (.misheard, "Boop did not understand."),
         (.asked, "The person asked something Boop does not know."), (.askedStatus, "The person asks how the agents are doing."),
         (.agentsWork, "The agents still work."), (.hushed, "The person asks Boop to be quiet."), (.boopLow, "Boop is sad or cross."),

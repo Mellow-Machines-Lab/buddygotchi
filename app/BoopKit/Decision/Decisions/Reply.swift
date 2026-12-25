@@ -58,31 +58,29 @@ extension MomentOutput {
 
     /// The room for the word of a reply to what you said, or of the wave
     /// at a lock: what each reply is for, and what you said that makes a
-    /// line true.
-    func room(reply: String, tags: [String], words: String, night: Bool) -> LineRoom {
-        let said = Set(words.lowercased().split { !$0.isLetter }.map(String.init))
-        func names(_ list: Set<String>) -> Bool { !said.isDisjoint(with: list) }
+    /// line true, by the tags of the table's row (`steering/words.md`).
+    func room(reply: String, tags: [String], night: Bool) -> LineRoom {
+        let tags = Set(tags)
         let working = tags.contains("working") || tags.contains("waiting")
         var (purpose, facts): (Purpose, Set<Fact>) = switch reply {
         case "yes": (.yes, [.youSpoke])
-        case "no": (.no, [.youSpoke])
+        // Turning down what you asked it to do isn't answering a question.
+        case "no": (.no, tags.contains("request") ? [.youSpoke, .requested] : [.youSpoke])
         case "dunno": (.unsure, [.youSpoke, .asked])
+        case Self.listenReply: (.yes, [.youTold])
         case "hello": (.greet, [.greeted])
-        case "bye": (.greet, night || names(["goodnight", "night"]) || (tags.contains("night") && !working) ? [.youLeave, .night] : [.youLeave])
-        case "thanks" where tags.contains(Self.luckTag): (.cheer, [.luck])
-        case "thanks" where tags.contains(Self.newsTag): (.cheer, [.goodNews])
-        case "thanks": (.thanks, [.praised])
+        case "bye": (.greet, night || tags.contains("sleep") || (tags.contains("night") && !working) ? [.youLeave, .night] : [.youLeave])
+        case "thanks" where tags.contains("luck"): (.cheer, [.luck])
+        case "thanks" where tags.contains("news"): (.cheer, tags.contains("shipped") ? [.goodNews, .shipped] : [.goodNews])
+        case "thanks" where tags.contains("sorry"): (.thanks, [.sorry])
+        case "thanks" where tags.contains("thanked"): (.thanks, [.thanked])
+        case "thanks": (.thanks, tags.contains("loved") ? [.praised, .loved] : [.praised])
         case "comfort": (.comfort, [.personSad])
         case "hehe": (.tease, [.playful, .joked])
         case "ouch": (.complain, [.rude])
         case "status": (.report, working ? [.askedStatus, .agentsWork] : [.askedStatus])
         case Self.hushReply: (.report, [.hushed])
         default: (.unsure, [.youSpoke, .misheard])
-        }
-        if reply == "thanks" {
-            if names(["love"]) { facts.insert(.loved) }
-            if names(["sorry", "apologies"]) { facts.insert(.sorry) }
-            if names(["shipped", "succeeded", "finished", "won"]) { facts.insert(.shipped) }
         }
         if sassy { facts.insert(.sassy) }
         return LineRoom(facts: facts, purpose: purpose, leads: reply != "status" && reply != Self.hushReply)

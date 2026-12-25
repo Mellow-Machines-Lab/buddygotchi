@@ -185,6 +185,9 @@ public final class TranscriptView {
         /// Each session's latest check or finished turn, by how it came
         /// out, for what Boop says when you ask (`StatusReply`).
         var results: [String: StatusReply.Result] = [:]
+        /// Each session's latest result of each check, by topic: a turn's
+        /// own result takes the place of the check in `results`, not here.
+        var checks: [String: [String: StatusReply.Result]] = [:]
         /// What your latest prompt to each session asked for, its reading's
         /// kind, for "what's it doing?" (`StatusReply`).
         var asked: [String: PromptReading.Kind] = [:]
@@ -824,7 +827,9 @@ public final class TranscriptView {
             if let topic { c.topic = topic }
             if let topic, let failed = a.failed, TranscriptView.checks.contains(topic) {
                 c.check = (topic, failed)
-                fold.results[key] = StatusReply.Result(topic: topic, outcome: failed ? "failed" : "passed", at: now)
+                let result = StatusReply.Result(topic: topic, outcome: failed ? "failed" : "passed", at: now)
+                fold.results[key] = result
+                fold.checks[key, default: [:]][topic] = result
             }
             return line
         case .turnEnd, .turnFailed, .turnStopped:
@@ -1195,7 +1200,13 @@ public final class TranscriptView {
     func talk(_ e: Event) -> Line? {
         guard let words = e["words"]?.string, let line = EventLine.said(words, to: name) else { return nil }
         noteActivity(e.at)
-        return Line(line, facts: ["words": .string(words), "by": .string(e.specificType)])
+        var facts: [String: JSONValue] = ["words": .string(words), "by": .string(e.specificType)]
+        // What the pack's table needs to read them by (`RulesDecision.Words`).
+        let places = fold.sessions.sessions.values.flatMap { [$0.project, $0.workspace, $0.name].compactMap { $0 } }
+        let names = StatusReply.naming(words, places.filter { $0.lowercased() != name.lowercased() })
+        if !names.isEmpty { facts[RulesDecision.Words.namesFact] = .array(names.sorted().map { .string($0) }) }
+        if !fold.showing.isEmpty { facts[RulesDecision.Words.waitsFact] = true }
+        return Line(line, facts: facts)
     }
 
     // MARK: Here and away
@@ -1442,6 +1453,12 @@ public final class TranscriptView {
     public func results(_ log: LogView) -> [String: StatusReply.Result] {
         catchUp(log)
         return fold.results
+    }
+
+    /// Each session's latest result of each check, by topic, caught up to `log`.
+    public func checks(_ log: LogView) -> [String: [String: StatusReply.Result]] {
+        catchUp(log)
+        return fold.checks
     }
 
     /// What your latest prompt to each session asked for, caught up to
