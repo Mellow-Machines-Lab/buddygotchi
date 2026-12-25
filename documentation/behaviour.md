@@ -369,6 +369,9 @@ Your speech becomes text on the Mac itself, and Boop keeps no audio.
 | Pull up from the row, or tap "+N" | The list of all agents |
 | Swipe a card down, or tap its × | Puts it away |
 
+Your mouse is a finger too. Tap, stroke or rest it on the Boop in the Mac's window, and Boop
+answers there and on its board. It counts once.
+
 Without the Mac, Boop still answers your hand, but it earns nothing and is not remembered.
 
 </details>

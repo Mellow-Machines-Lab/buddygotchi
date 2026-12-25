@@ -102,6 +102,8 @@ int gSwitchDx = 0, gWatchSlot = -1;
 // What the last frame showed: whether it drew the top line and the row,
 // for the finger (GelFace::rowAt).
 bool gHeadShown = false, gRowShown = false;
+// What Boop holds up in the lane now (laneWords): the longest sign, and its XP.
+char gWords[LowSignLayout::kLineBytes + 16] = "";
 // What the last frame showed, and when the watched one last changed; a
 // finger's swipe under way (`dragged`, px across) and where it has the row
 // (`held`); and where it was as it let go (`sprung`, at letGoAt), until
@@ -807,6 +809,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     tendedAt = now, tendedPoses = key;
   };
   gHeadShown = gRowShown = false;
+  gWords[0] = 0;
   if (drawer && drawer->shows()) {
     // The lane's rows are the sheet's: erased, and drawn again after.
     hands.at[0] = hands.at[1] = HandsAt::kDesk;
@@ -837,6 +840,12 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // An invite's payoff that earns says so, "+3 XP", over all of them.
   const LowSign earned = inviteSign(e.invite);
   if (earned.shows()) low = earned;
+  if (low.shows() && (low.leftMs < 0 || low.leftMs > kLowSignFallMs) &&
+      (earned.shows() || gold.sign.shows() || low.text == sign.text)) {
+    char xp[12] = "";
+    if (low.xp > 0) xpWords(low.xp, xp, sizeof(xp));
+    std::snprintf(gWords, sizeof(gWords), "%s%s%s", low.text, xp[0] ? " " : "", xp);
+  }
   if (s.bare) low = LowSign{}, line = note = nullptr;
   const int watched = s.watch >= 0 && s.watch < s.pipCount ? s.watch : -1;
   const Term term = stream ? termFor(*stream, now, watched >= 0 ? s.pipSlot[watched] : -1) : Term{};
@@ -1009,6 +1018,7 @@ int switchDx(uint32_t now) {
 
 int watchedSlot() { return gWatchSlot; }
 bool headShown() { return gHeadShown; }
+const char* laneWords() { return gWords[0] ? gWords : nullptr; }
 uint32_t lanePastes() { return gPastes; }
 bool rowShown() { return gRowShown; }
 

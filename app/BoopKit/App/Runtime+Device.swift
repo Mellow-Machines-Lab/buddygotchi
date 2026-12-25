@@ -12,6 +12,7 @@ extension Runtime {
     /// so a tap on a finish still playing still opens its thread.
     func connection(_ up: Bool) {
         let now = options.clock()
+        rig.touch = nil  // a board that comes back plays none of the old ones
         rig.link.connection(up, now: now)
         showBlobs.forget()
         pipeline.link(up: up, at: now)
@@ -46,13 +47,34 @@ extension Runtime {
         changed()
     }
 
+    /// Your mouse on Boop in the Mac's own window, as that Boop said what
+    /// it felt: a tap, a gesture, or the touch an invite asked for. It has
+    /// reacted already, and counts as a touch on the board does, once; a
+    /// board on the link reacts too (`touch` in its `state`), since the two
+    /// are one Boop.
+    public func touchedInWindow(_ line: String) {
+        home.async { [weak self] in
+            guard let self, case .event(let ev) = Wire.decode(line), ["tap", "gesture", "invite"].contains(ev.kind) else { return }
+            if rig.link.connected, let latest = rig.latest, let as_ = ev.kind == "gesture" ? ev.did : ev.kind, as_ != Core.dismissGesture {
+                rig.touches += 1
+                rig.touch = ["n": .int(rig.touches), "as": .string(as_)]
+                if ev.kind == "invite" { rig.touch?["touch"] = ev.data["touch"] }
+                show(latest)
+            }
+            deviceEvent(ev, inWindow: true)
+            changed()
+        }
+    }
+
     /// A tap, or BOOT's push-to-talk, on the board, or how an ask or an
-    /// invite ended.
-    func deviceEvent(_ ev: DeviceEvent) {
+    /// invite ended. `inWindow`: a touch on the Mac's own window instead,
+    /// which says nothing of the board: not which one is yours, nor where
+    /// it sits.
+    func deviceEvent(_ ev: DeviceEvent, inWindow: Bool = false) {
         let now = options.clock()
         // A demo played for a camera waits for your own finger: a tap, a
         // gesture, an answer, or the touch an invite asked for.
-        if let felt = demoFelt {
+        if let felt = demoFelt, !inWindow {
             let yours = switch ev.kind {
             case "tap", "gesture": true
             case "invite": ev.did.flatMap(Moment.Invite.End.init(rawValue:))?.isYours == true
@@ -63,11 +85,12 @@ extension Runtime {
         switch ev.kind {
         case "tap":
             let finish = BoopDevice.finish(tapped: ev), button = BoopDevice.button(tapped: ev)
-            onBoardTap?(button)
-            options.log("device: tap" + (ev.did.map { " (\($0))" } ?? "") + (finish.map { " on do \($0)" } ?? "")
+            if !inWindow { onBoardTap?(button) }
+            options.log((inWindow ? "window" : "device") + ": tap" + (ev.did.map { " (\($0))" } ?? "") + (finish.map { " on do \($0)" } ?? "")
                 + (BoopDevice.was(tapped: ev).map { " was \($0)" } ?? ""))
-            remember()
             let opens = finish.flatMap { rig.reactions.opens(finish: $0) }
+            if inWindow { return run(pipeline.poke(at: now, finish: opens)) }
+            remember()
             // Onboarding hears every tap and BOOT press, which it was, and
             // whether it was on a finish, after the core takes it (onTap
             // is called on `home`, after this returns).
@@ -83,12 +106,13 @@ extension Runtime {
             // dipped, and the tap opens that thread.
             run(pipeline.poke(at: now, finish: opens))
         case "gesture":
-            options.log("device: gesture \(ev.did ?? "?")")
+            options.log((inWindow ? "window" : "device") + ": gesture \(ev.did ?? "?")")
+            if let kind = ev.did, !inWindow { onBoardGesture?(kind) }
             // Waiting to be shown where it sits: a touch on its face is that.
-            if let kind = ev.did, places(gesture: kind) { return placeHere(at: now) }
+            if let kind = ev.did, !inWindow, places(gesture: kind) { return placeHere(at: now) }
             // A tap on its nose or its belly is a tap to onboarding too:
             // the middle of the screen is where most people tap it first.
-            if ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?(false, false) } }
+            if !inWindow, ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?(false, false) } }
             if let kind = ev.did { run(pipeline.gesture(kind, request: BoopDevice.request(held: ev), at: now)) }
         case "drawer":
             // The agents' drawer, the board's own: open (from the row it
@@ -159,10 +183,11 @@ extension Runtime {
     func show(_ snapshot: BoardState) {
         rig.latest = snapshot
         let now = options.clock()
-        let fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow(at: now), link: rig.link,
+        var fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow(at: now), link: rig.link,
                                       now: now) { [core] up in
             up.show.scene.map { SceneArt.script($0, turn: up.id, pack: core.config.pack) } ?? ShowPicture.bytes(up.show)
         }
+        if let touch = rig.touch { fields["touch"] = .object(touch) }
         rig.link.update(state: fields, now: now)
     }
 

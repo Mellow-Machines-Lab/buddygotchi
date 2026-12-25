@@ -361,10 +361,12 @@ public final class Runtime: @unchecked Sendable {
     ///   each `do`.
     /// - `onBoardTap`: a tap on its screen or BOOT (`button`), which it
     ///   reacted to by itself, and the quiet Boop takes as its own.
+    /// - `onBoardGesture`: a gesture it felt, by its name, the same way.
     /// - `onBoardListening`: push-to-talk on its BOOT, which shows
     ///   `listening` by itself, with no message to say so.
     public var onBoardLine: ((String) -> Void)?
     public var onBoardTap: ((_ button: Bool) -> Void)?
+    public var onBoardGesture: ((String) -> Void)?
     public var onBoardListening: (() -> Void)?
     /// The Mac window's local list. Keep it off the board link.
     public var onCrew: ((CrewSnapshot) -> Void)?

@@ -31,6 +31,8 @@ final class SlimeFeed: NSObject, ObservableObject {
     private(set) weak var holder: SlimeFaceView?
     /// What it last drew, for a new view to start with.
     private(set) var picture: BoardPage.Picture?
+    /// How many it has shown, for `WindowCheck`.
+    private(set) var shownCount = 0
     private var ready = false
     private var visible = false
     /// The latest `state` sent, a quiet board's first message.
@@ -43,19 +45,20 @@ final class SlimeFeed: NSObject, ObservableObject {
     private var heardBoard = false
     /// With no board behind it, the latest `state` again, as a link's keepalive.
     private var keepalive: Timer?
-    /// What the face is doing to pass the time, by the name it says.
-    @Published private(set) var passing: String?
-    private var passingTimer: Timer?
+    /// The words it holds up on its board, a sign's or a celebration's,
+    /// which its picture leaves out: the window says them.
+    @Published private(set) var words: String?
     /// Boop in a state, for SwiftUI's synchronous snapshot path, which
     /// waits for no page.
     var stillStage: ((BoardState) -> NSImage?)?
     var didFail: ((String) -> Void)?
+    /// What its quiet board made of your mouse (`touch`), as a board's line.
+    var onTouched: ((String) -> Void)?
 
     init(mirrorsBoard: Bool = false) { self.mirrorsBoard = mirrorsBoard }
 
     isolated deinit {
         keepalive?.invalidate()
-        passingTimer?.invalidate()
         quiet?.close()
     }
 
@@ -73,6 +76,8 @@ final class SlimeFeed: NSObject, ObservableObject {
         page.onLost = { [weak self] in self?.ready = false }
         page.onMessage = { [weak self] message in
             if message["ready"] != nil { self?.started() }
+            if let words = message["words"] { self?.words = words as? String }
+            if let line = message["touched"] as? String { self?.onTouched?(line) }
             if let why = message["failed"] as? String { self?.didFail?(why) }
         }
     }
@@ -99,7 +104,7 @@ final class SlimeFeed: NSObject, ObservableObject {
         body?.onPicture = nil
         body?.share(false)
         body = page
-        passing = nil
+        words = nil
         guard let page else {
             stateHeld = false
             if visible || picture != nil { preload() }
@@ -134,6 +139,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     }
 
     private func show(_ picture: BoardPage.Picture) {
+        shownCount += 1
         let first = self.picture == nil
         self.picture = picture
         for view in views.allObjects { view.show(picture, fades: first) }
@@ -143,8 +149,6 @@ final class SlimeFeed: NSObject, ObservableObject {
     func close() {
         keepalive?.invalidate()
         keepalive = nil
-        passingTimer?.invalidate()
-        passingTimer = nil
         quiet?.close()
         quiet = nil
         body?.share(false)
@@ -198,27 +202,6 @@ final class SlimeFeed: NSObject, ObservableObject {
             if on { sendHeld() }
             call("window.boop.shown(on)", ["on": on])
         }
-        if mirrorsBoard { followPassing() }
-    }
-
-    /// Asks what the face is doing to pass the time, about once a second
-    /// while it's on screen: nil for nothing.
-    private func followPassing() {
-        passingTimer?.invalidate()
-        passingTimer = nil
-        guard visible else { passing = nil; return }
-        passingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.askPassing() }
-        }
-    }
-
-    private func askPassing() {
-        guard let page = body ?? (ready ? quiet : nil) else { return }
-        page.run("return window.passing()") { [weak self] result in
-            guard let self, page === self.body ?? self.quiet else { return }
-            let id = (try? result.get()) as? String
-            if id != self.passing { self.passing = id }
-        }
     }
 
     /// A tap on the board, which a quiet one takes as its own, as the board
@@ -226,6 +209,20 @@ final class SlimeFeed: NSObject, ObservableObject {
     func tap(button: Bool) {
         guard body == nil else { return }
         call("window.boop.tap(button)", ["button": button])
+    }
+    /// A gesture the board felt, which a quiet one plays too, but for lying
+    /// face down: the window is still there to be seen.
+    func felt(_ gesture: String) {
+        guard body == nil, gesture != "facedown", gesture != Core.dismissGesture else { return }
+        call("window.boop.felt(gesture)", ["gesture": gesture])
+    }
+    /// Your mouse, a finger on its panel, so far across and down it (0 to
+    /// 1), or lifted. Boop's body on the screen feels it as itself; a quiet
+    /// board says what it felt (`onTouched`).
+    func touch(_ at: CGPoint?) {
+        let arguments = at.map { ["x": Double($0.x), "y": Double($0.y)] } ?? [:]
+        if let body { return body.run(at == nil ? "window.release()" : "window.touch(x, y)", arguments) }
+        call(at == nil ? "window.boop.release()" : "window.boop.touch(x, y)", arguments)
     }
     /// A click on onboarding's Boop: it pokes back, as the board does.
     func poke() { tap(button: false) }

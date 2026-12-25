@@ -444,6 +444,7 @@ class Behaviour {
   // change one. While it shows, what it shows changes at once.
   render::Strip strip(uint32_t t) const;
   void bare(bool on) { bare_ = on; }
+  bool bare() const { return bare_; }
   // The card to hold at t: the Mac's, while nothing above Doing has the
   // screen (needs you, listening, a Moment or its sign, face down, no Mac).
   render::CardShow cardShow(uint32_t t) const;

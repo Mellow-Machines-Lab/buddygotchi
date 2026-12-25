@@ -21,8 +21,40 @@ final class SlimeFaceView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not from a nib") }
 
-    /// Clicks are the tile's, not the picture's.
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    /// Where your mouse is on the board's panel, or lifted, for a Boop
+    /// that feels it. With none, clicks are the tile's, not the picture's.
+    var touch: ((CGPoint?) -> Void)?
+
+    // MARK: The mouse, a finger on it
+
+    /// Boop itself feels it, and what it's at: the rest is the window's.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        touch != nil && isBoop(at: convert(point, from: superview)) ? self : nil
+    }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { touch?(onPanel(convert(event.locationInWindow, from: nil))) }
+    override func mouseDragged(with event: NSEvent) { touch?(onPanel(convert(event.locationInWindow, from: nil))) }
+    override func mouseUp(with event: NSEvent) { touch?(nil) }
+
+    /// A place in the view as one on the board's panel, 0 to 1 across and
+    /// down it. A finger past the panel's edge is on it.
+    private func onPanel(_ p: NSPoint) -> CGPoint {
+        guard let picture, bounds.width > 0, bounds.height > 0 else { return .zero }
+        let part = shows
+        let size = CGSize(width: CGFloat(picture.image.width) * part.width, height: CGFloat(picture.image.height) * part.height)
+        let k = min(bounds.width / size.width, bounds.height / size.height)
+        let x = (p.x - bounds.midX) / (size.width * k) + 0.5, down = 0.5 - (p.y - bounds.midY) / (size.height * k)
+        return CGPoint(x: min(max(x, 0), 1), y: min(max(down, 0), 1) * part.height)
+    }
+
+    /// The picture has something at a place in the view: over clear glass
+    /// there's nothing to feel.
+    private func isBoop(at p: NSPoint) -> Bool {
+        guard let picture, bounds.contains(p) else { return false }
+        let at = onPanel(p), w = picture.image.width, h = picture.image.height
+        let i = (min(Int(at.y * CGFloat(h)), h - 1) * w + min(Int(at.x * CGFloat(w)), w - 1)) * 4 + 3
+        return picture.pixels[picture.pixels.startIndex + i] > 100
+    }
 
     /// It has a picture up, and what part of it shows, from 0 to 1.
     var isDrawn: Bool { picture != nil }
@@ -34,7 +66,7 @@ final class SlimeFaceView: NSView {
         self.picture = picture
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer?.contents = picture.image
+        layer?.contents = picture.surface ?? picture.image
         lay()
         if first {
             layer?.opacity = 1
@@ -72,6 +104,8 @@ struct SlimeView: NSViewRepresentable {
     let feed: SlimeFeed
     let snapshot: BoardState
     let visible: Bool
+    /// It feels your mouse as the board feels a finger.
+    var feels = false
 
     func makeNSView(context: Context) -> SlimeFaceView {
         let view = SlimeFaceView()
@@ -79,6 +113,7 @@ struct SlimeView: NSViewRepresentable {
         return view
     }
     func updateNSView(_ view: SlimeFaceView, context: Context) {
+        view.touch = feels ? { [weak feed] in feed?.touch($0) } : nil
         feed.update(snapshot, visible: visible, from: view)
     }
     func makeCoordinator() -> SlimeFeed { feed }

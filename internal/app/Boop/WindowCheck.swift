@@ -1,5 +1,6 @@
 import AppKit
 import BoopKit
+import LinkKit
 import SwiftUI
 
 /// `Boop --window-check [--pictures DIR]`: the live Boop in the app's own
@@ -27,24 +28,87 @@ enum WindowCheck {
         window.orderFrontRegardless()
         if let pictures { try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true) }
 
-        for (name, line) in poses {
+        for (name, line, wait) in poses {
+            model.status = Snapshots.status(sessions: [["claude", "jetpack", name == "asking" ? "wait" : "work"]])
             model.slime.send(line)
-            pause(2.2)
+            pause(wait)
             guard let picture = shot(window), let crown = crown(picture) else { fail("window: no Boop in the window's picture") }
             // Its foot is on its light, so its head is well under the buttons.
-            guard (60...90).contains(crown) || name == "working" else { fail("window: \(name), Boop's head is at \(crown) pt, not under the header") }
+            guard (60...90).contains(crown) || ["working", "won", "greets"].contains(name) else { fail("window: \(name), Boop's head is at \(crown) pt, not under the header") }
             if let pictures { save(picture, pictures.appendingPathComponent("\(name).png")) }
         }
-        print("window: ok")
+        let cost = cost(model)
+        touch(window, model)
+        print("window: ok, \(cost)")
         exit(0)
     }
 
+    /// What the open window costs with Boop at rest in it: the pictures it
+    /// shows a second, and how busy the main thread is with them.
+    private static func cost(_ model: AppModel) -> String {
+        func busy() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e9 }
+        model.slime.send(state(#""base":"idle","busy":0"#))
+        pause(1)
+        let from = busy(), start = Date(), seen = model.slime.shownCount
+        pause(4)
+        let took = Date().timeIntervalSince(start)
+        return String(format: "%.0f pictures a second, main thread %.1f%% busy", Double(model.slime.shownCount - seen) / took, (busy() - from) / took * 100)
+    }
+
+    /// A mouse on Boop is a finger on its board, and beside it nothing; the
+    /// buttons stay the window's.
+    private static func touch(_ window: NSWindow, _ model: AppModel) {
+        var felt: [String] = []
+        model.slime.onTouched = { line in
+            if case .event(let ev) = Wire.decode(line) { felt.append("\(ev.kind) \(ev.did ?? "")") }
+        }
+        model.slime.send(state(#""base":"idle","busy":0"#))
+        pause(2)
+        func hand(_ path: [(CGFloat, CGFloat)], every: TimeInterval = 0.03, _ what: String, _ wants: [String]) {
+            felt = []
+            for (i, p) in path.enumerated() {
+                mouse(window, i == 0 ? .leftMouseDown : .leftMouseDragged, p)
+                pause(every)
+            }
+            mouse(window, .leftMouseUp, path[path.count - 1])
+            pause(0.5)
+            guard felt == wants else { fail("window: \(what) felt as \(felt), not \(wants)") }
+            pause(3)
+        }
+        let middle = Theme.width / 2
+        hand([(middle, 100)], every: 0.1, "a poke", ["tap poked"])
+        hand((0..<12).map { (middle - 55 + CGFloat($0) * 10, 150) }, every: 0.06, "a stroke", ["gesture stroke"])
+        hand(Array(repeating: (middle, 100), count: 30), every: 0.1, "a hold", ["gesture lean"])
+        hand([(40, 150)], every: 0.1, "a click beside it", [])
+        hand([(244, 32)], every: 0.1, "the Settings button", [])
+        guard model.pane == .settings else { fail("window: the Settings button didn't open Settings") }
+        // On that page Boop is another size, in another place.
+        model.status = Snapshots.status(base: "idle")
+        pause(1)
+        hand([(284, 60)], every: 0.1, "a poke in Settings", ["tap poked"])
+    }
+
+    /// The left button, at `p` down from the window's top left corner.
+    private static func mouse(_ window: NSWindow, _ type: NSEvent.EventType, _ p: (CGFloat, CGFloat)) {
+        let at = NSPoint(x: p.0, y: window.frame.height - p.1)
+        guard let event = NSEvent.mouseEvent(with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        window.sendEvent(event)
+    }
+
     private static func state(_ rest: String) -> String { #"{"t":"state","vol":0,"mood":"calm",\#(rest)}"# }
+    private static func react(_ name: String, _ args: String) -> String { #"{"t":"do","name":"\#(name)","play":"now","args":{\#(args)}}"# }
+    /// Each pose, and how long after its message it's looked at.
     private static let poses = [
-        ("idle", state(#""base":"idle","busy":0"#)),
-        ("working", state(#""base":"working","act":"terminal","busy":1"#)),
-        ("typing", state(#""base":"idle","busy":0,"when":["typing"]"#)),
-        ("asleep", state(#""base":"asleep","busy":0"#)),
+        ("idle", state(#""base":"idle","busy":0"#), 2.2),
+        ("working", state(#""base":"working","act":"terminal","busy":1"#), 2.2),
+        ("typing", state(#""base":"idle","busy":0,"when":["typing"]"#), 2.2),
+        ("asleep", state(#""base":"asleep","busy":0"#), 2.2),
+        ("asking", state(#""base":"idle","busy":0,"attn":{"agent":"claude","project":"jetpack","id":7,"kind":"permission"}"#), 2.2),
+        ("rest", state(#""base":"idle","busy":0"#), 2.2),
+        ("won", react("task_complete", #""mood":"proud","outcome":"success","loops":2,"who":{"agent":"claude","thread":"Fix nav"}"#), 1.6),
+        ("rested", state(#""base":"idle","busy":0"#), 9),
+        ("greets", react("react", #""mood":"excited","sign":"good morning!""#), 1.6),
     ]
 
     static func pause(_ seconds: TimeInterval) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }

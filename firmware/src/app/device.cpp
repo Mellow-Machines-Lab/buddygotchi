@@ -387,6 +387,34 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   if (m.vol == 0 || (priorRequest && b_.nudgeBlock(priorRequest, at))) hal_.stopEffects();
   live_.pattern = false;
   drain();  // "needs you" cuts what plays
+  touchedElsewhere(doc["touch"].as<JsonObjectConst>(), at);
+}
+
+// A touch Boop felt in another window (`touch`: its number `n`, and what it
+// was, `as`: a tap, a gesture's name, or `invite` for the `touch` one asked
+// for): it reacts here too, once, as to a finger of its own, and says
+// nothing of it, but how its invite ended. The one there
+// when the board first hears the Mac was before its time.
+void Device::touchedElsewhere(JsonObjectConst touch, uint32_t t) {
+  const uint32_t n = touch["n"] | 0u;
+  const bool isNew = elsewhere_ >= 0 && n && n != uint32_t(elsewhere_);
+  elsewhere_ = n;
+  if (!isNew || b_.faceDown()) return;
+  const char* as = touch["as"] | "";
+  render::Gesture g;
+  render::InviteTouch asked;
+  if (!std::strcmp(as, "invite") && render::inviteTouchFromName(touch["touch"] | "", asked))
+    b_.inviteTouch(asked, t, false);
+  else if (!std::strcmp(as, "tap"))
+    b_.tap(t, kit().rng());
+  else if (!std::strcmp(as, kLeanGesture))
+    b_.touchCaption(kLeanGesture, t);
+  else if (render::gestureFromName(as, g))
+    b_.gesture(g, t);
+  else
+    return;
+  dirty_ = true;
+  drain();
 }
 
 // A do's args, as a reaction's fields. The variation
@@ -746,8 +774,10 @@ void Device::readInputs(uint32_t t) {
     // The face is told of the card as it is now: it may not have drawn it yet.
     const render::CardShow held = cardShow(t);
     if (faced) b_.face().card(held);
-    const bool onCard = faced && open <= 0 && held.on && b_.face().cardAt(x, y);
-    live_.touchInBar = faced && y >= b_.face().barTop();
+    // Alone, it has nothing else on its screen to touch.
+    const bool only = b_.bare();
+    const bool onCard = faced && !only && open <= 0 && held.on && b_.face().cardAt(x, y);
+    live_.touchInBar = faced && !only && y >= b_.face().barTop();
     live_.drawerTouch =
         faced && b_.face().hasDrawer() && !b_.noApp(t) && (open > 0 || (live_.touchInBar && !onCard && hasSessions()));
     live_.cardTouch = !live_.drawerTouch && onCard;
@@ -755,7 +785,7 @@ void Device::readInputs(uint32_t t) {
     // body and isn't the body's. While a tap anywhere answers (needs you,
     // the face held, a finish up) the top line is that tap's.
     live_.rowDown = render::Face::kRowNone, live_.rowDownId = 0;
-    if (faced && open <= 0 && !onCard && !b_.noApp(t)) {
+    if (faced && !only && open <= 0 && !onCard && !b_.noApp(t)) {
       const render::Strip strip = b_.strip(t);
       const int at = b_.face().rowAt(strip, x, y);
       // The front one's own item opens its thread, as the top line does.

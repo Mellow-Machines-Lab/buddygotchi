@@ -1,5 +1,7 @@
+import Accelerate
 import AppKit
 import BoopKit
+import IOSurface
 import WebKit
 
 /// A board running in a page of the app's (simulator/README.md): the
@@ -34,6 +36,10 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
         let image: CGImage
         /// Its bytes: RGBA, row by row, colours multiplied by their alpha.
         let pixels: Data
+        /// The same for a layer to show as it is, when there was one free: a
+        /// layer converts a `CGImage` to the screen's colours itself, on the
+        /// main thread, 2 ms each.
+        let surface: IOSurface?
         /// Boop is all there is on it: no card in its hands, no list over it.
         let alone: Bool
     }
@@ -134,12 +140,36 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
     }
 
     /// A picture, as the page posts it: its bytes, and "width height alone".
-    static func picture(_ request: URLRequest) -> Picture? {
+    private func picture(_ request: URLRequest) -> Picture? {
         let about = (request.value(forHTTPHeaderField: "X-Frame") ?? "").split(separator: " ").compactMap { Int($0) }
         guard about.count == 3, let pixels = request.httpBody, (1...4096).contains(about[0]), (1...4096).contains(about[1]),
               pixels.count == about[0] * about[1] * 4,
               let image = CGImage.rgba(pixels, width: about[0], height: about[1]) else { return nil }
-        return Picture(image: image, pixels: pixels, alone: about[2] != 0)
+        return Picture(image: image, pixels: pixels, surface: surface(pixels, about[0], about[1]), alone: about[2] != 0)
+    }
+
+    /// The surfaces pictures are shown from, each used again once nothing
+    /// shows it any more.
+    private var surfaces: [IOSurface] = []
+    private static let mostSurfaces = 5
+
+    private func surface(_ pixels: Data, _ width: Int, _ height: Int) -> IOSurface? {
+        surfaces.removeAll { $0.width != width || $0.height != height }
+        var free = surfaces.first { !$0.isInUse }
+        if free == nil, surfaces.count < Self.mostSurfaces,
+           let new = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: kCVPixelFormatType_32BGRA]) {
+            if let space = CGColorSpace(name: CGColorSpace.sRGB)?.copyPropertyList() { IOSurfaceSetValue(new, kIOSurfaceColorSpace, space) }
+            surfaces.append(new)
+            free = new
+        }
+        guard let free, free.lock(options: [], seed: nil) == KERN_SUCCESS else { return nil }
+        defer { free.unlock(options: [], seed: nil) }
+        return pixels.withUnsafeBytes { from in
+            var rgba = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: from.baseAddress!), height: vImagePixelCount(height),
+                                     width: vImagePixelCount(width), rowBytes: width * 4)
+            var bgra = vImage_Buffer(data: free.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: free.bytesPerRow)
+            return vImagePermuteChannels_ARGB8888(&rgba, &bgra, [2, 1, 0, 3], vImage_Flags(kvImageNoFlags)) == kvImageNoError ? free : nil
+        }
     }
 
     // MARK: The page
@@ -159,7 +189,7 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let folder = Self.folder, let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
         if url.path == "/frame" {
-            if let picture = Self.picture(task.request) { onPicture?(picture) }
+            if let picture = picture(task.request) { onPicture?(picture) }
             return answer(task, url, status: 204, type: "text/plain", Data())
         }
         let file = folder.appendingPathComponent(url.path).standardizedFileURL

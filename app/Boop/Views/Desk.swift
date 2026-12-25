@@ -72,19 +72,18 @@ private struct DeskBoop: View {
         ZStack(alignment: .topLeading) {
             if look.sits {
                 Ellipse().fill(Color(hex: "#141E3C").opacity(0.4)).frame(width: look.boop * 0.86, height: 7).blur(radius: 2.5)
-                    .position(x: look.middle, y: look.foot + 0.5)
+                    .position(x: look.middle, y: look.foot + 0.5).allowsHitTesting(false)
             }
             if look.onBoard {
                 RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.glass).frame(width: 104, height: 86)
                     .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).strokeBorder(Color(hex: "#2A2E37"), lineWidth: 4).padding(-4))
                     .overlay(RoundedRectangle(cornerRadius: 21.5, style: .continuous).strokeBorder(Color(hex: "#59606E"), lineWidth: 0.5).padding(-4.5))
                     .shadow(color: Color(hex: "#14100A").opacity(0.35), radius: 6, y: 8)
-                    .position(x: look.middle, y: 57)
+                    .position(x: look.middle, y: 57).allowsHitTesting(false)
             }
             if look.boop > 0 { boop.transition(.opacity) }
         }
         .frame(width: Theme.width, height: look.height)
-        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
@@ -105,10 +104,10 @@ private struct DeskBoop: View {
                     SpringKeyframe(reduceMotion ? 0 : look.lift, duration: 0.18)
                     SpringKeyframe(0, duration: 0.4)
                 }
-                .stands(at: look.middle, look.foot)
+                .stands(at: look.middle, look.foot).allowsHitTesting(false)
         } else if !model.showsSlime {
             BoopFace(mood: model.startError == nil ? FaceMood(model.status) : .stopped, size: look.boop * 0.62)
-                .stands(at: look.middle, look.foot)
+                .stands(at: look.middle, look.foot).allowsHitTesting(false)
         }
     }
 }
@@ -133,7 +132,7 @@ struct LiveBoop: View {
     static let waking = BoardState(doing: "asleep", mood: CharacterPack.active.startupMood, attn: nil, working: 0, vol: 0)
 
     var body: some View {
-        FreeBoop(feed: model.slime, snapshot: model.status?.snapshot ?? Self.waking, visible: model.shown && !held, width: width)
+        FreeBoop(feed: model.slime, snapshot: model.status?.snapshot ?? Self.waking, visible: model.shown && !held, width: width, feels: !held)
     }
 }
 
@@ -144,6 +143,7 @@ struct FreeBoop: View {
     let snapshot: BoardState
     let visible: Bool
     let width: CGFloat
+    var feels = false
     @Environment(\.stillMotion) private var still
 
     /// The slime's width in the panel's pixels, and where its foot is down
@@ -160,7 +160,7 @@ struct FreeBoop: View {
             if still, let image = feed.stillStage?(snapshot) {
                 Image(nsImage: image).resizable()
             } else {
-                SlimeView(feed: feed, snapshot: snapshot, visible: visible && !still)
+                SlimeView(feed: feed, snapshot: snapshot, visible: visible && !still, feels: feels)
             }
         }
         .frame(width: SlimeFaceView.stage.width * k, height: SlimeFaceView.stage.height * k)

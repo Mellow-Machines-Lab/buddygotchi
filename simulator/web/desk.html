@@ -73,7 +73,6 @@
   // The app's own window shows this same Boop, live, while it's open.
   const picture = new Picture(board, undefined, true);
   window.share = on => picture.share(on);
-  window.passing = () => board.passing;
   // Each power-on is the cable plugged in afresh.
   board.addEventListener('power', e => { crew.reset(); agenda.reset(); say({ power: e.detail }); });
   window.usb = line => {

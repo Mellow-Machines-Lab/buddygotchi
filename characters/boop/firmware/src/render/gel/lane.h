@@ -99,6 +99,9 @@ int switchDx(uint32_t now);
 // The watched agent's lane slot this frame, with several agents, else -1:
 // the desk's monitor is lit in its colour.
 int watchedSlot();
+// The words Boop itself holds up in the lane of the frame drawn last, a sign's
+// or a celebration's, also on a bare strip, which draws none; null for none.
+const char* laneWords();
 // Whether the last frame drew the top line naming an agent (one a tap
 // opens; not the work alone, with no agents sent), and the row of agents
 // (not the bubble, the caption or a low sign in its place): what a finger

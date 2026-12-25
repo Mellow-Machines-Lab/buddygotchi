@@ -97,6 +97,56 @@ final class RuntimeTests: XCTestCase {
         }
     }
 
+    /// Your mouse on the window's Boop is a touch like the board's, counted
+    /// once: the board on the link plays it too, told once by its number,
+    /// and it's never the tap that pairs a board or says where it sits.
+    func testTheWindowsTouchCountsOnceAndTheBoardPlaysItToo() throws {
+        let transport = FakeTransport()
+        let runtime = try makeRuntime(transport)
+        var mirrored: [String] = [], taps = 0, heard = 0, gestures: [String] = []
+        runtime.home.sync {
+            runtime.onBoardLine = { mirrored.append($0) }
+            runtime.onBoardTap = { _ in taps += 1 }
+            runtime.onBoardGesture = { gestures.append($0) }
+            runtime.onTap = { _, _ in heard += 1 }
+            runtime.show(sampleSnapshot(busy: 1))
+            runtime.connection(true)
+            runtime.device(FakeTransport.hello)
+        }
+        func rows(_ type: EventType) -> Int { runtime.home.sync { runtime.harness.log.events.count { $0.type == type } } }
+        let before = runtime.home.sync { transport.sent.count }
+        runtime.touchedInWindow(#"{"t":"ev","kind":"tap","did":"poked","data":{"src":"screen"}}"#)
+        XCTAssertEqual(rows(.poke), 1)
+        runtime.touchedInWindow(#"{"t":"ev","kind":"gesture","did":"stroke"}"#)
+        runtime.touchedInWindow(#"{"t":"ev","kind":"card","did":"open"}"#)
+        XCTAssertEqual(rows(.gesture), 1)
+        runtime.home.sync {
+            let touches = transport.sent.dropFirst(before).compactMap { JSON.parse($0)?.object?["touch"]?.object }
+            var told: [String] = []
+            for t in touches { let one = "\(t["n"]?.int ?? 0) \(t["as"]?.string ?? "")"; if told.last != one { told.append(one) } }
+            XCTAssertEqual(told, ["1 tap", "2 stroke"])
+            XCTAssertTrue(mirrored.compactMap(BoardState.withoutCards).allSatisfy { !$0.contains(#""touch":"#) }, "it felt them itself")
+            XCTAssertEqual(taps, 0)
+            XCTAssertEqual(gestures, [])
+            runtime.device(#"{"t":"ev","kind":"gesture","did":"stroke"}"#)
+            XCTAssertEqual(gestures, ["stroke"], "the board's own goes to the window")
+            // Another board hears of none that came before it.
+            runtime.connection(false)
+            runtime.connection(true)
+            runtime.show(sampleSnapshot(busy: 2))
+            XCTAssertFalse(transport.sent.last!.contains(#""touch":"#))
+            // With no board, the window's Boop plays the Moments by itself.
+            runtime.connection(false)
+            mirrored = []
+            runtime.player.play(Moment(anim: "wake_up"))
+            XCTAssertEqual(mirrored.count, 1)
+            XCTAssertTrue(mirrored.first?.contains(#""name":"wake_up""#) == true)
+        }
+        runtime.touchedInWindow(#"{"t":"ev","kind":"tap","did":"poked"}"#)
+        XCTAssertEqual(rows(.poke), 2, "and it still counts")
+        XCTAssertEqual(heard, 0)
+    }
+
     /// A touch is always answered: the brain's answer to a poke or a
     /// gesture goes `now`, cutting a long Moment that plays rather than
     /// waiting behind it to be skipped late; behind a finish in flight it

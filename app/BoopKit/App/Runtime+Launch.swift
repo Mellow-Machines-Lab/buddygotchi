@@ -159,6 +159,7 @@ extension Runtime {
         wires.queued = { [weak self] reaction, pending in self?.player.play(reaction, pending) }
         wires.effected = { [weak self] fx in self?.run(fx) }
         wires.mirror = { [weak self] line in self?.onBoardLine?(line) }
+        player.boardless = { [weak self] line in self?.onBoardLine?(line) }
     }
 
     /// Live speech, and a sound player for its sounds.

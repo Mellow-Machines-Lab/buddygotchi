@@ -32,6 +32,10 @@ final class MomentPlayer: @unchecked Sendable {
     /// it's about.
     var onWords: ((String, _ about: Int?) -> Void)?
 
+    /// With no board on the link, each Moment as the message a board would
+    /// have had: Boop in the Mac's own window plays it by itself.
+    var boardless: ((String) -> Void)?
+
     /// How many Moments are out on the board and not yet ended. A word of
     /// the work stream isn't one: it covers nothing.
     private(set) var open = 0
@@ -148,6 +152,11 @@ final class MomentPlayer: @unchecked Sendable {
             self?.home.async { [weak self] in self?.next() }
         }
         sent = id
+        if !link.connected {
+            var args = args
+            args["invite"] = nil  // its answer would be to a board's
+            boardless?(Wire.do(id: 0, name: moment.name, play: play, ttl: ttl, args: args))
+        }
         if case .line(let line, let sound?) = moment.voice, let sounds {
             home.asyncAfter(deadline: .now() + Self.soundAfter) { [weak self] in
                 guard let self else { return }

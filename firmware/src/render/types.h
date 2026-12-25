@@ -77,6 +77,7 @@ enum class Gesture : uint8_t {
   kPeekaboo,
   kCount
 };
+bool gestureFromName(const char* name, Gesture& g);
 const char* gestureName(Gesture g);  // "handoff", "stroke", ...
 
 // The host fact a variation is for, when it's for one: task_complete's

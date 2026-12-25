@@ -503,6 +503,36 @@ static void test_the_nose_on_a_named_finish_is_a_tap() {
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
 }
 
+// A touch Boop felt in the Mac's window comes in the state, by its number:
+// the board reacts to each once, and tells nobody. One there before the
+// board first heard the Mac isn't new.
+static void test_a_touch_felt_in_another_window_plays_here_once() {
+  const auto felt = [](int n, const char* as) {
+    return "{\"t\":\"state\",\"touch\":{\"n\":" + std::to_string(n) + ",\"as\":\"" + as + "\"}}";
+  };
+  const auto shows = [](Rig& r) {
+    r.usb.text.clear();
+    r.usbLine("{\"t\":\"dbg.state\"}");
+    return r.usb.text;
+  };
+  Rig old;
+  old.usbLine(felt(7, "tap").c_str());
+  TEST_ASSERT_FALSE(has(shows(old), "\"poked\""));
+
+  Rig r;
+  r.usbLine("{\"t\":\"state\"}");
+  r.usb.text.clear();
+  r.usbLine(felt(1, "tap").c_str());
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
+  TEST_ASSERT_TRUE_MESSAGE(has(shows(r), "\"poked\""), r.usb.text.c_str());
+  r.usbLine("{\"t\":\"dbg.clock\",\"step\":8000}");
+  r.usbLine(felt(1, "tap").c_str());  // the keepalive says it again
+  TEST_ASSERT_FALSE(has(shows(r), "\"poked\""));
+  r.usbLine(felt(2, "stroke").c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(shows(r), "\"gesture\""), r.usb.text.c_str());
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"gesture\""));
+}
+
 // While a finish shows, a touch under 400 ms opens
 // its thread, whatever the classifier calls it, a quick stroke on the body
 // too; a slow stroke stays a stroke; away from a finish every one stays a
@@ -4440,6 +4470,7 @@ int main() {
   RUN_TEST(test_a_lift_the_panel_reports_taps_at_once);
   RUN_TEST(test_a_tap_on_a_named_finish_carries_its_id);
   RUN_TEST(test_the_nose_on_a_named_finish_is_a_tap);
+  RUN_TEST(test_a_touch_felt_in_another_window_plays_here_once);
   RUN_TEST(test_a_brief_touch_on_a_finish_is_a_tap);
   RUN_TEST(test_a_reaction_carries_its_expression);
   RUN_TEST(test_a_touch_ends_while_the_clock_is_frozen);

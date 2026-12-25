@@ -14,6 +14,10 @@ extension Runtime {
         var mood: Choice!
         /// The newest snapshot sent to its board.
         var latest: BoardState?
+        /// The last touch on Boop in the Mac's window, for the board to play
+        /// too (`touchedInWindow`), and how many there have been.
+        var touch: JSONObject?
+        var touches = 0
         /// The transport's `trouble` as the status last had it.
         var linkTrouble: TransportTrouble?
 

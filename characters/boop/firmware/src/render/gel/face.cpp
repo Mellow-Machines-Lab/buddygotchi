@@ -931,6 +931,8 @@ void GelFace::lean(Lean level, uint32_t t) {
   leanOn(level);
 }
 
+const char* GelFace::words() const { return laneWords(); }
+
 const char* GelFace::passing(uint32_t t) const {
   if (const rig::Clip* clip = transition(t)) return clip->id;
   if (playing()) return info(pastime_).name;

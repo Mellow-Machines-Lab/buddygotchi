@@ -559,13 +559,15 @@ public struct BoardState: Equatable, Sendable {
     }
 
     /// The board's line for the app's own window, where agents' cards and
-    /// shows never are: a `state` with none, and no show's blob.
+    /// shows never are, and whose Boop felt the last `touch` itself: a
+    /// `state` with none of these, and no show's blob.
     public static func withoutCards(_ line: String) -> String? {
         if line.hasPrefix(#"{"t":"blob""#) { return nil }
-        guard line.hasPrefix(#"{"t":"state""#), line.contains(#""show":"#) || line.contains(#""card":"#),
+        guard line.hasPrefix(#"{"t":"state""#), [#""show":"#, #""card":"#, #""touch":"#].contains(where: line.contains),
               var fields = JSON.parse(line)?.object else { return line }
         fields["show"] = nil
         fields["card"] = nil
+        fields["touch"] = nil
         return Wire.state(fields)
     }
 

@@ -107,9 +107,10 @@ EMSCRIPTEN_KEEPALIVE int sim_usb(const char* text) { return board ? board->hoste
 EMSCRIPTEN_KEEPALIVE const char* sim_usb_out() { return said.take(); }
 
 // What its face is doing to pass the time (app::Device::passing), or null,
-// and whether Boop is all there is on its screen (Device::alone): for the
+// the words it holds up (Device::words), and whether Boop is all there is on its screen (Device::alone): for the
 // Mac window, which shows Boop close up and says what it's up to.
 EMSCRIPTEN_KEEPALIVE const char* sim_passing() { return board ? board->hosted().device().passing() : nullptr; }
+EMSCRIPTEN_KEEPALIVE const char* sim_words() { return board ? board->hosted().device().words() : nullptr; }
 EMSCRIPTEN_KEEPALIVE int sim_alone() { return !board || board->hosted().device().alone(); }
 
 // The page's inputs (Board::input).

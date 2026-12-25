@@ -1232,6 +1232,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             let slime = model.slime
             runtime.onBoardLine = { line in DispatchQueue.main.async { MainActor.assumeIsolated { slime.send(line) } } }
             runtime.onBoardTap = { button in DispatchQueue.main.async { MainActor.assumeIsolated { slime.tap(button: button) } } }
+            runtime.onBoardGesture = { kind in DispatchQueue.main.async { MainActor.assumeIsolated { slime.felt(kind) } } }
+            slime.onTouched = { [weak runtime] line in runtime?.touchedInWindow(line) }
             runtime.onBoardListening = { DispatchQueue.main.async { MainActor.assumeIsolated { slime.listening() } } }
             // Push-to-talk: the core says when the mic
             // is on; what it heard goes back to the runtime.

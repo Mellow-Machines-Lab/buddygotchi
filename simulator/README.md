@@ -47,12 +47,20 @@ the moods show this same build too. There is no second one.
 | Boop's body | What the popover shows |
 | --- | --- |
 | On the screen | That very Boop. Its page (`web/desk.html`) hands each picture it draws to the app, which draws it in both places |
-| A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and it never answers the Mac |
+| A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and all it tells the app is what it made of your mouse, and the words it holds up |
 
 In the menu bar's window Boop stands on that window's own ground, so the
 page cuts it free of the board's black glass (`cutFree` in `web/live.js`),
 and a quiet board there is `bare`: the scene alone, with no top line, lane
-or agents' lights.
+or agents' lights. The window's header says the words Boop holds up in the
+lane (`Face::words`).
+
+**Your mouse is a finger on it.** The window's Boop takes a press, a drag
+and a hold as its board takes a finger, and reacts by itself. The app then
+counts it as a touch on the board, once (`Runtime.touchedInWindow`). A real
+board on the link plays it too, from the `touch` in its `state`: a number
+and what it was, such as `{"n":3,"as":"stroke"}`. A touch on the real board
+plays in the window the same way.
 
 - `web/live.js` hands the pictures over: two on their way at most, never
   dropping the last, and none while no window of the app shows Boop.

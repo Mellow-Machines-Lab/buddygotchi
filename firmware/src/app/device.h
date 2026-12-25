@@ -214,6 +214,7 @@ class Device : public linkkit::App {
   // BOOP_GEL_PROFILE builds: the face's stage timings as a line of text.
   int profile(char* out, size_t n, uint32_t frames) { return b_.face().profile(out, n, frames); }
   // What the face is doing to pass the time now (Face::passing), or null.
+  const char* words() const { return b_.face().words(); }  // what it holds up (Face::words), or null
   const char* passing() { return b_.face().passing(kit().now()); }
   // Boop is all there is on the screen: no card in its hands, no list
   // over it. For a window that shows Boop close up, and all of it then.
@@ -407,6 +408,7 @@ class Device : public linkkit::App {
   // A gesture the board reacts to itself, then tells the Mac (`ev gesture`,
   // `did` its name); `facedown` plays nothing.
   void gestured(render::Gesture g, uint32_t t, bool injected);
+  void touchedElsewhere(JsonObjectConst touch, uint32_t t);
   // A finger at rest: how far the face leans into it this pass, and the touch
   // it leaned into, let go.
   void followLean(bool touching, uint32_t t);
@@ -478,6 +480,7 @@ class Device : public linkkit::App {
   bool noApp_ = false;
   uint32_t drawnReal_ = 0;  // the real time the last frame was drawn
   bool dirty_ = true;
+  int64_t elsewhere_ = -1;     // the last touch Boop felt in another window, by number; -1 before the first state
   bool toldFaceDown_ = false;  // what the Mac was last told of face down
   bool frame_ = false;
   // Frames pushed (noteFrame): counted over each real second into fps_.

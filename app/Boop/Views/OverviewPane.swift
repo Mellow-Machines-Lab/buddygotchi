@@ -22,7 +22,7 @@ struct OverviewPane: View {
             DeskPage(model: model, look: model.tab == .world ? DeskLook(boop: 0, light: model.ownLight) : now.look) {
                 switch model.tab {
                 case .now, .boop:
-                    DeskHeader(title: model.name, mood: mood) { DeskControls(model: model) }
+                    Feeling(slime: model.slime, model: model, mood: mood)
                 case .world: WorldScene(model: model)
                 }
             } paper: {
@@ -52,6 +52,18 @@ struct OverviewPane: View {
     }
 }
 
+/// Its name and how it feels; while it holds up words on its board, those.
+private struct Feeling: View {
+    @ObservedObject var slime: SlimeFeed
+    let model: AppModel
+    let mood: (String, why: String?)?
+
+    var body: some View {
+        DeskHeader(title: model.name, mood: slime.words.map { ($0, nil) } ?? mood) { DeskControls(model: model) }
+            .animation(.boopSettle, value: slime.words)
+    }
+}
+
 /// What the Now tab shows, worked out once for its scene and its sheet. Boop
 /// stands in the same place whatever that is, and on the Boop tab too.
 @MainActor
@@ -74,7 +86,7 @@ struct Now {
             else { connected ? .empty : .connect }
 
         let light = sessions.first { $0.status == .working }.map(AgentLights.shared.light) ?? model.ownLight
-        look = if !asking.isEmpty { DeskLook(light: Theme.amber, still: .asking) }
+        look = if !asking.isEmpty { DeskLook(light: Theme.amber) }
             else if case .connect = kind, model.tab == .now { DeskLook(light: light, still: SmallBoop(mood: "lonely")) }
             else { DeskLook(light: light) }
     }

@@ -28,12 +28,12 @@ async function quiet(first = WORKING, free = false) {
   frames = [];
   const { Board } = await import(path.join(dist, 'boop-simulator.js'));
   const { QuietBoard } = await import(path.join(dist, 'live.js'));
-  const posted = [], board = await Board.make();
-  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free });
+  const posted = [], touched = [], held = [], board = await Board.make();
+  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free, touched: line => touched.push(JSON.parse(line)), holdsUp: words => held.push(words) });
   if (first) boop.send(first);
   await turn();
   return {
-    boop, board, posted,
+    boop, board, posted, touched, held,
     async run(seconds, hz = 60, late = () => 0) {
       for (let i = 0; i < seconds * hz; i++) {
         clock += 1000 / hz;
@@ -125,6 +125,57 @@ test('says what its face is doing to pass the time, by a name the pack has words
   for (const name of seen) assert.ok(known.has(name), name);
 });
 
+// The window's Boop takes the mouse as the board takes a finger, and says
+// what it made of it; what the real board felt it plays, and says nothing.
+test('your mouse is a finger on it, and only that is told', { skip }, async () => {
+  const p = await quiet('{"t":"state","base":"idle","mood":"calm","idle":3,"attn":null,"pips":"i0i1i2","vol":0}', true);
+  p.boop.shown(true);
+  await p.run(1);
+  const act = () => p.boop.state().moment?.anim ?? null;
+  const drag = async path => {
+    for (const [x, y] of path) p.boop.touch(x / 320, y / 240), await p.run(0.06);
+    p.boop.release();
+    await p.run(0.2);
+  };
+  await drag([[160, 90]]);
+  assert.deepEqual(p.touched.map(e => [e.kind, e.did]), [['tap', 'poked']]);
+  assert.equal(act(), 'poked');
+  await p.run(6);
+  const { STROKE } = await import(path.join(dist, 'boop-simulator.js'));
+  await drag(STROKE);
+  assert.deepEqual(p.touched.slice(1).map(e => [e.kind, e.did]), [['gesture', 'stroke']]);
+  await p.run(6);
+  // Under it and over it, where a board has its agents: nothing.
+  await drag([[160, 228]]);
+  await drag([[160, 8]]);
+  await drag([[160, 230], [160, 190], [160, 120]]);
+  assert.equal(p.touched.length, 2, JSON.stringify(p.touched));
+  // The real board's own.
+  p.boop.felt('stroke');
+  await p.run(0.1);
+  assert.equal(act(), 'gesture');
+  await p.run(6);
+  p.boop.felt('stroke');
+  await p.run(0.1);
+  assert.equal(act(), 'gesture', 'and again');
+  await p.run(6);
+  p.boop.tap(false);
+  await p.run(0.3);
+  assert.equal(p.touched.length, 2);
+});
+
+test('says the words it holds up, while they\'re up', { skip }, async () => {
+  const p = await quiet('{"t":"state","base":"idle","mood":"calm","vol":0}', true);
+  p.boop.shown(true);
+  const play = args => p.boop.send(JSON.stringify({ t: 'do', name: 'react', play: 'now', args }));
+  await p.run(1);
+  play({ mood: 'happy', sign: 'good morning!' });
+  await p.run(12);
+  play({ mood: 'proud', gold: 'level 4!' });
+  await p.run(12);
+  assert.deepEqual(p.held, ['good morning!', null, 'level 4!', null]);
+});
+
 // A tile close up on Boop shows the whole screen while there's a card in
 // its hands, so the board says when there is.
 test('says when a card is on its screen', { skip }, async () => {
@@ -198,4 +249,8 @@ test('a cut goes round corners, and keeps the dark inside', { skip }, async () =
   assert.equal(alpha(10, 10), 0, 'the dark behind the gap is glass');
   assert.equal(alpha(17, 17), 255, 'the eye stays');
   assert.equal(alpha(7, 15), 255, 'the ring stays');
+  // Its foot: a bright rim, and the dark of the body behind it.
+  lit(0, 0, w, w, 0), lit(5, 5, 30, 30, 90), lit(5, 29, 30, 30, 240);
+  const foot = cutFree({ data, width: w, height: w });
+  for (let y = 24; y < 28; y++) assert.equal(foot.data[(y * w + 17) * 4 + 3], 255, `nothing shows through it, ${30 - y} in`);
 });

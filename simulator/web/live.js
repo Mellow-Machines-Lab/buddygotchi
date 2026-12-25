@@ -3,6 +3,8 @@
 // this hands the app the board's picture, frame by frame, for its other
 // windows to show (app/Boop/BoardPage.swift takes it).
 
+import { CANVAS } from './boop-simulator.js';
+
 /// The app's end: a page's picture goes to it as a request to the page's
 /// own scheme, which carries bytes and nothing leaves the Mac.
 const toApp = (frame, alone) => fetch('frame', {
@@ -12,6 +14,8 @@ const toApp = (frame, alone) => fetch('frame', {
 /// A pixel dimmer than this is glass; how far in from the glass an edge is
 /// soft, in pixels, and how far round it the thing itself is looked for.
 const LIT = 34, SOFT = 3, ROUND = 2;
+/// How `mark` says a pixel is an edge's: this, and one more for each further in. Glass is 1.
+const EDGE = 3;
 /// The rows Boop itself is drawn in: under the top line, over the lane.
 const ROWS = [52, 328];
 // What a cut works in, kept from one picture to the next: each pixel's
@@ -58,12 +62,21 @@ export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
   end = 0;
   for (let i = 0; i < n; i++) {
     if (mark[i] === 1) data[i * 4 + 3] = light[i];
-    else if (!mark[i] && (mark[i - 1] === 1 || mark[i + 1] === 1 || mark[i - w] === 1 || mark[i + w] === 1)) mark[i] = 2, queue[end++] = i;
+    else if (!mark[i] && (mark[i - 1] === 1 || mark[i + 1] === 1 || mark[i - w] === 1 || mark[i + w] === 1)) mark[i] = EDGE, queue[end++] = i;
   }
-  // An edge is as strong as its light is beside the brightest round it.
-  for (let step = 1, at = 0; step < SOFT; step++) for (const to = end; at < to; at++) beside(queue[at], 256);
+  // An edge is as strong as its light is beside the brightest round it. The
+  // dark behind a brighter rim is whole: what's under Boop never shows there.
+  const first = end;
+  for (let step = 1, at = 0; step < SOFT; step++) {
+    for (const to = end; at < to; at++) beside(queue[at], 256);
+    for (let in_ = at; in_ < end; in_++) mark[queue[in_]] = EDGE + step;
+  }
   for (let at = 0; at < end; at++) {
     const i = queue[at], x = i % w, y = (i - x) / w;
+    if (at >= first) {
+      const behind = o => mark[o] >= EDGE && mark[o] < mark[i] && (light[o] >= light[i] || data[o * 4 + 3] === 255);
+      if (behind(i - 1) || behind(i + 1) || behind(i - w) || behind(i + w)) { data[i * 4 + 3] = 255; continue; }
+    }
     let peak = 1;
     for (let v = Math.max(0, y - ROUND); v <= Math.min(h - 1, y + ROUND); v++)
       for (let u = Math.max(0, x - ROUND); u <= Math.min(w - 1, x + ROUND); u++) if (light[v * w + u] > peak) peak = light[v * w + u];
@@ -72,8 +85,8 @@ export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
   // The edge and the glass it touches, each pixel with some of the eight round it.
   for (let at = 0, to = end; at < to; at++) {
     const i = queue[at];
-    if (mark[i] !== 2 || i < w || i >= n - w) continue;
-    for (const beside of [i - w - 1, i - w, i - w + 1, i - 1, i + 1, i + w - 1, i + w, i + w + 1]) if (mark[beside] === 1 && data[beside * 4 + 3] < LIT) mark[beside] = 3, queue[end++] = beside;
+    if (mark[i] !== EDGE || i < w || i >= n - w) continue;
+    for (const beside of [i - w - 1, i - w, i - w + 1, i - 1, i + 1, i + w - 1, i + w, i + w + 1]) if (mark[beside] === 1 && data[beside * 4 + 3] < LIT) mark[beside] = 2, queue[end++] = beside;
   }
   for (let at = 0; at < end; at++) {
     const i = queue[at], x = i % w;
@@ -156,22 +169,31 @@ const SETTLE_MS = 1504;
 // BOOT, each held as long as a tap.
 const FINGER = '{"t":"dbg.touch","x":160,"y":100,"ms":100}', BOOT = '{"t":"dbg.press","ms":100}';
 
+// What a board says of a touch, and how long after it lets go it has said it.
+const FELT = /^\{"t":"ev","kind":"(tap|gesture|invite)"/, LET_GO_MS = 300;
+
 /// A board with no body: Boop in the app's windows when it lives on a real
 /// board, and in onboarding before it lives anywhere. It hears what it's
 /// sent and takes the taps it's told of, draws only while it's shown, and
-/// is never heard: it has no card, its page is never unmuted, and nothing
-/// it says leaves the page.
+/// is never heard: it has no card, its page is never unmuted, and all it
+/// says that leaves the page is what it made of your own mouse (`touched`).
 export class QuietBoard {
   #board; #picture; #clock; #free; #said = []; #state = ''; #shown = false; #still = false; #loop = 0;
+  #words = null; #touched; #handUntil = 0; #felt = 0;
 
   /// `free`: Boop and what it's at alone, cut free of the glass, for a
   /// window that stands it on a scene of its own.
-  constructor(board, { post, clock = refreshClock(), free = false } = {}) {
+  constructor(board, { post, clock = refreshClock(), free = false, touched = () => {}, holdsUp = () => {} } = {}) {
     this.#board = board;
     this.#free = free;
     this.#picture = new Picture(board, post, free);
     this.#clock = clock;
-    board.addEventListener('line', e => { this.#said = [...this.#said.slice(-20), e.detail]; });
+    this.#touched = touched;
+    board.addEventListener('frame', () => { if (board.words !== this.#words) holdsUp(this.#words = board.words); });
+    board.addEventListener('line', e => {
+      this.#said = [...this.#said.slice(-20), e.detail];
+      if (performance.now() < this.#handUntil && FELT.test(e.detail)) this.#touched(e.detail);
+    });
   }
 
   /// A message a board got, as its link sent it. The board powers on at
@@ -192,6 +214,26 @@ export class QuietBoard {
     if (this.#still) return;
     if (!this.#board.on) this.#power();
     this.#debug(button ? BOOT : FINGER);
+  }
+
+  /// Your mouse, a finger on its panel, so far across and down it (0 to 1),
+  /// until it's released. What the board makes of it goes to `touched`.
+  touch(x, y) {
+    if (this.#still || !this.#board.on) return;
+    this.#handUntil = Infinity;
+    this.#board.touch(x * CANVAS[0], y * CANVAS[1]);
+  }
+  release() {
+    if (this.#handUntil !== Infinity) return;
+    this.#handUntil = performance.now() + LET_GO_MS;
+    this.#board.release();
+  }
+
+  /// A gesture the real board felt (`gesture`, by name), which this one
+  /// plays as its own, and says nothing of.
+  felt(gesture) {
+    if (this.#still || !this.#board.on || !this.#state) return;
+    this.#board.send(JSON.stringify({ ...JSON.parse(this.#state), touch: { n: ++this.#felt, as: gesture } }));
   }
 
   /// Shown again, it draws where it is now at once.
