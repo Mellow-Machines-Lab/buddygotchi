@@ -32,8 +32,8 @@ struct LivelyPane: View {
                     }
                 }
                 if let picked, !found.isEmpty {
-                    Text("“\(picked.sample)”").font(.bodyStrong).foregroundStyle(.white)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    EvenLines { Text("“\(picked.sample)”").font(.bodyStrong).foregroundStyle(.white).multilineTextAlignment(.center) }
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, Theme.gutter).frame(height: 36).padding(.top, 142)
                 }
             }
@@ -114,7 +114,7 @@ private struct LivelyChoices: View {
                 Text(trouble).font(.deskLine).foregroundStyle(Theme.clayInk).fixedSize(horizontal: false, vertical: true)
             }
             SoulPicker(souls: status.souls, picked: picked.id, color: color, tile: CGSize(width: 74, height: fold == 0 ? 74 : 64), pick: soul)
-            Text(picked.about).font(.deskRow).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            EvenLines { Text(picked.about).font(.deskRow).multilineTextAlignment(.center) }
                 .frame(maxWidth: .infinity)
             rows
             Text("It uses a little of your plan. It reads what I notice, what you tell me and short bits of your chats, never code.")
@@ -222,7 +222,7 @@ struct NoTool: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
             Text("Lively needs Claude Code or Codex").font(.deskHeading)
-            Text("I think with the one you have, and neither is on this Mac yet. Install one and sign in, then come back.")
+            Text("Neither is on this Mac yet. Install one and sign in, then come back.")
                 .font(.deskRow).foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             DeskRows {

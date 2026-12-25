@@ -136,7 +136,7 @@ private struct NoteRow: View {
             }
             .buttonStyle(.quietIcon)
             // The icons end on the page's edge, and stand on the first line.
-            .padding(.trailing, -6).padding(.vertical, -4)
+            .padding(.trailing, -6).padding(.top, -3).padding(.bottom, -5)
         }
         .padding(.vertical, 9)
         .frame(minHeight: Theme.row)

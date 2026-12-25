@@ -161,7 +161,7 @@ struct BugReportView: View {
             Hairline()
             step(2, "Send it", "Open the email") { model.email(zip) }
         }
-        Text("No email open? Write to \(BugReportZip.teamAddress) and attach \(zip.lastPathComponent).")
+        Text("No email open? Write to \(BugReportZip.teamAddress)\nand attach \(zip.lastPathComponent).")
             .caption().fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         Spacer(minLength: 0)
         HStack {

@@ -10,8 +10,8 @@ struct OnboardingView: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject private var app: AppModel
     static let size = CGSize(width: 720, height: 660)
-    /// The bar's sides, the same on every act.
-    static let side: CGFloat = 24
+    /// The sides of every act's rows and of its bar.
+    static let side: CGFloat = 40
 
     init(model: OnboardingModel) {
         self.model = model
@@ -265,14 +265,13 @@ struct ActFrame<Content: View>: View {
                 .frame(maxWidth: 600)
                 .accessibilityAddTraits(.isHeader)
             if let lead {
-                Text(lead).font(.lead).foregroundStyle(trouble ? Theme.clayInk : Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true)
+                EvenLines { Text(lead).font(.lead).foregroundStyle(trouble ? Theme.clayInk : Theme.inkSoft) }
                     .frame(maxWidth: 500)
                     .padding(.top, Theme.gapTight)
             }
             VStack(spacing: Theme.gapMid) { content }
                 .multilineTextAlignment(.leading)
-                .frame(width: 640)
+                .frame(width: OnboardingView.size.width - 2 * OnboardingView.side)
                 .padding(.top, 20)
             Spacer(minLength: Theme.gapSnug)
             bar

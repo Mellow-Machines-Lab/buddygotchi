@@ -149,17 +149,17 @@ extension SmallBoop {
         self = switch session.status {
         case .waiting: .asking
         case .working: atDesk ? .desk(session.act) : .awake
-        case .idle: finished ? Self.finished(session.finish?.how) : session.isResting(at: now) ? .asleep : .awake
+        case .idle: finished || !session.isResting(at: now) ? Self.finished(session.finish?.how, news: finished) : .asleep
         }
     }
 
-    /// Proud of what it did, sad at what broke, asleep with nothing left to
-    /// work with.
-    private static func finished(_ how: SessionSummary.Finish.How?) -> SmallBoop {
+    /// Proud of what it did while that's news, sad at what broke, asleep with
+    /// nothing left to work with: as its words are, until it rests.
+    private static func finished(_ how: SessionSummary.Finish.How?, news: Bool) -> SmallBoop {
         switch how {
         case .failed?: SmallBoop(mood: "sad")
         case .limit?, .signedOut?: .asleep
-        default: SmallBoop(mood: "proud")
+        default: news ? SmallBoop(mood: "proud") : .awake
         }
     }
 }

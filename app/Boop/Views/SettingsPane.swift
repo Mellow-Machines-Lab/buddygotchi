@@ -13,7 +13,8 @@ struct SettingsPane: View {
     var body: some View {
         let trouble = model.boardTrouble
         SettingsPage(model: model, title: "Settings", folds: 2, from: trouble != nil ? 2 : offers ? 1 : 0, foot: "") {
-            if let trouble { NoticeBox(notice: trouble) }
+            // Its band starts under the sheet's round corners.
+            if let trouble { NoticeBox(notice: trouble).padding(.top, Theme.gapSnug) }
             if model.status != nil {
                 if offers { offer }
                 ShowMyAgents(model: model)
@@ -146,9 +147,13 @@ private struct TinyDesktop: View {
     var size: CGFloat = 1
 
     var body: some View {
-        LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
-                               .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        .overlay(alignment: .top) { Color(hex: "#F6EFF3").frame(height: 15 * size) }
+        // The menu bar is over the desktop and not on it, or the desktop's
+        // edge would show round its corners.
+        VStack(spacing: 0) {
+            Color(hex: "#F6EFF3").frame(height: 15 * size)
+            LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
+                                   .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
         // Over the desktop, never making it taller.
         .overlay(alignment: .topLeading) { window.padding(.leading, 52 * size).padding(.top, 34 * size) }
         .overlay(alignment: .topTrailing) {
@@ -198,7 +203,8 @@ struct ColourPane: View {
     var body: some View {
         SettingsPage(model: model, title: "Name and colour",
                      look: DeskLook(height: 292, boop: 184, foot: 228, light: model.ownLight, glow: 222, strength: 0.6, still: model.atRest)) {
-            DeskRows { nameRow }
+            // As tall while you type, so the colours stay where they are.
+            DeskRows { nameRow.frame(minHeight: Theme.rowTall) }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 18) {
                 ForEach(Self.colors) { swatch($0) }
             }

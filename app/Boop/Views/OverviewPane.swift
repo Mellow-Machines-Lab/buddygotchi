@@ -28,7 +28,8 @@ struct OverviewPane: View {
             } paper: {
                 TabBar(tab: $model.tab, name: model.name)
                 Group {
-                    switch model.tab {
+                    // Not running, every tab says so.
+                    switch model.status == nil ? .now : model.tab {
                     case .now: NowSheet(model: model, now: now)
                     case .boop: BoopPane(model: model)
                     case .world: WorldPane(model: model)
@@ -62,13 +63,13 @@ private struct Feeling: View {
 
     var body: some View {
         DeskHeader(title: asking.isEmpty ? model.name : asking.count == 1 ? asking[0].callsYou : "\(asking.count) need you",
-                   mood: slime.words.map { ($0, nil) } ?? mood, note: note) { DeskControls(model: model) }
+                   mood: asking.isEmpty ? slime.words.map { ($0, nil) } ?? mood : nil, note: note) { DeskControls(model: model) }
             .animation(.boopSettle, value: slime.words)
     }
 
     /// Who they are, when there's more than one; one is named already.
     private var note: String? {
-        asking.isEmpty ? nil : asking.count == 1 ? "" : asking.map(\.title).formatted(.list(type: .and).locale(Locale(identifier: "en_GB")))
+        asking.count < 2 ? nil : asking.map(\.title).formatted(.list(type: .and).locale(Locale(identifier: "en_GB")))
     }
 }
 
@@ -273,7 +274,7 @@ private struct AskRows: View {
         VStack(spacing: 0) {
             ForEach(Array(sessions.enumerated()), id: \.element.key) { i, session in
                 row(session)
-                    .overlay(alignment: .top) { if i > 0 { Theme.onAmber.opacity(0.18).frame(height: 1) } }
+                    .overlay(alignment: .top) { if i > 0 { Theme.onAmber.opacity(0.18).frame(height: 1).padding(.leading, AgentRow.text) } }
             }
         }
         .edgeToEdge(Theme.amber)
@@ -438,6 +439,8 @@ struct AgentRow: View {
                     LitBoop(look: look, color: model.color, light: AgentLights.shared.light(session), width: look.doing == "working" ? Self.boop : 46, height: 42,
                             onPage: true, faint: look == .asleep)
                         .frame(width: Self.boop)
+                        // It stands at its room's foot: this is the row's middle.
+                        .offset(y: -3)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(session.title).font(.deskRowStrong).foregroundStyle(Theme.ink)
                             .lineLimit(1).truncationMode(.tail)  // cut: whole in .help
@@ -592,10 +595,10 @@ struct NoticeStrip: View {
         let shown = all ? notices : Array(notices.prefix(most))
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(shown.enumerated()), id: \.element.id) { i, notice in
-                NoticeBox(notice: notice).overlay(alignment: .top) { if i > 0 { Hairline() } }
+                NoticeBox(notice: notice).overlay(alignment: .top) { if i > 0 { Hairline(strong: true).padding(.leading, NoticeBox.text) } }
             }
             if notices.count > most {
-                MoreButton(words: all ? "Show fewer" : "\(notices.count - most) more") { open.toggle(foldKey) }.edgeToEdge(Theme.raised)
+                MoreButton(words: all ? "Show fewer" : "\(notices.count - most) more", inset: NoticeBox.text) { open.toggle(foldKey) }.edgeToEdge(Theme.raised)
             }
         }
         .padding(.bottom, Theme.gapTight)
@@ -606,12 +609,14 @@ struct NoticeStrip: View {
 /// A trouble, on a band across the page: one red mark, and one dark button.
 struct NoticeBox: View {
     let notice: PaneNotice
+    /// Where its words start.
+    static let text: CGFloat = 24
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.gapSnug) {
             Image(systemName: notice.progress == nil ? "exclamationmark.circle" : "arrow.down.circle")
                 .font(.system(size: 14, weight: .medium)).foregroundStyle(notice.progress == nil ? Theme.clayInk : Theme.ring)
-                .frame(width: 16, height: 16)
+                .frame(width: Self.text - Theme.gapSnug, height: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(notice.title).font(.deskRowStrong).fixedSize(horizontal: false, vertical: true)
@@ -631,8 +636,8 @@ struct NoticeBox: View {
                 Button { withAnimation(.boopSettle) { act() } } label: { Image(systemName: "xmark") }
                     .buttonStyle(.quietIcon)
                     .help(label).accessibilityLabel(label)
-                    // Its cross ends on the page's edge.
-                    .padding(.trailing, -7).padding(.vertical, -5)
+                    // Its cross ends on the page's edge, in line with the title.
+                    .padding(.trailing, -7).padding(.vertical, -3)
             }
         }
         .padding(.vertical, Theme.gapMid)
