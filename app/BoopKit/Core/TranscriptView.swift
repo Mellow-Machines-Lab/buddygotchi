@@ -95,6 +95,8 @@ public final class TranscriptView {
         var failsInARow = 0
         /// The calls that climb the work stream's failure ladder.
         var failing = InARow()
+        /// Whether your prompt for this turn sounded fed up (`fedUpFact`).
+        var fedUp = false
         /// This turn's working check-ins.
         var checkIns = 0
         /// The work stream's moments that hit Boop this turn
@@ -862,6 +864,7 @@ public final class TranscriptView {
             }
             var line = turnEnded(t, c, outcome: outcome, mode: mode, error: step == .turnFailed ? a.error : nil,
                                  lengthMs: max(0, now - started), at: now)
+            if c.fedUp { line.facts[Self.fedUpFact] = true }
             if let hits = newHits(&c, name: name) { line.notes.append(hits) }
             return line
         case .sessionStart, .sessionEnd, .needsYou, .subagentStart, .subagentEnd:
@@ -882,6 +885,7 @@ public final class TranscriptView {
         c.fix = nil
         c.check = nil
         c.checksFailed = 0
+        c.fedUp = false
         c.checkIns = 0
         c.hits = []
         c.hitsSaid = 0
@@ -1005,13 +1009,20 @@ public final class TranscriptView {
     /// A prompt's fact: your first on its thread today.
     public static let firstHereTodayFact = "first_here_today"
 
+    /// A finish's fact: the prompt it answers sounded fed up, so its cheer
+    /// is a modest one (`steering/manners.md`, `fedup`).
+    public static let fedUpFact = "fed_up"
+
     /// Your prompt's reading, under its turn's thread: what you asked for,
     /// how long and how you sound, and your words for a sign as a note.
     func promptRead(_ e: Event) -> Line? {
         guard let reading = PromptReading(facts: e.data) else { return nil }
         noteActivity(e.at)
         let key = Self.about(e, facts: nil)
-        if let key { fold.asked[key] = reading.kind }
+        if let key {
+            fold.asked[key] = reading.kind
+            fold.counts[key]?.fedUp = reading.tone == .frustrated || reading.tone == .shouting
+        }
         let t = key.flatMap { fold.sessions.sessions[$0] }.map(Thread.init)
         var facts = e.data.merging(["thread": t.map(threadFacts) ?? .null]) { a, _ in a }
         if let t {
@@ -1031,9 +1042,11 @@ public final class TranscriptView {
     func messageRead(_ e: Event) -> Line? {
         guard let key = Self.about(e, facts: nil), var finish = fold.unread.removeValue(forKey: key),
               let reading = MessageReading(facts: e.data) else { return nil }
-        // A give-up is never a win, though the turn ended "done": it counts
-        // in no run of quick wins, and the run starts again.
-        if reading.kind == .stuck, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
+        // Work that didn't come out, or only partly, is never a win, though
+        // the turn ended "done": it counts in no run of quick wins, and the
+        // run starts again. "Did it work?" gets a give-up as a failure.
+        if reading.kind == .stuck { fold.results[key]?.outcome = "failed" }
+        if reading.kind == .stuck || reading.kind == .partly, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
             fold.counts[key]?.wins.reset()
             finish.facts["wins_in_a_row"] = .int(0)
             finish.text = finish.text.replacingOccurrences(of: EventLine.inARow(Int(wins), "quick win"), with: "")

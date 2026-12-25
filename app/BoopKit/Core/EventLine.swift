@@ -93,7 +93,7 @@ public enum EventLine {
     /// message's reading, never its words; as it was for a reading that
     /// says nothing.
     public static func finished(_ finish: String, saying r: MessageReading) -> String {
-        let parts = [r.kind?.words, r.tone?.words].compactMap { $0 }
+        let parts = [r.kind?.words, r.asks && r.kind != .question ? MessageReading.Kind.question.words : nil, r.tone?.words].compactMap { $0 }
         guard !parts.isEmpty else { return finish }
         return (finish.hasSuffix(".") ? String(finish.dropLast()) : finish) + ", " + parts.joined(separator: ", ") + "."
     }

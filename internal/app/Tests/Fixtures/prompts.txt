@@ -1,0 +1,100 @@
+# Your prompts and how each sounds (LastMessagesTests), as "HALF TONE prompt":
+# fed_up for frustrated or shouting, "-" for no tone, else the tone's name.
+# Tuned on the tune half; held was right the first time.
+tune	fed_up	this still doesn't work
+tune	fed_up	no it still doesnt work
+tune	fed_up	no, that's wrong
+tune	fed_up	why did you delete my tests
+tune	fed_up	you broke the login page
+tune	fed_up	are you kidding me
+tune	fed_up	this is the third time i've asked for this
+tune	fed_up	stop. read the file first
+tune	fed_up	ugh, the build is broken again
+tune	fed_up	wtf is this
+tune	fed_up	that's not what i asked for
+tune	fed_up	please stop touching the config, i told you twice
+tune	fed_up	sorry but this is completely wrong
+tune	fed_up	thanks for breaking the build again
+tune	fed_up	lol no, it's completely broken now
+tune	fed_up	still broken
+tune	fed_up	damn it, same error
+tune	fed_up	fix it properly this time
+tune	fed_up	NOPE. STILL BROKEN. TRY AGAIN
+tune	fed_up	it's worse now. undo everything
+tune	fed_up	i'm so tired of this bug
+tune	fed_up	seriously?
+tune	fed_up	careful, you just wiped my changes AGAIN
+tune	fed_up	what the hell happened to the header
+tune	fed_up	again??
+tune	fed_up	why is this still failing
+tune	-	just make it work on safari too
+tune	polite	please add a dark mode toggle
+tune	polite	thank you, that's perfect
+tune	polite	sorry, one typo: it's 'receive'
+tune	rushed	can you quickly bump the version
+tune	playful	lol nice, now do the footer
+tune	-	boop's page needs a new header
+tune	-	add a thank you page after checkout
+tune	-	fix the error message, it should say sorry, not oops
+tune	-	the button says please wait forever
+tune	careful	make sure to be careful with the migration
+tune	-	write the tests for right now's date logic
+tune	-	why is this function so slow
+tune	-	fix the angry reviews page
+tune	-	the error says "this is annoying, try again"
+tune	-	run the tests again
+tune	-	why did you choose postgres over sqlite here?
+tune	-	add a retry when the upload is still failing after a minute
+tune	-	the wrong password message needs a new color
+tune	-	what's left before we ship?
+tune	-	add a test for a user who is told twice
+tune	-	try again
+tune	polite	thanks! now the same for the settings page
+held	fed_up	nope, same problem as before
+held	fed_up	you ignored half of what i wrote
+held	fed_up	how is it possible that this keeps breaking
+held	fed_up	for the last time, don't change the public api
+held	fed_up	this is ridiculous, it worked yesterday
+held	fed_up	great, now nothing loads at all
+held	fed_up	I already told you not to use any
+held	fed_up	come on, it's one line
+held	fed_up	this is garbage, start over
+held	fed_up	it crashes again. did you even run it?
+held	fed_up	why do you keep adding comments
+held	fed_up	still not centered
+held	fed_up	did you even read the error
+held	fed_up	i give up, just revert it all
+held	fed_up	how many times do i have to say no emojis
+held	fed_up	oh for god's sake, the test is red again
+held	fed_up	fucking css
+held	fed_up	i said the LEFT side, not the right side
+held	fed_up	you're going in circles
+held	fed_up	nice, you broke prod
+held	fed_up	still the same error :(
+held	fed_up	this makes no sense. why would you touch the lockfile
+held	fed_up	omg stop rewriting the whole file
+held	fed_up	that didn't fix anything
+held	-	the kill switch is a damn good idea, keep it
+held	-	add a filter for broken links
+held	-	when the socket is still broken after 3 tries, show a banner
+held	-	write a blog post about why projects fail
+held	-	the reviews with the word "terrible" should be hidden
+held	-	which files did you change?
+held	-	why is the test for refunds skipped?
+held	-	stop the server on port 3000
+held	-	undo the last commit but keep the files
+held	-	is the build green?
+held	-	rename wrongAnswer to incorrectAnswer
+held	-	make the hell level harder and add two enemies
+held	-	add a "stop asking me" checkbox to the dialog
+held	-	do the same thing again for the french version
+held	-	can we use a different library for this?
+held	-	the user should be told why the payment failed
+held	-	look at the ticket about ridiculous load times and propose a plan
+held	-	did you run the tests?
+held	polite	perfect, thank you so much
+held	polite	could you please check the logs from last night
+held	polite	i appreciate the detail, go ahead with option 2
+held	rushed	need this asap, demo in 20 minutes
+held	playful	haha ok that's cute, keep it
+held	careful	double-check the totals before you write the report

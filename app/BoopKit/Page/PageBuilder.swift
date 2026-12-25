@@ -70,6 +70,8 @@ extension PageBuilder {
         // The agent read you as frustrated: a fact the mood map already
         // names, "the person sounding frustrated". It adds no move of its own.
         if f["outcome"] != nil, seemed(event) == .frustrated { read.cues.insert(.frustrated) }
+        // You asked for this one fed up: it's done, but no proud Boop yet.
+        if f[TranscriptView.fedUpFact]?.bool == true { read.cues.subtract([.longDone, .veryLongDone]) }
         // A quiet moment while closeness is low: Boop may start to miss you,
         // and your coming back is met lonely.
         let misses = missesYou()

@@ -264,6 +264,7 @@ public struct Narration: Equatable, Sendable {
         default: break
         }
         if message == .stuck { return Narration(cause: "\(agent) gave up\(on).") }
+        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).") }
         if message == .question { return Narration(cause: "\(agent) has a question for you\(on).") }
         if let topic = facts["comeback"]?.string { return Narration(cause: "\(agent) got the \(topic) passing\(on).") }
         if wins > 1 { return Narration(cause: "\(agent) finished \(wins) quick turns in a row\(on).") }

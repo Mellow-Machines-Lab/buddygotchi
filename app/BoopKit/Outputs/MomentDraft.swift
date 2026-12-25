@@ -83,7 +83,7 @@ extension MomentOutput {
         // a silent nod or tilt when the brain left the face to us.
         if now != nil, m.slot == .chat, MomentRule.finish(lineFacts) == .reply,
            !pack.isFace(answers[Self.emotionKey]?.choice ?? "") {
-            let face = MomentRule.asks(lineFacts)
+            let face = MomentRule.asks(lineFacts) || MomentRule.partly(lineFacts)
                 ? RulesDecision.colour(["curious"], mood: moodNow(log), level: moodLevel(log), slot: .chat)[0]
                 : moodFace(log) ?? pack.defaultMood
             answers[Self.emotionKey] = Answer(choice: face)

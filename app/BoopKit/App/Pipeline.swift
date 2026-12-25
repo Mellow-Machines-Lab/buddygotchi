@@ -158,7 +158,7 @@ public final class Pipeline {
         harness.emit(Event(at: now, source: turn.from ?? .mac, type: heard.kind, specificType: "reading", session: turn.session,
                            data: heard.facts))
         // A last message asking you something: the core keeps when, for its tap.
-        if case .message(let reading) = heard, reading.kind == .question, let key = TranscriptView.about(turn, facts: nil) {
+        if case .message(let reading) = heard, reading.asksYou, let key = TranscriptView.about(turn, facts: nil) {
             core.asked(key, at: now)
         }
     }

@@ -143,6 +143,12 @@ Failures work the same way: a flinch, a red monitor, a sign in a clay red. Boop 
 side, and never blames you. A chat gets only a nod, and if it ended with a question you have
 not answered, one soft tap a minute later.
 
+How a turn came out is what the agent says of it at its end, not only that it ended. "I couldn't fix
+this" is a give-up, though no error came. "I fixed the layout, but the login test still fails" is
+neither: Boop tilts its head at it, with no cheer and no sulk. The story of a bug ("the login was
+still broken because...") is no give-up, and when Boop isn't sure, it takes a plain finish. Work that
+ends by asking what's next is still work done.
+
 After a Moment that matters, Boop may ask for something. It holds up a palm for a high five,
 leans in its cheek, or turns its back until you stroke it. We call this an **invite**. Most are
 light offers that last three seconds and cost nothing to ignore. Only about two a day are real
@@ -157,6 +163,8 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | The turn | Size |
 | --- | --- |
 | A chat, a question, a stopped turn, or a finish just after a fix Boop already cheered | Small |
+| One that says part of it isn't working, or that it can't tell | Small, with no cheer |
+| A win after a prompt of yours that sounded fed up | Small |
 | A win while Boop is sad or cross | Small, and grudging |
 | 5 minutes or more | Big. A big win gets the gold |
 | 1 to 5 minutes, and it failed, was hard-won, or is the third quick win in a row | Big |
