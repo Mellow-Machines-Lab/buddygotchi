@@ -335,7 +335,7 @@ extension Core {
     /// last ending (its top line says "done", "failed" or "replied"),
     /// else working, with a card or not, or idle. A request you dismissed
     /// still waits (`l`, later): holding a finger on it answered nothing.
-    func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>, front: String? = nil) -> Character {
+    func pipKind(_ key: String, shown: [Session], busy: Set<String>, showing: Set<String>, front: String? = nil, at now: Int64) -> Character {
         if let s = shown.first(where: { $0.key == key }) {
             switch Self.kind(of: s) {
             case .approve: return "n"
@@ -346,24 +346,28 @@ extension Core {
         if let s = sessions[key], s.needsSince != nil, isDismissed(s) { return "l" }
         if desktopApprovals[key]?.dismissedAt != nil { return "l" }
         if let news = unseen[key] { return news.kind }
-        if key == front, let ending = endings[key], !busy.contains(key) { return ending.kind }
+        if key == front, let ending = endings[key], !busy.contains(key), newsAge(ending.at, now) <= Self.unseenMs { return ending.kind }
         // A card stays up a while after its turn: only one at work is working.
         return !busy.contains(key) ? "i" : showing.contains(key) ? "c" : "w"
     }
 
     /// Lets go of news you've seen: the watched agent's, a session at
     /// work again (you prompted it), gone, or older than `unseenMs`; and
-    /// of an ending the same way, but the watched agent's.
+    /// of an ending the same way, but the watched agent's, and later
+    /// (`StatusReply.checkMs`).
     func tidyUnseen(watching: String?, busy: Set<String>, at now: Int64) {
         let gone = screenLocked || awayFromMac
         if gone { newsWaitsFrom = now }
         if let w = watching, !gone { unseen[w] = nil }
-        let over = { (key: String, at: Int64) in
-            self.sessions[key] == nil || busy.contains(key) || now - max(at, self.newsWaitsFrom ?? at) > Self.unseenMs
+        let over = { (key: String, at: Int64, most: Int64) in
+            self.sessions[key] == nil || busy.contains(key) || self.newsAge(at, now) > most
         }
-        unseen = unseen.filter { !over($0.key, $0.value.at) }
-        endings = endings.filter { !over($0.key, $0.value.at) }
+        unseen = unseen.filter { !over($0.key, $0.value.at, Self.unseenMs) }
+        endings = endings.filter { !over($0.key, $0.value.at, StatusReply.checkMs) }
     }
+
+    /// How long you've been here with news from `at`.
+    private func newsAge(_ at: Int64, _ now: Int64) -> Int64 { now - max(at, newsWaitsFrom ?? at) }
 
     /// The pips, their names and numbers, the watched one and every agent
     /// for the `state`, with one agent or more, while something needs you
@@ -377,7 +381,7 @@ extension Core {
         let showing = Set(cards.showing(in: cardOrder(at: now), at: now))
         let watching = watched(at: now)
         tidyUnseen(watching: watching, busy: busy, at: now)
-        snapshot.pips = order.map { BoardState.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching),
+        snapshot.pips = order.map { BoardState.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching, at: now),
                                                          slot: slot(of: $0)) }
         let names = order.map(threadName(of:))
         let columns = order.count > 3 ? Self.tightRowColumns : Self.rowColumns

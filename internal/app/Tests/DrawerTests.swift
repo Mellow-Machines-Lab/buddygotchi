@@ -30,7 +30,7 @@ final class DrawerTests: XCTestCase {
         XCTAssertFalse(rig.state.jsonLine.contains(#""list""#))
         rig.pipeline.drawer(open: true, at: rig.now)
         let list = try XCTUnwrap(rig.state.list)
-        XCTAssertEqual(list.map(\.status), ["n", "w", "i"])
+        XCTAssertEqual(list.map(\.status), ["n", "w", "a"], "the last one replied")
         XCTAssertEqual(list.map(\.title), ["landing", "buddygotchi", "notes"])
         XCTAssertEqual(list.map(\.agent), ["claude", "codex", "claude"])
         XCTAssertEqual(Set(list.map(\.id)).count, 3)

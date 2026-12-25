@@ -6,7 +6,8 @@ import Foundation
 /// going on and how far it is, then how the last of it came out, else
 /// nothing going on. Say an agent's name, a thread's place or a word of
 /// its own ("is codex done?", "how's the checkout going?" of
-/// `checkout-form`) and only those sessions count. Name
+/// `checkout-form`) and only those sessions count, of several that share
+/// it the ones with the most of your words ("the checkout form"). Name
 /// none with several sessions open, or ask how many, and the sign counts
 /// them, and with several the board shows them all in its agents' drawer.
 /// What else you ask is the table's to say, by the tags of its `status`
@@ -24,7 +25,6 @@ public enum StatusReply {
             self.show = show
         }
     }
-
 
     /// One session as status reads it.
     public struct Agent: Equatable, Sendable {
@@ -105,13 +105,15 @@ public enum StatusReply {
 
         func covers(_ at: Int64) -> Bool { left <= at && at <= back }
     }
-    static func isNews(_ r: Result, at now: Int64, away: Away?) -> Bool {
-        now - (away?.covers(r.at) == true ? away!.back : r.at) < recentMs
+    static func isNews(_ r: Result, at now: Int64, away: Away?, for ms: Int64 = recentMs) -> Bool {
+        now - (away?.covers(r.at) == true ? away!.back : r.at) < ms
     }
     /// The longest answer, in columns: a row of the low sign's, which any
     /// over `Signs.maxLength` is held on.
     static let maxLength = Asides.rowLength
-    /// A check asked for by name is news for longer.
+    /// A check asked for by name is news for longer, and so is what came out
+    /// when you ask just that ("did it work?", "which ones finished?"): the
+    /// list and the Mac window say "done" as long.
     public static let checkMs: Int64 = 60 * 60_000
     /// The shortest place name matched in what you said: shorter ones
     /// ("ui", "x") turn up in ordinary words. And the shortest word that
@@ -150,9 +152,12 @@ public enum StatusReply {
                               focusedDesk: Int? = nil, away: Away? = nil, limits: [LimitsSource.Standing] = [],
                               table: SaidWords = CharacterPack.active.saidWords) -> Answer {
         let said = tokens(words), named = agents.filter { said.contains($0) }
-        let places = sessions.flatMap(\.places), whole = places.contains { mentions(said, $0) }
-        func mentioned(_ s: Agent) -> Bool { s.places.contains { whole ? mentions(said, $0) : !ownWords(said, $0, table).isEmpty } }
-        let read = table.read(words, names: naming(words, places, table))
+        // Of several you may mean, those that share the most of your words;
+        // a whole name breaks a tie.
+        let matches = sessions.map { matched(said, $0.places, table) }.filter { $0.words > 0 }
+        let best = matches.max { ($0.words, $0.whole) < ($1.words, $1.whole) }
+        func mentioned(_ s: Agent) -> Bool { best.map { $0 == matched(said, s.places, table) } == true }
+        let read = table.read(words, names: naming(words, sessions.flatMap(\.places), table))
         let asks = read.reply == "status" ? read.tags : []
         if asks.contains("limits") { return left(limits, named: named) }
         // With several open, a sign says the thread, but where you said the
@@ -190,7 +195,7 @@ public enum StatusReply {
             if let sign = who(asked, "asked you", "asked you", among: names) { return Answer(sign: sign, show: asked.count > 2 ? .drawer : nil) }
             if !asks.contains("next") { return Answer(sign: "nobody right now") }
         }
-        if !anyNamed, asks.contains("outcome") || asks.contains("next"), !waits, let (s, r) = newest(sessions, at: now, away: away) {
+        if !anyNamed, asks.contains("outcome") || asks.contains("next"), !waits, let (s, r) = newest(sessions, at: now, away: away, for: asks.contains("outcome") ? checkMs : recentMs) {
             // Several came while you were gone: the list has the rest.
             let missed = sessions.filter { $0.result.map { away?.covers($0.at) == true && isNews($0, at: now, away: away) } == true }
             return Answer(sign: about(s, r.words, among: names), show: missed.count > 1 ? .drawer : nil)
@@ -216,9 +221,9 @@ public enum StatusReply {
         // One still at work isn't done, whatever its last check says.
         let these = wanted == "done" ? these.filter { $0.workingSince == nil } : these
         let all = these.filter { s in s.result.map { $0.outcome == wanted || (wanted == "done" && $0.outcome == "passed") } == true }
-        let results = all.filter { isNews($0.result!, at: now, away: away) }
+        let results = all.filter { isNews($0.result!, at: now, away: away, for: checkMs) }
         let show: Moment.Screen? = results.count > 1 ? .drawer : nil
-        guard let (latest, r) = newest(results, at: now, away: away) else {
+        guard let (latest, r) = newest(results, at: now, away: away, for: checkMs) else {
             // Asked what failed, one cut off is worth a word too.
             let last = all + (wanted == "failed" ? these.filter { $0.result?.outcome == "stopped" } : [])
             if !count, let s = last.filter({ $0.workingSince == nil }).max(by: { $0.result!.at < $1.result!.at }) {
@@ -226,7 +231,11 @@ public enum StatusReply {
             }
             return Answer(sign: wanted == "done" ? "none done yet" : "nothing failed")
         }
-        if count || results.count > 1 { return Answer(sign: "\(results.count) \(wanted)", show: show) }
+        if count || results.count > 1 {
+            // Asked which, two or three go by name.
+            let which = count || results.count > 3 ? nil : listed(results, "\(wanted): ", among: names)
+            return Answer(sign: which ?? "\(results.count) \(wanted)", show: show)
+        }
         return Answer(sign: about(latest, r.words, among: names))
     }
 
@@ -240,6 +249,14 @@ public enum StatusReply {
         // In the low sign's two rows, whose room is in bytes: a "…" is three.
         let bytes = (Asides.maxLength - rest.count - " and ".count) / 2
         return both.map { Core.shortName($0, among: names, columns: bytes - 2, max: bytes) }.joined(separator: " and ") + rest
+    }
+    /// `lead` and the names of `some`, cut to fit the low sign's two rows;
+    /// nil where two read alike or they don't fit.
+    private static func listed(_ some: [Agent], _ lead: String, among names: [String]) -> String? {
+        let bytes = (Asides.maxLength - lead.count - 2 * (some.count - 1)) / some.count
+        let cut = some.compactMap(\.name).map { Core.shortName($0, among: names, columns: bytes - 2, max: bytes) }
+        let sign = lead + cut.joined(separator: ", ")
+        return Set(cut).count == some.count && Asides.fits(sign) ? sign : nil
     }
     private static func needs(_ waiting: [Agent], among names: [String]) -> String? { who(waiting, "needs you", "need you", among: names) }
 
@@ -276,7 +293,7 @@ public enum StatusReply {
             return about(s, minutes < 1 ? "just started" : "\(minutes) min in")
         }
 
-        if let (s, r) = newest(these, at: now, away: away) { return about(s, r.words) }
+        if let (s, r) = newest(these, at: now, away: away, for: asks.contains("outcome") ? checkMs : recentMs) { return about(s, r.words) }
         if asked, Set(these.map(\.agent)).count == 1 { return about(these[0], "resting") }
         return "all quiet"
     }
@@ -298,8 +315,8 @@ public enum StatusReply {
     static let shortestName = 8
 
     /// The newest result of `these`, if it's news, and whose it is.
-    static func newest(_ these: [Agent], at now: Int64, away: Away?) -> (Agent, Result)? {
-        these.compactMap { s in s.result.map { (s, $0) } }.filter { isNews($0.1, at: now, away: away) }.max { $0.1.at < $1.1.at }
+    static func newest(_ these: [Agent], at now: Int64, away: Away?, for ms: Int64 = recentMs) -> (Agent, Result)? {
+        these.compactMap { s in s.result.map { (s, $0) } }.filter { isNews($0.1, at: now, away: away, for: ms) }.max { $0.1.at < $1.1.at }
     }
 
     /// The words in `said` that name one of `places`: a whole place where
@@ -308,6 +325,21 @@ public enum StatusReply {
         let words = tokens(said)
         let whole = places.reduce(into: Set<String>()) { names, place in names.formUnion(run(words, place).map { words[$0] } ?? []) }
         return whole.isEmpty ? places.reduce(into: []) { $0.formUnion(ownWords(words, $1, table)) } : whole
+    }
+
+    /// How well `said` names a session by its `places`: how many of your
+    /// words they have, and whether one is a whole name (0 or 1). None
+    /// unless one is, or has a word of its own; then an ordinary word counts
+    /// too, as "tests" tells `pricing-tests` from `pricing-copy`.
+    private static func matched(_ said: [String], _ places: [String], _ table: SaidWords) -> (words: Int, whole: Int) {
+        var words: Set<String> = [], whole = 0
+        for place in places {
+            let run = run(said, place)
+            guard run != nil || !ownWords(said, place, table).isEmpty else { continue }
+            if let run { (words, whole) = (words.union(said[run]), 1) }
+            words.formUnion(Set(said).intersection(tokens(place)).filter { $0.count >= shortestPlace && !table.grammar.contains($0) })
+        }
+        return (words.count, whole)
     }
 
     /// The words of `said` that `place` has and an ordinary sentence

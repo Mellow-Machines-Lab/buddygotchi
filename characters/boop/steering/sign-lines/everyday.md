@@ -4,7 +4,8 @@
 - [frustrated] {words}. again.
 - [shouting] {WORDS}!!
 - [polite] {words} <3
-- [rushed] '{words}', sure
+- [rushed] {words}!!
+- [rushed] {words}?! eek
 - [careful] {words}...
 - [playful] {words} haha
 - [named] me?!

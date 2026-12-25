@@ -52,6 +52,8 @@ public struct SaidWords: Equatable, Sendable {
     /// The words of ordinary sentences, which alone name no thread of
     /// yours: the `[common]` row's, and every set's.
     public private(set) var common: Set<String> = []
+    /// The words that only hold a sentence together, and tell nothing apart.
+    var grammar: Set<String> { filler.union(asking) }
     /// The replies that answer what you say, not what you ask.
     private var said: Set<String> = []
     private var breaks: [[String]] = []

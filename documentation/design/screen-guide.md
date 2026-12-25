@@ -97,6 +97,10 @@ The phrase is the first of these that applies:
 | Put off | "still waiting": you held a finger on its request, which answered nothing. It is the front agent once nothing works | A dim amber (`kPutOffInk`), its small Boop awake in the row with a dim amber dot |
 | Rest | "resting" | Grey |
 
+The list's cells say the same, but a turn that ended is "done" there for an hour
+(`StatusReply.checkMs`), as long as Boop counts it when you ask which ones finished.
+On the top line it is two minutes (`Core.unseenMs`).
+
 **When it hides:**
 
 - with no agent, or with no Mac

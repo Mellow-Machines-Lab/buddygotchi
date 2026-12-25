@@ -134,3 +134,5 @@
 - [hush] ok... sorry
 - [hush silent] *zips lips*
 - [hush silent] ok, shh
+- [hush silent ouch] ok. :(
+- [hush silent ouch] ok, rude

@@ -436,7 +436,7 @@ it on your side against the work, with a grumble. `[hehe about food]` is its own
 answer to what it eats: the sign says it, and the voice only giggles.
 
 A thread is named by its whole name, or by one word of it that is no ordinary
-word. The ordinary ones are in `[common]` and in the sets.
+word. When several are, the one with the most of your words is meant. The ordinary ones are in `[common]` and in the sets.
 
 With no row, a question gets a shrug (`dunno`), a few plain words an "mm-hm"
 (`listen`), and the rest a `huh`. To teach Boop a phrase, add it to the row that

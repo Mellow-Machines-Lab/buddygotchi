@@ -574,12 +574,46 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(answer("what did i miss?", away), .init(sign: "nav: failed :(", show: .drawer))
         XCTAssertEqual(answer("which ones finished?", away).sign, "docs: done!")
         XCTAssertEqual(answer("how many finished?", away).sign, "1 done")
-        XCTAssertEqual(answer("how many finished?", nil).sign, "none done yet", "here all along: old news")
+        XCTAssertEqual(answer("how many finished?", nil).sign, "1 done", "here all along: an hour")
+        let old = [thread("docs", "done", ago: 61), thread("nav", "failed", ago: 62)]
+        XCTAssertEqual(StatusReply.answer(old, words: "how many finished?", at: now).sign, "none done yet", "old news")
         XCTAssertEqual(answer("did anything fail?", nil).sign, "nav: failed :(", "old, and still the answer")
         let cut = [thread("docs", "done", ago: 3), thread("nav", "stopped", ago: 5)]
         XCTAssertEqual(StatusReply.answer(cut, words: "did anything fail?", at: now).sign, "nav: stopped", "cut off, so not nothing")
         XCTAssertEqual(StatusReply.answer(cut, words: "how many failed?", at: now).sign, "nothing failed")
-        XCTAssertEqual(answer("how many finished?", .init(left: now - 40 * min, back: now - StatusReply.recentMs)).sign, "none done yet")
+        XCTAssertEqual(StatusReply.answer(old, words: "how many finished?", at: now, away: .init(left: now - 70 * min, back: now - 50 * min)).sign, "1 done", "an hour from your return")
+        XCTAssertEqual(StatusReply.answer(cut + [thread("api", "done", ago: 16)], words: "did it work?", at: now).sign, "docs: done!")
+        XCTAssertEqual(StatusReply.answer([thread("docs", "done", ago: 20), thread("api", "done", ago: 16)], words: "did it work?", at: now).sign,
+                       "api: done!", "asked how it came out: the last hour")
+        XCTAssertEqual(StatusReply.answer([thread("docs", "done", ago: 20), thread("api", "done", ago: 16)], words: "how's it going?", at: now).sign, "2 resting")
+    }
+
+    /// Of threads that share a word, the one with the most of yours, a
+    /// thread's name before your plan's limits; asked which, two or three
+    /// go by name.
+    func testTheThreadWithTheMostOfYourWords() {
+        let now: Int64 = 100 * min
+        func thread(_ name: String, _ outcome: String? = nil) -> Agent {
+            var s = Agent(agent: "claude", places: ["web", name], workingSince: outcome == nil ? now - 3 * min : nil,
+                          result: outcome.map { Result(topic: nil, outcome: $0, at: now - min) })
+            s.name = name
+            return s
+        }
+        let names = ["Login redirect loop", "Login rate limit", "Login form errors", "Pricing page copy", "Pricing page tests"]
+        func sign(_ words: String, _ s: [Agent]? = nil) -> String { StatusReply.answer(s ?? names.map { thread($0) }, words: words, at: now).sign }
+        XCTAssertEqual(sign("how's the login redirect going?"), sign("how's the redirect loop?"))
+        XCTAssertTrue(sign("how's the login redirect going?").hasSuffix(": 3 min in"))
+        XCTAssertEqual(sign("how's the rate limit going?"), "Login rate limit: 3 min in")
+        XCTAssertEqual(sign("how much of my limit is left?"), "i can't see that", "your plan's")
+        XCTAssertTrue(sign("how are the pricing tests?").contains("tests"))
+        XCTAssertEqual(sign("how's the web login form?"), sign("is the form done?"), "a project's name adds nothing")
+        XCTAssertEqual(sign("how's login?"), "3 working")
+        XCTAssertEqual(sign("how's web going?"), "5 working")
+        let done = names.map { thread($0, "done") }
+        XCTAssertEqual(sign("which ones finished?", Array(done[1...2])), "done: Login rate limit, Login form errors")
+        XCTAssertEqual(sign("how many finished?", Array(done[1...2])), "2 done")
+        XCTAssertEqual(sign("which ones finished?", done), "5 done")
+        XCTAssertTrue(Asides.fits(sign("which ones finished?", Array(done[0...2]))))
     }
 
     /// A check asked for by its name is answered by it, with other agents

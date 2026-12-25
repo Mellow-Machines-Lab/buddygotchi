@@ -1,0 +1,15 @@
+{
+  "name": "An \"ok\" with more to say, while an agent waits",
+  "case": "An agent waits for your OK. What you say after the \"ok\" is what Boop hears: thanks, love, a hush. A yes with nothing else in it is for the agent, and Boop never gives it.",
+  "why": "words.md: the [no agent request when=waiting] row stands under what else the words may say",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "Clean up the uploads"},
+    {"event": "needs you", "at": "1m"},
+    {"event": "said", "at": "1m20s", "words": "ok", "expect": {"move": "no", "sign": "ask them!|that's ur job"}},
+    {"event": "said", "at": "2m", "words": "ok thanks", "expect": {"move": "thanks"}},
+    {"event": "said", "at": "2m40s", "words": "sure, I love you", "expect": {"move": "thanks"}},
+    {"event": "said", "at": "3m20s", "words": "yes, do it", "expect": {"move": "no", "sign": "ask them!|that's ur job"}},
+    {"event": "said", "at": "4m", "words": "who's that", "expect": {"move": "status", "sign": "claude needs you"}},
+    {"event": "said", "at": "4m40s", "words": "ok shh", "expect": {"move": "hush"}}
+  ]
+}

@@ -351,7 +351,7 @@ confetti.
   checks and routine finishes. News that takes the stage does.
 - **It forgives you only what you did.** After pokes, shakes or rude words it may ask for a sorry
   and says "I forgive you". After a failure it thanks you: "I needed that".
-- **Being told to hush hurts nobody.** Boop goes quiet and its mood stays.
+- **Being told to hush hurts nobody.** Boop goes quiet and its mood stays. Only a rude "shut up" does.
 
 The rules are one table in the code, `MoodRules`.
 
@@ -450,27 +450,28 @@ writer then answers in its own words.
 
 | You say something like | Boop |
 | --- | --- |
-| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "claude: 3/7 done", "tests failed", "checkout: done!". One word of a thread's name is enough |
-| "what did I miss?", "which ones finished?", "did anything fail?" | The newest result, from while you were away too, for ten minutes after you return |
+| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "claude: 3/7 done", "tests failed", "checkout: done!". One word of a thread's name is enough. Of threads that share it, Boop takes the one with the most of your words |
+| "did it work?", "which one was that?", "what did I miss?", "which ones finished?" | The newest result, or two or three by name, from the last hour. What came while you were away counts from your return |
 | "is it finished?", "how much longer?" while it works | How far it is: its to-do list, else its minutes. Never an old check's result |
 | "who needs me?", "what should I look at?" | Names what waits, both when two do, else what finished last. While something waits, "what does he want?" and "what do I do?" ask the same |
-| "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job" |
+| "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job". With more to it ("ok shh", "ok thanks"), it answers the rest |
 | "not now", "in a minute" while an agent waits | "ok. later", with no sound |
 | "bye" while an agent waits | "psst, one waits" |
 | "shh", "not a word", or only "stop" | A whisper, then quiet for 30 minutes. Your next words to it end that. "Calm down" is no order to be quiet: it only nods |
-| "I'm on a call", "not now" | The same quiet, shown on the sign with no word |
+| "I'm on a call", "not now", "don't bother me" | The same quiet, shown on the sign with no word |
 | "are you mad at me?" | Answers truthfully |
 | "are you proud of me?", "is it my fault?" | Yes, unless it is cross. Never |
 | "sorry", "just kidding" | Forgives you. "it's ok <3" |
-| "you're stupid", "shut up" | Is hurt |
+| "you're stupid" | Is hurt |
+| "shut up" | Is hurt, and goes quiet for 30 minutes |
 | "you little weirdo", "lol you're so dumb" | Giggles: a fond tease is fun |
 | "my grandma died", "bad day" | Comforts you, and is sad with you. "\*hug\*" |
-| "I'm tired", "I'm nervous" | Comforts you, tells you to go slowly, and keeps its own mood |
+| "I'm tired", "I'm terrified" | Comforts you, tells you to go slowly, and keeps its own mood |
 | "ugh, this bug" | Grumbles along, on your side. "u got this" |
 | "hi", "how are you?", "who are you?" | "hi hi!", "good, u?", "i'm boop!" |
 | "bye", "good night" | Says bye |
 | "thanks", "good job", "love you" | "anytime!", "i know ;)", "love u too" |
-| "we did it", "wish me luck" | Cheers. "you got this!" While it is cross or sad: "ok, nice". It lifts Boop a level, but only a sorry gets "I forgive you" |
+| "we did it", "phew", "wish me luck" | Cheers. "you got this!" While it is cross or sad: "ok, nice". It lifts Boop a level, but only a sorry gets "I forgive you" |
 | "what do you eat?", "how old are you?" | Its own small answer. "ur bugs. yum", "old as goo" |
 | "dance", "roll over" | "make me" |
 | Any other question | A shrug. "beats me" |

@@ -1,0 +1,13 @@
+{
+  "name": "The thread you named, among its cousins",
+  "case": "Three threads share the word login. Boop picks the one that has the most of your words, and a thread called rate limit is not your plan's limit.",
+  "why": "StatusReply.matched; words.md: the [status] <thread> limit row above [status limits]",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "login-redirect"},
+    {"event": "turn started", "at": "5s", "session": "s2", "workspace": "login-form"},
+    {"event": "turn started", "at": "10s", "session": "s3", "workspace": "rate-limit"},
+    {"event": "said", "at": "3m30s", "words": "how's the login redirect thing going?", "expect": {"move": "status", "sign": "login-redirect: 3 min in"}},
+    {"event": "said", "at": "4m30s", "words": "is the rate limit done?", "expect": {"move": "status", "sign": "rate-limit: 4 min in"}},
+    {"event": "said", "at": "5m30s", "words": "how's login going?", "expect": {"move": "status", "sign": "2 working"}}
+  ]
+}
