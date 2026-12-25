@@ -602,7 +602,8 @@ simulator's.
    "+N", 30; `attention` 28), working draws no
    frame over 50 ms, at least 50 KB of internal heap stays free and the
    DAC has no write errors. `perf --plays` (`--only NAME…`) goes second by
-   second through what plays once: a work act's sign, the bar and the
+   second through what plays once, each with its frames' p50, p95 and
+   worst (`frame_ms`, `draw_ms`): a work act's sign, the bar and the
    heart, a tilt and a lean (driven by `dbg.imu` and `dbg.touch`)
    and the three finishes. A Mac on Bluetooth keeps sending its own `state`,
    so it starts each just after one, and `fps_min_clean` leaves out the

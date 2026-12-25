@@ -351,6 +351,18 @@ class PerfScenesTests(unittest.TestCase):
         samples = [{"at": i, "mac": i == 3} for i in range(10)]
         self.assertEqual([x["at"] for x in cli.clean_seconds(samples)], [1, 2, 7, 8, 9])  # and the reset's first
 
+    def test_frames_are_read_and_summed_up(self) -> None:
+        self.assertEqual(cli.frame_times(b"gel_frames 201/195 305/300 x/2\n"), [(201, 195), (305, 300)])
+        self.assertEqual(cli.frame_times(b"gel_profile fps_milli=1"), [])
+        self.assertEqual(cli.frame_summary([(201, 195), (305, 300)])["frame_ms"][2], 30.5)
+
+    def test_every_play_fits_a_message(self) -> None:
+        # Longer than linkkit's kMaxLine, the board drops it whole.
+        for name, state, steps, _ in cli.PERF_PLAYS:
+            for message in (state, *(m for _, m in steps)):
+                line = json.dumps({**message, "vol": 0}, separators=(",", ":"))
+                self.assertLessEqual(len(line), 512, name)
+
     def test_every_play_is_sent_muted_and_named_once(self):
         names = [play[0] for play in cli.PERF_PLAYS]
         self.assertEqual(len(names), len(set(names)))

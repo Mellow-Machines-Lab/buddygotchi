@@ -372,6 +372,23 @@ def profile_fields(line: bytes) -> dict[str, float] | None:
     return fields
 
 
+def frame_times(line: bytes) -> list[tuple[int, int]]:
+    """A `gel_frames` line's frames, each its time from the one before and
+    its drawing, in tenths of a ms; none for any other line."""
+    text = line.decode(errors="replace").strip()
+    if not text.startswith("gel_frames "):
+        return []
+    pairs = [part.partition("/")[::2] for part in text.split()[1:]]
+    return [(int(gap), int(draw)) for gap, draw in pairs if gap.isdigit() and draw.isdigit()]
+
+
+def frame_summary(frames: list[tuple[int, int]]) -> dict:
+    """How long frames were, p50, p95 and the worst, in ms: from one to the
+    next (`frame_ms`), and drawing (`draw_ms`)."""
+    return {key: [nearest_rank([f[i] / 10 for f in frames], pct) for pct in (50, 95, 100)]
+            for i, key in enumerate(("frame_ms", "draw_ms"))}
+
+
 def perf_scenes(args: argparse.Namespace) -> int:
     """Plays each of PERF_SCENES for --seconds and averages the one-second
     samples a profiling build prints (amoled206_profile),
@@ -391,6 +408,7 @@ def perf_scenes(args: argparse.Namespace) -> int:
             if args.only and name not in args.only:
                 continue
             samples: list[dict[str, float]] = []
+            frames: list[tuple[int, int]] = []
             start = time.monotonic()
             next_state = next_do = next_line = 0.0
             sends = repeats = 0
@@ -416,6 +434,8 @@ def perf_scenes(args: argparse.Namespace) -> int:
                 line = dev.read_line(time.monotonic() + 0.1)
                 fields = profile_fields(line) if line else None
                 if fields is None:
+                    if line and len(samples) > 1:  # not the first second's, as below
+                        frames += frame_times(line)
                     continue
                 if line.startswith(b"gel_profile"):
                     samples.append(fields)
@@ -430,7 +450,7 @@ def perf_scenes(args: argparse.Namespace) -> int:
             def mean(key: str) -> int:
                 return round(sum(x.get(key, 0) for x in samples) / len(samples))
 
-            scene = {"samples": len(samples),
+            scene = {"samples": len(samples), **frame_summary(frames),
                      "fps_mean": round(sum(x["fps_milli"] for x in samples) / len(samples) / 1000, 1),
                      "fps_min": round(min(x["fps_milli"] for x in samples) / 1000, 1),
                      **{k: mean(k) for k in ("draw_us", "push_us", "wait_us", "push_px", "engine_us", "sync_us",
@@ -471,6 +491,12 @@ def _finish(state_mood: str = "happy", **args) -> tuple[dict, list]:
             [(1, do("task_complete", outcome="success", mood=state_mood, **args))])
 
 
+CARD = {"a": 0, "g": "claude", "k": "s", "t": "fixing the overflow", "d": "2 of 5, about 4 min left", "n": [2, 5],
+        "at": [1, 1]}
+LIST = [[12, "w", 0, "claude", "Fix the lane colours", "buddygotchi"], [13, "n", 1, "claude", "Shipping", "agenthooks"],
+        [17, "w", 2, "claude", "Docs site", "buddygotchi"], [15, "w", 3, "codex", "dotfiles", ""],
+        [16, "i", -1, "claude", "Prompt cache", "mellowharness"], [18, "w", 1, "codex", "Hero copy", "landing"]]
+
 PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
     ("idle", _at(DAY), [], 15),
     # PERF_SCENES's, here too for a board a Mac is talking to.
@@ -486,6 +512,17 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
      [(1, {"t": "dbg.imu", "ax": -300, "ay": 0, "az": 954}), (5, {"t": "dbg.imu", "ax": 300, "ay": 0, "az": 954}),
       (9, {"t": "dbg.imu", "ax": 0, "ay": 0, "az": 1000}), (11, {"t": "dbg.imu", "off": True})], 12),
     ("lean", _at(DAY), [(1, {"t": "dbg.touch", "x": 160, "y": 120, "ms": 12000})], 14),
+    # What comes and goes over the work: a tap on the body, an agent joining,
+    # a card, a face's change, and the agents' list pulled up.
+    ("touch", WORKING, [(t, {"t": "dbg.touch", "x": 160, "y": 120, "ms": 100}) for t in (2, 4, 6, 8)], 10),
+    ("join", {**AGENTS, "pips": AGENTS["pips"][:10], "crewn": 5},
+     [(t, AGENTS if t % 4 else {**AGENTS, "pips": AGENTS["pips"][:10], "crewn": 5}) for t in (2, 4, 6, 8)], 10),
+    ("card", {**WORKING, "calls": [[0, 1, "grep"]]},
+     [(t, {**WORKING, "calls": [[0, 1, "grep"]], **({"card": CARD} if t % 4 else {})}) for t in (2, 4, 6, 8)], 10),
+    ("mood", WORKING, [(t, {**WORKING, "mood": MOODS[t // 2 % 2]}) for t in (2, 4, 6, 8)], 10),
+    # Not AGENTS: with their pips it's past a message's 512 bytes, and dropped.
+    ("list", {**WORKING, "busy": 5, "idle": 1, "list": LIST, "unlisted": 14},
+     [(t, {"t": "dbg.touch", "x": 160, "y": 232, "to_x": 160, "to_y": 40, "ms": 320}) for t in (2,)], 10),
     ("finish-little", *_finish(loops=1), 8),
     ("finish-confetti", *_finish(loops=2), 8),
     ("finish-gold", *_finish(loops=3), 10),
@@ -525,12 +562,14 @@ def perf_plays(args: argparse.Namespace) -> int:
     plays = [play for play in PERF_PLAYS if not args.only or play[0] in args.only]
     with Device(args.port) as dev:
         dev.stand_up()
+        mac = dev.request({"t": "dbg.ping"}).get("ble") == "conn"
         for name, state, steps, seconds in plays:
             await_mac_state(dev)
             dev.request({"t": "dbg.reset"})
             dev.request({"t": "dbg.clock", "run": True})
             before = dev.request({"t": "dbg.state"})["rx"]
             samples: list[dict[str, float]] = []
+            frames: list[tuple[int, int]] = []
             sent_states = sent_dos = last_heard = 0
             start = time.monotonic()
             next_state, todo, holding = 0.0, list(steps), {**state, "vol": 0}
@@ -551,11 +590,15 @@ def perf_plays(args: argparse.Namespace) -> int:
                 line = dev.read_line(time.monotonic() + 0.05)
                 fields = profile_fields(line) if line else None
                 if fields is None:
+                    if line and len(samples) > 1:  # the first second has the reset in it
+                        frames += frame_times(line)
                     continue
                 if line.startswith(b"gel_profile"):
                     samples.append(fields)
                 elif samples:
                     samples[-1].update(fields)
+                    if not mac:  # asking costs the board a late frame
+                        continue
                     rx = dev.request({"t": "dbg.state"})["rx"]
                     heard = rx["state"] - before["state"] - sent_states
                     samples[-1]["mac"] = heard > last_heard
@@ -574,6 +617,7 @@ def perf_plays(args: argparse.Namespace) -> int:
                      "fps_min": round(min(x["fps_milli"] for x in samples) / 1000, 1),
                      "fps_min_clean": min((round(x["fps_milli"] / 1000, 1) for x in clean), default=None),
                      "seconds_clean": len(clean),
+                     **frame_summary(frames),
                      "fps_mean": round(sum(x["fps_milli"] for x in samples) / len(samples) / 1000, 1),
                      **{k: most(k) for k in ("draw_us", "push_us", "wait_us", "push_px", "engine_us", "body_us", "art_us", "layers_us",
                                              "props_us", "clear_us", "lane_us", "stream_us", "behind_us", "front_us",
