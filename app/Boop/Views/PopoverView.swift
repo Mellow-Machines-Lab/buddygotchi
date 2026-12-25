@@ -55,6 +55,7 @@ struct PopoverView: View {
 
     private func escape() {
         if model.pane == .overview, model.talk.phase != .off { model.endTalk() }
+        else if model.pane == .overview, model.worldPick != nil { withAnimation(.boopSettle) { model.worldPick = nil } }
         else if model.back == nil { onClose() }
         else if model.pane != .alerts || !CalendarReview.shared.requestingAccess { model.goBack() }
     }

@@ -93,7 +93,7 @@ struct MorePane: View {
         }
         return DeskRow(title: "Open at login", sub: sub, trouble: state != .unavailable && sub != nil, tip: .login) {
             if state == .needsApproval {
-                Button("Open") { NSWorkspace.shared.open(LoginItem.settingsURL) }.buttonStyle(.deskSmall(.soft))
+                Button("Open") { Outside.open(LoginItem.settingsURL) }.buttonStyle(.deskSmall(.soft))
             } else {
                 Toggle("Open at login", isOn: Binding(get: { state == .on }, set: { model.setOpenAtLogin($0) }))
                     .toggleStyle(.boop).labelsHidden()

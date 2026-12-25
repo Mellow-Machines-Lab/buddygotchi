@@ -113,14 +113,13 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 | --- | --- | --- |
 | **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More** | Off |
 | **Show my agents** | On the side, or in the menu bar only | On the side |
-| **Volume** | 0 to 10, for the Mac and the board | 6 |
-| **Colour** | Eight: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Blue |
-| **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | Nothing |
-| **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
 | **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
-| **More → Name** | Rename it, once a week | From setup |
-| **More → In the world** | Join or leave | Off until you join |
+| **Volume** | 0 to 10, for the Mac and the board | 6 |
+| **Name and colour** | Rename it, once a week. Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl | From setup, and blue |
+| **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
+| **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | Nothing |
 | **More → Board** | Connect, update or unpair the board | |
+| **More → In the world** | Join or leave | Off until you join |
 | **More → Where Boop sits** | Lets it look toward your screen and follow your pointer | Not set |
 | **More → Voice key** | Your ElevenLabs key, kept in the Keychain. Lively only | None |
 | **More → Open at login** | | On after setup |

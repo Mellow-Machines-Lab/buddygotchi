@@ -28,7 +28,7 @@ final class MomentPlayer: @unchecked Sendable {
     /// launch makes no speech.
     var speaker: LiveSpeaker?
     var sounds: SoundPlayer?
-    /// The words of each Moment that says any, as it's sent, and the event
+    /// What each Moment that says anything tells you (`Moment.answer`), as it's sent, and the event
     /// it's about.
     var onWords: ((String, _ about: Int?) -> Void)?
 
@@ -135,7 +135,7 @@ final class MomentPlayer: @unchecked Sendable {
         let moment = calmed(moment), link = board().link
         let args = moment.args
         BoardMoment.report(moment.name, args, note: log)
-        if let words = moment.words { onWords?(words, moment.about) }
+        if let words = moment.answer { onWords?(words, moment.about) }
         var sent: Int?, unplayed = false
         open += 1
         busy(true)

@@ -93,7 +93,7 @@ extension AppModel {
         let device = device
         guard let title = device.trouble else { return nil }
         let action: NoticeAction? = switch device.fix {
-        case .system(let label, let url)?: (label, { NSWorkspace.shared.open(url) })
+        case .system(let label, let url)?: (label, { Outside.open(url) })
         // The write's progress is on the board's own page.
         case .update? where firmwareWrite == .idle: ("Update it", { [self] in pane = .board; updateFirmware() })
         case .showSimulator?: ("Show it", showSimulator)

@@ -117,12 +117,18 @@ struct DeskControls: View {
         }
     }
 
+    /// The minutes left, never one more than it was hushed for: the clock's
+    /// last tick is from before the click.
+    private static func minutes(_ until: Date, at date: Date) -> Int {
+        min(Int(Core.quietForMs / 60_000), max(1, Int((until.timeIntervalSince(date) / 60).rounded(.up))))
+    }
+
     /// While it's quiet for a while, how long until it talks again,
     /// counting down; a click ends it now.
     private func quiet(_ until: Date) -> some View {
         Button { model.runtime?.quietForAWhile(false) } label: {
             Ticking(.periodic(from: .now, by: 15)) { date in
-                Self.label("moon.fill", Text("\(max(1, Int((until.timeIntervalSince(date) / 60).rounded(.up))))m").monospacedDigit())
+                Self.label("moon.fill", Text("\(Self.minutes(until, at: date))m").monospacedDigit())
             }
         }
         .buttonStyle(.desk(.white))
@@ -159,7 +165,7 @@ extension Runtime.Status {
     /// Why, short enough for a line: today's special day, what moved its
     /// mood, or what it's at. Nothing for a calm one with nothing to say.
     var moodWhy: String? {
-        if let day = celebrating.first?.why { return day }
+        if let day = celebrating.first?.why { return day.hasPrefix("It") ? day.lowercasedFirst : day }
         if snapshot.doing == "asleep" { return doingReason.map(Self.line) }
         guard snapshot.mood != CharacterPack.active.startupMood else { return nil }
         return (moodReason ?? doingReason).map(Self.line)
@@ -187,7 +193,7 @@ private struct NowSheet: View {
                 if !now.asking.isEmpty { AskRows(model: model, sessions: now.asking) }
                 if !now.notices.isEmpty { NoticeStrip(notices: now.notices, foldKey: NoticeStrip.foldKey(model)) }
                 switch now.kind {
-                case .connect: connect
+                case .connect: connect()
                 case .empty: earlier
                 case .agents: AgentList(model: model, sessions: now.listed)
                 case .starting, .stopped: EmptyView()
@@ -199,10 +205,12 @@ private struct NowSheet: View {
         }
     }
 
+    private var connected: [Agent] { Agent.allCases.filter { [.installed, .outdated].contains(model.hooks[$0]) } }
+
     /// Each agent on this Mac, and its Connect.
-    @ViewBuilder private var connect: some View {
+    private func connect(_ agents: [Agent] = Agent.allCases) -> some View {
         DeskRows {
-            ForEach(Agent.allCases, id: \.self) { agent in
+            ForEach(agents, id: \.self) { agent in
                 let here = model.installer.detected(agent)
                 DeskRow(title: agent.displayName, sub: here ? "Found on this Mac" : "Not on this Mac") {
                     if here { Button("Connect") { model.install(agent) }.buttonStyle(.deskSmall(.ink)) }
@@ -219,7 +227,9 @@ private struct NowSheet: View {
                 AgentRow(model: model, session: turn, earlier: true)
             }
         } else {
-            Text("Start Claude Code or Codex\nand it shows up here.").font(.deskSub).foregroundStyle(Theme.inkSoft)
+            // The other agent on this Mac, until you've begun.
+            connect(Agent.allCases.filter { !connected.contains($0) && model.installer.detected($0) })
+            Text("Start \(connected.map(\.displayName).joined(separator: " or "))\nand it shows up here.").font(.deskSub).foregroundStyle(Theme.inkSoft)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 44)
         }
     }
@@ -437,7 +447,7 @@ extension AppModel {
             let page = SpeechListener.settings(for: why)
             all.append(PaneNotice(title: page == nil ? "\(name) can’t hear you" : "The microphone is off for Boop",
                                   detail: page == nil ? why : "Turn it on to talk to \(name)",
-                                  action: page.map { url in ("Open Settings", { NSWorkspace.shared.open(url) }) },
+                                  action: page.map { url in ("Open Settings", { Outside.open(url) }) },
                                   dismiss: ("Dismiss", dismissMicTrouble)))
         }
         if status?.writerSignedOut == true, let tool = status?.settings.writer {
@@ -557,7 +567,7 @@ struct LevelBar: View {
     var body: some View {
         GeometryReader { g in
             Capsule().fill(Theme.well)
-            Capsule().fill(Theme.ring).frame(width: max(6, g.size.width * min(1, max(0, part))))
+            if part > 0 { Capsule().fill(Theme.ring).frame(width: max(6, g.size.width * min(1, part))) }
         }
         .frame(height: 6)
         .accessibilityElement()

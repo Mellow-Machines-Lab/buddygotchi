@@ -416,14 +416,17 @@ enum Snapshots {
 
     /// Every onboarding picture has its drops' top and its main
     /// button's foot at one height: the frame doesn't move from act to
-    /// act, or state to state, whatever an act holds.
+    /// act, or state to state, whatever an act holds. The finale has no drops.
     static func checkOnboardingFrame(_ frames: [(name: String, marks: Int?, bar: Int?)]) {
         guard let first = frames.first, let marks = first.marks, let bar = first.bar else {
             fail("snapshots: onboarding: no drops or main button in \(frames.first?.name ?? "any picture")")
         }
         // Half a point either way, for antialiasing.
         let off = frames.filter { frame in
-            guard let m = frame.marks, let b = frame.bar else { return true }
+            guard let b = frame.bar else { return true }
+            // The finale's trophy is up where the drops were, so it has none.
+            if frame.name.hasPrefix("onboarding-10-finale") { return frame.marks != nil || abs(b - bar) > 1 }
+            guard let m = frame.marks else { return true }
             return abs(m - marks) > 1 || abs(b - bar) > 1
         }
         guard off.isEmpty else {

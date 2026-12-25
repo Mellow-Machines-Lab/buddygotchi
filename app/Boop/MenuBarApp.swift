@@ -33,6 +33,19 @@ enum MenuBarApp {
     }
 }
 
+/// Opens a page, a macOS setting or a sign-in, away from Boop's window.
+@MainActor
+enum Outside {
+    private static var opened = Date.distantPast
+    /// What's opening now closes the window: it wasn't you.
+    static var sentYou: Bool { -opened.timeIntervalSinceNow < 5 }
+
+    static func open(_ url: URL) {
+        opened = Date()
+        NSWorkspace.shared.open(url)
+    }
+}
+
 enum Pane: Equatable {
     case overview, settings, colour, lively, agents, more, board, voice, alerts, memory
 }
@@ -526,6 +539,14 @@ final class AppModel: ObservableObject {
         hookErrorsDismissed.insert(agent)
     }
 
+    /// `agent`'s hook came. Once every connected one is heard, nothing is
+    /// left to restart.
+    func heard(_ agent: Agent, at now: Date = Date()) {
+        if let last = lastHook[agent], Calendar.current.isDate(last, equalTo: now, toGranularity: .minute) { return }
+        lastHook[agent] = now
+        if restartAgents, Agent.allCases.allSatisfy({ hooks[$0] != .installed || lastHook[$0] != nil }) { restartAgents = false }
+    }
+
     var listening: Bool { (latest ?? status)?.listening == true }
 
     /// How things are, in a few words: the menu-bar icon's tooltip, and what
@@ -818,7 +839,7 @@ final class AppModel: ObservableObject {
             try Data(script.utf8).write(to: file, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
         } catch { return }
-        NSWorkspace.shared.open(file)
+        Outside.open(file)
     }
 
     /// Gives Boop a new name, then starts the runtime again under it, so
@@ -868,6 +889,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var menuBar: MenuBarItem?
     private var stack: StackWindow?
     let popover = NSPopover()
+    /// The page a button there sent you out of Boop from (a key, a sign-in,
+    /// a macOS setting), which the window opens on when you come back.
+    private var returnTo: (pane: Pane, at: Date)?
 
     init(stateDir: URL, link: LinkSetting, debug: Bool) {
         self.stateDir = stateDir
@@ -1298,10 +1322,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             runtime.onAgentHook = { [weak self] agent in
                 Task { @MainActor in
                     self?.onboarding?.agentHook(agent)
-                    guard let model = self?.model, let source = Agent(rawValue: agent) else { return }
-                    let now = Date()
-                    if let last = model.lastHook[source], Calendar.current.isDate(last, equalTo: now, toGranularity: .minute) { return }
-                    model.lastHook[source] = now
+                    if let source = Agent(rawValue: agent) { self?.model.heard(source) }
                 }
             }
             try runtime.start()
@@ -1375,6 +1396,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func showPopover() {
         guard let button = menuBar?.item.button else { return }
+        if let left = returnTo, model.pane == .overview, -left.at.timeIntervalSinceNow < 600 { model.pane = left.pane }
+        returnTo = nil
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         Self.giveKeys(popover)
@@ -1399,6 +1422,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         model.slime.show(false)
         // A finished update's word has been seen; one going on keeps going.
         if case .done = model.firmwareWrite { model.firmwareWrite = .idle }
+        returnTo = Outside.sentYou ? (model.pane, Date()) : nil
         if model.pane != .overview { model.pane = .overview }
         // It opens on Now each time: most of the time, that's what's wanted.
         model.tab = .now

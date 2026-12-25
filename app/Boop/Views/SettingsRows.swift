@@ -73,13 +73,13 @@ struct KeyField: View {
                 Text(wrong ?? "It stays in your Keychain.").foregroundStyle(wrong == nil ? Theme.inkSoft : Theme.clayInk)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Theme.gapSnug)
-                Link(destination: docs) {
+                Button { Outside.open(docs) } label: {
                     HStack(spacing: Theme.hair) {
                         Text("Get a key")
                         Image(systemName: "arrow.up.right")
                     }
                 }
-                .fontWeight(.semibold).foregroundStyle(Theme.ring).fixedSize()
+                .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Theme.ring).fixedSize()
             }
             .font(.deskSub)
         }

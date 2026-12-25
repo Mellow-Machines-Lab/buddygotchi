@@ -226,6 +226,15 @@ public struct Moment: Equatable, Sendable {
         return say?.text
     }
 
+    /// What it tells you, read rather than seen: its words, and under them
+    /// the fact a status reply holds up, which is the answer. With no words,
+    /// its sign.
+    var answer: String? {
+        guard let words else { return sign }
+        guard reply == "status", let sign, !words.localizedCaseInsensitiveContains(sign) else { return words }
+        return words + "\n" + sign
+    }
+
     public enum Outcome: String, Codable, Sendable { case success, failure }
     public enum Screen: String, Codable, Sendable { case drawer }
     public enum Mark: String, Codable, Sendable { case ring, gold, silver, bronze, star }

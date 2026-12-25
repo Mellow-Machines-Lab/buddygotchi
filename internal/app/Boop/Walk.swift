@@ -9,6 +9,7 @@ import SwiftUI
 /// a flow can be walked with nobody at the Mac. A line a step:
 ///
 ///     click LABEL       the first control whose label starts so ("2 LABEL", the second)
+///     at X Y [SECONDS]  a click there, or a hold
 ///     hover LABEL       the pointer on it
 ///     type WORDS        into the field with the focus
 ///     key esc|return|cmd-X
@@ -113,6 +114,7 @@ final class Walk {
         options.writerSession = { _, _, _ in nil }
         options.writerReadiness = { _ in .ready }
         options.devLines = true
+        options.idleMs = { 0 }  // you're at the Mac
         options.log = { log.write($0) }
         if ProcessInfo.processInfo.environment["BOOP_WORLD_URL"] != nil { options.worldURL = WorldClient.url() }
         options.open = { print("walk: opens \($0)"); return true }
@@ -120,11 +122,15 @@ final class Walk {
             let runtime = try Runtime(options)
             let model = model
             runtime.onChange = { status in Task { @MainActor in model.take(status) } }
+            let slime = model.slime
+            runtime.onBoardLine = { line in DispatchQueue.main.async { MainActor.assumeIsolated { slime.send(line) } } }
+            runtime.onBoardGesture = { kind in DispatchQueue.main.async { MainActor.assumeIsolated { slime.felt(kind) } } }
+            slime.onTouched = { [weak runtime] line in runtime?.touchedInWindow(line) }
             runtime.onAnswer = { words in Task { @MainActor in model.talk.answered(words) } }
             runtime.onAgentHook = { [weak self] agent in
                 Task { @MainActor in
                     self?.onboarding?.agentHook(agent)
-                    if let source = Agent(rawValue: agent) { model.lastHook[source] = Date() }
+                    if let source = Agent(rawValue: agent) { model.heard(source) }
                 }
             }
             model.restart = { [weak self] in
@@ -150,6 +156,14 @@ final class Walk {
             pause(0.05)
             mouse(.leftMouseDown, at)
             pause(0.03)
+            mouse(.leftMouseUp, at)
+            pause(0.7)
+        case "at":
+            let xy = rest.split(separator: " ").compactMap { Double($0) }, at = NSPoint(x: xy[0], y: xy[1])
+            mouse(.mouseMoved, at)
+            pause(0.05)
+            mouse(.leftMouseDown, at)
+            pause(xy.count > 2 ? xy[2] : 0.03)
             mouse(.leftMouseUp, at)
             pause(0.7)
         case "hover":

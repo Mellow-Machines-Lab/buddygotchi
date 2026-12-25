@@ -276,7 +276,8 @@ struct AgentsAct: View {
         } else if model.detectedAgents.isEmpty || !app.installer.clientInPlace {
             return ActBar(model: model)
         } else {
-            return ActBar(model: model, next: "Connect", enabled: !app.setup.agents.isEmpty) { model.connectAgents() }
+            return ActBar(model: model, next: "Connect", enabled: !app.setup.agents.isEmpty,
+                          quiet: ("Not now", { model.next() })) { model.connectAgents() }
         }
     }
 }

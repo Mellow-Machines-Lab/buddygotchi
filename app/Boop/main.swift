@@ -76,6 +76,9 @@ let usage = """
            Boop --window-check [--pictures DIR]
                Works the live Boop in the app's own window as a mouse would, in a window off every screen, then exits;
                with DIR, its pictures go there. No runtime, no Bluetooth, no sound.
+           Boop --walk SCRIPT --state-dir DIR [--setup]
+               Works the app's window, or setup's, from a script (Walk.swift lists its steps) on a runtime with a home of
+               its own. No Bluetooth, no sound, no real agent.
            A flag the chosen way doesn't take stops Boop with this usage, before anything starts.
     (boop \(BoopVersion.current))
     """

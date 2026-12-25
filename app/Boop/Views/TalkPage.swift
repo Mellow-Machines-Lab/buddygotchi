@@ -191,7 +191,7 @@ struct TalkPage: View {
         return HStack(spacing: 5) {
             Text(page == nil ? trouble : "The microphone is off for Boop.").fixedSize(horizontal: false, vertical: true)
             if let page {
-                Button("Turn it on") { NSWorkspace.shared.open(page) }.buttonStyle(.plain)
+                Button("Turn it on") { Outside.open(page) }.buttonStyle(.plain)
                     .fontWeight(.semibold).foregroundStyle(Color(hex: Palette.ringDark))
             }
         }
@@ -212,6 +212,8 @@ struct TalkPage: View {
                 .background(alignment: .leading) {
                     if talk.draft.isEmpty { Text("\(listening ? "Or type" : "Type") to \(model.name)").foregroundStyle(Theme.nightSoft).accessibilityHidden(true) }
                 }
+                // And its selection's colours are for paper.
+                .environment(\.colorScheme, .dark)
                 .textFieldStyle(.plain).font(.deskRow).foregroundStyle(.white).tint(Color(hex: Palette.ringDark))
                 .focused($writing)
                 .onSubmit(next)

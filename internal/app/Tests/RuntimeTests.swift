@@ -1760,6 +1760,10 @@ final class RuntimeTests: XCTestCase {
 
         runtime.typed("are the tests passing?")
         eventually("typed gets an answer") { answers.all.count == 1 }
+        var status = Moment(thought: Moment.Thought(voice: .line(SpokenLine(words: "Here we are", feeling: "happy"), nil), sign: "2 working"))
+        XCTAssertEqual(status.answer, "Here we are", "any other sign is only seen")
+        status.thought?.reply = "status"
+        XCTAssertEqual(status.answer, "Here we are\n2 working", "asked how many, the number is the answer")
         dev(#"{"dev":"said","words":"are the tests passing?"}"#)
         eventually("said gets an answer") { answers.all.count == 2 }
         XCTAssertEqual(heard.all, ["are the tests passing?", "are the tests passing?"])

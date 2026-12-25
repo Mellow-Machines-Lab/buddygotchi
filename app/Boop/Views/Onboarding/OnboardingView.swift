@@ -25,7 +25,8 @@ struct OnboardingView: View {
             Glow(color: scene.light).frame(width: 460, height: 110).opacity(0.8)
                 .position(x: Self.size.width / 2, y: scene.foot - 4)
                 .accessibilityHidden(true)
-            Drops(act: model.act).padding(.top, 20)
+            // Under the finale's trophy, there's nothing left to count.
+            Drops(act: model.act).padding(.top, 20).opacity(model.act == Onboarding.Act.allCases.last ? 0 : 1)
             ActBoop(model: model, scene: scene)
             act
                 .id(model.act)

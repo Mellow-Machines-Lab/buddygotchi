@@ -218,7 +218,7 @@ struct NoTool: View {
                 .fixedSize(horizontal: false, vertical: true)
             DeskRows {
                 ForEach(WriterTool.allCases, id: \.self) { tool in
-                    DeskRow(title: tool.title) { Button("Get it") { NSWorkspace.shared.open(tool.home) }.buttonStyle(.deskSmall(.soft)) }
+                    DeskRow(title: tool.title) { Button("Get it") { Outside.open(tool.home) }.buttonStyle(.deskSmall(.soft)) }
                 }
             }
         }

@@ -87,6 +87,7 @@ struct WorldPane: View {
     static let longest = 10
     /// The key the whole list is open under, in the place of how you stand.
     static let moreKey = "league.more"
+    static let arrivalsKey = "arrivals.more"
     /// Under this many Boops with XP, no percent: it says nothing yet.
     static let percentFrom = 50
 
@@ -386,7 +387,8 @@ private struct WorldSheet: View {
     /// What other Boops did today, newest first, and an answer to each that
     /// can have one.
     @ViewBuilder private func arrivals(_ today: [WorldLink.Arrival]) -> some View {
-        let room = max(3, 7 - fold)
+        let whole = open.texts.contains(WorldPane.arrivalsKey)
+        let room = whole ? today.count : max(3, 7 - fold)
         VStack(alignment: .leading, spacing: 0) {
             if today.isEmpty {
                 Text("No hellos yet today").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: Theme.row)
@@ -412,8 +414,9 @@ private struct WorldSheet: View {
                 .frame(minHeight: Theme.row)
                 .accessibilityElement(children: .contain)
             }
-            if today.count > room {
-                Text("\(today.count - room) more").font(.deskLine).foregroundStyle(Theme.inkSoft).padding(.vertical, 6)
+            if whole || today.count > room {
+                Hairline()
+                MoreButton(words: whole ? "Show fewer" : "\(today.count - room) more") { open.toggle(WorldPane.arrivalsKey) }
             }
         }
         .onAppear { model.worldSeen = Date() }

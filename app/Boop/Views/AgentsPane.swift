@@ -32,7 +32,7 @@ struct AgentsPane: View {
         return DeskRow(title: "Codex approvals", sub: sub, trouble: on && !mayLook) {
             HStack(spacing: Theme.gapSnug) {
                 if on, !mayLook {
-                    Button("Open") { NSWorkspace.shared.open(Self.accessibility) }.buttonStyle(.deskSmall(.ink))
+                    Button("Open") { Outside.open(Self.accessibility) }.buttonStyle(.deskSmall(.ink))
                         .help("Open Accessibility in System Settings")
                 }
                 Toggle("Codex approvals", isOn: Binding(get: { on }, set: { value in model.change { $0.codexApprovalAlerts = value } }))

@@ -130,7 +130,9 @@ agents use, run from the repo root as `make -C internal <target>`. Each target's
   the whole runtime with no UI or Bluetooth (L4); `--snapshots DIR`, the
   window's pages, the stack, the menu bar, onboarding's acts and their
   states and gel frames as PNGs (L0); `--body-check`, the stack and Boop's
-  body on the screen, worked as a hand would (L0, `make -C internal body`). Besides the `{"dev":…}` lines `--help`
+  body on the screen, worked as a hand would (L0, `make -C internal body`); `--walk SCRIPT --state-dir DIR`, the
+  app's real window, or setup's with `--setup`, worked from a script on a runtime with a home
+  of its own (TESTPASS L12b). Besides the `{"dev":…}` lines `--help`
   lists, a headless socket takes `{"dev":"presence",…}`, the Mac's lock, the time since the last key (`key_idle_ms`, for your hands),
   sleep and idle time; `{"dev":"along",…}`, the rest of you at the Mac
   (`Along.Facts`): `scroll_idle_ms`, `pointer` [x, y]
@@ -431,7 +433,7 @@ Each suite says what it pins.
   low contrast, on a page of the window that isn't 360×600 pt or scrolls
   where it should open whole (it names each, and by how much), on a small
   Boop that doesn't draw, and if any onboarding picture has its drops
-  or its main button at another height than the rest: onboarding's frame
+  or its main button at another height than the rest (the finale has no drops): onboarding's frame
   never moves.
   Each onboarding picture's face is a still in the look its act and state
   give it (napping, curious, sad when stuck, excited). It includes the Now
