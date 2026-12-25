@@ -66,6 +66,8 @@ ScenePose scenePose(const Surface& s, const uint8_t* script, size_t bytes, uint3
 // `from` on its way to `to`, `part` of 4096.
 ScenePose mixPose(const ScenePose& from, const ScenePose& to, int part);
 constexpr uint32_t kSceneEaseMs = 300;
+// How far on that way it is `ms` into it, of 4096, eased.
+int scenePart(uint32_t ms);
 // Its props behind Boop, or before it, with whose it is and its headline.
 void paintScene(Surface& s, const CardShow& show, uint16_t lane, bool behind);
 

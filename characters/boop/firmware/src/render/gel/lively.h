@@ -60,10 +60,9 @@ struct LivelySpring {
 struct Lively {
   // settle: by the channels it springs, in kSettled's order.
   static constexpr int kSettledCount = 8;
-  static constexpr rig::Channel kSettled[kSettledCount] = {rig::Channel::kSquash, rig::Channel::kLean,
-                                                           rig::Channel::kLift,   rig::Channel::kX,
-                                                           rig::Channel::kReach,  rig::Channel::kMelt,
-                                                           rig::Channel::kGlass,  rig::Channel::kTurn};
+  static constexpr rig::Channel kSettled[kSettledCount] = {
+      rig::Channel::kSquash, rig::Channel::kLean, rig::Channel::kLift,  rig::Channel::kX,
+      rig::Channel::kReach,  rig::Channel::kMelt, rig::Channel::kGlass, rig::Channel::kTurn};
   static constexpr LivelySpring kSettle[kSettledCount] = {{44, 31}, {30, 21}, {40, 36}, {34, 31},
                                                           {30, 30}, {30, 30}, {36, 36}, {26, 24}};
   // The turn's whole turn, in its channel's thousandths.
@@ -120,6 +119,9 @@ struct Lively {
   void advance(uint32_t ms, const rig::Channels& target, F engineLift, F engineSlide, bool desk);
   // The channels as drawn: `target` with each rule's part.
   rig::Channels apply(const rig::Channels& target) const;
+  // What the drawn x, in whole canvas px, leaves of its spring's place, in
+  // 256ths of one.
+  int slideMore256() const;
   // How far the face is behind the body, in sixteenths of a canvas px (x
   // right, y up).
   int faceX16() const;

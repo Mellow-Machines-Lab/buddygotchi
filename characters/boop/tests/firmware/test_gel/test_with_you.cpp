@@ -628,6 +628,43 @@ void test_speakings_hand_buds_out_at_the_macs_side() {
   TEST_ASSERT_EQUAL_INT(255, card.face().engine().with.heard);
 }
 
+// Pins the muted mic's side: the Mac's, and when the Mac turns out to be on
+// the other, or the call ends and its side with it, the mic goes where it
+// is and comes back there, never across the screen in a frame.
+void test_the_muted_mic_never_jumps_across() {
+  const uint32_t call = kDay | tierBit(1) | tagBit("oncall"), right = tagBit("macright"), left = tagBit("macleft");
+  for (const uint32_t next : {call | left, kDay | tierBit(1) | left}) {
+    Board board(SceneState::kIdle, call | right);
+    const Engine::With& w = board.face().engine().with;
+    board.to(2000);
+    TEST_ASSERT_TRUE(w.muted == 255 && w.mutedSide == 1);
+    board.tags(next);
+    int before = w.muted, side = w.mutedSide;
+    board.to(board.t + 1500, [&] {
+      TEST_ASSERT_TRUE_MESSAGE(side == w.mutedSide || before <= 40, "it changed sides while it showed");
+      before = w.muted, side = w.mutedSide;
+    });
+    TEST_ASSERT_EQUAL_INT(next & tagBit("oncall") ? 255 : 0, w.muted);
+    TEST_ASSERT_TRUE(!w.muted || w.mutedSide == -1);
+  }
+}
+
+// Pins how the body follows the pointer: finer than the rig's whole px, so
+// it glides over and never steps.
+void test_the_body_glides_after_the_pointer() {
+  Board board(SceneState::kIdle, kDay | tierBit(2));
+  board.to(1000);
+  const auto x = [&] { return board.face().channels()[rig::Channel::kX] * 256 + board.face().engine().slideMore256; };
+  int before = x(), whole = 0;
+  board.pointer(true, -10, 0);
+  board.to(board.t + 1500, [&] {
+    TEST_ASSERT_INT_WITHIN(220, before, x());
+    whole = std::max(whole, std::abs(x() - before)), before = x();
+  });
+  TEST_ASSERT_GREATER_THAN_INT(0, whole);
+  TEST_ASSERT_LESS_THAN_INT(-256, before);
+}
+
 // Pins the one mark beside it (Engine::With), so each reads at a glance:
 // the music's notes while music plays, through its pastimes, over typing
 // along's ticks and at work in a pose of its own; a muted mic on a call

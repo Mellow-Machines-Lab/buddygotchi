@@ -518,7 +518,8 @@ void test_the_row_spreads_evenly() {
     for (int i = 0; i < l.count; ++i) {
       const RowLayout::Item& it = l.items[i];
       middles[n++] = it.miniX + l.miniW / 2;
-      TEST_ASSERT_INT_WITHIN_MESSAGE(1, middles[i], it.nameX + fitWidth(nameFont(), rowName(several.s, it.pip), it.name) / 2, msg);
+      TEST_ASSERT_INT_WITHIN_MESSAGE(1, middles[i],
+                                     it.nameX + fitWidth(nameFont(), rowName(several.s, it.pip), it.name) / 2, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(l.items[0].miniY, it.miniY, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(l.items[0].nameY, it.nameY, msg);
     }
@@ -669,8 +670,19 @@ void test_the_top_line_follows_a_swipe_and_springs_back() {
   noteSwitch(s, 3100);
   s.watch = 1;
   noteSwitch(s, 3200);
-  TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3200));
+  // The one before goes on out from where the finger had it, and the next
+  // comes in from the other side.
+  TEST_ASSERT_TRUE(switchLeaves(3200));
+  TEST_ASSERT_EQUAL_INT(-kSwitchPx, switchDx(3200));
+  TEST_ASSERT_EQUAL_INT(-kSwitchPx, switchDx(3200 + kSwitchOutMs - 1));
+  TEST_ASSERT_FALSE(switchLeaves(3200 + kSwitchOutMs));
+  TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3200 + kSwitchOutMs));
   TEST_ASSERT_EQUAL_INT(0, switchDx(3200 + kSwitchMs));
+  // One that needs you comes in at once.
+  s.pipKind[2] = 'n', s.watch = 2;
+  noteSwitch(s, 3700);
+  TEST_ASSERT_FALSE(switchLeaves(3700));
+  TEST_ASSERT_EQUAL_INT(kSwitchPx, switchDx(3700));
   noteSwitch(Strip{}, 4000);  // one agent: nothing to switch to
 }
 
@@ -740,6 +752,54 @@ void test_a_kept_row_is_the_row_drawn_whole() {
     std::snprintf(msg, sizeof msg, "frame %d", frame);
     TEST_ASSERT_TRUE_MESSAGE(sameRows(s, fresh.s, lane0, kH, true), msg);
   }
+}
+
+namespace {
+// How bright the brightest pixel of a box is: its green's six bits.
+int brightest(const Surface& s, const Box& b) {
+  int most = 0;
+  for (int y = b.y0; y < b.y1; ++y)
+    for (int x = b.x0; x < b.x1; ++x) most = std::max(most, s.pixels[y * kW + x] >> 5 & 63);
+  return most;
+}
+}  // namespace
+
+// What a finger presses is dimmer while it's there, and only that: an agent
+// in the row, "+N", the top line.
+void test_what_is_pressed_is_dimmer() {
+  auto e = std::make_unique<Engine>();
+  for (int t = 0; t <= 960; t += 16) e->step(t);
+  Several several("wwwwww", 0, "web", 9);
+  Panel panel;
+  const RowLayout layout = rowLayout(several.s, panel.s);
+  TEST_ASSERT_GREATER_THAN(1, layout.count);
+  TEST_ASSERT_GREATER_THAN(0, layout.more);
+  struct Place {
+    int what;
+    Box box;
+  };
+  std::vector<Place> places = {{Face::kRowHead, {0, 0, kW, 44}}, {Face::kRowMore, layout.moreBox}};
+  for (int i = 0; i < layout.count; ++i) {
+    const auto& it = layout.items[i];
+    places.push_back({it.pip, {it.miniX, it.miniY, it.miniX + layout.miniW, kH}});
+  }
+  const auto draw = [&](int pressed) {
+    pressItem(pressed);
+    paintFrame(panel.s, *e, false, 0, nullptr, {}, several.s, {}, rig::kRest, nullptr, 0, nullptr, 500);
+    std::vector<int> seen;
+    for (const Place& p : places) seen.push_back(brightest(panel.s, p.box));
+    return seen;
+  };
+  const std::vector<int> rest = draw(Face::kRowNone);
+  for (size_t i = 0; i < places.size(); ++i) {
+    const std::vector<int> now = draw(places[i].what);
+    for (size_t j = 0; j < places.size(); ++j)
+      if (i == j)
+        TEST_ASSERT_LESS_THAN_MESSAGE(rest[j] * 5 / 6, now[j], std::to_string(places[i].what).c_str());
+      else
+        TEST_ASSERT_EQUAL_INT(rest[j], now[j]);
+  }
+  TEST_ASSERT_TRUE(rest == draw(Face::kRowNone));
 }
 
 // A finish of the front agent: its words, then its sign, carry it, and the

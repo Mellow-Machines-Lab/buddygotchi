@@ -35,6 +35,20 @@ struct CardLayout {
 
 // Whether it has a picture, drawn or live, that Boop stands beside.
 inline bool cardPictured(const CardShow& c) { return c.pic && c.pic != 'p'; }
+// Whether two are the same card, whatever its words say by now.
+bool sameCard(const CardShow& a, const CardShow& b);
+// A card as it was last drawn, its words its own, to go by when it leaves
+// (kCardGoesMs): the Mac's next state has already written over them.
+constexpr uint32_t kCardGoesMs = 160;
+struct CardKept {
+  CardShow card;
+  void keep(const CardShow& c);
+
+ private:
+  char text[CardShow::kTextBytes], small[CardShow::kSmallBytes], agent[CardShow::kAgentBytes];
+  char headline[CardShow::kHeadlineBytes], step[CardShow::kTextBytes], next[CardShow::kTextBytes];
+  char file[CardShow::kRows][CardShow::kFileBytes];
+};
 // Where Boop stands with it up (a scene says its own).
 ScenePose cardPose(const Surface& surface, const CardShow& card);
 // Where a finger is on it: its head, or with a picture all of the screen over
@@ -50,7 +64,8 @@ struct CardClose {
 CardClose cardClose(const Surface& surface);
 bool cardCloseAt(const Surface& surface, int x, int y);
 // The head every card and scene has: whose it is, in `lane`, with `beside`
-// in grey after it (null for none), the x, and the title.
+// in grey after it (null for none), the x, and the title; the title alone
+// with no `agent`.
 void paintCardHead(Raster& r, const char* agent, const char* beside, const char* title, uint16_t lane, int dx = 0);
 // The card but for its foot; `row`, the agents' row has the lane.
 void paintCard(Surface& surface, const CardShow& card, bool row, int dx = 0);

@@ -74,7 +74,8 @@ struct PastimeShow;
 // at t, the props, the pastime playing (render/gel/pastimes.h), the work
 // stream at `now`, the device's time (render/gel/stream.h: the word
 // forward), the card it holds
-// (render/gel/card.h; true when it drew it), then the lane, unless this
+// (render/gel/card.h; true when it drew it) or the one that has just left it,
+// `going`, then the lane, unless this
 // surface already shows it, with the low sign (render/gel/low_sign.h) or the
 // card's steps in the row's place, then the title over the row and the top
 // line, the work's term in it. While the agents' list shows
@@ -84,19 +85,32 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
                 const Strip& strip, const DoneShow& done = {}, const rig::Channels& rig = rig::kRest,
                 const rig::Layers* layers = nullptr, uint32_t t = 0, const Stream* stream = nullptr, uint32_t now = 0,
                 const PastimeShow* pastimes = nullptr, const Drawer* drawer = nullptr, const char* caption = nullptr,
-                const CardShow* card = nullptr);
+                const CardShow* card = nullptr, const CardShow* going = nullptr);
+// Nothing in the lane or on the top line is cut (but for what needs you, which
+// shows at once): what goes fades out over kGoesMs, and what's next, or
+// comes back, fades in over kComesMs once it has.
+constexpr int kGoesMs = 80, kComesMs = 120;
 // Switching the agent the screen follows: a swipe under way in the bar
 // (dragSwitch, px across) moves the top line and the card a third of the
 // finger's way, at most kSwitchPx; let go, they wait kAnswerMs for the
-// Mac's answer and spring back over kSwitchMs. The switch slides them in
-// from the side switched toward over kSwitchMs while Boop stays.
+// Mac's answer and spring back over kSwitchMs. The switch takes them on out
+// the way they went, over kSwitchOutMs, and slides the next one's in from the
+// side switched toward, all in kSwitchMs, while Boop stays. One that needs
+// you comes in at once.
 // noteSwitch reads each frame's strip; switchDx is how far off, in px, the
 // watched agent's things are now.
-constexpr uint32_t kSwitchMs = 320, kAnswerMs = 250;
+constexpr uint32_t kSwitchMs = 320, kSwitchOutMs = 90, kAnswerMs = 250;
 constexpr int kSwitchPx = 90;
 void dragSwitch(int dx);
+// What a finger is pressing (Face::press): the item in the row, "+N", the
+// top line or the card's words go to kPressedDim of 255 while it's there.
+constexpr int kPressedDim = 140;
+void pressItem(int what);
+int pressedItem();
 void noteSwitch(const Strip& strip, uint32_t now);
 int switchDx(uint32_t now);
+// Whether it's still the one before that shows, on its way out.
+bool switchLeaves(uint32_t now);
 // The watched agent's lane slot this frame, with several agents, else -1:
 // the desk's monitor is lit in its colour.
 int watchedSlot();

@@ -83,19 +83,31 @@ const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch) {
   const int width = columns(g) * f.col;
   std::fill_n(scratch, sizeof scratch, 0);
   if (index < 0 || width > int(sizeof scratch) * 2) return scratch;
-  // Keep the small fonts at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
+  // The small fonts are at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
   const int side = f.col <= 10 ? 16 : f.col == 13 ? 24 : 32;
   const int y = row - (int(f.h) - side) / 2;
   if (y < 0 || y >= side) return scratch;
-  const int offset = index * 32 + 2 * ((2 * y + 1) * 8 / side);
-  const auto* data = reinterpret_cast<const uint8_t*>(kCJK) + offset;
-  const int bits = (data[0] << 8) | data[1];
+  const auto* data = reinterpret_cast<const uint8_t*>(kCJK) + index * 32;
+  const auto line = [data](int r) { return r < 0 || r > 15 ? 0 : data[2 * r] << 8 | data[2 * r + 1]; };
   const int size = side * columns(g) / 2, left = (width - size) / 2;
+  if (side == 16) {
+    const int bits = line(y);
+    for (int x = 0; x < size; ++x)
+      if (bits & (0x8000 >> x)) scratch[(x + left) / 2] |= (x + left) % 2 ? 0x0F : 0xF0;
+    return scratch;
+  }
+  // Larger, the bitmap's steps are smoothed: each pixel mixes the four bits
+  // round it, in 256ths, and the mix is steepened so a stroke stays firm.
+  const auto at = [side](int v) { return (2 * v + 1) * 2048 / side - 128 + 256; };  // 256 up, never below 0
+  const int v = at(y), fy = v & 255, top = line((v >> 8) - 1), bottom = line(v >> 8);
+  if (!(top | bottom)) return scratch;
   for (int x = 0; x < size; ++x) {
-    if (bits & (0x8000 >> ((2 * x + 1) * 8 / side))) {
-      const int col = x + left;
-      scratch[col / 2] |= col % 2 ? 0x0F : 0xF0;
-    }
+    const int u = at(x), fx = u & 255, bit = (u >> 8) - 1;
+    const auto on = [bit](int bits, int k) { return bit + k >= 0 && bit + k < 16 ? bits >> (15 - bit - k) & 1 : 0; };
+    const int mix = (256 - fy) * ((256 - fx) * on(top, 0) + fx * on(top, 1)) +
+                    fy * ((256 - fx) * on(bottom, 0) + fx * on(bottom, 1));  // 0 to 65536
+    const int level = std::clamp((mix - 16384) * 15 / 32768, 0, 15), col = x + left;
+    scratch[col / 2] |= col % 2 ? level : level << 4;
   }
   return scratch;
 }

@@ -47,6 +47,7 @@ struct PopoverView: View {
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
         .boopWindow(model.color)
+        .onChange(of: model.color) { SmallBoop.warm(model.color) }
         .animation(.boopSettle, value: model.pane)
         // Closed, it's out of sight but not gone: nothing loops, for nobody.
         .environment(\.stillMotion, still || !model.shown)
@@ -83,6 +84,8 @@ struct PopoverView: View {
 struct FittedScroll<Content: View>: View {
     /// The steps the content can fold by.
     var folds = 0
+    /// The first step worth trying: the ones before it can't fit.
+    var from = 0
     /// Its long list is open, so the steps between the first and the last
     /// would each lay the whole of it out to be no shorter.
     var whole = false
@@ -93,7 +96,7 @@ struct FittedScroll<Content: View>: View {
     @ViewState private var bottom: CGFloat = 0
     private static var space: String { "fitted-scroll" }
 
-    private var steps: [Int] { long ? [] : whole && folds > 1 ? [0, folds] : Array(0...folds) }
+    private var steps: [Int] { long ? [] : whole && folds > 1 ? [0, folds] : Array(from...folds) }
 
     var body: some View {
         // All the room there is, whatever the content takes.

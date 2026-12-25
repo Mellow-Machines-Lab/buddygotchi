@@ -11,7 +11,7 @@ namespace render::gel {
 // Q12 raster controls, fed by the deterministic engine.
 struct PaintControls {
   int lean = 0, squash = 0, dent = 0, blink = 0, gaze = 0;
-  int ripple = 0, lift = 0, roll = 0, forward = 0, grabX = 0, grabY = 0, dy = 0;
+  int ripple = 0, lift = 0, roll = 0, forward = 0, grabX = 0, grabY = 0, dy = 0, dyMore16 = 0;
   int slide = 0;  // a gag's slide, and the rig's x: the whole dome, sideways
   // The rig's reach and melt (applyRig), Q12: one side stretched out, its
   // right for more than 0, and the other pinched in; and how far it has
@@ -132,12 +132,13 @@ class Engine;
 // a lane that shows `keepLane` is kept from this surface's last frame. Its
 // anchors into `anchors`. Over the agents' drawer (`peek`, render/gel/drawer.h)
 // it draws small and high, and once the sheet has the desk, the body and its
-// face alone.
+// face alone. `going` is the card that has just left, fading (CardShow::shows).
 struct DrawerPose;
 void paint(Surface&, const Engine&, bool mouthOpen = false, int dy = 0, uint32_t keepLane = 0,
            rig::Anchors* anchors = nullptr, const rig::Channels& rig = rig::kRest, const rig::Layers* layers = nullptr,
            uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* peek = nullptr,
-           const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
+           const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr,
+           const CardShow* going = nullptr);
 // `mouth`: shut (0), else the open mouth's size, Q12.
 void paintArt(Surface&, const Engine&, const PaintControls&, int mouth, rig::Anchors* anchors = nullptr);
 // The same art from a face alone, with no engine (a sprite's,
@@ -164,12 +165,13 @@ struct Paws;
 // The monitor shows what the work is (an icon each) and a failure or a
 // timeout as it lands, by the work stream at `now`: none, by the look alone.
 // While Boop holds an agent's card (`held`), the monitor's frame lights in
-// that agent's lane colour: the card is the work's.
+// that agent's lane colour: the card is the work's. `shows` of all of it
+// shows, 0 to 255, and `desk` of the desk.
 // The row the desk's lower edge is on, once it's whole: the body behind it
 // shows no further down. Else the surface's last.
 int deskFoot(const Surface& surface, const Engine& e);
 void paintProps(Surface&, const Engine&, const Paws* paws = nullptr, const Stream* stream = nullptr, uint32_t now = 0,
-                const CardShow* held = nullptr);
+                const CardShow* held = nullptr, int shows = 255, int desk = 255);
 // A paw types: before each of its key contacts in the recipe playing it
 // lifts and comes back down over kTapMs, kTapLift thousandths of the
 // surface's height at the top, landing on the contact (whose sound and
