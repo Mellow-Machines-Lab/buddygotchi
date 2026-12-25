@@ -73,32 +73,29 @@ struct PopoverView: View {
 /// A scroll view as tall as its content, up to the room it's given: a pane
 /// that fits is laid out in place. A longer one first folds its lists, a
 /// step at a time (`paneFold`, up to `folds`), and scrolls only when it
-/// doesn't fit at the last step. A hidden,
-/// disabled copy of the content sets the height in the same layout pass.
+/// doesn't fit at the last step.
 struct FittedScroll<Content: View>: View {
     /// The steps the content can fold by.
     var folds = 0
+    /// Its long list is open, so the steps between the first and the last
+    /// would each lay the whole of it out to be no shorter.
+    var whole = false
     @ViewBuilder var content: Content
     /// Where the content ends, in the scroll view's own space.
     @ViewState private var bottom: CGFloat = 0
     private static var space: String { "fitted-scroll" }
 
     var body: some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .hidden()
-            .disabled(true)
-            .accessibilityHidden(true)
-            // Accept less than the measuring copy's ideal height when a
-            // pane's header needs room; only the visible overlay scrolls.
-            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-            .overlay(alignment: .top) {
+        // All the room there is, whatever the content takes.
+        Color.clear
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .topLeading) {
                 // A pane that fits doesn't scroll: with scroll bars always
                 // shown (a mouse, or System Settings), a scroll view takes
                 // their width from its content, which then wraps taller than
                 // its measure and is cut off at the bottom behind a bar.
                 ViewThatFits(in: .vertical) {
-                    ForEach(0...folds, id: \.self) { step in
+                    ForEach(whole && folds > 1 ? [0, folds] : Array(0...folds), id: \.self) { step in
                         content.environment(\.paneFold, step).fixedSize(horizontal: false, vertical: true)
                     }
                     ScrollView {

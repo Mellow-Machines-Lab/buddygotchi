@@ -126,6 +126,20 @@ final class AppModel: ObservableObject {
             worldInSight()
         }
     }
+    /// The pages whose first layout takes longer than a frame or two.
+    static let slowPages: [(Pane, Tab)] = [(.settings, .now), (.colour, .now), (.lively, .now), (.agents, .now), (.memory, .now), (.overview, .boop), (.overview, .world)]
+
+    /// Lays `page` out in the closed popover's view, and goes back.
+    func warm(_ page: (Pane, Tab), in view: NSView) {
+        guard !shown, pane == .overview, tab == .now else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { (pane, tab) = page }
+        view.layoutSubtreeIfNeeded()
+        withTransaction(still) { (pane, tab) = (.overview, .now) }
+        view.layoutSubtreeIfNeeded()
+    }
+
     /// Whether the runtime was last told the World tab is open.
     private var worldTabOpen = false
 
@@ -1033,6 +1047,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             if SlimeFeed.canShow { model.slime.preload() }
             popover.contentViewController?.view.layoutSubtreeIfNeeded()
             WorldScene.warm()
+            warmPages(AppModel.slowPages)
+        }
+    }
+
+    /// Lays each page out once while the popover is closed, one at a time
+    /// with a breath between, until it's opened.
+    private func warmPages(_ pages: [(Pane, Tab)]) {
+        guard let page = pages.first else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let self, !popover.isShown, let view = popover.contentViewController?.view else { return }
+            model.warm(page, in: view)
+            warmPages(Array(pages.dropFirst()))
         }
     }
 

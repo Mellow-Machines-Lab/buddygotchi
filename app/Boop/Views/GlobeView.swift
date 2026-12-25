@@ -184,7 +184,8 @@ struct GlobeView: View {
                     .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.5, 7]))
                     .transition(.opacity)
             }
-            ForEach(boops) { boop in
+            // Those behind it aren't drawn.
+            ForEach(boops.filter { Globe.place($0.spot, from: globe.eye, in: Self.frame).facing > 0.1 }) { boop in
                 let (at, facing) = Globe.place(boop.spot, from: globe.eye, in: Self.frame)
                 let seen = max(0, min(1, (facing - 0.1) / 0.16)), picked = boop.id == up
                 GlobeFace(boop: boop, picked: picked)
@@ -203,6 +204,7 @@ struct GlobeView: View {
                     .accessibilityLabel("\(boop.name), \(boop.time)")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHidden(seen <= 0.5)
+                    .transition(.identity)
             }
         }
         .frame(width: size.width, height: size.height)

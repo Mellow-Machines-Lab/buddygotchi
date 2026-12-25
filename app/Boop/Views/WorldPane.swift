@@ -79,6 +79,7 @@ extension AppModel {
 /// only while this tab is in sight (`AppModel.tab`).
 struct WorldPane: View {
     @ObservedObject var model: AppModel
+    @ObservedObject private var open = OpenDetails.shared
 
     /// The rows the list shows, at each step of `paneFold`.
     static let steps = [7, 6, 5, 4, 3]
@@ -93,7 +94,7 @@ struct WorldPane: View {
     enum Board: CaseIterable { case today, week, arrivals }
 
     var body: some View {
-        FittedScroll(folds: Self.steps.count - 1) {
+        FittedScroll(folds: Self.steps.count - 1, whole: open.texts.contains(Self.moreKey)) {
             WorldSheet(model: model).padding(.bottom, Theme.gapMid)
         }
         // Its rows come in softly in the place of their shapes.
