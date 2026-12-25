@@ -105,7 +105,7 @@ public enum MoodRules {
         ])
         + row("proud", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
-            (.turnFailed, "cross"), (.threePokes, "cross"),
+            (.turnFailed, "cross"), (.checkFailedAgain, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"),
         ])
         + makeUp("cross", [(.sorry, 2), (.thanks, 1), (.kindWords, 1), (.stroke, 1)])

@@ -668,19 +668,24 @@ public final class MomentOutput: Output {
     /// What the turn `about` finished was, as its agent put it
     /// (`Asides.work`): its last status card's `doing` this turn, its
     /// result's headline, its last work act, the thread's name, the
-    /// project's. Nil for anything but a finish.
+    /// project's. An act is named only where it came out as the turn did,
+    /// and first where it was the job: the turn changed no lines. Nil for
+    /// anything but a finish.
     func work(_ about: Event, facts: [String: JSONValue], log: LogView) -> String? {
-        guard MomentRule.finish(facts) != nil, let key = TranscriptView.about(about, facts: facts) else { return nil }
-        var doing: String?, act: String?
+        guard let finish = MomentRule.finish(facts), let key = TranscriptView.about(about, facts: facts) else { return nil }
+        var doing: String?, act: String?, acted = false
         for e in log.events.reversed() where e.seq < about.seq {
             if e.type == .turn, e.phase == .start, TranscriptView.about(e, facts: nil) == key { break }
             if doing == nil, e.type == .card, e.phase == .start, TranscriptView.about(e, facts: nil) == key { doing = e["text"]?.string }
-            if act == nil, e.type == .act, e["session"]?.string == key { act = WorkStream.actNamed(e) }
+            if !acted, e.type == .act, e.phase == .end, e["session"]?.string == key {
+                acted = true
+                if (e["passed"]?.bool == false) == (finish == .failure) { act = WorkStream.actNamed(e) }
+            }
             if doing != nil { break }
         }
         let project = facts["thread"]?.object?["name"]?.string
         let thread = who(about)?.thread
-        return Asides.work(doing: doing, headline: offered(about)?.text, act: act, thread: thread == project ? nil : thread, project: project)
+        return Asides.work(doing: doing, headline: offered(about)?.text, act: act, isJob: !MomentRule.changed(facts), thread: thread == project ? nil : thread, project: project)
     }
 
     /// The remark on `skit` at `about`, whose line has `facts`, and its
@@ -811,6 +816,8 @@ public final class MomentOutput: Output {
     /// The fact of a Moment at a routine moment that spoke
     /// (`Asides.routineSays`): what the rest after it counts from.
     public static let routineSaidFact = "routine_said"
+    /// The fact of a big win's Moment: what makes the day's next ones `often`.
+    static let goldFact = "gold"
     /// The fact that marks a lock's good night.
     static let goodNightFact = "good_night"
     /// The fact of the writer's line said out loud (`Core.writerSays`): it

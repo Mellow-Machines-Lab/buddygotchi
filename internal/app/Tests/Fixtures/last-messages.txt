@@ -4,6 +4,11 @@
 # (it only asks). A slash gives two that will do. The cues were tuned on the
 # tune half first, then read held (63 of 75 right) and fresh (27 of 36) once
 # as words they weren't made for, and mended by both.
+# r2 to r5 were each written before the cues were changed for them, half of
+# them plain wins, and read once: r2 93 of 120 before and 117 after (its
+# writer knew the cues), then 61 of 79, 46 of 60 and 46 of 58. Of those three's
+# 120 wins 116 were read as wins; what isn't done is told in more ways than
+# cues can know, and a miss there is a plain finish. All were then mended by.
 === tune done
 Fixed. The login was still broken because the cookie was set for the wrong domain, and it's correct now.
 === tune done
@@ -572,3 +577,698 @@ Renamed the package. The old name still works as an alias until 3.0.
 I've added a guard, so a second click can't send the order twice.
 === tune done
 Fixed. Safari opens the sheet only inside the click. Not done: a real iPhone.
+=== r2 done
+The upload form accepts HEIC files now. They're converted to JPEG on the server before the thumbnail step, so nothing downstream had to change.
+=== r2 done
+Moved the feature flags into the database. The old YAML file is still read as a fallback, so existing deployments keep working.
+=== r2 done
+## What changed
+
+- **`src/router.ts`**: nested routes inherit the parent's guard
+- **`src/guards/auth.ts`**: returns a redirect instead of throwing
+- Added 6 tests for the nested cases
+
+`npm test` passes and the type check is clean. Existing routes still behave exactly as before.
+=== r2 done
+Fixed the double scrollbar. The modal set `overflow: auto` on both the wrapper and the body; only the body scrolls now.
+=== r2 done
+I tracked it down to a stale closure in `useInterval`. The callback captured the first render's state, so the counter never moved past 1. It reads from a ref now and counts properly.
+=== r2 done
+You can now filter orders by status, date range and customer. Filters are kept in the URL, so a refresh doesn't lose them.
+=== r2 done
+Removed the last two usages of `moment`. `date-fns` was already a dependency, so the bundle only gets smaller (-71 KB gzipped).
+=== r2 done asks
+The CLI has a `--dry-run` flag now that prints what it would delete and exits. Want me to make it the default?
+=== r2 done
+Three of the endpoints were missing an ownership check. I added it to all three, plus a test that hits every route as the wrong user.
+=== r2 done
+The report is generated in the background and emailed when it's ready. If the job dies, it's retried twice and then the user gets a message saying it couldn't be made.
+=== r2 done
+Summary of the work:
+
+1. Extracted `PriceCalculator` from the 900-line `Order` model
+2. Covered it with 31 unit tests
+3. Deleted the four private helpers nobody called
+
+The public API didn't change, and the full suite passes (1,482 tests).
+=== r2 done
+Good news: this was already supported. I only had to turn on `strictNullChecks` in `tsconfig.json` and fix the nine places it complained about.
+=== r2 done
+Bumped `axios` to 1.7.9, which closes the SSRF advisory. Nothing else in the lockfile moved.
+=== r2 done
+The nav collapses into a hamburger below 768px. Above that it looks the same as it did.
+=== r2 done
+I replaced the polling loop with a websocket. Clients that can't open one still fall back to polling every 10 seconds.
+=== r2 done
+Done. Two things you might want to know:
+
+- I kept the old column for now, in case you need to roll back.
+- The index is created concurrently, so it doesn't lock the table.
+=== r2 done
+Drag and drop works in the kanban board, including between columns and with the keyboard.
+=== r2 done
+Kept it simple: one table, one background worker, no new dependency. The worker picks up failed emails and tries again after 1, 5 and 30 minutes.
+=== r2 done
+The crash on launch is gone. `UserDefaults` had a value from version 1 that the new decoder rejected, so I migrate it on first run.
+=== r2 done
+Written up in `docs/architecture.md`, about two pages, with a diagram of the request path.
+=== r2 done
+The colours come from the design tokens now, all 46 of them. I compared the pages side by side and couldn't spot a difference.
+=== r2 done
+Your tests were right and the code was wrong: `roundHalfUp` rounded negatives the other way. One-line fix in `money.ts`, 212 tests green.
+=== r2 done
+Both of them were caused by the same thing, an unescaped `%` in the log format. That's escaped now.
+=== r2 done
+The seed script creates 3 teams, 20 users and about 500 orders. Run `make seed` whenever you need a fresh database.
+=== r2 done
+I took out the retry logic we talked about. The queue already does it, and having both meant some jobs ran twice.
+=== r2 done
+Cleaned up the imports in 58 files. No logic was touched.
+=== r2 done
+Implemented the design from the Figma file: the header, the pricing cards and the FAQ. The FAQ still uses the native `<details>` element, so it works with no JavaScript.
+=== r2 done
+Login with Google is in. Existing users are matched by email, and people who don't have an account get one.
+=== r2 done
+Works on my end: I opened the app, created a project, invited a member and saw the email in Mailpit.
+=== r2 done
+Session tokens are rotated on every login, and old ones stop working right away.
+=== r2 done
+The hook now ignores generated files. Before, it failed on every commit that touched `schema.gen.ts`.
+=== r2 done
+I split `utils.py` into `dates.py`, `money.py` and `text.py`. Imports are updated everywhere; the old module still re-exports the names for a release.
+=== r2 done
+The chart no longer jumps when new data arrives. I keep the previous domain until the values leave it.
+=== r2 done
+Added rate limiting to the public API:
+
+- 100 requests a minute per IP
+- 429 with `Retry-After` when you're over
+- internal calls aren't limited
+
+Tested with `hey`, and the limit kicks in where it should.
+=== r2 done
+That warning came from two copies of React in the bundle. I deduped it in the Vite config, and the warning is gone.
+=== r2 done
+The Dockerfile builds in 40 seconds, down from 4 minutes. Only the last layer is rebuilt when you change code.
+=== r2 done
+CSV export handles commas, quotes and line breaks in a cell. Opened the result in Excel and Numbers, both fine.
+=== r2 done asks
+I've renamed the setting to `autosave` everywhere and left an alias for the old name. Should I remove the alias in the next release?
+=== r2 done
+The tooltip text wraps instead of running off the screen. Same fix for the popover, since they share the component.
+=== r2 done
+You were missing a `key` prop on the list, so React reused the wrong rows. Added it, and the inputs keep their values when you sort.
+=== r2 done
+Deleted. Nothing referenced those files, and the build still goes through.
+=== r2 done
+Password rules are now checked on the server too, not only in the form.
+=== r2 done
+Here's what I did:
+
+**Backend**
+- `POST /invites` creates an invite and sends the mail
+- Invites expire after 7 days
+
+**Frontend**
+- A dialog on the members page
+- Pending invites are listed with a resend button
+
+I ran the whole flow locally with two accounts.
+=== r2 done
+Search is about 20x faster: 40 ms instead of 900. It uses a trigram index, which takes an extra 200 MB on disk.
+=== r2 done
+Undo works for text, shapes and moves. It keeps the last 100 steps.
+=== r2 done
+Turned off the animation when the system asks for reduced motion.
+=== r2 done
+The two failing tests expected the old error text. I updated them to match the new copy and everything's green.
+=== r2 done
+Alright, the sync runs every five minutes, skips what hasn't changed, and logs a one-line summary each time.
+=== r2 done
+The menu closes when you press Escape or click outside, and focus goes back to the button.
+=== r2 done
+Pushed as `fix/timezone`. The PR description lists the three places where we used local time by mistake.
+=== r2 done
+One of the two workflows was redundant, so there's a single `ci.yml` now that covers lint, tests and build.
+=== r2 done
+It now takes the locale from the browser. If we don't support the language, it stays in English.
+=== r2 done
+I didn't need to touch the API after all. The client was sending the date in the wrong format, and it sends ISO strings now.
+=== r2 done
+The validation lives in one place, `validateOrder()`, and all four callers use it. They still return the same error codes.
+=== r2 done
+Upgraded to Tailwind 4. A few class names changed (`shadow-sm` is `shadow-xs`), and the codemod caught all of them.
+=== r2 done
+Offline mode is in. Edits are queued while there's no connection and sent when it comes back.
+=== r2 done
+Nothing broke, as far as the 640 tests and a click-through can tell. The new version is on staging.
+=== r2 done
+The audio cuts out cleanly now, with a 20 ms fade. There's no more click at the end. I haven't tried it on a real phone.
+=== r2 done
+Set the default to 25 per page, as you asked. People who picked another size keep theirs.
+=== r2 done
+The unused exports are gone: 14 functions, 3 types. `knip` reports nothing now.
+=== r2 done
+Swipe to delete is in and works in the simulator. I couldn't test it on a device from here.
+=== r2 partly
+The new checkout works in Chrome and Firefox. In Safari the pay button does nothing, and I'm still looking for the reason.
+=== r2 partly
+Three of the five migrations ran. The fourth hit a lock timeout, so I stopped before the fifth.
+=== r2 partly
+Most of it is there. The one piece missing is the email template, which I need copy for.
+=== r2 partly
+I fixed the parser, but the snapshot tests are still red because the output format changed. I didn't want to update 40 snapshots without asking.
+=== r2 partly
+The server side is finished:
+
+- `GET /export` streams the file
+- permissions are checked
+
+The client side is not: the download button has no handler yet.
+=== r2 partly
+It builds on Linux. On Windows it fails with a path error that I haven't been able to track down.
+=== r2 partly
+Down from 14 failing tests to 3. The three left are all in `billing/`, and they look like a different problem.
+=== r2 partly
+I got the video to play, but there's no sound on iOS.
+=== r2 partly
+The animation is smoother, though it still drops frames on the older iPad.
+=== r2 partly/done
+Added the caching layer. I haven't run it under load, so I don't know how it behaves with more than a few users.
+=== r2 partly
+7 of the 9 checks are green. The other two time out in CI and pass locally.
+=== r2 partly
+The import finished with 18 errors, all in rows with an empty country. The other 4,210 rows are in.
+=== r2 partly
+Translations are done for French and German. Spanish and Italian aren't done yet.
+=== r2 partly
+The page loads, but the map stays empty and the console has no errors.
+=== r2 partly
+Half of the services are on the new logger. The rest need a Node upgrade first.
+=== r2 partly
+I added the button and it opens the dialog. Saving doesn't work yet: the endpoint returns 404.
+=== r2 partly
+The refactor is in place and compiles. One test is failing, `test_concurrent_writes`, and only about every fifth run.
+=== r2 partly
+Works for small files. Anything over 10 MB still times out.
+=== r2 partly
+I've done what I can without the real API key: the client is written and the types check, but it's untested against the live service.
+=== r2 partly
+The upgrade to React 19 is mostly done. `react-beautiful-dnd` has no compatible version, so the board page is broken for now.
+=== r2 partly
+Dark mode is on for every page except the editor, which has its own theme that I couldn't override.
+=== r2 partly
+The memory use is lower but it still grows, just slower: about 5 MB an hour instead of 40.
+=== r2 partly
+Two of the three bugs are fixed. The last one, the wrong total on refunds, I can't reproduce.
+=== r2 partly
+I wrote the change, but nothing here can run the test suite, so treat it as unverified.
+=== r2 stuck/partly
+I wasn't able to fix this. The crash happens inside the vendor's binary, and there's no symbol file for it.
+=== r2 stuck/partly
+I couldn't get the emulator to start in this environment, so I haven't been able to make the change you asked for.
+=== r2 stuck/partly
+The push was rejected because the branch is protected. Nothing went out.
+=== r2 stuck/partly
+This isn't working. I've tried the three approaches from the docs and each ends in the same segfault.
+=== r2 stuck/partly
+I'm going in circles on this race condition, so I'm stopping here. My changes are reverted.
+=== r2 stuck/partly
+The deploy failed at the last step: the new pods never became ready. The old version is still serving traffic.
+=== r2 stuck/partly
+Still no luck with the signing error. Xcode says the profile is valid and codesign says it isn't.
+=== r2 stuck/partly asks
+I can't access the repository: `git clone` returns 403. Can you check that the token has read access?
+=== r2 stuck/partly
+The install failed because the disk is full. I need about 6 GB to go on.
+=== r2 stuck/partly
+I haven't been able to find what triggers it. I read through all the places that write to the cache and none of them explain the empty value.
+=== r2 stuck/partly
+The tests still fail, all eleven of them, and I've run out of things to try.
+=== r2 stuck/partly
+Couldn't do it: the library has no hook for this, and patching it would break on every update.
+=== r2 question asks
+Do you want the invite link to expire?
+=== r2 question asks
+Quick question before I touch the schema: is `customer_ref` ever null in production?
+=== r2 question asks
+I see two ways to read this. Should archived projects be hidden from everyone, or only from guests?
+=== r2 question asks
+There's already a `Button` in `packages/ui` and another in `apps/web`. Which one should I extend?
+=== r2 question asks
+Happy to. Do you mean the public docs site or the README?
+=== r2 question asks
+This would delete about 1,200 rows in production. Are you sure you want me to run it?
+=== r2 done
+Yes, that's safe. Postgres takes a short lock to add a nullable column, and it doesn't rewrite the table.
+=== r2 done
+The difference is when they run: `useLayoutEffect` fires before the browser paints, `useEffect` after. If you measure the DOM, use the first one.
+=== r2 done
+It's in `src/server/middleware/session.ts`, line 42. The cookie is set there and nowhere else.
+=== r2 done
+You don't need a queue for this yet. At 50 emails a day a cron job is enough, and you can still add one later.
+=== r2 done
+That error means the port is already in use. Run `lsof -i :3000` to see what has it, or start the server with `PORT=3001`.
+=== r2 done
+I looked through the diff and it's solid. Two small notes:
+
+- `fetchAll` ignores the abort signal
+- the test name on line 88 says "fails" but the case passes
+
+Neither blocks a merge.
+=== r2 done
+Short version: the webhook is sent before the transaction commits, so the consumer sometimes doesn't find the order. An outbox table is the usual fix.
+=== r2 done
+About 14,000 lines, most of it in `app/`. The tests are another 9,000.
+=== r2 done
+Here's how I'd do it:
+
+1. Add the new column, write to both
+2. Backfill in batches
+3. Switch reads over
+4. Drop the old one
+
+Each step can be deployed by itself, and you can stop after any of them.
+=== r2 done
+No, it won't break anything. The type is only used inside that file.
+=== r2 done
+SQLite is fine for this. It can't handle many writers at once, but you have one.
+=== r2 done
+The job runs at 03:00 UTC. It failed twice last week, both times because the backup was still running.
+=== r2 done
+CI was red because of an expired token, not your change. I re-ran it with the new token and it passed.
+=== r2 done
+The old build broke on Apple silicon because `sharp` had no arm64 binary at that version. 0.33 has one, and the build works on both now.
+=== r2 done
+All four review comments are addressed. I replied to the one about naming and left it as it was, since the rest of the module uses the same style.
+=== r2 done
+The banner shows once per user and doesn't come back after you close it. Not covered: private windows, where it shows every time.
+=== r2 done
+Your branch is rebased on `main`. There were conflicts in two files; I kept your version of `theme.ts` and merged the imports in `App.tsx`.
+=== r3 done
+The keyboard no longer covers the text field. The view scrolls up by exactly the overlap and settles back when you're done typing.
+=== r3 done
+Terraform plan is clean: 0 to add, 2 to change, 0 to destroy. The two changes are the tags you asked for.
+=== r3 done
+I bumped the memory limit to 1 GB and the pod has been stable for twenty minutes. It used to be killed every four or five.
+=== r3 done
+Everything still compiles without the old header, so I deleted it.
+=== r3 done
+Most of the time went into JSON parsing, so I cached the parsed result. Cold start is 1.1 s, warm is 90 ms.
+=== r3 done
+The parser accepts trailing commas. Invalid files still give the same error as before, with the line number.
+=== r3 done
+Kerning is right again in the headings. The font file was missing its `kern` table, so I swapped in the full version.
+=== r3 done
+Here's the summary of the audit:
+
+| Package | Before | After |
+| --- | --- | --- |
+| lodash | 4.17.15 | 4.17.21 |
+| ws | 7.4.0 | 8.18.0 |
+
+No breaking changes for us, and the tests are green.
+=== r3 done
+Added a loading skeleton to the feed. If the request takes less than 150 ms you won't see it at all.
+=== r3 done
+I rewrote the README's install section. It covers Homebrew, the zip, and building from source.
+=== r3 done
+Users can't delete the last admin of a team any more. They get a message that says why.
+=== r3 done
+The lint errors are down to zero. Most were unused variables; two were real bugs, and I fixed those in separate commits.
+=== r3 done
+Good question to raise. The answer is that both paths end in the same function, so I folded them into one and removed 80 lines.
+=== r3 done
+The cron entry is in place and runs every night at 02:30. I triggered it once by hand and it backed up 3.1 GB.
+=== r3 done
+Images are lazy loaded except the first two, which are above the fold.
+=== r3 done
+Got it. The form remembers what you typed if you leave the page and come back.
+=== r3 done
+The API rejects unknown fields now, with a 400 and the name of the field.
+=== r3 done
+Swapped the order of the two migrations so a fresh database doesn't fail on the foreign key.
+=== r3 done
+Your config had `target: es5`, which is why the bundle was so large. With `es2022` it's 38% smaller and nothing else had to change.
+=== r3 done
+The game loop runs at a fixed 60 steps a second, and rendering interpolates between them. No more stutter when the window is resized.
+=== r3 done
+I left the public interface alone. Internally it's one actor in place of three locks.
+=== r3 done asks
+The branch is up to date and CI passed. Shall I merge it?
+=== r3 done asks
+Labels are translated into German, French and Dutch. Would you like the emails done as well?
+=== r3 done
+The empty state shows a short hint and a button to create the first project.
+=== r3 done
+That was a one-character fix: `<` should have been `<=`. The last row of every page was being skipped.
+=== r3 done
+Dropped the `sleep(2)` calls from the tests and wait for the event instead. The suite takes 14 seconds instead of 95.
+=== r3 done
+The exporter writes UTF-8 with a BOM now, so Excel shows the accents. Other tools ignore it.
+=== r3 done
+Voice messages can be paused and resumed. The waveform follows along.
+=== r3 done
+I've documented the three failure modes in the runbook, with what to check first for each.
+=== r3 done
+It turned out to be a caching problem, not a CSS one. The CDN kept the old stylesheet for a day. File names carry a hash now, so that can't happen again.
+=== r3 done
+Permissions are read from the token, and the extra database call is gone.
+=== r3 done
+The changelog has an entry for each of the 11 merged PRs since 2.3.
+=== r3 done
+Phone numbers are stored in E.164. The input still takes spaces and dashes.
+=== r3 done
+Paged through all 4,200 results and compared counts with the old endpoint: identical.
+=== r3 done
+The refund flow is covered by tests now, including the partial and the failed case.
+=== r3 done
+Zoom works with the trackpad and with cmd plus and minus. It stops at 400%.
+=== r3 done
+Sidebar's back to 240 px. Tables won't push it narrower any more.
+=== r3 done
+I made the retry count a setting. The default is still 3.
+=== r3 done
+Fixed in both places. For the record, the staging copy had been wrong since March.
+=== r3 done
+The PR is open: #482. It has two commits, the refactor and the fix, so you can review them one at a time.
+=== r3 partly
+The list view is done. Grid view is only a stub so far.
+=== r3 partly
+Everything passes locally, but CI can't find the fixture files and I don't yet see why.
+=== r3 partly
+I converted 31 of the 40 components to TypeScript. The others use mixins, which need a real rewrite.
+=== r3 partly
+The bot answers in the channel. In threads it replies twice, and I couldn't find where the second one comes from.
+=== r3 partly
+Notifications arrive on Android. iOS needs a push certificate that I don't have, so that half is waiting.
+=== r3 partly
+The new index helps: 12 s became 3 s. That's still too slow for the page, and I think it needs a different query.
+=== r3 partly
+I wrote the tests you asked for and 2 of them fail. They look like real bugs in `split()`, so I left the code as it is.
+=== r3 partly
+The build is fixed for arm64. The x86 one crashes in the linker, same as before.
+=== r3 partly
+Added the webhook handler, but I had no way to try it with real events.
+=== r3 partly
+The page is up at the new address. The old links don't redirect yet, because I can't change the DNS.
+=== r3 partly
+Sorting works. Filtering is there too, but it resets when you change the page, which I still have to fix.
+=== r3 partly
+I got through the first three items on the list. The fourth, the PDF footer, needs a font I couldn't find.
+=== r3 partly
+The migration script is written. I stopped short of running it, since the dry run flagged 300 duplicate emails.
+=== r3 partly
+The crash is gone, but now the preview shows the wrong image about half the time.
+=== r3 partly
+Two of the endpoints respond in under 100 ms. The search endpoint hasn't improved at all.
+=== r3 partly
+The model trains without errors now. Accuracy is worse than before, though: 71% against 84%.
+=== r3 stuck/partly
+I can't reproduce it, and without a stack trace I have nothing to go on. No changes made.
+=== r3 stuck/partly
+That didn't fix it. The test still hangs at the same spot, and I've backed out the change.
+=== r3 stuck/partly
+I had to give up on the patch: the function it hooks was removed in this version.
+=== r3 stuck/partly
+`npm install` fails with a 401 from the private registry. I need a valid token in `.npmrc` before I can do anything here.
+=== r3 stuck/partly
+The server won't start. It complains about a missing license file, and I don't have one.
+=== r3 stuck/partly
+The merge was refused: two required reviews are missing.
+=== r3 stuck/partly
+I spent most of this turn trying to get the profiler to attach and it never did, so there's no answer yet.
+=== r3 stuck/partly
+The API quota is used up until tomorrow, so I couldn't finish the import.
+=== r3 question asks
+Which of the two logos should go in the header?
+=== r3 question asks
+Just to be sure: you want the old endpoint gone, not deprecated?
+=== r3 question asks
+I can do this with a trigger or in the application code. Which would you rather maintain?
+=== r3 question asks
+The spec says 30 days and the ticket says 14. Which is right?
+=== r3 question asks
+Before I delete anything, can you confirm that nobody uses the `reports_v1` table?
+=== r3 done
+`git reflog` still has it: the commit is `9f31c02`. `git checkout -b rescue 9f31c02` brings it back.
+=== r3 done
+Yes. The free tier allows 500 builds a month and you're using about 120.
+=== r3 done
+It's slower because every keystroke re-renders the whole tree. Moving the input's state down a level would fix it.
+=== r3 done
+Not really. The two libraries solve different problems: one caches requests, the other holds client state.
+=== r3 done
+The function returns early when the list is empty, so the callback never runs. That's intended, going by the comment above it.
+=== r3 done
+You have three places that parse dates and they disagree about time zones. I'd start with `invoice.ts`, since that one touches money.
+=== r3 done
+Nothing uses it. The last caller was removed in May.
+=== r3 done
+Those tests aren't run in CI. They're tagged `slow`, and the workflow skips that tag.
+=== r3 done
+Reviewed. The logic is right; I'd rename `tmp2`, and the error on line 40 is swallowed.
+=== r3 done
+Tests can fail there when two workers pick the same port. Setting the port to 0 lets the system choose a free one.
+=== r4 done
+Implemented the retry button on failed uploads. Tapping it resumes from the last chunk instead of starting over.
+=== r4 done
+The log viewer keeps scrolling to the newest line unless you scroll up yourself, then it stays put.
+=== r4 done
+I folded `useAuth` and `useSession` into one hook. Call sites still work unchanged because I kept both names as aliases.
+=== r4 done
+Done — the badge count is right after a refresh too.
+=== r4 done
+**What I did**
+- Added `AbortController` to every fetch in the search page
+- Removed the `isMounted` flag
+
+**Verification**
+- `pnpm test`: 311 passed
+- `pnpm lint`: clean
+=== r4 done
+The spinner was missing on slow connections because it waited for the first byte. It shows straight away now.
+=== r4 done
+Swapped in the new logo in the app, the favicon and the emails. The old files are deleted.
+=== r4 done
+You won't see the flash of white on load any more. The theme is set in a small inline script before the first paint.
+=== r4 done
+The parser is a third of its old size and still handles every sample in `fixtures/`.
+=== r4 done
+Two of the four themes had low contrast. I darkened the text in both, and they pass WCAG AA.
+=== r4 done
+Invoices are numbered per customer now, starting at 1001. Existing numbers stay as they are.
+=== r4 done
+I moved the secrets out of the repo and into the environment. The app refuses to start without them and tells you which one is missing.
+=== r4 done
+All callers updated. The compiler found two I had missed, and those are done as well.
+=== r4 done
+The import is idempotent: running it twice gives the same rows, with no duplicates.
+=== r4 done
+Added a confirm step before deleting a workspace. You have to type its name.
+=== r4 done
+Nothing to fix on the server. The proxy was cutting the response at 60 seconds, so I raised that to 300 and the export completes.
+=== r4 done
+The test suite no longer needs the network. I recorded the three calls it made.
+=== r4 done
+Type errors: 0. It started at 47, nearly all from the untyped event bus.
+=== r4 done
+Your spec asked for tabs, and a segmented control fits better on a phone, so that's what small screens get. Desktop has tabs.
+=== r4 done
+The video poster is 90 KB instead of 1.4 MB. I can't see any loss at normal size.
+=== r4 done asks
+The settings page saves on blur now, and the Save button is gone. Want me to do the profile page the same way?
+=== r4 done
+Locked down the bucket: public reads are off, and the CDN has its own role.
+=== r4 done
+I added the check you described. When the total is off by more than a cent it stops and logs both numbers.
+=== r4 done
+The pipeline finished in 6 minutes with everything green. It took 19 last week.
+=== r4 done
+Works in Safari as well. It didn't like the regex lookbehind, so I rewrote that line.
+=== r4 done
+Refreshing the token no longer logs you out of other tabs.
+=== r4 done
+Reset and re-seeded the local database. You can log in with the demo account from the README.
+=== r4 done
+I kept the change small: one new column, one query, no UI. It's committed on `feat/last-seen`.
+=== r4 done
+Timer is accurate to the second in the background too. iOS suspends the app, so I store the end time and compute the rest.
+=== r4 done
+The sort is stable now, which is what the flicker was about: equal rows swapped places at each refresh.
+=== r4 partly
+The desktop layout matches the mock. On mobile the cards run off the right edge and I'm not sure why.
+=== r4 partly
+Six of the eight widgets are ported. Calendar and Map still use the old API.
+=== r4 partly
+Added the fields to the form and the database. The admin view doesn't show them yet.
+=== r4 partly
+Tests are written but two are skipped, because the sandbox has no network.
+=== r4 partly
+The leak in the image cache is fixed. There's a second, smaller one somewhere that I haven't located.
+=== r4 partly
+Build time went from 9 minutes to 7. I was hoping for 3, and the rest is in a step I can't cache.
+=== r4 partly
+Login works again. Logout throws a 500, which looks like a separate bug.
+=== r4 partly
+The script handles the simple cases. Nested tables come out garbled.
+=== r4 partly
+I've started on the rewrite: the model and the store are in, the views are next.
+=== r4 partly
+The function is correct for whole numbers, but it's off by a cent on some fractions.
+=== r4 partly
+It compiles and it starts, but I haven't been able to check that the sound plays.
+=== r4 partly
+Push notifications register fine. Delivery is unreliable: about one in five never shows up.
+=== r4 partly
+Most of the warnings are gone. 9 are left, all in generated code.
+=== r4 partly
+Refactor finished, though one integration test is now flaky and I can't tell if it's my change.
+=== r4 partly
+The PDF has the right content. The page breaks are still wrong on long tables.
+=== r4 stuck/partly
+The upload never completes, whatever I try. I've left the code as it was.
+=== r4 stuck/partly
+No fix yet. I know which commit introduced it, but not why it breaks on ARM.
+=== r4 stuck/partly
+I couldn't apply the patch. It conflicts with changes on `main` that I don't understand well enough to resolve.
+=== r4 stuck/partly
+The deploy was blocked by a failing health check, so nothing changed in production.
+=== r4 stuck/partly
+I can't run Docker in here, which this task depends on. Nothing has been changed.
+=== r4 stuck/partly
+I gave this three tries and the output is still garbage.
+=== r4 question asks
+Do the reports need to include cancelled orders?
+=== r4 question asks
+I have two candidates for the slow query. Should I look at the join first, or the missing index?
+=== r4 question asks
+What should happen to a user's files when their account is deleted?
+=== r4 question asks
+This touches the public API. Is a major version bump OK with you?
+=== r4 done
+You can, but you don't have to. The compiler infers that type.
+=== r4 done
+`Promise.all` rejects as soon as one fails. Use `Promise.allSettled` if you want every result.
+=== r4 done
+It's not a bug. The totals differ because one report counts refunds and the other doesn't.
+=== r4 done
+The slow part is the image decoding, about 80% of the time. The network is only 5%.
+=== r4 done
+There are 14 migrations, and the last one ran on December 3.
+=== r5 done
+The map clusters pins once there are more than fifty in view. Tapping a cluster zooms into it.
+=== r5 done
+I traced the 502s to the keep-alive setting. nginx held connections longer than Node did, so some requests hit a closed socket. Node waits 65 seconds now.
+=== r5 done
+Sign-up asks for one thing per screen now. Going back keeps what you entered.
+=== r5 done
+Removed: the legacy theme, its 14 images and the setting that switched to it.
+=== r5 done
+The scraper sleeps between pages, honours robots.txt, and gives up after three failures in a row.
+=== r5 done
+Everything you listed is in the branch, one commit each, tests included.
+=== r5 done
+The date column sorts by the actual date. It was sorting the text, which put April first.
+=== r5 done
+I tightened the types on `Event`. That turned up one real mistake in the reducer, fixed in the same commit.
+=== r5 done
+Bluetooth reconnects by itself after sleep. I tried it four times with the lid closed for a minute.
+=== r5 done
+The old endpoint returns 410 with a link to the new one. Clients still on v1 can see what to do.
+=== r5 done
+No more double emails. The job takes a lock per user, and a second one leaves straight away.
+=== r5 done
+Tidied up: 31 files moved, nothing renamed, imports fixed by the compiler's own suggestions.
+=== r5 done
+The dropdown opens upward when there isn't enough room below it.
+=== r5 done
+Font sizes follow the system setting. At the largest size the toolbar wraps onto two lines.
+=== r5 done
+`make release` builds, signs, notarises and uploads. It stops at the first step that goes wrong and says which.
+=== r5 done
+Heads up: I had to bump the minimum macOS to 13, since the new API isn't on 12. The rest of the change is what we discussed.
+=== r5 done
+Averages are weighted now. For your sample data that gives 4.27, which matches the spreadsheet.
+=== r5 done asks
+The three stale branches are deleted. Do you want me to turn on automatic deletion after a merge?
+=== r5 done
+The cursor doesn't jump to the end when you type in the middle of a number.
+=== r5 done
+Requests are signed with the new key. The old one keeps working until Friday, so nobody gets cut off.
+=== r5 done
+I turned the three modals into one component with slots. The look is the same down to the pixel.
+=== r5 done
+Rolled back to 4.1.2 and the errors stopped within a minute.
+=== r5 done
+The migration adds two indexes. On a copy of production it took 41 seconds and blocked nothing.
+=== r5 done
+Search handles typos: "recieve" finds "receive". It allows one wrong letter in short words, two in long ones.
+=== r5 done
+Fixed. The test was right to fail: the discount was applied after tax instead of before.
+=== r5 done
+The sidebar remembers which folders were open. New folders start closed.
+=== r5 done
+Your fonts are self-hosted now, so there's no request to Google any more.
+=== r5 done
+Checked every link in the docs. Four were dead; I replaced three and removed one.
+=== r5 done
+The upload limit is 25 MB, checked in the browser first and again on the server.
+=== r5 done
+Everything's formatted with Prettier, in its own commit so the blame stays readable.
+=== r5 partly
+The iOS build is ready to submit. Android fails at signing: the keystore password in CI is out of date.
+=== r5 partly
+I moved the styles over. A few pages look off, mainly the pricing page, and I'll need the old screenshots to compare.
+=== r5 partly
+The chatbot replies now. It forgets the conversation after a page reload, which I haven't dealt with.
+=== r5 partly
+Exports work for a month of data. A whole year runs out of memory.
+=== r5 partly
+Three tests still need updating, and the rest of the rename is finished.
+=== r5 partly
+Audio plays in the browser. In the desktop app it's silent.
+=== r5 partly
+The schema change is in. The backfill isn't, because it would take hours and I didn't want to start it without you.
+=== r5 partly
+The endpoint works for admins; everyone else gets a 403, and I haven't found out why.
+=== r5 partly
+I improved the layout, but the footer is still in the wrong place on short pages.
+=== r5 partly
+All green except the end-to-end tests, which can't reach the staging server.
+=== r5 partly
+The new model answers faster. The quality has dropped on long inputs, so I wouldn't ship it yet.
+=== r5 partly
+The code is written; I had no way to run it here, so please try it before merging.
+=== r5 partly
+It mostly works. Scrolling fast leaves gaps in the list.
+=== r5 partly
+Reading works. Writing is the part I couldn't get right: the file ends up truncated.
+=== r5 stuck/partly
+I couldn't find a version of the two packages that works together, so the upgrade is off for now.
+=== r5 stuck/partly
+The simulator won't boot, and without it I can't make any progress on this.
+=== r5 stuck/partly
+My fix made it worse, so I took it out again. The original bug is still there.
+=== r5 stuck/partly
+The certificate expired yesterday and only the account owner can renew it. I can't go further until then.
+=== r5 stuck/partly
+Three hours of logs and no sign of the cause. I'm afraid I have nothing useful for you.
+=== r5 question asks
+Should guests see prices?
+=== r5 question asks
+Two teams own this file. Whose rules should I follow?
+=== r5 question asks
+How long should a session last?
+=== r5 question asks
+I can keep the old URL format or switch to slugs. Do you have a preference?
+=== r5 done
+It's thread safe as long as you don't share the iterator.
+=== r5 done
+The flag is off by default. You turn it on per workspace in the admin panel.
+=== r5 done
+Because the container runs as root and the volume belongs to user 1000. A `chown` in the entrypoint is the usual way round it.
+=== r5 done
+There's no real difference in speed. Pick the one your team already knows.
+=== r5 done
+The bug you're seeing was reported upstream in 2023 and it's fixed in 5.2. You're on 5.1.

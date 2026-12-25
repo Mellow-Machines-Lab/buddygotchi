@@ -67,10 +67,10 @@ extension MomentOutput {
             d.thought.sign = nil
         }
         if d.reaction.who != nil { d.thought.sign = nil }
-        // Signed out, its sign says who, in the pack's words, and no
+        // Cut off, its sign says who and why, in the pack's words, and no
         // writer's stand in for them.
-        if d.ruled == nil, !d.talk, MomentRule.signedOut(d.m.facts), let agent = d.about?.agent,
-           let says = aside(Asides.signedOut, slot: .chat, facts: [:], work: agent.shortName, calendar: [], mood: moodNow(d.log), swears: false) {
+        if d.ruled == nil, !d.talk, let error = MomentRule.cutOff(d.m.facts), let agent = d.about?.agent,
+           let says = aside(Asides.cutOff, slot: .chat, facts: [Asides.errorFact: .string(error)], work: agent.shortName, calendar: [], mood: moodNow(d.log), swears: false) {
             (d.reflex.sign, d.reflex.low, d.thought.sign, d.sign, d.earnedSign) = (says, true, nil, says, says)
         }
     }

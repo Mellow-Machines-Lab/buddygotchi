@@ -33,7 +33,10 @@ final class SkitTests: XCTestCase {
         XCTAssertNil(play(.checkFailing, ["failed_before": 1]), "the 2nd in a row: no drama yet")
         XCTAssertNil(play(.checkFailing), "no count: none")
         XCTAssertEqual(play(.checkFailing, ["failed_before": 2], swears: false), "upset")
-        XCTAssertEqual(play(.checkFailing, ["failed_before": 5], swears: false), "upset")
+        XCTAssertNil(play(.checkFailing, ["failed_before": 3], swears: false), "past the 3rd it's the same news: its face alone")
+        XCTAssertEqual(play(.checkFixed, ["failed_before": 1, "fixes_before": 0]), "fix", "the turn's first fix")
+        XCTAssertNil(play(.checkFixed, ["failed_before": 1, "fixes_before": 1]), "the next one failure's fix: its face alone")
+        XCTAssertEqual(play(.checkFixed, ["failed_before": 2, "fixes_before": 4]), "fix", "a stubborn one's fix is news again")
         // Every slot no skit lists: none.
         let listed = Set(skits.flatMap(\.slots))
         for slot in RulesDecision.Slot.allCases where !listed.contains(slot) {
@@ -62,7 +65,7 @@ final class SkitTests: XCTestCase {
     }
 
     /// An agent finishing with the Mac locked is shown, whole, with no
-    /// voice; unlocked, the same finish speaks.
+    /// voice; unlocked, the same finish speaks. So with any thread's news.
     @MainActor func testAFinishWithTheMacLockedIsShownNotSaid() throws {
         for locked in [true, false] {
             let rig = InviteRig()
@@ -70,6 +73,10 @@ final class SkitTests: XCTestCase {
             rig.run(InviteTests.finish, InviteTests.won, face: "proud")
             XCTAssertEqual(rig.sent.first?.outcome, .success, "it still shows")
             XCTAssertEqual(rig.sent.allSatisfy { ($0.say?.takes ?? []).isEmpty }, locked, "locked: \(locked)")
+            // A push is an event of Boop's own, about a thread: the same.
+            let push = Event(at: 0, source: .boop, type: .act, phase: .end, row: ActRow(specificType: "push", session: "claude/s1", words: "git push", passed: true))
+            XCTAssertEqual(rig.react.unheard(push, ["act": "push", "thread": .object(["agent": "claude", "session": "s1"])]), locked)
+            XCTAssertFalse(rig.react.unheard(Event(at: 0, source: .mac, type: .lock, phase: .start, specificType: "locked"), [:]), "your lock gets its goodbye")
         }
     }
 

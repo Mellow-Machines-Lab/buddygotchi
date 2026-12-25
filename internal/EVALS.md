@@ -62,7 +62,7 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `turn started` | A `turn` start (`UserPromptSubmit`) |
 | `command` | A `tool` start of a `Bash` call with the step's `topic`, then its end at the same moment: `failed` as given (default false), with `error: exit_code` when it failed. `program` gives it a program (`git push`), and `half` plays only its `start` or `end`, for a command that runs a while: only then is it a work act, and a push's end is a pass of its own |
 | `turn finished` | A `turn` end, `done` (`Stop`) |
-| `turn failed` | A `turn` end, `failed` (`StopFailure`), with the step's `error` (default `api_error`) |
+| `turn failed` | A `turn` end, `failed` (`StopFailure`), with the step's `error` (default `other`; one from outside, `api_error` or `rate_limit`, only cuts the turn off) |
 | `poke` | One poke from the device, a pass: steps a second apart make pokes in a row |
 | `hush` | The app's Hush button: Boop is quiet for half an hour (`Core.quietForMs`); no line and no pass |
 | `press` | BOOT, the board having handed you an agent: the core opens the next one in line (no pass; check it with `expect.opens`) |

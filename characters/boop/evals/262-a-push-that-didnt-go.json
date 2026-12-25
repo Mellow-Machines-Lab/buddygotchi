@@ -1,0 +1,16 @@
+{
+  "name": "A push that failed is never celebrated, at once or at its finish",
+  "case": "Claude is asked to push, and the push is rejected. Boop is sorry for it, not proud. The turn ends well by its own account, but the work never went out: a tilt, with no cheer, no word and no \"the push\" said to be done. It pushes again and it goes out: now Boop cheers.",
+  "always": true,
+  "why": "TranscriptView.pushFailedFact: a turn whose last push failed is no win (MomentRule.partly); MomentOutput.pushed is only for one that went",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "push it"},
+    {"event": "edit", "at": "5s"},
+    {"event": "command", "at": "1m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "1m10s", "program": "git push", "half": "end", "failed": true, "expect": {"react": "!happy|excited|proud|pleased|amused|mischievous|affectionate"}},
+    {"event": "turn finished", "at": "9m", "message": "Done.", "expect": {"react": "!happy|excited|proud|pleased|amused|mischievous", "move": "tilt", "intensity": "small", "said": "none"}},
+    {"event": "turn started", "at": "20m", "prompt": "rebase and push"},
+    {"event": "command", "at": "21m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "21m10s", "program": "git push", "half": "end", "failed": false, "expect": {"react": "pleased|proud|excited|happy", "intensity": "medium"}}
+  ]
+}

@@ -57,9 +57,13 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(Asides.work(doing: "writing the report", headline: "Fix Safari export", act: "tests", thread: "t", project: "p"),
                        "writing the report", "its status first")
         XCTAssertEqual(Asides.work(doing: nil, headline: "Fix Safari export", act: "tests", thread: "t", project: "p"), "Fix Safari export")
-        XCTAssertEqual(Asides.work(doing: " ", headline: "nav overflow fixed", act: "tests", thread: "t", project: "p"), "the tests",
+        XCTAssertEqual(Asides.work(doing: " ", headline: "nav overflow fixed", act: "tests", isJob: true, thread: "t", project: "p"), "the tests",
                        "a headline that says how it came out isn't the work")
         XCTAssertEqual(Asides.work(doing: nil, headline: "2.1x faster", act: "push", thread: nil, project: "p"), "the push")
+        XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: "tests", thread: "Fix Safari export", project: "p"), "Fix Safari export",
+                       "the tests only checked the job")
+        XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: "tests", isJob: true, thread: "Fix Safari export", project: "p"), "the tests",
+                       "nothing edited: they were the job")
         XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: nil, thread: "Fix Safari export", project: "buddygotchi"), "Fix Safari export")
         XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: nil, thread: nil, project: "buddygotchi"), "buddygotchi")
         XCTAssertEqual(Asides.work(doing: "fixing the nav overflow in Safari", headline: nil, act: nil, thread: nil, project: nil),
@@ -118,17 +122,18 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(first.contains("Uh oh. The build failed."), "\(first)")
         XCTAssertFalse(first.contains("The build failed again."))
         XCTAssertTrue(pool("oops", .checkFailing, check("failed", before: 1)).contains("The tests failed again."))
+        XCTAssertTrue(pool("oops", .checkFailing, check("failed", before: 4)).contains("Still red: the tests. Bold plan."))
     }
 
     /// A thread's third failed turn in a row, the rules' own line with the
-    /// writer off: a snarky row that names the work and the count and says to
-    /// look.
+    /// writer off: a row that teases the agent, never you: it names the work and
+    /// the count.
     func testAThirdFailedTurnSaysToLook() throws {
         var third = failed(minutes: 3)
         third[TranscriptView.failsInARowFact] = 3
         let w = "writing the report"
         let shown = pool("upset", .failed, third, work: w)
-        XCTAssertEqual(shown.count, 3, "\(shown)")
+        XCTAssertEqual(shown.count, 5, "\(shown)")
         XCTAssertTrue(shown.contains("Strike 3: writing the report. Go peek."), "\(shown)")
         XCTAssertTrue(shown.allSatisfy { $0.contains("3") && $0.lowercased().contains(w) }, "\(shown)")
         var second = third
@@ -213,9 +218,9 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(Asides.whatLength, 24)
         let asides = rows.filter { $0.tags.first == "aside" }
         XCTAssertGreaterThan(asides.count, 40)
-        let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp, Asides.signedOut]
-        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "night", "tip", "touch", "words", "yours", "cross", "sad"])
-            .union(TranscriptView.checks)
+        let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp, Asides.cutOff]
+        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "more", "night", "tip", "touch", "words", "yours", "cross", "sad"])
+            .union(TranscriptView.checks).union(MomentRule.cutOffErrors)
         for aside in asides {
             XCTAssertTrue(moments.contains(aside.tags[1]), aside.text)
             XCTAssertTrue(Set(aside.tags.dropFirst(2)).isSubset(of: tags), aside.text)

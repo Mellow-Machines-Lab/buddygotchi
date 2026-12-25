@@ -264,14 +264,23 @@ public struct Narration: Equatable, Sendable {
         let message = facts["message"]?.object?["kind"]?.string.flatMap(MessageReading.Kind.init(rawValue:))
         let length = facts["length_ms"]?.int.map { Band.length(ms: $0) }
         let wins = facts["wins_in_a_row"]?.int ?? 0
-        if MomentRule.signedOut(facts) { return Narration(cause: "\(agent) can't get into its account\(on).") }
+        switch MomentRule.cutOff(facts) {
+        case MomentRule.signedOutError?: return Narration(cause: "\(agent) can't get into its account\(on).")
+        case "rate_limit"?: return Narration(cause: "\(agent) hit its limit\(on).")
+        case "overloaded"?: return Narration(cause: "\(agent)'s servers were too busy\(on).")
+        case "network"?: return Narration(cause: "\(agent) lost its connection\(on).")
+        case "timeout"?: return Narration(cause: "\(agent)'s servers didn't answer\(on).")
+        case .some: return Narration(cause: "\(agent)'s servers had an error\(on).")
+        case nil: break
+        }
+        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).") }
         switch outcome {
         case "failed": return Narration(cause: "\(agent)'s turn\(on) failed.")
         case "stopped": return Narration(cause: "\(agent)'s turn\(on) was stopped.")
         default: break
         }
         if message == .stuck { return Narration(cause: "\(agent) gave up\(on).") }
-        if message == .partly { return Narration(cause: "\(agent) got only part of it working\(on).") }
+        if MomentRule.partly(facts) { return Narration(cause: "\(agent)'s push\(on) didn't go out.") }
         if message == .question { return Narration(cause: "\(agent) has a question for you\(on).") }
         if let topic = facts["comeback"]?.string { return Narration(cause: "\(agent) got the \(topic) passing\(on).") }
         if wins > 1 { return Narration(cause: "\(agent) finished \(wins) quick turns in a row\(on).") }

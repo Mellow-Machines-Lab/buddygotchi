@@ -1,0 +1,16 @@
+{
+  "name": "Six reds in a row: three rise, then faces, and the fix is a relief",
+  "case": "The tests fail six times in a row, then pass. The third is the one Boop makes something of. The ones after it are the same news: a small face with no fuss. When they pass at last, Boop is glad out loud.",
+  "always": true,
+  "why": "Skits.checkFailingFrom: the skit plays at exactly the third; LineRoom: past it a word only after a long silence; MomentRule.size",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "fix the flaky login test"},
+    {"event": "command", "at": "2m", "topic": "tests", "failed": true, "expect": {"intensity": "small"}},
+    {"event": "command", "at": "4m", "topic": "tests", "failed": true, "expect": {"intensity": "medium", "said": "none"}},
+    {"event": "command", "at": "6m", "topic": "tests", "failed": true, "expect": {"react": "!happy|excited|proud|pleased", "intensity": "medium", "said": "some"}, "brain": {"react.face": "silent_scream", "voice.purpose": "complain", "voice.length": "long"}},
+    {"event": "command", "at": "8m", "topic": "tests", "failed": true, "expect": {"intensity": "small", "said": "none"}},
+    {"event": "command", "at": "10m", "topic": "tests", "failed": true, "expect": {"intensity": "small", "said": "none"}},
+    {"event": "command", "at": "12m", "topic": "tests", "failed": true, "expect": {"intensity": "small", "said": "none"}},
+    {"event": "command", "at": "14m", "topic": "tests", "failed": false, "expect": {"react": "proud|excited|happy|pleased|smug", "intensity": "medium", "said": "some"}, "brain": {"voice.purpose": "relief", "voice.length": "long"}}
+  ]
+}

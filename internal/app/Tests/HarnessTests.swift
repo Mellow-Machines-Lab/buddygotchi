@@ -137,7 +137,7 @@ final class HarnessTests: XCTestCase {
         }
         /// Runs `answers` at `now`, and checks the result is started with
         /// `message` and the handle its reaction was queued with.
-        func starts(_ answers: Answers, at now: Event, _ message: String, skit: String? = nil, touch: Bool = false, line: UInt = #line) {
+        func starts(_ answers: Answers, at now: Event, _ message: String, skit: String? = nil, touch: Bool = false, gold: Bool = false, line: UInt = #line) {
             let before = queued.count
             let result = react.run(answers, now: now, log: Self.log)
             XCTAssertEqual(queued.count, before + 1, "one reaction queued", line: line)
@@ -148,6 +148,7 @@ final class HarnessTests: XCTestCase {
             if let skit { expected["skit"] = .string(skit) }
             for fact in ["wish", "wish_missed"] { expected[fact] = result?.facts[fact] }
             if touch { expected[MomentOutput.touchWordFact] = true }
+            if gold { expected[MomentOutput.goldFact] = true }
             if let reply = queued.last?.reaction.reply, MomentOutput.replyMoves.values.contains(reply) == false { expected["reply"] = .string(reply) }
             XCTAssertEqual(result, queued.last.map { q in
                 .started(message.replacingOccurrences(of: "SAID", with: said), q.pending, facts: expected)
@@ -183,7 +184,7 @@ final class HarnessTests: XCTestCase {
         queued.removeAll()
         facts = finished("done", minutes: 20)
         starts(["react.face": a("proud")], at: finish,
-               #"\#(creature) had a proud moment (big), playing a success, and said "SAID"."#, skit: "win")
+               #"\#(creature) had a proud moment (big), playing a success, and said "SAID"."#, skit: "win", gold: true)
         XCTAssertEqual(queued.last?.reaction.say?.takes.first?.kind, .phrase, "a proud phrase, at a big success")
         let success = try XCTUnwrap(queued.last?.reaction)
         XCTAssertEqual(MomentOutput.move(of: success), "success")

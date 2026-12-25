@@ -75,8 +75,9 @@ extension MomentOutput {
            let held = answers[Signs.questionKey]?.choice, held != "none", let face = moodFace(log) {
             answers[Self.emotionKey] = Answer(choice: face)
         }
-        // Signed out, it looks up at you: that's yours to put right.
-        if now != nil, MomentRule.signedOut(lineFacts) { answers[Self.emotionKey] = Answer(choice: "curious") }
+        if now != nil, let error = MomentRule.cutOff(lineFacts) {
+            answers[Self.emotionKey] = Answer(choice: RulesDecision.colour([MomentRule.cutOffFace(error)], mood: moodNow(log), level: moodLevel(log), slot: .chat)[0])
+        }
         // A skit, at a pass that's neither your words nor the rules' own
         // Moment: it always plays, so with no face picked it takes the
         // slot's first, as the mood colours it (`RulesDecision.faces`).
@@ -134,7 +135,7 @@ extension MomentOutput {
     func say(_ d: inout Draft) {
         let (m, ruled, talk, reply, log, choice) = (d.m, d.ruled, d.talk, d.reply, d.log, d.face)
         let strong = moodLevel(log) >= 2 || ["angry", "grumpy", "wounded", "silent_scream", "excited"].contains(choice)
-        guard speaks(), !d.silent, !MomentRule.signedOut(m.facts), let about = d.about else { return }
+        guard speaks(), !d.silent, MomentRule.cutOff(m.facts) == nil, let about = d.about else { return }
         // "I'm on a call" is answered with no sound.
         if talk, replyTags(about, log).contains(Self.silentTag) { return }
         var room = ruled == nil ? self.room(about, m, log: log) : nil
@@ -551,6 +552,7 @@ extension MomentOutput {
         }
         if d.touchWord != nil, !d.said.isEmpty { facts[Self.touchWordFact] = true }
         if d.routineSaid { facts[Self.routineSaidFact] = true }
+        if d.finishing, d.size.name == "big", MomentRule.finish(d.m.facts) == .success { facts[Self.goldFact] = true }
         if d.ruled?.night == true { facts[Self.goodNightFact] = true }
         if let reply = d.reply { facts["reply"] = .string(reply) }
         if let sign = d.sign { facts["sign"] = .string(sign) }

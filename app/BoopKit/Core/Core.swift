@@ -349,8 +349,8 @@ public final class Core {
             // The front agent's work turn ending keeps the screen while its finish plays.
             let finishes = mode == .work && (agentEvent.outcome == .done || agentEvent.outcome == .failed)
             if finishes, front == agentEvent.key { finishHold = (agentEvent.key, now) }
-            // Signed out, it stopped: nothing of its own went wrong.
-            let outcome = agentEvent.error == MomentRule.signedOutError ? .stopped : agentEvent.outcome
+            // Cut off, it stopped: nothing of its own went wrong.
+            let outcome = agentEvent.error.map(MomentRule.cutOffErrors.contains) == true ? .stopped : agentEvent.outcome
             turnEndedElsewhere(agentEvent.key, outcome: outcome, chat: mode == .chat, at: now)
             boardShowsTurnEnded(agentEvent.key, at: now)
         }
