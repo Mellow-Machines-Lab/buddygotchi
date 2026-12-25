@@ -564,10 +564,11 @@ public struct BoardState: Equatable, Sendable {
     /// `state` with none of these, and no show's blob.
     public static func withoutCards(_ line: String) -> String? {
         if line.hasPrefix(#"{"t":"blob""#) { return nil }
-        guard line.hasPrefix(#"{"t":"state""#), [#""show":"#, #""card":"#, #""touch":"#].contains(where: line.contains),
+        guard line.hasPrefix(#"{"t":"state""#), [#""show":"#, #""card":"#, #""pic":"#, #""touch":"#].contains(where: line.contains),
               var fields = JSON.parse(line)?.object else { return line }
         fields["show"] = nil
         fields["card"] = nil
+        fields["pic"] = nil
         fields["touch"] = nil
         return Wire.state(fields)
     }

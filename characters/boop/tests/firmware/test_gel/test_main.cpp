@@ -2807,6 +2807,36 @@ static void test_nothing_hangs_in_the_sky_or_the_air() {
   TEST_ASSERT_EQUAL_UINT32(kZs, beside("night", SceneState::kAsleep));
 }
 
+// The sign's middle is kept from frame to frame, and laid on where Boop holds
+// it now: the same pixels as one drawn whole there, half down too.
+static void test_the_kept_sign_is_the_one_drawn_whole() {
+  constexpr int kW = 502, kH = 410;
+  std::vector<uint16_t> px(kW * kH);
+  Surface s{kW, kH, px.data()};
+  s.corner = 110;
+  LowSign sign, other;
+  sign.text = "Rework the onboarding tour for the AMOLED board", sign.mark = LowSign::Mark::kTick, sign.xp = 12;
+  sign.ms = 1000, other = sign, other.text = "another";
+  // Over a body, not black, so the round corners blend with it.
+  auto draw = [&](const LowSign& what, SignHold hold) {
+    for (size_t i = 0; i < px.size(); ++i) px[i] = uint16_t(i * 31);
+    paintLowSign(s, what, hold);
+    return px;
+  };
+  for (const auto& [hold, left] :
+       {std::pair<SignHold, int>{{kW / 2, 262}, -1}, {{kW / 2 + 9, 266}, -1}, {{kW / 2 - 5, 259}, 250}}) {
+    LowSign now = sign;
+    now.leftMs = left;
+    draw(other, {kW / 2, 270});
+    const auto whole = draw(now, hold);
+    draw(sign, {kW / 2, 270});
+    const uint32_t before = lanePastes();
+    const auto laid = draw(now, hold);
+    TEST_ASSERT_TRUE(lanePastes() > before);
+    TEST_ASSERT_TRUE(whole == laid);
+  }
+}
+
 static void test_steady_frames_allocate_nothing() {
   struct Hal : app::Hal {
     uint32_t realMs() override { return 0; }
@@ -2852,7 +2882,7 @@ static void test_steady_frames_allocate_nothing() {
 // The host's lane is drawn at the panel's size into the
 // bottom fifth only, where the face and its props never draw, and the
 // double buffer's tracking clears it as it clears the rest: frame after
-// frame of the strip, the bubble and neither, a tracked clear leaves the
+// frame of the strip, the caption and neither, a tracked clear leaves the
 // surface as a full one does.
 static void test_the_lane_is_native_and_tracked() {
   constexpr int kW = 502, kH = 410, kLane = kH * 4 / 5;
@@ -2870,13 +2900,13 @@ static void test_the_lane_is_native_and_tracked() {
     full.invalidate();
     for (Surface* s : {&tracked, &full}) {
       paint(*s, *e);
-      paintLane(*s, lines[i % 6], *strips[i % 6]);
+      paintLane(*s, *strips[i % 6], lines[i % 6]);
     }
     TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), tracked.bytes());
     std::fill(lane.begin(), lane.end(), 0);
     alone.invalidate();
     alone.clear();
-    paintLane(alone, lines[i % 6], *strips[i % 6]);
+    paintLane(alone, *strips[i % 6], lines[i % 6]);
     for (int y = 0; y < kLane; ++y)
       for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, lane[size_t(y) * kW + x]);
   }
@@ -2887,8 +2917,8 @@ static void test_the_lane_is_native_and_tracked() {
     for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, a[size_t(y) * kW + x]);
 }
 // The AMOLED's panel has corners 110 px in radius that show nothing
-// (board/amoled206/config.h's kNativeCorner), so the strip and the bubble
-// stand clear of them, whatever they hold: there the pill holds the
+// (board/amoled206/config.h's kNativeCorner), so the strip and the caption
+// stand clear of them, whatever they hold; and the sign holds the
 // longest take in the sign's font.
 static void test_the_lane_clears_the_rounded_corners() {
   constexpr int kW = 502, kH = 410;
@@ -2916,12 +2946,12 @@ static void test_the_lane_clears_the_rounded_corners() {
   done.doneAgent = "codex", done.doneThread = "Ship it", done.doneOutcome = Outcome::kFailure, done.busy = 12;
   for (const Strip* strip : {&needsYou, &done}) {
     s.invalidate(), s.clear();
-    paintLane(s, nullptr, *strip);
+    paintLane(s, *strip);
     clearOfCorners("the strip");
   }
   for (const char* line : {"Go", "Technical difficulties", "Tsk... Validate it all, then ship it"}) {
     s.invalidate(), s.clear();
-    paintLane(s, line, needsYou);
+    paintLane(s, needsYou, line);
     clearOfCorners(line);
   }
 }
@@ -2939,8 +2969,8 @@ static void test_the_strip_fades_as_one() {
     Strip partial = s;
     partial.opacity = opacity;
     for (Surface* x : {&whole, &faded}) x->invalidate(), x->clear();
-    paintLane(whole, nullptr, s);
-    paintLane(faded, nullptr, partial);
+    paintLane(whole, s);
+    paintLane(faded, partial);
     const int alpha = (opacity * 255 + 500) / 1000;
     for (size_t i = 0; i < a.size(); ++i) TEST_ASSERT_EQUAL_HEX16(mix565(0, a[i], alpha), b[i]);
   }
@@ -2980,25 +3010,33 @@ static void test_the_lane_cuts_as_the_canvas_does() {
   text(rw, kSign, 0, 0, "claude \xC2\xB7 what does the\xE2\x80\xA6", 0xffff);
   TEST_ASSERT_EQUAL_MEMORY(b.data(), a.data(), cut.bytes());
 }
-// The low sign takes the lane's rows and no others, so a
-// lane kept keeps it (Surface::laneKeyFrom); a short name in the sign's size;
-// names to about 50 characters on two lines, whole, on the AMOLED's rounded
-// panel; a longer one cut; and rising, it moves from the panel's foot.
-static void test_the_low_sign_stays_in_the_lane_and_holds_a_long_name() {
-  static_assert(kLowSignMostGlyphs == 50 && kLowSignRiseMs == 280 && kLowSignFallMs == 400,
-                "the low sign's room and pace");
+// The sign Boop holds up never draws in the lane, so a lane kept is the
+// agents' row under it; a short name is in the sign's size; names to about 50
+// characters on two lines, whole, clear of the AMOLED's rounded corners; a
+// longer one cut; it comes up from behind the lane's top and goes back; it
+// goes where Boop does, as far as it's clear; and a hand that's elsewhere
+// isn't on it.
+static void test_the_sign_is_held_over_the_lane_and_holds_a_long_name() {
+  static_assert(kLowSignMostGlyphs == 50 && kLowSignRiseMs == 280 && kLowSignFallMs == 400, "the sign's room and pace");
   constexpr int kW = 502, kH = 410, kCorner = 110, kLane = kH * kLaneTop / kHeight;
   std::vector<uint16_t> px(kW * kH);
   Surface s{kW, kH, px.data()};
   s.corner = kCorner;
   LowSign sign;
-  sign.mark = LowSign::Mark::kTick, sign.ink = rgb565(kSageRgb), sign.ms = 1000;
-  auto draw = [&] {
+  sign.mark = LowSign::Mark::kTick, sign.ms = 1000;
+  const SignHold middle{kW / 2, 270};
+  // Drawn, how many pixels it lit over the lane; none in it.
+  auto draw = [&](SignHold hold) {
     std::fill(px.begin(), px.end(), 0), s.invalidate(), s.clear();
-    paintLowSign(s, sign);
+    paintLowSign(s, sign, hold);
     int above = 0;
-    for (int y = 0; y < kLane; ++y)
-      for (int x = 0; x < kW; ++x) above += px[size_t(y) * kW + x] != 0;
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < kW; ++x) {
+        if (y < kLane)
+          above += px[size_t(y) * kW + x] != 0;
+        else
+          TEST_ASSERT_EQUAL_HEX16(0, px[size_t(y) * kW + x]);
+      }
     return above;
   };
   auto layout = [&](const char* text) {
@@ -3021,45 +3059,47 @@ static void test_the_low_sign_stays_in_the_lane_and_holds_a_long_name() {
     // All of it shown: no cut, however it wrapped.
     TEST_ASSERT_EQUAL_INT(int(std::strlen(name)) - (std::strchr(name, ' ') ? 1 : 0),
                           glyphCount(two.line[0]) + glyphCount(two.line[1]));
-    // Clear of the panel's corners, down to its last row.
-    TEST_ASSERT_TRUE(two.x >= s.inset(two.y, two.y + two.h, 25));
-    TEST_ASSERT_TRUE(two.y + two.h < kH);
     sign.text = name;
-    TEST_ASSERT_EQUAL_INT(0, draw());
+    // Held at either side, or high up, it stays clear of the panel's corners
+    // and the lane.
+    for (const SignHold hold : {middle, SignHold{0, 0}, SignHold{kW, kH}}) {
+      const Box b = lowSignBox(s, two, sign, hold);
+      TEST_ASSERT_TRUE(b.x0 >= s.inset(b.y0, b.y1, 16) && b.x1 <= kW - s.inset(b.y0, b.y1, 16));
+      TEST_ASSERT_TRUE(b.y1 < kLane);
+      TEST_ASSERT_TRUE(draw(hold) > 0);
+    }
   }
   // Past what it holds, cut as everything is, with "…".
   const LowSignLayout cut = layout("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij");
   TEST_ASSERT_TRUE(std::strstr(cut.line[1], "…") != nullptr);
   sign.text = "fix-nav";
-  TEST_ASSERT_EQUAL_INT(0, draw());
-  // Risen, it doesn't move, so its key doesn't change; moving, it does.
-  const uint32_t rest = lowSignKey(sign);
-  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign, kH));
-  sign.ms = 9000;
-  TEST_ASSERT_EQUAL_UINT32(rest, lowSignKey(sign));
-  sign.ms = 100;
-  TEST_ASSERT_TRUE(lowSignDrop(sign, kH) > 0);
-  TEST_ASSERT_TRUE(lowSignKey(sign) != rest);
-  // The strip under it is gone by the time it's half way up, so its words
-  // never show through the rising sign.
-  const int most = lowSignDrop(LowSign{"x", LowSign::Mark::kNone, 0, 0}, kH);
-  for (uint32_t ms = 0; ms <= uint32_t(kLowSignRiseMs); ms += 4) {
-    sign.ms = ms;
-    const int drop = lowSignDrop(sign, kH), strip = lowSignStripAlpha(sign, kH);
-    if (ms == 0) TEST_ASSERT_EQUAL_INT(255, strip);
-    if (drop * 2 <= most) TEST_ASSERT_EQUAL_INT(0, strip);
+  // Up, it's still; coming up it only rises, from out of sight.
+  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign));
+  sign.ms = 0;
+  TEST_ASSERT_EQUAL_INT(1024, lowSignDrop(sign));
+  TEST_ASSERT_EQUAL_INT(0, draw(middle));
+  for (int last = 1024; sign.ms <= uint32_t(kLowSignRiseMs); sign.ms += 4) {
+    TEST_ASSERT_TRUE(lowSignDrop(sign) <= last);
+    last = lowSignDrop(sign);
   }
   sign.ms = 100;
-  sign.ms = 0;
-  TEST_ASSERT_EQUAL_INT(0, draw());
+  TEST_ASSERT_TRUE(draw(middle) > 0);
   sign.ms = 1000, sign.leftMs = 5;
-  TEST_ASSERT_TRUE(lowSignDrop(sign, kH) > 0);
+  TEST_ASSERT_TRUE(lowSignDrop(sign) > 0);
   sign.leftMs = kLowSignFallMs;
-  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign, kH));
+  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign));
+  // A hand of its own at each top corner, but for one out on a move.
+  const Box b = lowSignBox(s, one, sign, middle);
+  auto handAt = [&](int x) { return px[size_t(b.y0 - 6) * kW + x] != 0; };
+  draw(middle);
+  TEST_ASSERT_TRUE(handAt(b.x0 + 16) && handAt(b.x1 - 16));
+  handsPlan().at[0] = HandsAt::kMove, handsPlan().at[1] = HandsAt::kSign;
+  draw(middle);
+  TEST_ASSERT_TRUE(!handAt(b.x0 + 16) && handAt(b.x1 - 16));
+  handsPlan() = HandsPlan{};
 }
 
-// On the gel the strip names a finished turn only until its sign is up, and
-// the sign takes the lane: not over a newer reaction's words.
+// On the gel the strip names a finished turn only until its sign is up: not over a newer reaction's words.
 static void test_the_strip_gives_way_to_the_finishs_sign() {
   linkkit::Rng rng;
   app::Behaviour b{std::make_unique<GelFace>()};
@@ -3639,30 +3679,53 @@ static void test_the_body_answers_an_acts_result_once() {
   TEST_ASSERT_TRUE(abs(squash(ActResult::kFail, 2000) - later) < q(.01));
 }
 
-// A running act's sign holds the lane, but what Boop says takes it, as it does
-// from any other low sign: talking to it during a long test shows the words.
-static void test_words_take_the_lane_from_a_running_act() {
-  std::vector<uint16_t> px(502 * 410);
-  Surface s{502, 410, px.data()};
+// What Boop says is held up over whatever it's at, and put down again once
+// it has been said: talking to it during a long test shows the words. With a
+// card in its hands they go in the lane, and the card stays.
+static void test_words_are_held_up_over_a_running_act() {
+  std::vector<uint16_t> px(502 * 410), other(px.size());
+  Surface s{502, 410, px.data()}, never{502, 410, other.data()};
   auto e = std::make_unique<Engine>();
   for (int t = 0; t <= 960; t += 16) e->step(t);
-  const SignShow none;
   const Strip strip;
   Stream stream;
   Stream::ActIn start;
   start.kind = ActKind::kTests;
   std::strcpy(start.text, "running tests");
   stream.setAct(start, false, 0);
-  const uint32_t t = 2500;
-  paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, t);
-  const std::vector<uint16_t> sign(px);
-  paintFrame(s, *e, false, 0, "hello there", none, strip, {}, rig::kRest, nullptr, 0, &stream, t);
-  TEST_ASSERT_TRUE(px != sign);
-  const std::vector<uint16_t> said(px);
-  // And back to the sign once they're over.
-  paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, t);
-  TEST_ASSERT_TRUE(px == sign);
-  TEST_ASSERT_TRUE(px != said);
+  CardShow card;
+  // Cream pixels over the lane, and any in it, with `line` said.
+  uint32_t t = 2500;
+  int held = 0, under = 0;
+  auto draw = [&](const char* line, const CardShow* inHands = nullptr) {
+    paintFrame(s, *e, false, 0, line, {}, strip, {}, rig::kRest, nullptr, 0, &stream, t += 33, nullptr, nullptr,
+               nullptr, inHands);
+    held = under = 0;
+    for (int y = 260; y < 410; ++y)
+      for (int x = 60; x < 442; ++x) {
+        const uint16_t p = px[size_t(y) * 502 + x];
+        if (y >= 328)
+          under += p != 0;
+        else
+          held += p == rgb565(246, 241, 230);
+      }
+  };
+  for (int i = 0; i < 4; ++i) draw(nullptr);
+  TEST_ASSERT_EQUAL_INT(0, held);
+  draw("hello there");
+  TEST_ASSERT_TRUE_MESSAGE(held < 2000, "it comes up, it isn't just there");
+  for (int i = 0; i < 12; ++i) draw("hello there");
+  TEST_ASSERT_TRUE(held > 5000);
+  draw(nullptr), draw(nullptr);
+  TEST_ASSERT_TRUE_MESSAGE(held > 5000, "it's put down, not gone");
+  for (int i = 0; i < 14; ++i) draw(nullptr);
+  TEST_ASSERT_EQUAL_INT(0, held);
+  paintFrame(never, *e, false, 0, nullptr, {}, strip, {}, rig::kRest, nullptr, 0, &stream, t);
+  TEST_ASSERT_TRUE(px == other);
+  card.text = "All 214 pass", card.on = true, card.shows = 255;
+  for (int i = 0; i < 8; ++i) draw("hello there", &card);
+  TEST_ASSERT_EQUAL_INT(0, held);
+  TEST_ASSERT_TRUE(under > 300);
 }
 
 // The work stream on the gel: nothing falls behind the body, its lanes
@@ -3804,7 +3867,7 @@ int main() {
                                                        // panel's body
   RUN_TEST(test_fixed_math_and_motion);
   RUN_TEST(test_products_and_quotients_cut_toward_zero);
-  RUN_TEST(test_words_take_the_lane_from_a_running_act);
+  RUN_TEST(test_words_are_held_up_over_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
   RUN_TEST(test_a_timeout_is_not_amber);
   RUN_TEST(test_the_stream_keeps_out_of_the_top_line);
@@ -3894,7 +3957,8 @@ int main() {
   RUN_TEST(test_histories_stay_off_the_heap);
   RUN_TEST(test_kept_lanes_match_a_fresh_frame);
   RUN_TEST(test_the_gold_glow_keeps_to_the_rim);
-  RUN_TEST(test_the_low_sign_stays_in_the_lane_and_holds_a_long_name);
+  RUN_TEST(test_the_sign_is_held_over_the_lane_and_holds_a_long_name);
+  RUN_TEST(test_the_kept_sign_is_the_one_drawn_whole);
   RUN_TEST(test_the_strip_gives_way_to_the_finishs_sign);
   RUN_TEST(test_steady_frames_allocate_nothing);
   RUN_TEST(test_text_draws_only_inside_its_bounds);

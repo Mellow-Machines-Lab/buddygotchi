@@ -505,6 +505,8 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
     # A work act: its low sign rising, then its result.
     ("act", {**ON_THE_DESK, "wact": ["tests", "running tests"]},
      [(8, {**ON_THE_DESK, "wact": ["tests", "pass", "p"]})], 12),
+    # What Boop says, on the sign in its hands, over its desk and the row.
+    ("sign", AGENTS, [(t, do("react", mood="happy", sign="almost there now")) for t in (2, 7)], 12),
     ("night-working", _at(["night", "tier3"], "working", "happy"), [], 15),
     ("bar", _at(DAY, xp=40), [(2, _at(DAY, xp=50))], 8),
     # Driven by dbg.imu and dbg.touch: this board can't be tilted by a tool.

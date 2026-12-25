@@ -14,13 +14,18 @@ const toApp = (frame, alone) => fetch('frame', {
 /// A pixel dimmer than this is glass; how far in from the glass an edge is
 /// soft, in pixels, and how far round it the thing itself is looked for.
 const LIT = 34, SOFT = 3, ROUND = 2;
-/// How `mark` says a pixel is an edge's: this, and one more for each further in. Glass is 1.
-const EDGE = 3;
+/// A mark at most this wide, in pixels, and dimmer than this, is a fading stroke.
+const THIN = 6, FAINT = 200;
+/// A glow on the glass, round something to touch or a gold floor, is dimmer than
+/// GLOW, and turns whole from CLEAR up to it, so where it meets the gold shows no step.
+const GLOW = 150, CLEAR = 90;
+/// How `mark` says a pixel is an edge's: this, and one more for each further in. Glass is 1, light on it 2.
+const LIGHT = 2, EDGE = 3;
 /// The rows Boop itself is drawn in: under the top line, over the lane.
 const ROWS = [52, 328];
 // What a cut works in, kept from one picture to the next: each pixel's
 // light, whether it has been reached, and the ones reached, in order.
-let light = new Uint8Array(0), mark = new Uint8Array(0), queue = new Int32Array(0), smooth = new Uint8ClampedArray(0);
+let light = new Uint8Array(0), mark = new Uint8Array(0), queue = new Int32Array(0), amber = new Int32Array(0), smooth = new Uint8ClampedArray(0);
 
 /// Boop cut free of the board's black glass, so it can stand on anything:
 /// a copy of `frame`, its colours multiplied by their alpha, with nothing
@@ -33,10 +38,12 @@ let light = new Uint8Array(0), mark = new Uint8Array(0), queue = new Int32Array(
 export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
   const data = new Uint8ClampedArray(from), n = w * h;
   data.fill(0, 0, rows[0] * w * 4).fill(0, rows[1] * w * 4);
-  if (mark.length !== n) light = new Uint8Array(n), mark = new Uint8Array(n), queue = new Int32Array(n), smooth = new Uint8ClampedArray(n * 4);
+  if (mark.length !== n) light = new Uint8Array(n), mark = new Uint8Array(n), queue = new Int32Array(n), amber = new Int32Array(n), smooth = new Uint8ClampedArray(n * 4);
+  let ambers = 0;
   for (let i = 0, at = 0; i < n; i++, at += 4) {
     const r = data[at], g = data[at + 1], b = data[at + 2];
     light[i] = r > g ? (r > b ? r : b) : g > b ? g : b;
+    if (r > g && g > b && r >= LIT && r < GLOW) amber[ambers++] = i;
   }
   mark.fill(0);
   let end = 0;
@@ -58,21 +65,48 @@ export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
   const touches = i => mark[i - 1] || mark[i + 1] || mark[i - w] || mark[i + w];
   for (let i = 0; i < n; i++) if (!mark[i] && light[i] < LIT && (touches(i) || i < w || i >= n - w)) reach(i, LIT);
   for (let at = 0; at < end; at++) beside(queue[at], LIT);
+  // An amber glow out over the glass is light too, as far as it reaches.
+  end = 0;
+  const glows = i => {
+    const at = i * 4, r = data[at], g = data[at + 1];
+    if (!mark[i] && r < GLOW && r > g && g > data[at + 2] && g * 1.8 > r) mark[i] = LIGHT, queue[end++] = i;
+  };
+  for (let k = 0; k < ambers; k++) {
+    const i = amber[k];
+    if (i >= w && i < n - w && (mark[i - 1] === 1 || mark[i + 1] === 1 || mark[i - w] === 1 || mark[i + w] === 1)) glows(i);
+  }
+  for (let at = 0; at < end; at++) {
+    const i = queue[at];
+    if (i > w && i < n - w) glows(i - 1), glows(i + 1), glows(i - w), glows(i + w);
+  }
   // The glass keeps its own faint light, over nothing.
   end = 0;
   for (let i = 0; i < n; i++) {
-    if (mark[i] === 1) data[i * 4 + 3] = light[i];
+    if (mark[i] === 1 || mark[i] === LIGHT) data[i * 4 + 3] = light[i] + Math.max(0, light[i] - CLEAR) * (255 - GLOW) / (GLOW - CLEAR);
     else if (!mark[i] && (mark[i - 1] === 1 || mark[i + 1] === 1 || mark[i - w] === 1 || mark[i + w] === 1)) mark[i] = EDGE, queue[end++] = i;
   }
   // An edge is as strong as its light is beside the brightest round it. The
   // dark behind a brighter rim is whole: what's under Boop never shows there.
   const first = end;
+  // A stroke fades on the glass by getting darker, and here by getting
+  // clearer: glass on both sides of it, some way across.
+  const thin = (i, x, y) => {
+    if (x < THIN || x >= w - THIN || y < THIN || y >= h - THIN) return false;
+    for (const by of [1, w, w + 1, w - 1]) {
+      let across = 1;
+      for (let o = i + by; across <= THIN && mark[o] !== 1; o += by) across++;
+      for (let o = i - by; across <= THIN && mark[o] !== 1; o -= by) across++;
+      if (across <= THIN) return true;
+    }
+    return false;
+  };
   for (let step = 1, at = 0; step < SOFT; step++) {
     for (const to = end; at < to; at++) beside(queue[at], 256);
     for (let in_ = at; in_ < end; in_++) mark[queue[in_]] = EDGE + step;
   }
   for (let at = 0; at < end; at++) {
     const i = queue[at], x = i % w, y = (i - x) / w;
+    if (light[i] < FAINT && thin(i, x, y)) { data[i * 4 + 3] = light[i]; continue; }
     if (at >= first) {
       const behind = o => mark[o] >= EDGE && mark[o] < mark[i] && (light[o] >= light[i] || data[o * 4 + 3] === 255);
       if (behind(i - 1) || behind(i + 1) || behind(i - w) || behind(i + w)) { data[i * 4 + 3] = 255; continue; }
@@ -86,7 +120,7 @@ export function cutFree({ data: from, width: w, height: h }, rows = [0, h]) {
   for (let at = 0, to = end; at < to; at++) {
     const i = queue[at];
     if (mark[i] !== EDGE || i < w || i >= n - w) continue;
-    for (const beside of [i - w - 1, i - w, i - w + 1, i - 1, i + 1, i + w - 1, i + w, i + w + 1]) if (mark[beside] === 1 && data[beside * 4 + 3] < LIT) mark[beside] = 2, queue[end++] = beside;
+    for (const beside of [i - w - 1, i - w, i - w + 1, i - 1, i + 1, i + w - 1, i + w, i + w + 1]) if (mark[beside] === 1 && data[beside * 4 + 3] < LIT) mark[beside] = LIGHT, queue[end++] = beside;
   }
   for (let at = 0; at < end; at++) {
     const i = queue[at], x = i % w;
@@ -179,17 +213,16 @@ const FELT = /^\{"t":"ev","kind":"(tap|gesture|invite)"/, LET_GO_MS = 300;
 /// says that leaves the page is what it made of your own mouse (`touched`).
 export class QuietBoard {
   #board; #picture; #clock; #free; #said = []; #state = ''; #shown = false; #still = false; #loop = 0;
-  #words = null; #touched; #handUntil = 0; #felt = 0;
+  #touched; #handUntil = 0; #felt = 0;
 
   /// `free`: Boop and what it's at alone, cut free of the glass, for a
   /// window that stands it on a scene of its own.
-  constructor(board, { post, clock = refreshClock(), free = false, touched = () => {}, holdsUp = () => {} } = {}) {
+  constructor(board, { post, clock = refreshClock(), free = false, touched = () => {} } = {}) {
     this.#board = board;
     this.#free = free;
     this.#picture = new Picture(board, post, free);
     this.#clock = clock;
     this.#touched = touched;
-    board.addEventListener('frame', () => { if (board.words !== this.#words) holdsUp(this.#words = board.words); });
     board.addEventListener('line', e => {
       this.#said = [...this.#said.slice(-20), e.detail];
       if (performance.now() < this.#handUntil && FELT.test(e.detail)) this.#touched(e.detail);

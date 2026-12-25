@@ -76,8 +76,8 @@ EMSCRIPTEN_KEEPALIVE void sim_power(int on) {
   if (!on) return;
   parts.clear();
   const bool frozen = std::getenv("BOOP_SIM_FROZEN") != nullptr;
-  board = std::make_unique<Board>(said, frozen,
-                                  frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
+  board =
+      std::make_unique<Board>(said, frozen, frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
   speaker = std::make_unique<PullSpeaker>(board->hal());
   board->hal().speaker = speaker.get();
   board->hosted().device().bare(std::getenv("BOOP_SIM_BARE") != nullptr);
@@ -107,10 +107,8 @@ EMSCRIPTEN_KEEPALIVE int sim_usb(const char* text) { return board ? board->hoste
 EMSCRIPTEN_KEEPALIVE const char* sim_usb_out() { return said.take(); }
 
 // What its face is doing to pass the time (app::Device::passing), or null,
-// the words it holds up (Device::words), and whether Boop is all there is on its screen (Device::alone): for the
-// Mac window, which shows Boop close up and says what it's up to.
+// and whether Boop is all there is on its screen (Device::alone): for the Mac window, which shows Boop close up.
 EMSCRIPTEN_KEEPALIVE const char* sim_passing() { return board ? board->hosted().device().passing() : nullptr; }
-EMSCRIPTEN_KEEPALIVE const char* sim_words() { return board ? board->hosted().device().words() : nullptr; }
 EMSCRIPTEN_KEEPALIVE int sim_alone() { return !board || board->hosted().device().alone(); }
 
 // The page's inputs (Board::input).

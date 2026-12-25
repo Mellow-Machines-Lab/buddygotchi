@@ -157,11 +157,6 @@ export class Board extends EventTarget {
     const at = this.on ? this.#core._sim_passing() : 0;
     return at ? this.#core.UTF8ToString(at) : null;
   }
-  /// The words it holds up, which one drawn `bare` leaves out, or null.
-  get words() {
-    const at = this.on ? this.#core._sim_words() : 0;
-    return at ? this.#core.UTF8ToString(at) : null;
-  }
   get alone() { return !!this.#core._sim_alone(); }
 
   /// The finger, in the canvas's 320×240, and the BOOT button. The board

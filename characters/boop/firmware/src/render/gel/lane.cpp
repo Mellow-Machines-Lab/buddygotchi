@@ -9,15 +9,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#ifdef ARDUINO_ARCH_ESP32
-#include <esp_heap_caps.h>
-#endif
 
 #include "fonts_gel.h"
 #include "render/font.h"
 #include "render/gel/drawer.h"
 #include "render/gel/engine.h"
 #include "render/gel/invite.h"
+#include "render/gel/kept_rows.h"
 #include "render/gel/layers.h"
 #include "render/gel/mini.h"
 #include "render/gel/painter.h"
@@ -33,7 +31,6 @@ namespace render::gel {
 
 namespace {
 // Kept pictures laid on again instead of drawn (lanePastes).
-uint32_t gPastes = 0;
 
 // The lane at the surface's size: the rows under the desk, the row's and
 // the bubble's, drawn by coverage at full strength.
@@ -106,8 +103,6 @@ int pressDim(int what) { return what == gPressed ? kPressedDim : 255; }
 // What the last frame showed: whether it drew the top line and the row,
 // for the finger (GelFace::rowAt).
 bool gHeadShown = false, gRowShown = false;
-// What Boop holds up in the lane now (laneWords): the longest sign, and its XP.
-char gWords[LowSignLayout::kLineBytes + 16] = "";
 // What the last frame showed, and when the watched one last changed; a
 // finger's swipe under way (`dragged`, px across) and where it has the row
 // (`held`); and where it was as it let go (`sprung`, at letGoAt), until
@@ -133,8 +128,8 @@ struct HeadNow {
     line.name = name;
   }
 } gHead;
-// What the lane last showed under any sign or bubble, and how much of it.
-enum class LaneHas : uint8_t { kAgents, kToday, kNoMac, kNote, kFoot, kBars, kOver };
+// What the lane last showed, and how much of it.
+enum class LaneHas : uint8_t { kAgents, kToday, kNoMac, kNote, kFoot, kBars };
 struct LaneNow {
   LaneHas has = LaneHas::kToday;
   char note[96] = "";
@@ -142,12 +137,22 @@ struct LaneNow {
   uint32_t asked = 0;
 } gLane;
 // The low sign as last drawn: where it was, and how far ahead of its own
-// clock it is, taking over from the one before in its place.
+// clock it is (less than 0, behind).
 struct SignNow {
   char text[LowSignLayout::kLineBytes] = "";
   int drop = 0, ahead = 0;
   bool up = false;
+  // Its hands let go of it, and when.
+  bool drops = false;
+  uint32_t droppedAt = 0;
 } gSign;
+// What Boop says, on the sign: when it came, and when it had been said,
+// which the sign falls from.
+struct SaidNow {
+  char line[LowSignLayout::kLineBytes] = "";
+  uint32_t from = 0, until = 0;
+  bool on = false;
+} gSaid;
 // The frame before, which all of these go on from: after a gap, or when the
 // same moment is drawn again and asks for something else, they're as asked at
 // once.
@@ -404,12 +409,25 @@ const RowLayout& rowLayout(const Strip& s, const Surface& surface) {
 
 namespace {
 
-// What Boop says, on the sign's pill, at rest while it's said.
-LowSign spoken(const char* line) {
+// What Boop says, on the sign: up from the first of it, and down once it has
+// been said. After a gap it's there at once, as anything is.
+LowSign spoken(const char* line, uint32_t now, bool gap) {
   LowSign sign;
-  sign.text = line, sign.ms = kLowSignRiseMs;
+  if (line) {
+    if (!gSaid.on || gap || std::strcmp(gSaid.line, line)) gSaid.from = gap ? now - kLowSignRiseMs : now;
+    std::snprintf(gSaid.line, sizeof gSaid.line, "%s", line);
+    gSaid.on = true;
+    sign.text = gSaid.line, sign.ms = now - gSaid.from;
+    return sign;
+  }
+  if (gSaid.on) gSaid.on = false, gSaid.until = now;
+  if (gap || now - gSaid.until >= uint32_t(kLowSignFallMs)) gSaid.line[0] = 0;
+  sign.text = gSaid.line, sign.ms = kLowSignRiseMs, sign.leftMs = kLowSignFallMs - int32_t(now - gSaid.until);
   return sign;
 }
+
+// How far under the middle of its mouth the sign's top is, px.
+constexpr int kUnderMouth = 24;
 
 // While Boop listens: bars in the row's place, rising and falling as a voice
 // does, the middle ones most; it has the ear, and no word for it.
@@ -677,84 +695,6 @@ void fadeBox(Surface& s, const Box& b, int alpha) {
 // sign rising over it (rowAlpha).
 int rowStrength(const Strip& s, int rowAlpha) { return ((s.opacity * 255 + 500) / 1000) * rowAlpha / 255; }
 
-// Rows a face draws again every frame, kept as drawn under a key (its
-// band's), so the next frame with the same key lays them on again instead:
-// the same pixels and the same written spans, without the shapes' and the
-// glyphs' work. Either a band alone in its rows, drawn on black, or a box
-// on a background of one ink (the top line's capsule's middle). Only the
-// runs of pixels that aren't the background are kept and copied, since the
-// surface is slow to read and write. With no room for them, each is drawn.
-struct KeptRows {
-  static constexpr int kRows = 64, kPixels = Raster::kMaxWidth * kRows, kRuns = kPixels / 2 + kRows;
-  struct Run {
-    uint16_t x, n;
-  };
-  uint32_t key = 0;
-  int width = 0, from = 0, to = 0, x0 = 0, x1 = 0;
-  uint16_t back = 0;
-  uint16_t* px = nullptr;  // kPixels, then kRuns runs, made the first time
-  Run* runs = nullptr;
-  uint16_t first[kRows] = {}, last[kRows] = {};  // each row's written span
-  uint16_t runsTo[kRows] = {};                   // each row's runs end here
-  bool made = false;
-  // Lays them on `s` and records their spans, when they're what `key` names
-  // there, in rows [from, to) and columns [x0, x1) on `back`; whether it did.
-  bool paste(Surface& s, uint32_t key, int from, int to, int x0, int x1, uint16_t back) {
-    if (!px || key != this->key || s.width != width || from != this->from || to != this->to || x0 != this->x0 ||
-        x1 != this->x1 || back != this->back)
-      return false;
-    ++gPastes;
-    const uint16_t* in = px;
-    for (int y = from, run = 0; y < to; ++y) {
-      const int i = y - from;
-      uint16_t* row = s.pixels + y * s.width;
-      if (back) std::fill(row + first[i], row + last[i], back);
-      for (; run < runsTo[i]; ++run) std::memcpy(row + runs[run].x, in, size_t(runs[run].n) * 2), in += runs[run].n;
-      if (last[i] > first[i]) s.touch(first[i], y, last[i], y + 1);
-    }
-    return true;
-  }
-  // Keeps rows [from, to) of `s` as just drawn under `key`: with no `back`,
-  // alone in them on black, as far as they were written; else columns
-  // [x0, x1), all written, on `back`.
-  void keep(const Surface& s, uint32_t key, int from, int to, int x0, int x1, uint16_t back) {
-    this->key = 0;
-    if (to - from > kRows || s.width > Raster::kMaxWidth || to > Surface::kTrackedRows || from < 0 || x0 < 0 ||
-        x1 > s.width)
-      return;
-    if (!made) {
-      made = true;
-      const size_t bytes = size_t(kPixels) * 2 + size_t(kRuns) * sizeof(Run);
-#ifdef ARDUINO_ARCH_ESP32
-      px = static_cast<uint16_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-#else
-      px = static_cast<uint16_t*>(std::malloc(bytes));
-#endif
-      runs = px ? reinterpret_cast<Run*>(px + kPixels) : nullptr;
-    }
-    if (!px) return;
-    uint16_t* out = px;
-    int run = 0;
-    for (int y = from; y < to; ++y) {
-      const int i = y - from;
-      const auto& written = s.written[y];
-      first[i] = back ? x0 : written.first, last[i] = back ? x1 : written.last;
-      const uint16_t* row = s.pixels + y * s.width;
-      for (int x = first[i]; x < last[i];) {
-        if (row[x] == back) {
-          ++x;
-          continue;
-        }
-        const int start = x;
-        while (x < last[i] && row[x] != back) *out++ = row[x++];
-        runs[run++] = {uint16_t(start), uint16_t(x - start)};
-      }
-      runsTo[i] = uint16_t(run);
-    }
-    this->key = key, width = s.width, this->from = from, this->to = to, this->x0 = x0, this->x1 = x1;
-    this->back = back;
-  }
-};
 KeptRows keptHead, keptCapsule;
 
 // The top line: the front agent's lane dot, name and what it does now,
@@ -837,16 +777,15 @@ void paintHead(Surface& surface, const HeadLine& head, int dark, int alpha) {
 
 }  // namespace
 
-uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowAlpha) {
+uint32_t laneKey(const Strip& s, const char* caption, int alpha) {
   uint32_t h = 2166136261u;
   auto add = [&](const void* data, size_t n) {
     for (size_t i = 0; i < n; ++i) h = (h ^ static_cast<const uint8_t*>(data)[i]) * 16777619u;
   };
   auto str = [&](const char* v) { add(v ? v : "\x01", v ? std::strlen(v) + 1 : 1); };
-  str(line);
-  str(line ? nullptr : caption);
-  if (!line) add(&rowAlpha, sizeof rowAlpha);
-  if (!line && !caption) {
+  str(caption);
+  add(&alpha, sizeof alpha);
+  if (!caption) {
     // The row: the agents by what of their kind it draws, their colours and
     // their names, and which one is in front; how many
     // there are; today's; no Mac. The small Boops are its parts.
@@ -861,24 +800,21 @@ uint32_t laneKey(const char* line, const Strip& s, const char* caption, int rowA
   return h ? h : 1;
 }
 
-void paintLane(Surface& surface, const char* line, const Strip& s, const char* note, int rowAlpha) {
+void paintLane(Surface& surface, const Strip& s, const char* note, int alpha) {
   if (!surface.pixels) return;
   Lane l{Raster{surface}, surface.width, surface.height};
   l.r.limit = surface.height;
   const int from = l.y(kLaneTop);
-  // One row under the desk: the bubble while Boop speaks, else the
-  // caption, else the row, which a low sign rising fades (rowAlpha).
+  // One row under the desk: the caption, else the row.
   surface.lanePartCount = 0;
-  if (line) {
-    paintLowSign(surface, spoken(line));
-  } else if (note) {
+  if (note) {
     caption(l, note);
-    fade(surface, from, rowAlpha);
+    fade(surface, from, alpha);
   } else {
     paintRow(l, s);
-    fade(surface, from, rowStrength(s, rowAlpha));
+    fade(surface, from, rowStrength(s, alpha));
   }
-  surface.laneKey = laneKey(line, s, note, rowAlpha);
+  surface.laneKey = laneKey(s, note, alpha);
   surface.laneKeyFrom = from;
 }
 
@@ -922,7 +858,6 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     tendedAt = now, tendedPoses = key;
   };
   gHeadShown = gRowShown = false;
-  gWords[0] = 0;
   if (drawer && drawer->shows()) {
     // The lane's rows are the sheet's: kept, or erased and drawn again after.
     hands.at[0] = hands.at[1] = HandsAt::kDesk;
@@ -951,7 +886,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       if (carded && cardHasFoot(under) && !rowTaken(s))
         paintCardFoot(surface, under);
       else
-        paintLane(surface, nullptr, s, note, pose.shows);
+        paintLane(surface, s, note, pose.shows);
     }
     paintDrawer(surface, *drawer, s, key);
     if (!key) surface.laneKey = 0, surface.lanePartCount = 0;
@@ -967,88 +902,92 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     gHead.shows = carded ? 0 : pose.shows, gLane.shows = 255, gSign.up = false;
     return false;
   }
-  // A finished turn's name takes the lane from the row; a newer
-  // reaction's words take it back, as they take the sign down. A work act
+  // With its hands full of a card, what Boop says is in the lane.
+  if (line && card && card->on) note = line, line = nullptr;
+  // A finished turn's name is held up; a newer reaction's words take the
+  // sign, as they take it down. A work act
   // is the work's, never a card: the monitor and the top line say it.
   LowSign low = won >= 0 ? LowSign{} : finishSign(done);
   if (low.shows() && low.leftMs >= 0 && (line || note)) low = LowSign{};
-  // A reaction's sign goes once its words have ended, their pill going with
-  // them; one held up falls as it fades. With a finish it's read first, the
-  // name after it; with a celebration's gold, the gold says it.
+  // A reaction's sign goes once its words have ended, in their place; one held up falls as it fades. With a finish it's
+  // read first, the name after it; with a celebration's gold, the gold says it.
   if (sign.text && !sign.gold && !line && (!sign.low || !low.shows())) {
     low = LowSign{};
     low.text = sign.text, low.ms = sign.ms, low.leftMs = sign.leftMs, low.xp = sign.xp;
     if (sign.opacity < 1000) low.leftMs = kLowSignFallMs * sign.opacity / 1000;
   }
+  // What Boop says has the sign while it's said, and until it has fallen.
+  const LowSign says = spoken(line, now, gap);
+  if (line || (says.shows() && !low.shows())) low = says;
   // A celebration's gold, a little after the sign it may come with: it
-  // takes the lane from all of these, its rim glowing gold.
+  // takes the sign from all of these, its rim glowing gold.
   const GoldShow gold = goldShow(sign);
   if (gold.sign.shows()) low = gold.sign;
   // An invite's payoff that earns says so, "+3 XP", over all of them.
   const LowSign earned = inviteSign(e.invite);
   if (earned.shows()) low = earned;
-  if (low.shows() && (low.leftMs < 0 || low.leftMs > kLowSignFallMs) &&
-      (earned.shows() || gold.sign.shows() || low.text == sign.text)) {
-    char xp[12] = "";
-    if (low.xp > 0) xpWords(low.xp, xp, sizeof(xp));
-    std::snprintf(gWords, sizeof(gWords), "%s%s%s", low.text, xp[0] ? " " : "", xp);
-  }
-  if (s.bare) low = LowSign{}, line = note = nullptr;
+  if (s.bare) note = nullptr;
   const int watched = s.watch >= 0 && s.watch < s.pipCount ? s.watch : -1;
   const Term term = stream ? termFor(*stream, now, watched >= 0 ? s.pipSlot[watched] : -1) : Term{};
   noteSwitch(s, now);
   gSwitchDx = switchDx(now);
   gWatchSlot = s.pipCount > 1 && watched >= 0 ? s.pipSlot[watched] : -1;
-  // A sign that comes while another is up, or still falling, comes from
-  // where that one is, not from under the screen again.
+  // With both hands out on a move, a flop on the glass, it lets go of the
+  // sign, which drops, and the words are in the lane.
+  const auto out = [&](int side) { return rig[rig::hand(side, rig::HandPart::kSize)] > 0; };
+  const bool signs = low.shows(), drops = signs && out(0) && out(1);
+  static char dropped[LowSignLayout::kLineBytes + 16];
+  if (drops) {
+    if (!gSign.drops) gSign.droppedAt = gSign.up && !gap ? now : now - kLowSignFallMs;
+    char xp[12] = "";
+    if (low.xp > 0) xpWords(low.xp, xp, sizeof xp);
+    std::snprintf(dropped, sizeof dropped, "%s%s%s", low.text, xp[0] ? " " : "", xp);
+    low.leftMs = kLowSignFallMs - int32_t(std::min<uint32_t>(now - gSign.droppedAt, kLowSignFallMs));
+    if (low.leftMs == 0) low = LowSign{};
+  }
+  gSign.drops = drops;
+  // It rises from when it's first seen; one that comes while another is up,
+  // or still falling, comes from where that one is.
   if (low.shows()) {
-    if (gap || std::strcmp(gSign.text, low.text)) {
-      gSign.ahead = 0;
-      if (!gap && dt && gSign.up)
+    if (gap || !gSign.up || std::strcmp(gSign.text, low.text)) {
+      gSign.ahead = gap ? 0 : -int(low.ms);
+      if (!gap && gSign.up)
         while (int(low.ms) + gSign.ahead < kLowSignRiseMs) {
           LowSign then = low;
           then.ms += uint32_t(gSign.ahead), then.leftMs = -1;
-          if (lowSignDrop(then, surface.height) <= gSign.drop) break;
+          if (lowSignDrop(then) <= gSign.drop) break;
           gSign.ahead += 8;
         }
       std::snprintf(gSign.text, sizeof gSign.text, "%s", low.text);
     }
     low.ms += uint32_t(gSign.ahead);
-    gSign.drop = lowSignDrop(low, surface.height);
+    gSign.drop = lowSignDrop(low);
   }
   gSign.up = low.shows();
-  if (low.shows()) line = note = nullptr;
+  if (signs) note = drops && !s.bare ? dropped : nullptr;
   // A show's scene has the whole screen, its next step in the lane.
-  const bool acts = card && card->on && card->scene && !low.shows();
-  // At rest it covers what's under it, so the row's changes change nothing;
-  // rising, the row fades out as it comes.
-  const bool laneAtRest = low.shows() && lowSignDrop(low, surface.height) == 0;
-  const int rowAlpha = low.shows() ? lowSignStripAlpha(low, surface.height) : 255;
-  // While Boop listens its bars have the lane, but not from a sign.
+  const bool acts = card && card->on && card->scene && !signs;
+  // While Boop listens its bars have the lane.
   const F ear = e.scenes.visible(Scenes::kListeningProp, e.timeMs());
-  const bool listening = ear > F(0), bars = listening && !low.shows() && !line;
-  if (bars) note = nullptr;
+  const bool listening = ear > F(0);
+  if (listening) note = nullptr;
   // The card is Doing's: it gives way to a sign, and comes back. Its line is
   // in the lane, over its steps, unless the row's there; a show's next step
   // takes the lane from the row.
-  const bool held = card && card->on && !low.shows();
+  const bool held = card && card->on && !signs;
   if (held && going && sameCard(*card, *going)) going = nullptr;
   CardShow leaving;
   if (going && s.agent) leaving = *going, leaving.headless = true, going = &leaving;
   // The light under Boop is the desk's: it goes as Boop leaves it.
   noteLight(held && (card->scene || cardPictured(*card)) ? -1 : gWatchSlot, now);
-  if (held && !line && !note && card->pic == 's' && card->next[0]) note = card->next;
-  if (held && !line && !note && !card->pic && !card->b && card->small[0] && !rowTaken(s)) note = card->small;
-  const bool foot = held && !line && !note && cardHasFoot(*card) && !rowTaken(s);
+  if (held && !note && card->pic == 's' && card->next[0]) note = card->next;
+  if (held && !note && !card->pic && !card->b && card->small[0] && !rowTaken(s)) note = card->small;
+  const bool foot = held && !note && cardHasFoot(*card) && !rowTaken(s);
   // What's in the lane under all that goes, and what's next comes, one after
   // the other; a request's row is there at once.
   const bool asks = s.agent || (watched >= 0 && pipAsks(s.pipKind[watched]));
   const LaneHas row = s.noApp ? LaneHas::kNoMac : rowHasAgents(s) ? LaneHas::kAgents : LaneHas::kToday;
-  const LaneHas next = line || low.shows() ? LaneHas::kOver
-                       : bars              ? LaneHas::kBars
-                       : note              ? LaneHas::kNote
-                       : foot              ? LaneHas::kFoot
-                                           : row;
+  const LaneHas next = listening ? LaneHas::kBars : note ? LaneHas::kNote : foot ? LaneHas::kFoot : row;
   const bool sameNote = next != LaneHas::kNote || !std::strcmp(note, gLane.note);
   uint32_t wants = 2166136261u ^ (uint32_t(next) << 1 | asks);
   for (const char* c = next == LaneHas::kNote ? note : ""; *c; ++c) wants = (wants ^ uint8_t(*c)) * 16777619u;
@@ -1056,34 +995,29 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   // The row fades with the strip's own opacity as the strip comes.
   const bool ramps = next == row && gLane.has != row && s.opacity < 1000;
   bool leaves = false;  // the last note, the row or the steps still go
-  if (gap || cutLane || next == LaneHas::kOver || asks || ramps) {
+  if (gap || cutLane || asks || ramps) {
     gLane.shows = 255;
   } else if (gLane.has == next && sameNote) {
     gLane.shows = toward(gLane.shows, 255, dt, kComesMs, kGoesMs);
   } else {
-    const bool gone = gLane.has == LaneHas::kOver || gLane.has == LaneHas::kBars ||
-                      (gLane.has == LaneHas::kFoot && !(going && cardHasFoot(*going))) ||
+    const bool gone = gLane.has == LaneHas::kBars || (gLane.has == LaneHas::kFoot && !(going && cardHasFoot(*going))) ||
                       (gLane.has <= LaneHas::kNoMac && (next <= LaneHas::kNoMac || !s.shows()));
     leaves = !gone && (gLane.shows = toward(gLane.shows, 0, dt, kComesMs, kGoesMs)) > 0;
     if (gone) gLane.shows = toward(0, 255, dt, kComesMs, kGoesMs);
   }
   if (!leaves) {
-    // A sign has the row under it, which rises as it falls (rowAlpha).
-    gLane.has = low.shows() ? row : next;
+    gLane.has = next;
     if (note) std::snprintf(gLane.note, sizeof gLane.note, "%s", note);
   }
-  const bool bubble = next == LaneHas::kOver, listens = !bubble && gLane.has == LaneHas::kBars,
-             steps = !bubble && gLane.has == LaneHas::kFoot;
-  if (!bubble) note = gLane.has == LaneHas::kNote ? gLane.note : nullptr;
-  const int laneAlpha = rowAlpha * gLane.shows / 255;
+  const bool listens = gLane.has == LaneHas::kBars, steps = gLane.has == LaneHas::kFoot;
+  note = gLane.has == LaneHas::kNote ? gLane.note : nullptr;
   const CardShow* stepsOf = steps ? (foot ? card : going) : nullptr;
-  const bool rowUp = !line && !note && !steps && !listens && !laneAtRest && laneAlpha > 0;
+  const bool rowUp = !note && !steps && !listens && gLane.shows > 0;
   tend(rowUp);
   // A lane that shows what this surface's already shows is kept, not
   // erased and drawn again (Surface::clear): the glow over it too.
   const int glow = s.bare ? 0 : gold.glow;
-  uint32_t key = laneAtRest ? 1 : laneKey(line, s, note, laneAlpha);
-  if (low.shows()) key = ((key ^ lowSignKey(low)) * 16777619u) | 1;
+  uint32_t key = laneKey(s, note, gLane.shows);
   if (steps) key = ((cardFootKey(*stepsOf) ^ uint32_t(gLane.shows)) * 16777619u) | 1;
   if (listens) key = (uint32_t(F(e.timeMs()).integer()) * 16777619u) | 1;
   if (glow) key = ((key ^ uint32_t(glow << 8 | 0x80)) * 16777619u) | 1;
@@ -1093,7 +1027,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     if (rig[rig::hand(side, rig::HandPart::kSize)] > 0)
       who = ear ? HandsAt::kEar : HandsAt::kMove;
     else
-      who = HandsAt::kDesk;
+      who = low.shows() ? HandsAt::kSign : HandsAt::kDesk;
   }
   paint(surface, e, mouthOpen, dy, key, &at, rig, layers, t, pastimes, nullptr, stream, now, held ? card : nullptr,
         going);
@@ -1126,9 +1060,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
   Measure measure(profile.lane);
   const bool lane = surface.laneKey != key;
   if (lane) {
-    if (laneAtRest) {
-      surface.laneKeyFrom = surface.height * kLaneTop / kHeight;
-    } else if (listens) {
+    if (listens) {
       surface.lanePartCount = 0, surface.laneKeyFrom = surface.height * kLaneTop / kHeight;
       paintListening(surface, (ear * 255).integer(), uint32_t(F(e.timeMs()).integer()));
     } else if (steps) {
@@ -1137,9 +1069,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
       of.shows = of.shows * gLane.shows / 255;
       paintCardFoot(surface, of);
     } else {
-      paintLane(surface, line, s, note, laneAlpha);
+      paintLane(surface, s, note, gLane.shows);
     }
-    paintLowSign(surface, low);
     surface.laneKey = key;
   } else if (rowUp && rowHasAgents(s)) {
     // A kept row: only the items whose small Boop moved, each in its
@@ -1148,7 +1079,7 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
     // clipped to it.
     Lane l{Raster{surface}, surface.width, surface.height};
     l.r.limit = surface.height;
-    const int strength = rowStrength(s, laneAlpha);
+    const int strength = rowStrength(s, gLane.shows);
     for (int i = 0; i < surface.lanePartCount && i < layout.count; ++i) {
       Surface::LanePart& part = surface.laneParts[i];
       const uint32_t now_key = partKey(layout, i, s);
@@ -1214,6 +1145,8 @@ bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const
               (s.opacity * 255 + 500) / 1000 * slide / 255 * pressDim(Face::kRowHead) / 255 * gHead.shows / 255);
     gHeadShown = named && head.opens;
   }
+  // Over all of it: what Boop holds up.
+  paintLowSign(surface, low, {at.handF.x / 16, at.mouth.y / 16 + kUnderMouth});
   return held;
 }
 
@@ -1268,8 +1201,7 @@ int switchDx(uint32_t now) {
 
 int watchedSlot() { return gWatchSlot; }
 bool headShown() { return gHeadShown; }
-const char* laneWords() { return gWords[0] ? gWords : nullptr; }
-uint32_t lanePastes() { return gPastes; }
+uint32_t lanePastes() { return KeptRows::pastes; }
 bool rowShown() { return gRowShown; }
 
 }  // namespace render::gel

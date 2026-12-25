@@ -47,9 +47,6 @@ final class SlimeFeed: NSObject, ObservableObject {
     private var heardBoard = false
     /// With no board behind it, the latest `state` again, as a link's keepalive.
     private var keepalive: Timer?
-    /// The words it holds up on its board, a sign's or a celebration's,
-    /// which its picture leaves out: the window says them.
-    @Published private(set) var words: String?
     /// Boop in a state, for SwiftUI's synchronous snapshot path, which
     /// waits for no page.
     var stillStage: ((BoardState) -> NSImage?)?
@@ -78,7 +75,6 @@ final class SlimeFeed: NSObject, ObservableObject {
         page.onLost = { [weak self] in self?.ready = false }
         page.onMessage = { [weak self] message in
             if message["ready"] != nil { self?.started() }
-            if let words = message["words"] { self?.words = words as? String }
             if let line = message["touched"] as? String { self?.onTouched?(line) }
             if let why = message["failed"] as? String { self?.didFail?(why) }
         }
@@ -106,7 +102,6 @@ final class SlimeFeed: NSObject, ObservableObject {
         body?.onPicture = nil
         body?.share(false)
         body = page
-        words = nil
         guard let page else {
             stateHeld = false
             if visible || picture != nil { preload() }

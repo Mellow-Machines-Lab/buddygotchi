@@ -22,7 +22,7 @@ struct OverviewPane: View {
             DeskPage(model: model, look: model.tab == .world ? DeskLook(boop: 0, light: model.ownLight) : now.look) {
                 switch model.tab {
                 case .now, .boop:
-                    Feeling(slime: model.slime, model: model, asking: now.asking, mood: mood)
+                    Feeling(model: model, asking: now.asking, mood: mood)
                 case .world: WorldScene(model: model)
                 }
             } paper: {
@@ -53,18 +53,15 @@ struct OverviewPane: View {
     }
 }
 
-/// Its name and how it feels, or who needs you; while it holds up words on
-/// its board, those.
+/// Its name and how it feels, or who needs you. What it says is on the sign it holds up.
 private struct Feeling: View {
-    @ObservedObject var slime: SlimeFeed
     let model: AppModel
     let asking: [SessionSummary]
     let mood: (String, why: String?)?
 
     var body: some View {
         DeskHeader(title: asking.isEmpty ? model.name : asking.count == 1 ? asking[0].callsYou : "\(asking.count) need you",
-                   mood: asking.isEmpty ? slime.words.map { ($0, nil) } ?? mood : nil, note: note) { DeskControls(model: model) }
-            .animation(.boopSettle, value: slime.words)
+                   mood: asking.isEmpty ? mood : nil, note: note) { DeskControls(model: model) }
     }
 
     /// Who they are, when there's more than one; one is named already.

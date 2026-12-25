@@ -47,13 +47,14 @@ the moods show this same build too. There is no second one.
 | Boop's body | What the popover shows |
 | --- | --- |
 | On the screen | That very Boop. Its page (`web/desk.html`) hands each picture it draws to the app, which draws it in both places |
-| A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and all it tells the app is what it made of your mouse, and the words it holds up |
+| A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and all it tells the app is what it made of your mouse |
 
 In the menu bar's window Boop stands on that window's own ground, so the
 page cuts it free of the board's black glass (`cutFree` in `web/live.js`),
 and a quiet board there is `bare`: the scene alone, with no top line, lane
-or agents' lights. The window's header says the words Boop holds up in the
-lane (`Face::words`).
+or agents' lights. What Boop says is on the sign in its hands, as on the
+board. A stroke or a glow that fades gets darker on the glass, and clearer
+in the window.
 
 **Your mouse is a finger on it.** The window's Boop takes a press, a drag
 and a hold as its board takes a finger, and reacts by itself. The app then

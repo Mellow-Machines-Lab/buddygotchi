@@ -116,5 +116,5 @@ What a scene must say truly:
 - `needs_you` always means a real request. A changed face never replays its
   alert. A denied permission is a normal outcome: no fear, no guilt.
 - A scene never shows a real command, file or query.
-- The bottom 20% of the screen is the host's: the row and the bubble. Props
+- The bottom 20% of the screen is the host's: the row and the caption. Props
   stay above it, and there is no frame round the screen.

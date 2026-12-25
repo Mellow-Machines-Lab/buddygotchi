@@ -62,7 +62,6 @@ class GelFace final : public Face {
   // no pastime, typing along, gaze or base pose while it shows.
   bool drawsInvites() const override { return true; }
   const char* passing(uint32_t t) const override;
-  const char* words() const override;
   // The board's steady tilt: the body sloshes that way, while nothing else
   // moves it: no finger, Moment, needs-you, listening, work act, pastime,
   // transition or bit.

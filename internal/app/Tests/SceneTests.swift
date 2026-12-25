@@ -123,6 +123,10 @@ final class SceneTests: XCTestCase {
         XCTAssertFalse(own.contains("Your page is ready"))
         XCTAssertNil(BoardState.withoutCards(Wire.blob(id: 1, part: 0, of: 1, size: 1, data: Data([1]))))
         XCTAssertEqual(BoardState.withoutCards(#"{"t":"hb"}"#), #"{"t":"hb"}"#)
+        // Nor a live picture in its hands: the plan, the changed files.
+        let plan = try XCTUnwrap(BoardState.withoutCards(##"{"t":"state","base":"working","pic":{"k":"p","a":2,"b":5}}"##))
+        XCTAssertFalse(plan.contains(##""pic""##))
+        XCTAssertTrue(plan.contains(##""working""##))
         let opened = rig.core.tapCard(at: rig.now).contains { if case .openLink("https://example.com/r") = $0 { true } else { false } }
         XCTAssertTrue(opened)
     }

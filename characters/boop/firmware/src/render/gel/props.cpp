@@ -12,7 +12,7 @@
 namespace render::gel {
 namespace {
 // A hand's radius on the keys, px: a pad about as wide as two keys.
-constexpr int kDeskHandPx = 13;
+constexpr int kDeskHandPx = 14;
 // What the desk's monitor shows (paintProps).
 enum class MonitorIcon : uint8_t { kPencil, kGlass, kPrompt, kFlask, kHourglass, kCross, kClock, kTick };
 // A word forward that hit: a failure or a timeout, not your no.
@@ -96,17 +96,17 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
   const int deskAlpha = (s.desk.x * deskShows).integer();
   if (s.desk.x > q(.001) && deskAlpha > 0) {
     r.alpha = deskAlpha;
-    desk(150, 749, 700, 21, 10, rgb565(25, 59, 77));
-    lightDesk(surface, x(150), y(749) - scene, x(850), y(749) - scene + y(21), r.alpha * shows / 255);
+    desk(62, 749, 876, 21, 10, rgb565(25, 59, 77));
+    lightDesk(surface, x(62), y(749) - scene, x(938), y(749) - scene + y(21), r.alpha * shows / 255);
     // The frame lights in the agent's colour while Boop holds its card, and
     // in the watched one's with several agents, so you know whose it is.
     const int slot = held && held->slot >= 0 ? held->slot : watchedSlot();
     const bool lit = slot >= 0 && slot < Stream::kSlots;
-    desk(100, 600, 184, 116, 12, lit ? kLaneInk[slot] : blue);
-    desk(104, 604, 176, 108, 10, dark);
-    desk(114, 611, 156, 89, 8, rgb565(7, 24, 32));
-    desk(178, 715, 26, 32, 8, dark);
-    desk(140, 739, 98, 10, 5, blue);
+    desk(82, 584, 212, 134, 13, lit ? kLaneInk[slot] : blue);
+    desk(86, 588, 204, 126, 11, dark);
+    desk(97, 596, 182, 105, 9, rgb565(7, 24, 32));
+    desk(173, 715, 30, 32, 8, dark);
+    desk(131, 739, 114, 10, 5, blue);
     // The monitor says what the work is, in one icon that fills it: a
     // pencil writing as it types, a magnifying glass drifting as it looks,
     // a prompt as something runs, a flask filling as the tests run, an
@@ -118,10 +118,10 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     const uint32_t ms = uint32_t(F(e.timeMs()).integer());
     const MonitorIcon icon = monitorIcon(stream, streamNow, activityOf(deskState));
     if (icon == MonitorIcon::kCross || icon == MonitorIcon::kClock)
-      desk(114, 611, 156, 89, 8, rgb565(70, 18, 20));
+      desk(97, 596, 182, 105, 9, rgb565(70, 18, 20));
     else if (icon == MonitorIcon::kTick)
-      desk(114, 611, 156, 89, 8, rgb565(16, 52, 28));
-    const int cx = x(192), cy = y(656) - scene;
+      desk(97, 596, 182, 105, 9, rgb565(16, 52, 28));
+    const int cx = x(188), cy = y(649) - scene;
     const uint16_t clay = rgb565(kClayRgb), sage = rgb565(kSageRgb);
     auto seg = [&](int ax, int ay, int bx, int by, int width, uint16_t ink) {
       r.line({cx + ax, cy + ay}, {cx + bx, cy + by}, width, ink);
@@ -213,7 +213,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
       const int stroke = (depth * reach).integer();
       return (briskLift(paws ? paws->phase : 0, side) * brisk + stroke * (1000 - brisk)) / 1000;
     };
-    desk(387, 713, 258, 30, 8, rgb565(49, 88, 107));
+    desk(355, 710, 290, 34, 9, rgb565(49, 88, 107));
     for (int row = 0; row < 2; ++row)
       for (int key = 0; key < 9; ++key) {
         bool pressed = contact > q(.35) && key == (s.hasLast && s.last.side < 0 ? 2 : 6);
@@ -226,7 +226,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
         // Typing with you: the keys under a paw light as it comes down.
         if (brisk > 500 && (key == 1 || key == 2 || key == 6 || key == 7))
           pressed = pressed || lift(key < 4 ? -1 : 1) < kBriskLift / 3;
-        desk(397 + key * 26, 718 + row * 10, 19, 6, 2, pressed ? light : rgb565(144, 170, 176));
+        desk(366 + key * 30, 716 + row * 12, 22, 7, 2, pressed ? light : rgb565(144, 170, 176));
       }
     for (int side : {-1, 1}) {
       const int i = side > 0;
@@ -243,7 +243,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
       int yy = 711 + (s.hasLast && s.last.side == side ? (contact * 9).integer() : 0) - lift - flail;
       // Its hand, a pad flat on the keys, unless the hand's elsewhere.
       if (handsPlan().has(side, HandsAt::kDesk))
-        paintHand(r, onKeys(x(500 + side * (78 + flail / 3) + dx), y(yy) - scene, kDeskHandPx));
+        paintHand(r, onKeys(x(500 + side * (90 + flail / 3) + dx), y(yy) - scene, kDeskHandPx));
     }
   }
 }

@@ -311,13 +311,13 @@ void test_the_lanes_words_fade() {
 }
 
 // A sign that comes while another is up takes its place from where it is: the
-// pill stays as it is, with no row between them.
+// board stays as it is, with no gap between them.
 void test_a_sign_takes_over_where_the_last_one_is() {
   for (const uint32_t ms : kFrames) {
     Stage s(ms);
     s.done.agent = "claude", s.done.thread = "first thing", s.done.outcome = Outcome::kSuccess;
     s.run(500);
-    const auto pill = [&] { return s.light(100, 330, 402, 405); };
+    const auto pill = [&] { return s.light(100, 270, 402, 327); };
     for (s.done.signMs = 0; s.done.signMs < 1500; s.done.signMs += int(ms)) s.frame();
     const long up = pill();
     TEST_ASSERT_GREATER_THAN(1000, up);

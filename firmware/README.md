@@ -206,7 +206,7 @@ the touch `lift` and `times`). The gel does; a face that doesn't plays a
    `invite.shrugs`): the gel huffs, and its word is "again".
 4. The payoff at once, or with no touch the miss (it comes off the
    glass), and only then the `do`'s `ended`. With a `say` (a take's id the
-   card has) the payoff says that take, its words in the bubble, in its
+   card has) the payoff says that take, its words on the sign, in its
    own sound's place. It never rests, so nothing
    queued replaces it.
 5. After a miss the invite is held, for up to 2 minutes

@@ -28,12 +28,12 @@ async function quiet(first = WORKING, free = false) {
   frames = [];
   const { Board } = await import(path.join(dist, 'boop-simulator.js'));
   const { QuietBoard } = await import(path.join(dist, 'live.js'));
-  const posted = [], touched = [], held = [], board = await Board.make();
-  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free, touched: line => touched.push(JSON.parse(line)), holdsUp: words => held.push(words) });
+  const posted = [], touched = [], board = await Board.make();
+  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free, touched: line => touched.push(JSON.parse(line)) });
   if (first) boop.send(first);
   await turn();
   return {
-    boop, board, posted, touched, held,
+    boop, board, posted, touched,
     async run(seconds, hz = 60, late = () => 0) {
       for (let i = 0; i < seconds * hz; i++) {
         clock += 1000 / hz;
@@ -164,16 +164,47 @@ test('your mouse is a finger on it, and only that is told', { skip }, async () =
   assert.equal(p.touched.length, 2);
 });
 
-test('says the words it holds up, while they\'re up', { skip }, async () => {
+/// How many cream pixels the last picture has where a sign is held.
+const cream = () => {
+  let n = 0;
+  for (let y = 265; y < 328; y++) for (let x = 100; x < 402; x++) {
+    const at = (y * last.width + x) * 4;
+    if (last.data[at] > 225 && last.data[at + 1] > 220 && last.data[at + 2] > 200) n++;
+  }
+  return n;
+};
+
+test('holds up its words on a sign, as the board does', { skip }, async () => {
   const p = await quiet('{"t":"state","base":"idle","mood":"calm","vol":0}', true);
   p.boop.shown(true);
   const play = args => p.boop.send(JSON.stringify({ t: 'do', name: 'react', play: 'now', args }));
   await p.run(1);
-  play({ mood: 'happy', sign: 'good morning!' });
-  await p.run(12);
-  play({ mood: 'proud', gold: 'level 4!' });
-  await p.run(12);
-  assert.deepEqual(p.held, ['good morning!', null, 'level 4!', null]);
+  const none = cream();
+  for (const args of [{ mood: 'happy', sign: 'good morning!' }, { mood: 'proud', gold: 'level 4!' }]) {
+    play(args);
+    await p.run(2);
+    assert.ok(cream() > none + 4000, `${JSON.stringify(args)}: up`);
+    await p.run(10);
+    assert.ok(cream() < none + 200, 'and put down again');
+  }
+});
+
+// What fades does so by getting darker on the black glass; over the
+// window's sky it has to get clearer.
+test('a stroke that fades is light, never dark paint', { skip }, async () => {
+  const { cutFree } = await import(path.join(dist, 'live.js'));
+  const w = 80, h = 60, data = new Uint8ClampedArray(w * h * 4);
+  const put = (x0, y0, x1, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set([...c, 255], (y * w + x) * 4); };
+  put(0, 0, w, h, [0, 0, 0]);
+  put(30, 20, 60, 50, [40, 90, 160]); // a body
+  put(20, 25, 23, 40, [50, 60, 60]); // a stroke beside it
+  put(23, 44, 30, 47, [50, 60, 60]); // and one that touches it
+  put(64, 20, 78, 40, [90, 60, 20]); // a glow
+  const cut = cutFree({ data, width: w, height: h }).data, alpha = (x, y) => cut[(y * w + x) * 4 + 3];
+  assert.ok(alpha(21, 32) <= 62, `the stroke, ${alpha(21, 32)}`);
+  assert.ok(alpha(26, 45) <= 62, `the one that touches, ${alpha(26, 45)}`);
+  assert.ok(alpha(71, 30) <= 92, `the glow, ${alpha(71, 30)}`);
+  assert.equal(alpha(45, 35), 255, 'the body is whole');
 });
 
 // A tile close up on Boop shows the whole screen while there's a card in

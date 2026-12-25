@@ -28,6 +28,7 @@ enum WindowCheck {
         window.orderFrontRegardless()
         if let pictures { try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true) }
 
+        if let file = ProcessInfo.processInfo.environment["BOOP_STATES"], let pictures { states(file, window, model, pictures) }
         for (name, line, wait) in poses {
             model.status = Snapshots.status(sessions: [["claude", "jetpack", name == "asking" ? "wait" : "work"]])
             model.slime.send(line)
@@ -40,6 +41,28 @@ enum WindowCheck {
         let cost = cost(model)
         touch(window, model, pictures)
         print("window: ok, \(cost)")
+        exit(0)
+    }
+
+    /// To compare with the board: each state in the file (BOOP_STATES), played on the window's Boop on a
+    /// frozen clock, as a scenario is on the board.
+    private static func states(_ file: String, _ window: NSWindow, _ model: AppModel, _ pictures: URL) {
+        let all = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as! [[String: Any]]
+        let only = ProcessInfo.processInfo.environment["BOOP_STATE"]
+        model.hooks[.claude] = .installed
+        for one in all where only == nil || one["name"] as? String == only {
+            let mac = one["mac"] as! [String: Any], name = one["name"] as! String
+            var status = Snapshots.status(base: mac["base"] as? String ?? "idle", sessions: mac["sessions"] as? [[String]] ?? [],
+                                          name: "Boop", mood: mac["mood"] as? String ?? "calm")
+            if let why = mac["why"] as? String { status.moodReason = Narration(cause: why) }
+            for (i, act) in (mac["acts"] as? [String] ?? []).enumerated() where i < status.sessions.count { status.sessions[i].word = act }
+            model.status = status
+            model.shown = true
+            pause(0.3)
+            for line in one["lines"] as! [String] { model.slime.send(line); pause(0.02) }
+            pause(0.9)
+            if let picture = shot(window) { save(picture, pictures.appendingPathComponent("\(name).png")) }
+        }
         exit(0)
     }
 

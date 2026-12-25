@@ -1,7 +1,6 @@
 // The host's lane under the gel and the lines over the stage: the top line
 // (the front agent and what it does now), and under the desk the title and
-// the row of the other agents (render/gel/row.h), or the bubble while a
-// line plays, or the caption; drawn at the panel's own size, by coverage
+// the row of the other agents (render/gel/row.h), or the caption; drawn at the panel's own size, by coverage
 // like the rest of the gel.
 #pragma once
 #include "render/drawer.h"
@@ -52,17 +51,15 @@ void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t 
 // work stream's word forward.
 const Font& bubbleFont();
 
-// The lane, from the row's top down: the bubble while Boop speaks, else
-// the caption (the reaction's reason, the narration, in the large font and
-// a light grey), else the row at the strip's opacity, and at `rowAlpha`
-// (0–255) while a low sign rises over it.
-void paintLane(Surface& surface, const char* bubble, const Strip& strip, const char* caption = nullptr,
-               int rowAlpha = 255);
+// The lane, from the row's top down: the caption (the reaction's reason, the
+// narration, in the large font and a light grey), else the row at the
+// strip's opacity, at `alpha` (0 to 255) as it comes and goes.
+void paintLane(Surface& surface, const Strip& strip, const char* caption = nullptr, int alpha = 255);
 // What a lane shows, as a key that's the same exactly when its pixels are
 // (never 0), but for its parts, the row's small Boops, which have keys of
 // their own (Surface::laneParts): what paintLane records as the
 // surface's laneKey.
-uint32_t laneKey(const char* bubble, const Strip& strip, const char* caption = nullptr, int rowAlpha = 255);
+uint32_t laneKey(const Strip& strip, const char* caption = nullptr, int alpha = 255);
 // The work's term, fitted to `room` px: too long, a file's name loses its
 // extension first ("editing Core +12"), and only then is the phrase cut.
 // `fitted` holds it when it changed.
@@ -76,9 +73,9 @@ struct PastimeShow;
 // forward), the card it holds
 // (render/gel/card.h; true when it drew it) or the one that has just left it,
 // `going`, then the lane, unless this
-// surface already shows it, with the low sign (render/gel/low_sign.h) or the
-// card's steps in the row's place, then the title over the row and the top
-// line, the work's term in it. While the agents' list shows
+// surface already shows it, with the card's steps in the row's place, then the title over the row and
+// the top line, the work's term in it, and last the sign Boop holds up
+// (render/gel/low_sign.h): what it says, or a reaction's or a finish's. While the agents' list shows
 // (render/gel/drawer.h) it takes the lane's place, the body small above it, and
 // the pastimes, the stream, the sign and the finished turn wait for it to shut.
 bool paintFrame(Surface& surface, const Engine& e, bool mouthOpen, int dy, const char* bubble, const SignShow& sign,
@@ -114,12 +111,9 @@ bool switchLeaves(uint32_t now);
 // The watched agent's lane slot this frame, with several agents, else -1:
 // the desk's monitor is lit in its colour.
 int watchedSlot();
-// The words Boop itself holds up in the lane of the frame drawn last, a sign's
-// or a celebration's, also on a bare strip, which draws none; null for none.
-const char* laneWords();
 // Whether the last frame drew the top line naming an agent (one a tap
 // opens; not the work alone, with no agents sent), and the row of agents
-// (not the bubble, the caption or a low sign in its place): what a finger
+// (not the caption in its place): what a finger
 // can tap.
 bool headShown();
 // Today's line under an empty stage: "3 turns today · 45 XP", either alone

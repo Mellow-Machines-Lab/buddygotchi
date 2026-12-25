@@ -9,10 +9,6 @@
 namespace render::gel {
 namespace {
 
-uint16_t inkOf(Outcome o) {
-  return o == Outcome::kSuccess ? rgb565(kSageRgb) : o == Outcome::kFailure ? rgb565(kClayRgb) : rgb565(kNarrationRgb);
-}
-
 uint32_t isqrt(uint32_t v) {
   uint32_t root = 0, bit = 1u << 30;
   while (bit > v) bit >>= 2;
@@ -37,7 +33,6 @@ LowSign finishSign(const DoneShow& d) {
   sign.mark = d.outcome == Outcome::kSuccess   ? LowSign::Mark::kTick
               : d.outcome == Outcome::kFailure ? LowSign::Mark::kCross
                                                : LowSign::Mark::kDots;
-  sign.ink = inkOf(d.outcome);
   sign.ms = uint32_t(d.signMs);
   sign.leftMs = d.signLeftMs;
   sign.note = d.note;
@@ -56,7 +51,6 @@ GoldShow goldShow(const SignShow& s) {
                 : s.goldMark == GoldMark::kSilver ? LowSign::Mark::kSilver
                 : s.goldMark == GoldMark::kBronze ? LowSign::Mark::kBronze
                                                   : LowSign::Mark::kStar;
-  g.sign.ink = rgb565(kGoldRgb);
   g.sign.ms = ms;
   g.sign.leftMs = s.goldLeftMs;
   g.sign.oneLine = true;

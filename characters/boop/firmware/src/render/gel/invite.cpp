@@ -487,7 +487,6 @@ LowSign inviteSign(const InviteShow& v) {
   if (age < 0 || v.xp <= 0) return l;
   static constexpr const char* kWords[] = {nullptr, "high five", "purr", "better now", "boop", "up we go"};
   l.text = kWords[std::min(int(v.payoff), kInvitePayoffs - 1)];
-  l.ink = rgb565(kEyeRgb);
   l.ms = uint32_t(age);
   l.leftMs = int32_t(InviteShow::kPayoffMs) - age;
   l.oneLine = true;

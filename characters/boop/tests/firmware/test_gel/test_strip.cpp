@@ -592,7 +592,7 @@ void test_the_row_draws_in_the_lane() {
   Surface s{kW, kH, px.data()};
   s.corner = kCorner;
   const Several several("wwwd");
-  paintLane(s, nullptr, several.s);
+  paintLane(s, several.s);
   const int top = kH * kLaneTop / kHeight;
   for (int y = 0; y < top; ++y)
     for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, px[size_t(y) * kW + x]);
@@ -606,7 +606,7 @@ void test_the_row_draws_in_the_lane() {
   std::fill(px.begin(), px.end(), 0);
   Strip today;
   today.todayTurns = 3, today.todayXp = 45;
-  paintLane(s, nullptr, today);
+  paintLane(s, today);
   TEST_ASSERT_EQUAL_INT(0, s.lanePartCount);
   inked = 0;
   for (int y = top; y < kH; ++y)
@@ -619,34 +619,33 @@ void test_the_row_draws_in_the_lane() {
 // small Boops, which are its parts.
 void test_the_lane_key_follows_the_row() {
   const Several base("wwwd");
-  const uint32_t key = laneKey(nullptr, base.s);
-  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wwwd").s));
+  const uint32_t key = laneKey(base.s);
+  TEST_ASSERT_EQUAL_UINT32(key, laneKey(Several("wwwd").s));
   Several kind("wwwi");
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, kind.s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(kind.s));
   Several named("wwwd");
   named.names[2] = "renamed", named.s.pipName[2] = named.names[2].c_str();
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, named.s));
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 1).s));
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 0, "web", 9).s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(named.s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(Several("wwwd", 1).s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(Several("wwwd", 0, "web", 9).s));
   // The front one's name and its lane.
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wwwd", 0, "api").s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(Several("wwwd", 0, "api").s));
   Several lane("wwwd");
   lane.s.pipSlot[0] = 3;
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, lane.s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(lane.s));
   // A bubble or a caption is its own.
-  TEST_ASSERT_NOT_EQUAL(key, laneKey("Yay", base.s));
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, "poked 3 times"));
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, base.s, nullptr, 128));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(base.s, "poked 3 times"));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(base.s, nullptr, 128));
 }
 
 // The lane's key hashes what the row draws: a card held is working there
 // too, so it doesn't erase and send the row again; the front one's kind is
 // drawn now, its small Boop showing it.
 void test_the_lane_key_skips_what_the_row_does_not_draw() {
-  const uint32_t key = laneKey(nullptr, Several("wwwd").s);
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("dwwd").s));
-  TEST_ASSERT_EQUAL_UINT32(key, laneKey(nullptr, Several("wcwd").s));
-  TEST_ASSERT_NOT_EQUAL(key, laneKey(nullptr, Several("wnwd").s));
+  const uint32_t key = laneKey(Several("wwwd").s);
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(Several("dwwd").s));
+  TEST_ASSERT_EQUAL_UINT32(key, laneKey(Several("wcwd").s));
+  TEST_ASSERT_NOT_EQUAL(key, laneKey(Several("wnwd").s));
 }
 
 // The row's layout is worked out again whenever what it reads changes,

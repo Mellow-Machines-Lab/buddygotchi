@@ -375,9 +375,6 @@ class Face {
   // What it's doing to pass the time at t, by its name in the pack's
   // mac/passing.tsv; null for nothing.
   virtual const char* passing(uint32_t t) const { return (void)t, nullptr; }
-  // The words it holds up now, a sign's or a celebration's, for the Mac's
-  // window, whose Boop draws none (Strip::bare); null for none.
-  virtual const char* words() const { return nullptr; }
   // The board's steady tilt, in milli-g across the screen (app::Tilt), on
   // every reading of a board with a motion sensor: a face may slosh that way.
   virtual void tilt(int mg, uint32_t t) { (void)mg, (void)t; }

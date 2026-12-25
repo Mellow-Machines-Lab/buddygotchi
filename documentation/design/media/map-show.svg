@@ -3,5 +3,5 @@
 <text x="251" y="68" text-anchor="middle" font-size="20" fill="#e8e6e0" font-family="monospace" font-weight="700">the title</text>
 <rect class="zone" x="41" y="84" width="420" height="190" stroke="#35d0c9"/><text x="230" y="180" text-anchor="middle" font-size="15" fill="#35d0c9" font-family="monospace">8 the agent's picture, 420 by 190</text>
 <rect x="32" y="308" width="438" height="6" rx="3" fill="#173349"/><ellipse cx="420" cy="280" rx="40" ry="31" fill="#1c4f86"/><text x="420" y="285" text-anchor="middle" font-size="13" fill="#e8e6e0" font-family="monospace">2 Boop</text>
-<rect x="130" y="357" width="242" height="50" rx="25" fill="#17202a"/><text x="251" y="387" text-anchor="middle" font-size="15" fill="#e8e6e0" font-family="monospace">9 sign, before it</text>
+<rect x="130" y="277" width="242" height="46" rx="16" fill="#f6f1e6"/><text x="251" y="305" text-anchor="middle" font-size="15" fill="#182a4a" font-family="monospace">9 sign, before it</text>
 </svg>

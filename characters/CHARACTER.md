@@ -61,7 +61,7 @@ The tests failed twice, and now they pass. This is what each side does:
    `sentence.fix.tests-finally` needs a check fixed after two or more failures,
    which is true now. `mac/takes.tsv` has that take for the face that
    shows, and the board plays it from `voice/voice.bin`. A sentence said aloud
-   shows as the bubble, in place of step 3's sign.
+   shows on the sign, in place of step 3's words.
 5. **`rig/clips/flop.json` moves the body.** Boop goes flat against the glass
    and slides down in relief.
 6. **`firmware/` draws it all,** in the face the engine asked for, then holds
@@ -661,7 +661,7 @@ A state a face does not know draws `idle`.
 - **Move with the engine:** blink, open the mouth while the voice speaks, press
   down under a finger.
 - **Leave room for the lane,** the bottom 48 px of the 320 × 240 canvas: the
-  row of agents and the bubble.
+  row of agents and the caption.
 - **Give its sounds** (`clips`) and when each plays (`cues`).
 
 ### What a face may do

@@ -28,7 +28,7 @@ You read the screen from the top down.
 | 2. The tests fail | `Tests failed`, in clay | Flinches. The monitor goes red | The same |
 | 3. `web` asks for approval | `Web  needs your OK`, in an amber capsule | Knocks on the glass | `Web` keeps its place, in amber with a dot |
 | 4. You approve it on the Mac | Back to `Api` | Back at its desk | `Web` typing again |
-| 5. `api` fixes the tests and finishes | Hidden while the finish plays, then `done` in green | Hops, with a trophy | Covered by the low sign: `✓ Api +10 XP` |
+| 5. `api` fixes the tests and finishes | Hidden while the finish plays, then `done` in green | Hops, with a trophy, and holds up the low sign: `✓ Api +10 XP` | The same |
 
 Each question has one place. *Who, and what now?* is the top line. *What kind
 of work?* is the monitor. *What about the others?* is the row. *How does it
@@ -65,16 +65,19 @@ the row never move. Only the middle changes.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Top line | 0,0 · 502×58, its text's middle at y 35 | The front agent: a dot in its lane colour, its name, and what it does, asks or how its turn ended | Agent; amber for you | In place. A request puts it in a dark amber capsule. It slides with a swipe. A held card has this place while it is up |
 | 2 | Boop | 106,36 · 290×250 | Pose: who it works for. Rhythm and gaze: you. Face: Boop | Boop | Moves all the time. Smaller under a card's title, and smaller still at the right of the floor beside a picture |
-| 3 | Monitor | 24,224 · 70×50 | The kind of work: search, edit, run, helpers. Red for a failure | Agent | In place. Frame in the front agent's lane colour with several agents. Dark when idle |
-| 4 | Keys | 150,274 · 210×20 | Where the hands go when typing, yours or the agent's | Boop | In place |
+| 3 | Monitor | 41,239 · 106×55, on a desk from x 31 to x 471 | The kind of work: search, edit, run, helpers. Red for a failure | Agent | In place. Frame in the front agent's lane colour with several agents. Dark when idle |
+| 4 | Keys | 178,291 · 146×14, in the desk's middle | Where the hands go when typing, yours or the agent's | Boop | In place |
 | 5 | Row | y 328 to the foot, centred | Every agent, with 2 or more, like tabs: a small Boop and a name each, four places at most. The front one is bright. One that needs you is amber, with a dot. "+N" stands for the rest | Agents | In place. The small Boops move a few times a second |
 | 6 | List | A sheet from y 336 up to y 108 | Every agent: a header with the count, a close button, two columns of cells | Agents | Rides up from the bar, and down again |
 | 7 | Card or held picture | Whose it is at y 27, the title at y 62, a picture from y 78 to the floor at y 311 | The work as the agent tells it, or as a live picture | Agent | Fades in. Put down when its data stops |
 | 8 | Show | The same frame. The agent's picture is 420×190 inside it | A result, acted out or as a picture | For you | Comes up after the finish, stays 15 s |
-| 9 | Sign | A round pill, 50 tall, centred on y 382. Taller with a second line | A finished turn, named: a green tick for done, a clay cross for failed. A tap opens it. A remark is a small grey line under the name. What it earned comes after the words in teal, `+5 XP`. Also a ship or a fix, the ring full (`100 XP today, day 12`, with a gold ring mark), last week's league place, and the few words Boop says or shows | For you | Takes the row's place |
+| 9 | Sign | A cream board in Boop's hands, 46 tall, just under its mouth, over the row. At least 200 wide. Taller with a second line | A finished turn, named: a green tick for done, a clay cross for failed. A tap opens it. A remark is a small grey line under the name. What it earned comes after the words in teal, `+5 XP`. Also a ship or a fix, the ring full (`100 XP today, day 12`, with a gold ring mark), last week's league place, and the few words Boop says or shows | For you | Comes up from behind the row's top edge, and goes back down behind it. The row stays |
 
-What Boop says is the same pill, and comes before a sign that has more to say.
-The caption (its middle at y 379) also takes the row's place while it shows.
+What Boop says is on the same sign, and comes before a sign that has more to say.
+Boop has one pair of hands: they leave the keys for the sign, and a card is put
+down for it. When both are out on a move, such as the flop on the glass, Boop
+lets go of the sign and its words go in the row's place, in grey. What Boop says
+with a card in its hands goes there too. The caption (its middle at y 379) takes the row's place while it shows.
 While you talk to Boop, nine blue bars move there, and the top line hides.
 
 A name is written as a person writes it: `landing-page-copy` shows as "Landing
@@ -293,7 +296,7 @@ One picture-size thing at a time: a held picture, or a show, or neither.
 | Working, plain | What it does now | Work pose | Icon | No | Every agent, the front one bright | Light |
 | Working, with a picture | Hidden: the picture names its agent | Small, at the right of the floor. With a plan, at its desk under the title | Hidden, but with a plan | Yes | Every agent, the front one bright | Off |
 | A failure lands | The failure, in clay | Flinch | Red, 2.5 s | Stays | Every agent, the front one bright | Light |
-| A turn finished | Hidden while its finish plays; then "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Low sign in its place | Light |
+| A turn finished | Hidden while its finish plays; then "done", "failed" or "replied" | Hop or flinch, then to you | Dark | Replaced by a show | Every agent, under the low sign | Light |
 | Needs you | What it asks, in the amber capsule | An approval: knocks on the glass, and climbs if nobody comes. A question: a tilt and one soft tap. A plan: a hand at its chin, then a look up. No knock | Stays | Put down | Every agent, the front one bright | Off |
 | Listening | Hidden | To you | Stays | Put down, then back | Nine moving bars in its place | Off |
 | On a call | Goes on | Still and silent | Goes on | Stays, no bob | Goes on | Off |
@@ -502,7 +505,7 @@ Shape says whose a thing is. Light says whether it is for you.
 | --- | --- | --- |
 | Open on the black, no box, a name in a lane colour | The agent's | Card, held picture, show |
 | Square, 3 px corners, lane colour | The agent's tools | Monitor |
-| A round pill, dark blue, white words | Boop's voice to you | Sign |
+| A cream board in Boop's hands, navy words | Boop's voice to you | Sign |
 | A round capsule, dark amber | An agent needs you | The top line, a list cell |
 | Teal | What was earned | XP on a sign |
 | Amber | Needs you, and nothing else | What a request asks, a dot in the row, "3 need you" |
@@ -545,7 +548,7 @@ their own widths, so a limit is a room in px, not a count. Nothing under 14 px.
 
 Only what leaves may fade. A request's top line is whole in its first frame, and
 the card or the gold still goes under it. A sign that replaces a sign takes its
-pill where it is.
+board where it is.
 
 Under all of Boop's own moves the gel runs one motion layer (the slime's
 `CONTINUITY.md`, The motion layer). The body stretches tall as it moves fast,

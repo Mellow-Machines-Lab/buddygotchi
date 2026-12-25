@@ -270,9 +270,8 @@ AMOLED's corners are rounded, about 110 px in radius, and show nothing
 there, so the lane keeps clear of them: the top line and the row stand
 in from the sides as far as the corners reach on their rows
 (`Surface::inset`), the row putting agents into "+N" before it crowds a
-corner, and the bubble stands off the panel's foot and in from the
-curve, its own corners cut away like the panel's, which holds the
-longest take in the sign's font. While something needs you, the top line
+corner, and the sign Boop holds stands clear of them over the lane, and
+holds the longest take in the sign's font. While something needs you, the top line
 says who asks and what, in a dark amber capsule (`gel/row.h`'s
 `headLine`); another agent that asks waits first in the row, in an amber
 capsule of its own.
@@ -529,17 +528,17 @@ for as long as the Moment plays and 0.8 s after (`Behaviour::done`,
 
 - **Boop holds up the low sign** (`gel/low_sign.h`) once the Moment's words
   have ended, at once with none, and 3 s in at the latest. It's the thread's
-  name (else the agent's), in the outcome's colour (sage for
-  a success, clay for a failure, a warm white for a reply or a face with no
-  finish of its own),
-  in the lane's rows, in the row's place, the whole face clear above it:
-  a name that fits in the sign's font, else in the bubble's, on one line or
-  two, up to 50 characters. It rises from the panel's foot over 0.28 s,
+  name (else the agent's), in navy on a cream board, after a mark in the outcome's
+  colour (a green tick, a clay cross, grey dots for a reply or a face with no
+  finish of its own). Both hands are on its top corners, its top is 24 px under the
+  middle of the mouth, and it never draws in the lane, so the row stays:
+  a name that fits in the sign's font, else in the large one, on one line or
+  two, up to 50 characters. It rises from behind the lane's top row over 0.28 s,
   stays 5 to 6 s (`kLowSignMinMs`, `kFinishCardMs`), and falls away over the
   last 0.4 s. A remark that comes with the finish is a small second line on
-  the same card (`LowSign::note`). Under it, the lane's words give
-  way: past the 3 s, the bubble doesn't show, though the voice goes on; a
-  newer Moment's words take the lane back as the sign falls.
+  the same board (`LowSign::note`). Past the 3 s the words being said don't
+  show, though the voice goes on; a newer Moment's words take the sign.
+  When a move has both hands (the flop), the sign drops and its words are the caption.
 
 - **Another agent's win** holds nothing up (the `do`'s `row`): its small Boop
   in the row shows "+7 XP" in its name's place. When it isn't in the row, the
@@ -813,8 +812,8 @@ The same two hands are every hand Boop has. Each frame `paintFrame` says
 who holds each (`HandsPlan`), and only that part draws it, in its place:
 the rig's (its hand channels): a move's (the palm, the knock, the flop)
 or speaking's, cupped at its ear on the Mac's side (`cupped`); else a
-sign's or a card's, gripping its sides (`gripping`); the low sign's, by
-its top corners (`holdingUp`); the desk's, a pad flat on the keys,
+sign's or a card's, gripping its sides (`gripping`); the low sign's, on
+its top corners (`HandsAt::kSign`); the desk's, a pad flat on the keys,
 typing (`onKeys`); and under the
 list, one hung over its edge (`hung`). A move with one hand out leaves
 the other where it was: the knock's first fist knocks while the other

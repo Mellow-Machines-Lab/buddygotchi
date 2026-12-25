@@ -10,6 +10,7 @@
 // - a move (the rig's hand channels, a clip's: render/gel/moves.h): the
 //   invite's palm, the knock, the flop;
 // - speaking along with you, the rig's one at its ear;
+// - the sign it holds up, one at each top corner (render/gel/low_sign.h);
 // - the desk, a pad flat on the keys, typing (onKeys).
 //
 // Pure functions of their numbers, so the board and the simulator
@@ -40,7 +41,7 @@ struct Hand {
 };
 
 // Who holds each hand this frame.
-enum class HandsAt : uint8_t { kAny, kNone, kMove, kEar, kDesk };
+enum class HandsAt : uint8_t { kAny, kNone, kMove, kEar, kSign, kDesk };
 // Each hand's (0 the left, 1 the right). kAny, as a frame starts and in a
 // test that draws one part alone: that part draws its own.
 struct HandsPlan {

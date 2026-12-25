@@ -214,7 +214,6 @@ class Device : public linkkit::App {
   // BOOP_GEL_PROFILE builds: the face's stage timings as a line of text.
   int profile(char* out, size_t n, uint32_t frames) { return b_.face().profile(out, n, frames); }
   // What the face is doing to pass the time now (Face::passing), or null.
-  const char* words() const { return b_.face().words(); }  // what it holds up (Face::words), or null
   const char* passing() { return b_.face().passing(kit().now()); }
   // Boop is all there is on the screen: no card in its hands, no list
   // over it. For a window that shows Boop close up, and all of it then.
