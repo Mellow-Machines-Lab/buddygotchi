@@ -332,7 +332,7 @@ enum Snapshots {
                 shot("board-firmware-offer", behind, pane: .board)
                 behind.firmwareWrite = .writing(0.42)
                 shot("board-firmware-writing", behind, pane: .board)
-                behind.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
+                behind.firmwareWrite = .failed("plug Mochi’s body into this Mac with a USB cable that carries data, then try again.")
                 shot("board-firmware-failed", behind, pane: .board)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
@@ -511,7 +511,7 @@ enum Snapshots {
             ("4-body-joined-feed-failed", at(.body, status: status()) {
                 $0.body = .joined
                 $0.app.boardFirmware = firmware
-                $0.app.firmwareWrite = .failed("plug Mochi's body into this Mac with a USB cable that carries data, then try again.")
+                $0.app.firmwareWrite = .failed("plug Mochi’s body into this Mac with a USB cable that carries data, then try again.")
             }),
             ("4-body-joined-no-voice", at(.body, status: status(voice: "none")) { $0.body = .joined }),
             // Debug mode asks where to live; then the desk, picked.

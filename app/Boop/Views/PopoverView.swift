@@ -85,10 +85,14 @@ struct FittedScroll<Content: View>: View {
     /// Its long list is open, so the steps between the first and the last
     /// would each lay the whole of it out to be no shorter.
     var whole = false
+    /// Too many rows for the window at any step: it scrolls, untried.
+    var long = false
     @ViewBuilder var content: Content
     /// Where the content ends, in the scroll view's own space.
     @ViewState private var bottom: CGFloat = 0
     private static var space: String { "fitted-scroll" }
+
+    private var steps: [Int] { long ? [] : whole && folds > 1 ? [0, folds] : Array(0...folds) }
 
     var body: some View {
         // All the room there is, whatever the content takes.
@@ -100,7 +104,7 @@ struct FittedScroll<Content: View>: View {
                 // their width from its content, which then wraps taller than
                 // its measure and is cut off at the bottom behind a bar.
                 ViewThatFits(in: .vertical) {
-                    ForEach(whole && folds > 1 ? [0, folds] : Array(0...folds), id: \.self) { step in
+                    ForEach(steps, id: \.self) { step in
                         content.environment(\.paneFold, step).fixedSize(horizontal: false, vertical: true)
                     }
                     ScrollView {

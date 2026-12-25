@@ -188,7 +188,8 @@ private struct NowSheet: View {
     @ObservedObject private var open = OpenDetails.shared
 
     var body: some View {
-        FittedScroll(folds: AgentList.steps.count - 1, whole: open.texts.contains(AgentList.moreKey)) {
+        let whole = open.texts.contains(AgentList.moreKey)
+        FittedScroll(folds: AgentList.steps.count - 1, whole: whole, long: whole && now.kind == .agents && now.listed.count > 10) {
             VStack(alignment: .leading, spacing: 0) {
                 if !now.asking.isEmpty { AskRows(model: model, sessions: now.asking) }
                 if !now.notices.isEmpty { NoticeStrip(notices: now.notices, foldKey: NoticeStrip.foldKey(model)) }
