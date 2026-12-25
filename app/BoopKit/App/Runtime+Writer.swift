@@ -122,6 +122,9 @@ extension Runtime {
                 return WriterAnswer.called(title, name: name, rests: rests)
             }
             words.doing = { [weak self] in self?.writerDoing(at: $0) }
+            words.looks = { [weak self] in
+                self.map { "\($0.name)'s gel is \(BuddyColor.of($0.core.config.color).name.lowercased())." }
+            }
             words.memory = { [weak self] in
                 guard let self else { return PageFields.Memory() }
                 return PageFields.Memory(knows: memory.written().notes.map(\.text),
@@ -396,7 +399,7 @@ extension Runtime {
         let wish = writerWish(e, face: face, at: now)
         var rng = SplitMix64(seed: UInt64(truncatingIfNeeded: e.seq) &* 31 &+ UInt64(truncatingIfNeeded: now))
         let sad = reply.heard == .sadNews || reply.heard == .frustrated || wish.facts.contains(.personSad)
-        let pick = NearestRecording.pick(line: line, sign: reply.sign, wish: wish, words: e.type == .said, gentle: sad, title: soul.calls,
+        let pick = NearestRecording.pick(line: line, sign: reply.sign, wish: wish, words: e.type == .said, heard: reply.heard, gentle: sad, title: soul.calls,
                                          lately: writerSaidLately, match: recordingMatch, in: core.config.pack, rng: &rng)
         writerSaidLately.say(pick.takes)
         return pick
@@ -670,6 +673,17 @@ extension Runtime {
         }
     }
 
+    /// Whether `line`, the answer to your words `e`, names an agent
+    /// whose request you answered meanwhile: it would send you to do what is
+    /// done.
+    func writerRequestOver(_ e: Event, _ line: String) -> Bool {
+        guard e.type == .said else { return false }
+        let line = line.lowercased()
+        return harness.log.events.reversed().prefix { $0.seq > e.seq }.contains { r in
+            r.type == .needsYou && r.phase == .end && r["agent"]?.string.map { line.contains($0.lowercased()) } == true
+        }
+    }
+
     /// The Moment a line about `e` belongs to, as its late thought.
     func writerKey(_ e: Event) -> Int { TranscriptView.key(e, harness.log.view(now: options.clock())) }
 
@@ -735,6 +749,9 @@ extension Runtime {
         if writerMomentOver(e) {
             return owed ? writerAlertFallBack("a newer moment has played") : options.log("writer: a newer moment has played, so its line is dropped")
         }
+        if writerRequestOver(e, reply.sign ?? line) {
+            return options.log("writer: what it says waits was answered meanwhile, so its line is dropped")
+        }
         // Company for work that has ended, or gone off the screen, is past.
         if kind == .work, writerWork(at: now)?.key != writerWorkKey {
             return options.log("writer: the work it speaks of is off the screen, so its line is dropped")
@@ -795,12 +812,13 @@ extension Runtime {
     }
 
     /// Whether the moment of `e` is over: a Moment about a newer event of
-    /// another kind has played since (a poke after the pick-up), so a line
-    /// about `e` would be about the past. Your words are owed an answer, so
-    /// only newer ones or your lock end theirs.
+    /// another kind has played since (a poke after the pick-up), or its
+    /// thread was closed, so a line about `e` would be about the past. Your words are
+    /// owed an answer, so only newer ones or your lock end theirs.
     func writerMomentOver(_ e: Event) -> Bool {
         let since = harness.log.events.reversed().prefix { $0.seq > e.seq }
         if e.type == .said { return since.contains { $0.type == .said || ($0.type == .lock && $0.phase == .start) } }
+        if let session = e.session, since.contains(where: { $0.type == .session && $0.phase == .end && $0.session == session }) { return true }
         let kinds = Dictionary(since.filter { $0.source != Event.harness }.map { ($0.seq, $0.kind) }) { a, _ in a }
         return since.contains { x in
             x.kind == Event.did && x.action == MomentOutput.outputName && x["by"]?.string != "mind"

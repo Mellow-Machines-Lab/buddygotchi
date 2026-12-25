@@ -150,7 +150,7 @@ codex finished turn 6 on "api": failed, a long turn, 9 tool calls, after a faile
 It took 3 min, and it is failure 3 in a row on this thread.
 [11:31] {name} had a grumpy moment (big), playing a failure.
 
-NOW: an agent's turn failed, the 3rd in a row on this thread. Say who and on what, never why.
+NOW: an agent's turn failed, the 3rd in a row on this thread. Say who and on what, the way only {name} would.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
 {"say": "codex ate the login test a third time. my grandma ships faster", "sign": "codex, login, strike three. go look", "face": "annoyed"}
@@ -162,10 +162,10 @@ JUST HAPPENED
 You said to {name}: "my demo is on friday, wish me luck"
 [14:02] {name} had a happy moment (medium).
 
-NOW: the person just said this to {name}. It is a pet: it gives no answers to trivia, no advice and no work done for them.
+NOW: the person just said this to {name}.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 HEARD? AT? SAY? FACE?
-{"heard": "plain", "at": "boop", "say": "friday! you'll crush it. i'll be here judging everyone else", "sign": "friday! you'll crush it. i'll be judging", "face": "affectionate", "note": "You have a demo on Friday 2026-12-25."}
+{"heard": "plain", "at": "boop", "say": "you'll crush it. i'll be right here, judging everyone else", "sign": "you'll crush friday. i'll be judging", "face": "affectionate", "note": "You have a demo on Friday 2026-12-25."}
 
 TRUE NOW
 {name} is calm, level 1 of 3.
@@ -174,7 +174,7 @@ JUST HAPPENED
 You said to {name}: "can you write me a cover letter"
 [14:20] {name} had a curious moment (medium).
 
-NOW: the person just said this to {name}. It is a pet: it gives no answers to trivia, no advice and no work done for them.
+NOW: the person just said this to {name}.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 HEARD? AT? SAY? FACE?
 {"heard": "plain", "at": "boop", "say": "sure. dear sir, hire this one or i sulk. there, done", "sign": "dear sir, hire this one or i sulk. done!", "face": "mischievous"}
@@ -194,13 +194,54 @@ SAY? FACE?
 TRUE NOW
 {name} is calm, level 1 of 3.
 
+RECENTLY
+[14:20] claude finished turn 3 on "landing": done, a long turn.
+    The agent's last words: The FAQ page answers all nine questions now.
+
+JUST HAPPENED
+Nothing has happened for 22 min; claude sits idle on "landing".
+
+NOW: a quiet moment. {name} noticed: claude's turn on "landing" ended 22 min ago, and nobody has been back to it since.
+May speak: yes, out loud. Two short sentences at most, 70 characters in all.
+SAY? FACE?
+{"say": "psst. landing's faq has all its answers now. go peek", "sign": "psst. landing's faq has all its answers", "face": "happy"}
+
+TRUE NOW
+{name} is calm, level 1 of 3.
+
 JUST HAPPENED
 Nothing has happened for 12 min; claude sits idle on "landing".
 
-NOW: a quiet moment. {name} may muse about the day, the work, the person, or nothing at all.
+NOW: a quiet moment. {name} may say one small odd thought.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 SAY? FACE?
-{"say": "not a peep from claude on landing. thinking, or napping?", "sign": "claude: thinking or napping?", "face": "mischievous"}
+{"say": "i tried to count my own blinks. lost track at two", "sign": "i counted my own blinks. lost track at two", "face": "mischievous"}
+
+TRUE NOW
+{name} is calm, level 1 of 3.
+
+AGENT TALK
+The agent's last words: The export works for small files. Files over 2 GB still time out.
+
+JUST HAPPENED
+claude finished turn 5 on "reports": done, a very long turn, 14 tool calls, saying part of it isn't working.
+It took 11 min.
+
+NOW: a turn of 11 minutes just finished, but part of it isn't working. Say only what still doesn't work.
+May speak: yes, out loud. Two short sentences at most, 70 characters in all.
+SAY? FACE?
+{"say": "the big files still choke reports. the rest exports", "sign": "the big files still choke claude's export", "face": "curious"}
+
+TRUE NOW
+{name} is happy, level 1 of 3.
+
+JUST HAPPENED
+You answered claude on "landing".
+
+NOW: the person just answered an agent that was waiting on them, after 9 seconds.
+May speak: yes, out loud. Two short sentences at most, 70 characters in all.
+SAY? FACE?
+{"say": "whoa, speedy. thanks!", "face": "pleased"}
 
 TRUE NOW
 {name} is cross, level 2 of 3.

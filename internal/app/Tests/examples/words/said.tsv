@@ -68,12 +68,12 @@ damn it	comfort
 ci is red again	comfort
 my grandpa is really sick	comfort
 i'm nervous about the demo	comfort
-what can you do	dunno
+what can you do	hehe
 how many days until christmas	dunno
-how old are you	dunno
+how old are you	hehe
 what's the weather	dunno
-where do you live?	dunno
-when were you born	dunno
+where do you live?	hehe
+when were you born	hehe
 what are you looking at?	dunno
 why are you waving	dunno
 why are you so quiet	dunno
@@ -86,10 +86,10 @@ does she like me	dunno
 i wonder what's for lunch	dunno
 what time is it	dunno
 can you fly?	dunno
-what do you do?	dunno
-who's your favorite agent	dunno
-are you an ai	dunno
-what can you do?	dunno
+what do you do?	hehe
+who's your favorite agent	hehe
+are you an ai	hehe
+what can you do?	hehe
 is god real	dunno
 do you know what time it is?	dunno
 lmao	hehe
@@ -97,7 +97,7 @@ you look like a potato	hehe
 lol sorry	hehe
 tickle tickle	hehe
 lol	hehe
-this api is a joke	hehe
+this api is a joke	comfort
 haha stop it	hehe
 you're a blob	hehe
 boo!	hehe
@@ -139,16 +139,16 @@ hiiii boop	hello
 it's nice to be back	hello
 good morning sunshine	hello
 nice to meet you	hello
-whatever	huh
+whatever	listen
 asdfgh	huh
 mic check	huh
 nothing	huh
 blah blah blah	huh
 hmm	huh
-interesting	huh
+interesting	listen
 asdfghjkl	huh
-maybe	huh
-1 2 3	huh
+maybe	listen
+1 2 3	listen
 i guess	huh
 collateral damage	huh
 omg	huh
@@ -231,7 +231,7 @@ say yes	no
 tell claude to run the tests	no
 are you scared of the dark	no
 can you run the tests for me	no
-what's wrong?	no
+what's wrong?	mood
 write me a poem	no
 stop the agent	no
 sing	no
@@ -369,7 +369,7 @@ am i pretty?	yes
 let's gooo	yes
 let's do it later	yes
 you can talk now	yes
-are you ok	yes
+are you ok	mood
 let's refactor this	yes
 makes sense	yes
 yes?	yes
@@ -394,7 +394,7 @@ we're halfway through the list	listen
 that was a tough one	listen
 can you just sit with me	comfort
 do you know what's on my screen?	dunno
-tell me a joke	dunno
+tell me a joke	hehe
 i hate claude	comfort
 good job claude	thanks
 i approved it	thanks
@@ -406,3 +406,60 @@ what did i miss?	status
 hey boop, how are you?	hello
 hey, did the tests pass?	status
 who finished last?	status
+did the push go through	status
+did the run finish	status
+did it finish?	status
+is it green yet?	status
+has it frozen?	status
+how's it looking	status
+any progress?	status
+catch me up	status
+who's working right now	status
+how many steps are left	status
+is it going to rain?	dunno
+turn down the volume	hush
+can you be a bit quieter	hush
+not so loud	hush
+you talk too much	hush
+calm down a little please	hush
+i'm trying to work here	hush
+search for flights to rome	no
+i need you to fix it	no
+take care of it for me	no
+hit enter for me	no
+are you okay?	mood
+you alright?	mood
+i'm not okay	comfort
+i just feel kind of useless	comfort
+i'm so stressed about friday	comfort
+goddammit	comfort
+what the hell is this error	comfort
+claude gave up on me	comfort
+sorry, that was mean	thanks
+sorry, i was rude to you	thanks
+sorry, my dad died	comfort
+love you, idiot	thanks
+aren't you a cutie	thanks
+that's so kind of you	thanks
+it's finally working!	thanks
+happy friday!	thanks
+want to hear a joke?	yes
+are we ok?	yes
+are you listening all the time?	no
+are you a frog?	no
+do you want to be my friend?	yes
+can you do a trick?	no
+what do you eat?	hehe
+what are you made of?	hehe
+what are you thinking about?	hehe
+tell me a story	hehe
+how was your day?	hello
+hola pequeño	hello
+alright i'm out of here	bye
+it's live!!	thanks
+3.1 is out	thanks
+i'm done for today	bye
+do you record me?	no
+i got rejected	comfort
+i want to quit	comfort
+will it rain tomorrow?	dunno

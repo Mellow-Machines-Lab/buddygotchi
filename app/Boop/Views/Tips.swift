@@ -93,8 +93,8 @@ private struct Explained: ViewModifier {
     }
 }
 
-/// A page of Settings: its title on the glass, with Boop beside it on the
-/// paper's edge, and its rows on the paper. Boop acts out the row you point
+/// A page of Settings: its title on the scene, with Boop beside it on the
+/// page's edge, and its rows on the page. Boop acts out the row you point
 /// at, and stays where it is.
 struct SettingsPage<Content: View>: View {
     @ObservedObject var model: AppModel
@@ -115,7 +115,7 @@ struct SettingsPage<Content: View>: View {
                 DeskHeader(title: title, back: model.goBack, besideBoop: scene.sits).disabled(waiting)
                 if look == nil, let tip = pointed.tip {
                     Text(tip.words(model.name, tool: model.status?.settings.writer?.title ?? "Claude Code"))
-                        .font(.deskSub).foregroundStyle(Theme.nightSoft)
+                        .font(.deskSub).foregroundStyle(Theme.skySoft)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(width: 192, alignment: .leading)
                         .padding(.leading, 36).padding(.top, 44)

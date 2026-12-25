@@ -1,0 +1,12 @@
+{
+  "name": "One word of its name is enough for a thread",
+  "case": "Two threads work, checkout-form and docs-site. The person asks about \"checkout\", then \"docs\", and gets that thread's time. An ordinary word names neither, so both are counted.",
+  "why": "StatusReply.ownWords and words.md's [common]",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "checkout-form"},
+    {"event": "turn started", "at": "2m", "session": "s2", "workspace": "docs-site"},
+    {"event": "said", "at": "5m10s", "words": "how's the checkout going?", "expect": {"move": "status", "sign": "checkout: 5 min in"}},
+    {"event": "said", "at": "6m10s", "words": "is docs done?", "expect": {"move": "status", "sign": "4 min in"}},
+    {"event": "said", "at": "7m10s", "words": "how is the work going?", "expect": {"move": "status", "sign": "2 working"}}
+  ]
+}

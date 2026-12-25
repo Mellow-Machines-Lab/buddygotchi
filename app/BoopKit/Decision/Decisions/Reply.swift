@@ -66,9 +66,10 @@ extension MomentOutput {
         case "yes": (.yes, [.youSpoke])
         // Turning down what you asked it to do isn't answering a question.
         case "no": (.no, tags.contains("request") ? [.youSpoke, .requested] : [.youSpoke])
-        case "dunno": (.unsure, [.youSpoke, .asked])
+        // "Maybe" is an answer to a yes or no question, not to "what time is it?".
+        case "dunno": (.unsure, tags.contains("maybe") ? [.youSpoke, .asked, .askedYesNo] : [.youSpoke, .asked])
         case Self.listenReply: (.yes, [.youTold])
-        case "hello": (.greet, [.greeted])
+        case "hello": (.greet, tags.contains("greet") ? [.greeted, .saidHi] : [.greeted])
         case "bye": (.greet, night || tags.contains("sleep") || (tags.contains("night") && !working) ? [.youLeave, .night] : [.youLeave])
         case "thanks" where tags.contains("luck"): (.cheer, [.luck])
         case "thanks" where tags.contains("holiday"): (.cheer, [.goodNews])
@@ -76,7 +77,10 @@ extension MomentOutput {
         case "thanks" where tags.contains("sorry"): (.thanks, [.sorry])
         case "thanks" where tags.contains("thanked"): (.thanks, [.thanked])
         case "thanks": (.thanks, tags.contains("loved") ? [.praised, .loved] : [.praised])
-        case "comfort": (.comfort, [.personSad])
+        case "comfort" where tags.contains("code"): (.complain, [.personFedUp])
+        case "comfort": (.comfort, tags.contains("worn") ? [.personSad, .personWorn] : [.personSad])
+        // Its own answer to what it is: a giggle, never "good one".
+        case "hehe" where tags.contains("about"): (.tease, [.playful])
         case "hehe": (.tease, [.playful, .joked])
         case "ouch": (.complain, [.rude])
         case "status": (.report, working ? [.askedStatus, .agentsWork] : [.askedStatus])

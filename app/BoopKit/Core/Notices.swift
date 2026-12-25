@@ -94,8 +94,8 @@ public enum Notices {
             .map { t in
                 let span = Narration.span(ms: m.at - t.since).short, name = Core.shortName(t.name, among: m.names, columns: maxNameColumns)
                 return Notice(kind: kind, key: prefix + t.key,
-                              fact: "\(t.agent)'s turn on \"\(BoardState.clip(t.name))\" ended \(span) ago, and nothing has happened there since",
-                              short: "\(name) idle \(span)", thread: name)
+                              fact: "\(t.agent)'s turn on \"\(BoardState.clip(t.name))\" ended \(span) ago, and nobody has been back to it since",
+                              short: Narration.fit(["\(name), \(span) ago"], name: "") ?? "\(span) ago", thread: name)
             }
     }
 

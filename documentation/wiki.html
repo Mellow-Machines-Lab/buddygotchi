@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 22adc90a162933e2 -->
+<!-- Made from the Markdown pages beside it by `make -C internal wiki`: edit those. sources: 7f79371c52bf2483 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -668,7 +668,7 @@ asks that wait for you. Boop never asks while you are in the middle of work, on 
 </tr>
 <tr>
 <td class="wrap">One that says part of it isn't working, or that it can't tell</td>
-<td>Small, with no cheer</td>
+<td>Small, with no cheer, and &quot;not all done yet&quot;. After 5 minutes of work, Lively says what is left</td>
 </tr>
 <tr>
 <td class="wrap">A win after a prompt of yours that sounded fed up</td>
@@ -933,12 +933,12 @@ confetti.</p>
 <tr>
 <td><strong>Cross</strong>, three levels</td>
 <td>A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level</td>
-<td>One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks or any finished turn takes off one</td>
+<td>One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks, your good news or any finished turn takes off one</td>
 </tr>
 <tr>
 <td><strong>Sad</strong>, three levels</td>
 <td>Rude words, sad news, a very long turn that fails, an agent that gives up</td>
-<td>One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or a win of a minute or more takes off one</td>
+<td>One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one</td>
 </tr>
 <tr>
 <td><strong>Lonely</strong>, three levels</td>
@@ -1121,7 +1121,11 @@ writer then answers in its own words.</p>
 <tbody>
 <tr>
 <td class="wrap">&quot;what's claude doing?&quot;, &quot;did the tests pass?&quot;, &quot;how's the checkout going?&quot;</td>
-<td>Looks it up. &quot;tests failed&quot;, &quot;checkout: done!&quot;</td>
+<td>Looks it up. &quot;claude: 3/7 done&quot;, &quot;tests failed&quot;, &quot;checkout: done!&quot;. One word of a thread's name is enough</td>
+</tr>
+<tr>
+<td class="wrap">&quot;is it finished?&quot;, &quot;how much longer?&quot; while it works</td>
+<td>How far it is: its to-do list, else its minutes. Never an old check's result</td>
 </tr>
 <tr>
 <td class="wrap">&quot;who needs me?&quot;, &quot;what should I look at?&quot;</td>
@@ -1134,6 +1138,10 @@ writer then answers in its own words.</p>
 <tr>
 <td class="wrap">&quot;not now&quot;, &quot;in a minute&quot; while an agent waits</td>
 <td>&quot;ok. later&quot;, with no sound</td>
+</tr>
+<tr>
+<td class="wrap">&quot;bye&quot; while an agent waits</td>
+<td>&quot;psst, one waits&quot;</td>
 </tr>
 <tr>
 <td class="wrap">&quot;shh&quot;, or only &quot;stop&quot;</td>
@@ -1160,12 +1168,12 @@ writer then answers in its own words.</p>
 <td>Comforts you, and is sad with you. &quot;*hug*&quot;</td>
 </tr>
 <tr>
-<td class="wrap">&quot;I'm tired&quot;</td>
-<td>Comforts you, and keeps its own mood</td>
+<td class="wrap">&quot;I'm tired&quot;, &quot;I'm nervous&quot;</td>
+<td>Comforts you, tells you to go slowly, and keeps its own mood</td>
 </tr>
 <tr>
 <td class="wrap">&quot;ugh, this bug&quot;</td>
-<td>Is on your side. &quot;u got this&quot;</td>
+<td>Grumbles along, on your side. &quot;u got this&quot;</td>
 </tr>
 <tr>
 <td class="wrap">&quot;hi&quot;, &quot;how are you?&quot;, &quot;who are you?&quot;</td>
@@ -1181,7 +1189,11 @@ writer then answers in its own words.</p>
 </tr>
 <tr>
 <td class="wrap">&quot;we did it&quot;, &quot;wish me luck&quot;</td>
-<td>Cheers. &quot;you got this!&quot;</td>
+<td>Cheers. &quot;you got this!&quot; While it is cross or sad: &quot;ok, nice&quot;. It lifts Boop a level, but only a sorry gets &quot;I forgive you&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;what do you eat?&quot;, &quot;how old are you?&quot;</td>
+<td>Its own small answer. &quot;ur bugs. yum&quot;, &quot;old as goo&quot;</td>
 </tr>
 <tr>
 <td class="wrap">&quot;dance&quot;, &quot;roll over&quot;</td>
@@ -1316,9 +1328,16 @@ a recording fills in.</p>
 </svg></div>
 <p>In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
 that means the same, which the writer picks from a few that are true right then. When none does,
-you hear a little sound that suits the face, never words that say something else. A recording just
+you hear a little sound that suits the face, never words that say something else. A recording thanks
+you, laughs or pities you only when your words did, or its face laughs. A recording just
 said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.</p>
+<p>What it finds to say in a quiet moment is what an agent finished and you haven't gone back to, told
+once, or a silly little thought of its own. That it is quiet is no news. Left alone for hours it keeps
+itself busy, and only now and then asks for you. When an agent fails again and again, the tease is
+for the agent, and you get it easy. When you answer an agent, it
+thanks or teases <em>you</em>, or says nothing. A line about something that is over by the time it is written,
+a thread you closed or an agent you answered, is dropped.</p>
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
 <div class="table"><table>
@@ -1337,7 +1356,7 @@ Codex plan. We have not yet measured how much.</p>
 </tr>
 <tr>
 <td>Always, the work</td>
-<td>A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up</td>
+<td>A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up</td>
 <td>At once</td>
 </tr>
 <tr>
@@ -1588,12 +1607,14 @@ menu-bar face says the same news in a few words beside it.</p>
 <figure><img src="media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a big Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"><figcaption><strong>An agent needs you.</strong> The others dim until you answer.</figcaption></figure>
 <figure><img src="media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"><figcaption><strong>An agent is done.</strong> It says so, then goes quiet.</figcaption></figure>
 </div>
-<p><strong>The window</strong> opens when you click the face. A live Boop sits on black glass at the top. Under
-it is a sheet of paper with three tabs.</p>
+<p><strong>The window</strong> opens when you click the face. A live Boop sits at the top, in front of its own
+colour. Under it is a page with three tabs: Now, your Boop by its name, and World. The whole window
+follows the colour you pick for Boop, so a berry one has a berry window. While an agent needs you,
+the top turns amber and says who.</p>
 <div class="shots">
-<figure><img src="media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"><figcaption><strong>Now.</strong> Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. This Boop's owner calls it Mochi.</figcaption></figure>
-<figure><img src="media/popover-boop.png" width="170" alt="The Boop tab: lonely, say hi or give it a stroke, level 7, 52 XP today and a ring for each of the last seven days"><figcaption><strong>Boop.</strong> How close it feels, its level, today's XP, and the last seven days.</figcaption></figure>
-<figure><img src="media/popover-world.png" width="170" alt="The World tab: a globe and a league"><figcaption><strong>World.</strong> Other people's Boops, today's list and the weekly league.</figcaption></figure>
+<figure><img src="media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"><figcaption><strong>Now.</strong> Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. Each one at work sits at its desk and does that job; the ones that rest share a line. This Boop's owner calls it Mochi.</figcaption></figure>
+<figure><img src="media/popover-boop.png" width="170" alt="Mochi's own tab: level 7, 102 XP today, a ring for each of the last seven days, its medals and Close to you"><figcaption><strong>Your Boop.</strong> Its level, today's XP, the last seven days, its medals, and how close it feels.</figcaption></figure>
+<figure><img src="media/popover-world.png" width="170" alt="The World tab: a globe, and a league with each one's own coloured Boop"><figcaption><strong>World.</strong> Other people's Boops in their own colours, today's list and the weekly league.</figcaption></figure>
 </div>
 <p>The one strong button in the window is <strong>Open</strong>, because the useful thing Boop can do is take you
 to the agent.</p>
@@ -1620,7 +1641,7 @@ to the agent.</p>
 </tr>
 <tr>
 <td>Works</td>
-<td>Its current step, or &quot;Working for 12 minutes&quot;</td>
+<td>Its current step, or &quot;Working for 12 minutes&quot;. At its desk, on its own light: running, typing, looking or waiting, as the board shows it</td>
 <td>Awake on its own light</td>
 </tr>
 <tr>
@@ -1640,7 +1661,7 @@ to the agent.</p>
 </tr>
 <tr>
 <td>Rests</td>
-<td>&quot;Resting for 2 hours&quot;</td>
+<td>&quot;Resting for 2 hours&quot;. While another works, two or more share a line with only their names; click it for each</td>
 <td>Asleep</td>
 </tr>
 </tbody>
@@ -1790,7 +1811,7 @@ Boop waits until it really hears from one. &quot;Heard you!&quot;</p>
 <p>Each permission is asked at the moment it makes sense. Nothing goes to the world before you say
 yes to it. At the end the window shrinks into the menu bar, and the new face there blinks twice.</p>
 <div class="shots wide">
-<figure><img src="media/setup-hello.png" width="260" alt="The first page: Boop on black glass says Hi! I'm a Boop"><figcaption><strong>Act 1.</strong> Hello.</figcaption></figure>
+<figure><img src="media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm a Boop"><figcaption><strong>Act 1.</strong> Hello.</figcaption></figure>
 <figure><img src="media/setup-lessons.png" width="260" alt="Four lessons: tap my screen, press my button, when my top line turns amber tap me, hold my button and talk"><figcaption><strong>Act 5.</strong> You learn it by doing it.</figcaption></figure>
 <figure><img src="media/setup-soul.png" width="260" alt="Seven personalities to pick from: Classic, Menace, Softie, Grump, Hype Man, Smart Mouth, Drill Sergeant"><figcaption><strong>Act 9.</strong> Who should it be?</figcaption></figure>
 </div>
@@ -1866,10 +1887,18 @@ jump from one pose to another.</li>
 </ul>
 <p>A small detail earns its place only if it tells you something you would not know otherwise, it
 lives in the place that owns that kind of thing, and you can see it from your chair.</p>
-<p>The Mac app adds a few habits of its own: words sit on paper and Boop on glass. Rows run the full
-width with a hairline between them, and only an offer or a choice has a box. A row that needs you is
-amber from edge to edge. Each page has one strong button, and a page with nothing to say
-says nothing.</p>
+<p>The Mac app adds a few habits of its own:</p>
+<ul>
+<li><strong>Boop's colour is the window's.</strong> The scene, the page's tint, its ink and its bars all turn with
+the colour you pick (<code>Tint</code>). Amber, sage, clay and the medals mean the same on any Boop, so they
+never turn. The stack and the menu bar stay black, as the board is.</li>
+<li><strong>One typeface,</strong> SF Pro Rounded, at every size.</li>
+<li><strong>Few boxes.</strong> Rows run the full width with a hairline between them, and only an offer or a choice
+has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber from edge
+to edge.</li>
+<li><strong>Small Boops say something.</strong> One is at its desk only when its agent is at work.</li>
+<li><strong>Each page has one strong button,</strong> and a page with nothing to say says nothing.</li>
+</ul>
 <h3 id="ui-words">How it talks to you</h3>
 <p>Every string is short and warm, and sounds like a friend and not a manual. There are no numbers
 that are not needed, no jargon except &quot;XP&quot;, and few exclamation marks.</p>
@@ -5167,7 +5196,7 @@ place and size.</p>
 <tr>
 <td class="wrap">The Mac app: window, stack, menu bar</td>
 <td><span class="tag">built, try by hand</span></td>
-<td>New on 2026-12-24. Every page is drawn and checked by <code>Boop --snapshots</code>, and the stack is worked in its real window by <code>make -C internal body</code>. Not yet lived with for a day. Other people's Boops come onto the globe once the world's server that sends their <code>utc_offset</code> is deployed.</td>
+<td>New on 2026-12-24, and in Boop's own colour since 2026-12-25. Every page is drawn and checked by <code>Boop --snapshots</code>, and the stack is worked in its real window by <code>make -C internal body</code>. Not yet lived with for a day. Other people's Boops come onto the globe once the world's server that sends their <code>utc_offset</code> is deployed.</td>
 </tr>
 <tr>
 <td class="wrap">The board's UI review</td>

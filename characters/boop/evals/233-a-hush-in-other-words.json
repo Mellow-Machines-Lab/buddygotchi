@@ -1,0 +1,11 @@
+{
+  "name": "A hush in other words is a hush",
+  "case": "\"Not so loud\", said while Boop is calm, hushes it: it zips its lips and says nothing. The finish after it is silent too.",
+  "why": "words.md's hush rows",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "can you be a bit quieter", "expect": {"move": "hush", "said": "none"}},
+    {"event": "turn started", "at": "2m"},
+    {"event": "turn finished", "at": "4m", "expect": {"said": "none"}}
+  ]
+}

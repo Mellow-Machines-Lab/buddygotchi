@@ -12,7 +12,7 @@ struct SettingsPane: View {
 
     var body: some View {
         let trouble = model.boardTrouble
-        SettingsPage(model: model, title: "Settings", folds: 1, foot: "") {
+        SettingsPage(model: model, title: "Settings", folds: 2, foot: "") {
             if let trouble { NoticeBox(notice: trouble) }
             if model.status != nil {
                 if !lively, trouble == nil { offer }
@@ -104,33 +104,32 @@ extension AppModel {
     }
 }
 
-/// Where your agents show: down the side of the screen, or in the menu bar alone.
+/// Where your agents show: down the side of the screen, or in the menu bar
+/// alone, in one picture of your desktop.
 private struct ShowMyAgents: View {
     @ObservedObject var model: AppModel
     @Environment(\.paneFold) private var fold
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.gapSnug) {
-            Text("Show my agents").font(.deskHeading).accessibilityAddTraits(.isHeader)
-            HStack(spacing: Theme.gapMid) {
-                tile("On the side", stack: true, tip: .side)
-                tile("Menu bar only", stack: false, tip: .menu)
+        let on = model.status?.settings.stack.on == true
+        VStack(spacing: 10) {
+            TinyDesktop(stack: on, color: model.color, size: fold < 2 ? 1 : 0.6)
+                .animation(.boopSettle, value: on)
+            HStack(spacing: Theme.gapTight) {
+                choice("On the side", on, tip: .side) { model.change { $0.stack.on = true } }
+                choice("Menu bar only", !on, tip: .menu) { model.change { $0.stack.on = false } }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Show my agents")
     }
 
-    private func tile(_ title: String, stack: Bool, tip: Tip) -> some View {
-        let on = model.status?.settings.stack.on == stack
-        return Button { model.change { $0.stack.on = stack } } label: {
-            VStack(spacing: Theme.gapTight) {
-                TinyDesktop(stack: stack, color: model.color).frame(height: fold == 0 ? 74 : 40)
-                Text(title).font(on ? .deskRowStrong : .deskRow).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
-                    .padding(.bottom, 1)
-            }
-            .padding(5)
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(on ? Theme.ring : Theme.hairline, lineWidth: on ? 2 : 1))
-            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+    private func choice(_ title: String, _ on: Bool, tip: Tip, pick: @escaping () -> Void) -> some View {
+        Button { withAnimation(.boopSettle) { pick() } } label: {
+            Text(title).font(.deskTab.weight(on ? .bold : .semibold)).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+                .frame(maxWidth: .infinity).frame(height: Theme.buttonTall)
+                .chosen(on)
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .explains(tip)
@@ -138,45 +137,51 @@ private struct ShowMyAgents: View {
     }
 }
 
-/// A desktop the size of a stamp, with its agents down the side or none.
+/// A small desktop, with its agents down the side or none.
 private struct TinyDesktop: View {
     let stack: Bool
     let color: Int
+    /// Smaller, with little room on the page.
+    var size: CGFloat = 1
 
     var body: some View {
         LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
                                .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
-        .overlay(alignment: .top) { Color(hex: "#F6EFF3").frame(height: 11) }
+        .overlay(alignment: .top) { Color(hex: "#F6EFF3").frame(height: 15 * size) }
         // Over the desktop, never making it taller.
-        .overlay(alignment: .topLeading) { window.padding(.leading, Theme.gap).padding(.top, 22) }
-        .overlay(alignment: stack ? .trailing : .topTrailing) {
+        .overlay(alignment: .topLeading) { window.padding(.leading, 52 * size).padding(.top, 34 * size) }
+        .overlay(alignment: .topTrailing) {
             if stack {
-                VStack(spacing: 2) { ForEach(0..<3) { i in CutBoop(look: i < 2 ? .awake : .asleep, color: color, width: 15) } }
-                    .padding(Theme.gapTight)
-                    .background(Theme.night, in: UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8))
-                    .padding(.top, 11)
+                VStack(spacing: 3 * size) { ForEach(0..<3) { i in CutBoop(look: i < 2 ? .awake : .asleep, color: color, width: 30 * size) } }
+                    .fixedSize()
+                    .padding(.vertical, 10 * size).padding(.horizontal, 8 * size)
+                    .background(Theme.night, in: UnevenRoundedRectangle(topLeadingRadius: 13 * size, bottomLeadingRadius: 13 * size, style: .continuous))
+                    .padding(.top, 26 * size)
+                    .transition(.move(edge: .trailing))
             } else {
                 Image(nsImage: MenuBarIcon.image(.open)).renderingMode(.template).resizable().scaledToFit()
-                    .foregroundStyle(Theme.night).frame(height: 8)
-                    .padding(.trailing, 42).padding(.top, 1.5)
+                    .foregroundStyle(Theme.night).frame(height: 11 * size)
+                    .padding(.trailing, 60 * size).padding(.top, 2 * size)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .frame(height: 138 * size)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityHidden(true)
     }
 
     /// An agent's window: a few lines of its work.
     private var window: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Capsule().fill(Color(hex: "#596178")).frame(width: 34, height: 3)
-            Capsule().fill(Color(hex: "#3C4356")).frame(width: 52, height: 3)
-            Capsule().fill(Color(hex: "#3C4356")).frame(width: 44, height: 3)
+        VStack(alignment: .leading, spacing: 9 * size) {
+            Capsule().fill(Color(hex: "#596178")).frame(width: 70 * size, height: 5 * size)
+            Capsule().fill(Color(hex: "#3C4356")).frame(width: 112 * size, height: 5 * size)
+            Capsule().fill(Color(hex: "#3C4356")).frame(width: 92 * size, height: 5 * size)
+            Capsule().fill(Color(hex: "#3C4356")).frame(width: 50 * size, height: 5 * size)
         }
-        .padding(.leading, 7).padding(.top, 10)
-        .frame(width: 80, height: 40, alignment: .topLeading)
+        .padding(.leading, 14 * size).padding(.top, 16 * size)
+        .frame(width: 176 * size, height: 86 * size, alignment: .topLeading)
         .background(Color(hex: "#20242F"))
-        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 4, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 8 * size, style: .continuous))
+        .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 6 * size, y: 4 * size)
     }
 }
 

@@ -19,6 +19,9 @@ public enum MoodRules {
         case kindWords = "kind words"
         /// Praise for the work, which is kind words too.
         case praise
+        /// The person's own good news, or a wish for luck: it cheers Boop,
+        /// but is no making up, so its own answer stays.
+        case goodNews = "good news"
         /// The person saying sorry to Boop, or taking back what they said.
         case sorry
         /// The person thanking the agent.
@@ -84,7 +87,7 @@ public enum MoodRules {
             (.missesYou, "lonely"),
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixedAtLast, "proud"),
-            (.checkFixed, "happy"), (.kindWords, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
+            (.checkFixed, "happy"), (.kindWords, "happy"), (.goodNews, "happy"), (.longDone, "happy"), (.veryLongDone, "happy"), (.thanks, "happy"), (.back, "happy"),
             // One failed check is how work goes, and how a test written
             // first starts; two quick pokes are a habit, not an attack. Each
             // gets a face, and the mood holds. The next is one too many.
@@ -100,7 +103,7 @@ public enum MoodRules {
         + row("focused", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
             (.checkFixed, "proud"), (.longDone, "proud"),
-            (.veryLongDone, "happy"), (.kindWords, "happy"), (.thanks, "happy"),
+            (.veryLongDone, "happy"), (.kindWords, "happy"), (.goodNews, "happy"), (.thanks, "happy"),
             (.turnFailed, "cross"), (.threePokes, "cross"),
         ])
         + row("proud", [
@@ -108,7 +111,7 @@ public enum MoodRules {
             (.turnFailed, "cross"), (.threePokes, "cross"),
             (.frustrated, "focused"),
         ])
-        + makeUp("cross", [(.sorry, 2), (.thanks, 1), (.kindWords, 1), (.stroke, 1)])
+        + makeUp("cross", [(.sorry, 2), (.thanks, 1), (.kindWords, 1), (.goodNews, 1), (.stroke, 1)])
         + row("cross", [
             (.gaveUp, "sad"), (.veryLongFailed, "sad"), (.sadNews, "sad"), (.rudeWords, "sad"),
         ])
@@ -122,14 +125,14 @@ public enum MoodRules {
         + [Move(from: "cross", cue: .checkFailed, to: "focused", upTo: 2)]
         // An upset ends in calm, never straight in happy: happy needs a
         // new good thing. A big win eases a sad mood too, a step.
-        + makeUp("sad", [(.sorry, 2), (.kindWords, 1), (.thanks, 1), (.stroke, 1), (.checkFixed, 1),
+        + makeUp("sad", [(.sorry, 2), (.kindWords, 1), (.goodNews, 1), (.thanks, 1), (.stroke, 1), (.checkFixed, 1),
                           (.longDone, 1), (.veryLongDone, 1)])
         + row("sad", [
             (.threePokes, "cross"),
         ])
         + row("lonely", [
             (.veryLongFailed, "sad"), (.gaveUp, "sad"),
-            (.kindWords, "happy"),
+            (.kindWords, "happy"), (.goodNews, "happy"),
         ])
     }()
 

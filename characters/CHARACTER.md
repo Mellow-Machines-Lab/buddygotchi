@@ -416,7 +416,12 @@ and how a "not" turns a word round. Code knows these rules and no phrase.
 
 The tags after the reply pick its sign in `sign-lines/replies.md`, its recording,
 its face and what it does to the mood. For example, `[comfort sad]` makes Boop
-sad with you, and `[comfort code]` puts it on your side against the work.
+sad with you, `[comfort worn]` lets it say "slowly", and `[comfort code]` puts
+it on your side against the work, with a grumble. `[hehe about food]` is its own
+answer to what it eats: the sign says it, and the voice only giggles.
+
+A thread is named by its whole name, or by one word of it that is no ordinary
+word. The ordinary ones are in `[common]` and in the sets.
 
 With no row, a question gets a shrug (`dunno`), a few plain words an "mm-hm"
 (`listen`), and the rest a `huh`. To teach Boop a phrase, add it to the row that
@@ -427,7 +432,7 @@ fits, and to `internal/app/Tests/examples/words/said.tsv`.
 **Replies.** When you talk to Boop, its answer is one of 11 replies: yes, no,
 huh, hello, bye, thanks, ouch, comfort, hehe, status or hush. A line's first
 tag is the reply, and more tags narrow it: `[hello morning] morning!`,
-`[bye working] i got this`. While Boop is cross, sad or lonely, a `low` line
+`[bye working] i got this`, `[bye waiting] psst, one waits`. While Boop is cross, sad or lonely, a `low` line
 beats the plain ones: `[hello low] oh. hi.` in place of "hi hi!". The tags of
 your words' row in `words.md` narrow it too: good news gets a `news` line,
 `[thanks news] go you!`, and a sorry a `sorry` one. A `huh` plays as `dunno` at
@@ -500,7 +505,8 @@ A swear plays only when failures pile up, and only for a soul that swears.
 
 **Under a line of the writer's** (`NearestRecording`) the writer is shown a few takes
 that are true and copies one, or a take that means the line is found, or else a sound
-plays. Which sounds is the labels' to say: `written_bright`, `written_soft` and
+plays. To your words, a take that needs `praised`, `joked`, `playful` or `person_sad`
+must agree with how the writer read them (`heard`), or with a face that laughs. Which sounds is the labels' to say: `written_bright`, `written_soft` and
 `written_cross` in `needs` are the three kinds of face a line may have.
 
 A new voice file is a new version. A board whose card has the old one stays

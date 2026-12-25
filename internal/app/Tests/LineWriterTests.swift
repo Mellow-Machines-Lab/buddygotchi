@@ -290,13 +290,20 @@ final class LineWriterTests: XCTestCase {
         }
         XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: failed(2, inARow: 2), name: "Pip"))
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(2, inARow: 3), name: "Pip")?.moment,
-                       "an agent's turn failed, the 3rd in a row on this thread. Say who and on what, never why")
+                       "an agent's turn failed, the 3rd in a row on this thread. Say who and on what, the way only Pip would: the count alone is no line. Never why")
         // A failed turn of 5 to 10 minutes is routine too; one of ten or more, or the third in a row, isn't.
         XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: failed(7, inARow: 1), name: "Pip"))
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(12, inARow: 1), name: "Pip")?.moment,
                        "an agent's turn failed after 12 minutes of work")
         XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: failed(7, inARow: 4), name: "Pip")?.moment,
-                       "an agent's turn failed, the 4th in a row on this thread. Say who and on what, never why")
+                       "an agent's turn failed, the 4th in a row on this thread. Say who and on what, the way only Pip would: the count alone is no line. Never why")
+        // Work that came out only in part: from five minutes on, what is left is worth a line.
+        let partly = { (ms: Int64) -> [String: JSONValue] in
+            ["outcome": "done", "length": .string(Band.length(ms: ms)), "length_ms": .int(ms), "message": .object(["kind": .string("partly")])]
+        }
+        XCTAssertNil(WriterAnswer.moment(e(.turn, .end), facts: partly(120_000), name: "Pip"))
+        XCTAssertEqual(WriterAnswer.moment(e(.turn, .end), facts: partly(720_000), name: "Pip")?.moment,
+                       "a turn of 12 minutes just finished, but part of it isn't working. Say only what still doesn't work, not what does: no cheer")
         // A hard-won win (two failed checks) of any length over a minute.
         XCTAssertNotNil(WriterAnswer.moment(e(.turn, .end), facts: ["outcome": "done", "length": "very long", "length_ms": 420_000, "checks_failed": 2],
                                         name: "Pip"))

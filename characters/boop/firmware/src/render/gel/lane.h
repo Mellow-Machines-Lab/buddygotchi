@@ -17,29 +17,30 @@ namespace render::gel {
 
 struct Raster;
 struct RowLayout;
-// What of a text shows: its first `keep` columns, then one cell's "…" when
-// it's `cut`, then its last `tail` columns when the cut is in its middle.
+// What of a text shows: its first `keep` columns, then "…" when it's `cut`,
+// then its last `tail` columns when the cut is in its middle.
 struct Fit {
   int keep = 0;
   bool cut = false;
   int tail = 0;
-  int cols() const { return keep + (cut ? 1 : 0) + tail; }
 };
-// A text in `cols` columns as render::cutAt cuts it.
-Fit fitText(const char* s, int cols);
-// An agent's name in `cols` columns: whole when it fits, else cut at the
+// How wide that much of `s` is in `f`, px.
+int fitWidth(const Font& f, const char* s, Fit fit);
+// A text in `room` px as render::cutAt cuts it.
+Fit fitText(const Font& f, const char* s, int room);
+// An agent's name in `room` px: whole when it fits, else cut at the
 // end of a word when that keeps at least two thirds of the columns before
 // the "…", else mid-word. A name that came already cut, ending "..", ends
 // in the "…" instead.
-Fit fitName(const char* s, int cols);
+Fit fitName(const Font& f, const char* s, int room);
 // The same with the cut in its middle, "tw…ocs", so two names that start
-// alike still differ: the end has the odd column.
-Fit fitMiddle(const char* s, int cols);
+// alike still differ: the end has half the room.
+Fit fitMiddle(const Font& f, const char* s, int room);
 // Where `s`'s last `cols` columns start.
 const char* tailOf(const char* s, int cols);
 // Text in the fonts' glyphs (render::nextGlyph), its cells' top left at
 // (x, y): at most `room` px of it, cut as render::cutAt cuts it, ending in
-// one cell's "…"; or as `fit` says. Returns the x after it.
+// "…"; or as `fit` says. Returns the x after it.
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room = 1 << 20);
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fit fit);
 // The same text, its cells' top left at (x16, y16), sixteenths of a pixel,

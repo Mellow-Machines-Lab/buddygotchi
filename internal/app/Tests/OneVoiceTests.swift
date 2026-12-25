@@ -174,6 +174,8 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(on.react.lastRoutineSaidAt, end.at - 10 * 60_000)
         let wake = WriterAnswer.voiced(end, facts: ["quick": true], name: "Pip", routine: false)
         XCTAssertEqual(wake, "the person just answered an agent that was waiting on them. " + WriterAnswer.thanks)
+        let slow = WriterAnswer.voiced(end, facts: ["quick": false, TranscriptView.waitedFact: 360_000], name: "Pip", routine: false)
+        XCTAssertEqual(slow, "the person just answered an agent that was waiting on them, after 6 minutes. " + WriterAnswer.thanks)
     }
 
     /// A poke: off, "Hey!"; in one voice, the face alone and a wake, then
@@ -741,6 +743,33 @@ final class OneVoiceTests: XCTestCase {
         let events = run.home.sync { Array(run.harness.log.events) }
         XCTAssertNil(events.last { $0["by"]?.string == "mind" && $0.action == MomentOutput.outputName }, "its moment is over: dropped")
         XCTAssertTrue(log.all.contains("writer: a newer moment has played, so its line is dropped"), log.all.filter { $0.hasPrefix("mind:") }.joined(separator: "\n"))
+    }
+
+    /// You answer an agent while the writer thinks about your words: a line
+    /// that names that agent read a page where it still waited, so it's dropped.
+    func testALineForARequestAnsweredMeanwhileIsDropped() throws {
+        let clock = VirtualClock(harnessT0), gate = DispatchSemaphore(value: 0)
+        let stub = LineWriterTests.Stub([.success(#"{"heard": "plain", "at": "boop", "say": "claude still needs you", "sign": "claude still needs you"}"#),
+                                         .success(#"{"heard": "plain", "at": "boop", "say": "look at you go", "sign": "look at you go"}"#)], gate: gate)
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        awake(run, clock)
+        let hook = { (name: String, tool: String?) in
+            run.home.sync { run.hook(HookLine(agent: "claude", hook: name, session: "s1", cwd: "/tmp/proj", tool: tool, ts: clock.now), received: clock.now) }
+        }
+        hook("PermissionRequest", "Bash")
+        clock.now += 1000
+        run.home.sync { run.run(run.pipeline.said("yes yes i'm looking", by: .app, at: clock.now)) }
+        settle(run)
+        clock.now += 1000
+        hook("PostToolUse", "Bash")
+        settle(run)
+        for _ in 0..<4 { gate.signal() }
+        settle(run)
+        let lines = run.home.sync { run.harness.log.events.filter { $0["by"]?.string == "mind" }.compactMap { $0["message"]?.string } }
+        XCTAssertFalse(lines.contains("claude still needs you"), "\(lines)")
+        XCTAssertTrue(lines.contains("look at you go"), "the answer's own line is said: \(lines)")
     }
 
     // MARK: A reminder of a request that waits on you

@@ -204,7 +204,7 @@ public enum MoodOutput {
            MoodRules.madeUp(from: from).contains(to), let cue = MoodRules.Cue.allCases.first(where: { cues.contains($0) && MoodRules.yours.contains($0) }) {
             return Eased(mood: from, left: 0, cue: cue, first: false, yours: yourDoing(mood, log, before: latest))
         }
-        guard let cue = latest[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)), let left = latest["level"]?.int else { return nil }
+        guard let cue = latest[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)), MoodRules.yours.contains(cue), let left = latest["level"]?.int else { return nil }
         let began = entered(mood, log)?.seq ?? 0
         let earlier = log.lastDid(mood.name) {
             $0.seq > began && $0.seq < latest.seq && ($0[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)).map(MoodRules.yours.contains) ?? false)

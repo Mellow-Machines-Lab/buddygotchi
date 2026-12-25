@@ -55,14 +55,15 @@ constexpr int kMiniDim = 140;
 // The middle of the row's one line: the caption's, "no Mac"'s.
 int rowMiddle(int height) { return height * ((kStripTop + kHeight) / 2) / kHeight; }
 
-// One glyph's 4-bit coverage, its cell's top left at (x, y): only the part
+// One glyph's 4-bit coverage, its advance's top left at (x, y): only the part
 // of its cell inside the raster's bounds, the surface and above its bottom
 // (a kept card draws its corners again through bounds a few pixels wide).
 void glyph(Raster& r, const Font& f, int x, int y, int g, uint16_t ink) {
   const int opacity = r.alpha;
   GlyphRow scratch;
+  x -= padOf(f, g);
   const int bottom = r.limit ? r.limit : r.s.height * 4 / 5;
-  const int x0 = std::max({x, r.bounds.x0, 0}), x1 = std::min({x + columns(g) * f.w, r.bounds.x1, r.s.width});
+  const int x0 = std::max({x, r.bounds.x0, 0}), x1 = std::min({x + cellOf(f, g), r.bounds.x1, r.s.width});
   const int y0 = std::max({y, r.bounds.y0, 0}), y1 = std::min({y + int(f.h), r.bounds.y1, bottom});
   if (x0 >= x1 || y0 >= y1) return;
   r.touch(x0, y0, x1, y1);
@@ -148,21 +149,32 @@ Term termFor(const Stream& st, uint32_t now, int watchSlot) {
 const Font& bubbleFont() { return kFontBubble; }
 const Font& nameFont() { return kFontName; }
 
-Fit fitText(const char* s, int cols) {
-  if (cols < 1) return {};
-  const int n = glyphCount(s);
-  return n <= cols ? Fit{n, false} : Fit{cutAt(s, cols - 1), true};
+int fitWidth(const Font& f, const char* s, Fit fit) {
+  int w = 0;
+  if (fit.tail) w += stringWidth(f, tailOf(s, fit.tail));
+  if (fit.cut) w += advanceOf(f, kEllipsis);
+  for (int left = fit.keep, g; left > 0 && (g = nextGlyph(s)) >= 0; left -= columns(g)) w += advanceOf(f, g);
+  return w;
 }
 
-Fit fitName(const char* s, int cols) {
-  if (cols < 1) return {};
+Fit fitText(const Font& f, const char* s, int room) {
+  if (room < 1) return {};
+  if (stringWidth(f, s) <= room) return {glyphCount(s), false};
+  room -= advanceOf(f, kEllipsis);
+  return room < 0 ? Fit{} : Fit{cutAt(s, columnsIn(f, s, room)), true};
+}
+
+Fit fitName(const Font& f, const char* s, int room) {
+  if (room < 1) return {};
   const int n = glyphCount(s);
   const size_t bytes = std::strlen(s);
   // The board cuts a name too long for its room with "..", and the Mac a
   // thread's (render::foldText): those columns are the cut's, not the name's.
   const bool folded = n > 2 && bytes > 2 && s[bytes - 1] == '.' && s[bytes - 2] == '.' && s[bytes - 3] != '.';
-  if (!folded && n <= cols) return {n, false};
-  const int most = std::min(folded ? n - 2 : n, cols - 1);
+  if (!folded && stringWidth(f, s) <= room) return {n, false};
+  room -= advanceOf(f, kEllipsis);
+  if (room < 0) return {};
+  const int most = std::min(folded ? n - 2 : n, columnsIn(f, s, room));
   // The columns up to the last word's end within `most`, and up to the last
   // glyph that isn't a space; whether the glyph after them ends a word too.
   int i = 0, word = 0, solid = 0, prev = -1, g = -1;
@@ -181,15 +193,18 @@ const char* tailOf(const char* s, int cols) {
   return s;
 }
 
-Fit fitMiddle(const char* s, int cols) {
-  if (glyphCount(s) <= cols || cols < 3) return fitName(s, cols);
-  // The end whole glyphs, so a double-width one that doesn't fit is out.
-  const int tail = glyphCount(tailOf(s, cols / 2));
-  return {cutAt(s, cols - 1 - tail), true, tail};
+Fit fitMiddle(const Font& f, const char* s, int room) {
+  const int dots = advanceOf(f, kEllipsis);
+  if (stringWidth(f, s) <= room || room < 3 * dots) return fitName(f, s, room);
+  // The end whole glyphs, in half the room.
+  int tail = glyphCount(s);
+  const char* end = s;
+  while (*end && stringWidth(f, end) > room / 2) tail -= columns(nextGlyph(end));
+  return {cutAt(s, columnsIn(f, s, room - dots - stringWidth(f, end))), true, tail};
 }
 
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, int room) {
-  return text(r, f, x, y, s, ink, fitText(s, room / f.w));
+  return text(r, f, x, y, s, ink, fitText(f, s, room));
 }
 
 int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fit fit) {
@@ -197,26 +212,26 @@ int text(Raster& r, const Font& f, int x, int y, const char* s, uint16_t ink, Fi
   for (int left = fit.keep, g; left > 0 && (g = nextGlyph(s)) >= 0;) {
     glyph(r, f, x, y, g, ink);
     left -= columns(g);
-    x += columns(g) * f.w;
+    x += advanceOf(f, g);
   }
-  // Cut, it ends in one cell's "…", where the canvas's ".." takes two.
-  if (fit.cut && f.count > kEllipsis) glyph(r, f, x, y, kEllipsis, ink), x += f.w;
+  if (fit.cut) glyph(r, f, x, y, kEllipsis, ink), x += advanceOf(f, kEllipsis);
   return end ? text(r, f, x, y, end, ink, Fit{fit.tail}) : x;
 }
 
 void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t ink) {
   // On the stack, not the board's scarce internal heap: a word forward, in
-  // the widest font (the bubble's, 20 px).
-  constexpr int kMostGlyphs = 20, kMostCells = kMostGlyphs * 20 + 1;
-  if (!r.s.pixels || r.alpha <= 2 || f.w * kMostGlyphs >= kMostCells) return;
-  int glyphs[kMostGlyphs], n = 0, advance = 0;
+  // the largest font (the bubble's), cut at its room.
+  constexpr int kMostGlyphs = 24, kMostCells = 421;
+  if (!r.s.pixels || r.alpha <= 2) return;
+  int glyphs[kMostGlyphs], n = 0, cells = 2 * f.pad;
   for (int g; n < kMostGlyphs && (g = nextGlyph(s)) >= 0;) {
-    if (advance + columns(g) > kMostGlyphs) break;
+    if (cells + advanceOf(f, g) >= kMostCells) break;
     glyphs[n++] = g;
-    advance += columns(g);
+    cells += advanceOf(f, g);
   }
+  x16 -= f.pad * 16;
   const int x0 = x16 >> 4, y0 = y16 >> 4, fx = x16 & 15, fy = y16 & 15;
-  const int cells = advance * f.w, rows = f.h + (fy ? 1 : 0);
+  const int rows = f.h + (fy ? 1 : 0);
   // What it may draw on: the surface, the raster's bounds, and above its
   // bottom (as Raster::pixel: the lane's top unless a limit is set).
   const int bottom = r.limit ? r.limit : r.s.height * 4 / 5;
@@ -237,14 +252,15 @@ void text16(Raster& r, const Font& f, int x16, int y16, const char* s, uint16_t 
     uint8_t* o = out + 1;
     for (int i = 0; i < n; ++i) {
       const uint8_t* src = glyphRow(f, glyphs[i], v, scratch);
-      const int width = columns(glyphs[i]) * f.w;
-      for (int xx = 0; xx < width; xx += 2) {
-        const uint8_t b = src[xx >> 1];
-        any |= b != 0;
-        o[xx] = b >> 4;
-        if (xx + 1 < width) o[xx + 1] = b & 15;
+      const int width = cellOf(f, glyphs[i]), in = f.pad - padOf(f, glyphs[i]);
+      // Two letters' cells share the px their ink may hang over.
+      for (int xx = 0; xx < width; ++xx) {
+        const uint8_t b = xx & 1 ? src[xx >> 1] & 15 : src[xx >> 1] >> 4;
+        if (!b) continue;
+        any = true;
+        o[xx + in] = std::max(o[xx + in], b);
       }
-      o += width;
+      o += advanceOf(f, glyphs[i]);
     }
     return any;
   };
@@ -370,7 +386,7 @@ void paintListening(Surface& s, int shown, uint32_t ms) {
 void caption(Lane& l, const char* line) {
   const int y = rowMiddle(l.h) - kLarge.h / 2;
   const int room = l.w - 2 * std::max(kMargin, l.r.s.inset(y, y + kLarge.h) + kCornerGap);
-  const int tw = std::min(glyphCount(line) * kLarge.w, room);
+  const int tw = std::min(stringWidth(kLarge, line), room);
   text(l.r, kLarge, (l.w - tw) / 2, y, line, rgb565(kNarrationRgb), room);
 }
 
@@ -419,7 +435,7 @@ void paintItem(Lane& l, const RowLayout& layout, int slot, const Strip& s) {
     // Its turn just finished: what it earned, in the name's place.
     char won[12];
     xpWords(s.wonXp, won, sizeof won);
-    text(r, f, it.miniX + (layout.miniW - glyphCount(won) * f.w) / 2, it.nameY, won, rgb565(kXpRgb));
+    text(r, f, it.miniX + (layout.miniW - stringWidth(f, won)) / 2, it.nameY, won, rgb565(kXpRgb));
     return;
   }
   const uint16_t ink = it.asks || putOff ? amber
@@ -461,7 +477,7 @@ void paintMore(Lane& l, const RowLayout& layout) {
   const Font& f = nameFont();
   int left, right;
   inkSides(f, n, left, right);
-  const int tw = glyphCount(n) * f.w;
+  const int tw = stringWidth(f, n);
   text(r, f, (b.x0 + b.x1 - tw - left + right) / 2, (b.y0 + b.y1) / 2 - f.h / 2, n,
        layout.moreAsks ? rgb565(kAmberRgb) : rgb565(kEyeRgb));
 }
@@ -477,7 +493,7 @@ void paintRow(Lane& l, const Strip& s) {
     // No Mac: the plug, and the words beside it.
     constexpr int kPlug = 48, kGap = 16;
     const char* words = "no Mac";
-    const int w = kPlug + kGap + glyphCount(words) * kSign.w, x = (l.w - w) / 2;
+    const int w = kPlug + kGap + stringWidth(kSign, words), x = (l.w - w) / 2;
     plug(r, x, cy, grey);
     text(r, kSign, x + kPlug + kGap, cy - kSign.h / 2, words, grey);
     return;
@@ -486,7 +502,7 @@ void paintRow(Lane& l, const Strip& s) {
     char words[48];
     if (!todayWords(s, words, sizeof words)) return;
     const Font& f = nameFont();
-    const int tw = glyphCount(words) * f.w;
+    const int tw = stringWidth(f, words);
     text(r, f, (l.w - tw) / 2, cy - f.h / 2, words, rgb565(kGreyRgb));
     return;
   }
@@ -512,17 +528,21 @@ bool little(const char* word, size_t n) {
     if (std::strlen(w) == n && !std::strncmp(word, w, n)) return true;
   return false;
 }
+bool article(const char* word, size_t n) {
+  return (n == 3 && !std::strncmp(word, "the", 3)) || (n == 1 && *word == 'a') ||
+         (n == 2 && !std::strncmp(word, "an", 2));
+}
 }  // namespace
 
 // The work's term, fitted to `room` px: too long, a file's name loses its
-// extension first ("editing Core +12"), and only then is the phrase cut,
-// here, ending in "…". A cut at a word never ends on a little word
+// extension first ("editing Core +12"), then the phrase its articles
+// ("running tests"), and only then is it cut, here, ending in "…". A cut at a word never ends on a little word
 // ("running the…" is "running…"). A cut at a word that would leave the verb
 // alone ("reading…") keeps the start of what it's done to instead
 // ("reading CHANGEL…"), but not of a little word. `fitted` holds it when it
 // changed.
 const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[Stream::kDoingBytes]) {
-  if (glyphCount(term) * f.w <= room) return term;
+  if (stringWidth(f, term) <= room) return term;
   std::snprintf(fitted, sizeof fitted, "%s", term);
   char* dot = std::strchr(fitted, '.');
   if (dot && dot != fitted && dot[-1] != ' ') {
@@ -530,16 +550,27 @@ const char* fitTerm(const char* term, const Font& f, int room, char (&fitted)[St
     while (*end && *end != ' ') ++end;
     std::memmove(dot, end, std::strlen(end) + 1);
   }
-  const int cells = room / f.w;
+  // Then its articles: "running the tests" is "running tests".
+  if (stringWidth(f, fitted) > room)
+    for (char* p = std::strchr(fitted, ' '); p;) {
+      const char* word = p + 1;
+      size_t n = 0;
+      while (word[n] && word[n] != ' ') ++n;
+      if (word[n] && article(word, n))
+        std::memmove(p, p + 1 + n, std::strlen(p + 1 + n) + 1);
+      else
+        p = std::strchr(p + 1, ' ');
+    }
+  const int most = columnsIn(f, fitted, room - advanceOf(f, kEllipsis));
   const char* space = std::strchr(fitted, ' ');
-  if (glyphCount(fitted) <= cells || !space || cells < 4) return std::strcmp(fitted, term) ? fitted : term;
+  if (stringWidth(f, fitted) <= room || !space || most < 3) return std::strcmp(fitted, term) ? fitted : term;
   const char* p = fitted;
   int verb = 0;
   while (p < space) verb += columns(nextGlyph(p));
   const size_t verbBytes = size_t(space - fitted);
-  const int at = cutAt(fitted, cells - 1);
-  // The first cells - 1 glyphs, then "…", which the font draws in one cell.
-  size_t keep = size_t(bytesOf(fitted, cells - 1));
+  const int at = cutAt(fitted, most);
+  // The glyphs with room for "…" after them.
+  size_t keep = size_t(bytesOf(fitted, most));
   if (at > verb) {
     keep = size_t(bytesOf(fitted, at));
     // At a word's end, the little words before the cut go, back to the verb.

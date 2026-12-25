@@ -37,7 +37,7 @@ final class MoodMapTests: XCTestCase {
     /// failing, giving up, sad news or rude words, sad; a hush, nothing; back after 20 to
     /// 40 hours, lonely.
     func testCalm() {
-        for c: Cue in [.kindWords, .longDone, .thanks, .back] { XCTAssertEqual(move("calm", c), "happy", c.rawValue) }
+        for c: Cue in [.kindWords, .goodNews, .longDone, .thanks, .back] { XCTAssertEqual(move("calm", c), "happy", c.rawValue) }
         for c: Cue in [.longWorking, .frustrated] { XCTAssertEqual(move("calm", c), "focused", c.rawValue) }
         XCTAssertEqual(move("calm", .checkFixed), "happy")
         XCTAssertEqual(move("calm", .checkFixed, .checkFixedAtLast), "proud")
@@ -68,7 +68,7 @@ final class MoodMapTests: XCTestCase {
         XCTAssertEqual(move("focused", .checkFixed), "proud")
         XCTAssertEqual(move("focused", .turnDone, .longDone), "proud")
         XCTAssertEqual(move("focused", .turnDone, .longDone, .veryLongDone), "proud", "a long turn's hard work done comes first")
-        for c: Cue in [.kindWords, .thanks, .veryLongDone] { XCTAssertEqual(move("focused", c), "happy", c.rawValue) }
+        for c: Cue in [.kindWords, .goodNews, .thanks, .veryLongDone] { XCTAssertEqual(move("focused", c), "happy", c.rawValue) }
         for c: Cue in [.turnFailed, .threePokes] { XCTAssertEqual(move("focused", c), "cross", c.rawValue) }
         for c: Cue in [.veryLongFailed, .gaveUp, .sadNews, .rudeWords] { XCTAssertEqual(move("focused", c), "sad", c.rawValue) }
     }
@@ -87,7 +87,7 @@ final class MoodMapTests: XCTestCase {
     /// check fixed or sorry from grumpy too. Frustration, focused; the sad
     /// four, sad. A failed check makes it dig in, focused, but not at angry.
     func testCross() {
-        for c: Cue in [.stroke, .kindWords, .thanks, .turnDone] {
+        for c: Cue in [.stroke, .kindWords, .goodNews, .thanks, .turnDone] {
             XCTAssertEqual(move("cross", c, level: 1), "calm", "annoyed: \(c.rawValue) ends it")
             XCTAssertNil(move("cross", c, level: 2), "grumpy: \(c.rawValue) only takes a step off, code's")
             XCTAssertEqual(MoodRules.eased(from: "cross", cues: [c], level: 3)?.to, 2, c.rawValue)
@@ -113,7 +113,7 @@ final class MoodMapTests: XCTestCase {
     /// thanks, a check fixed or a big win from a little sad, sorry from sad too.
     /// 3+ pokes, cross.
     func testSad() {
-        for c: Cue in [.kindWords, .thanks, .stroke, .checkFixed, .longDone, .veryLongDone] {
+        for c: Cue in [.kindWords, .goodNews, .thanks, .stroke, .checkFixed, .longDone, .veryLongDone] {
             XCTAssertEqual(move("sad", c, level: 1), "calm", c.rawValue)
             XCTAssertNil(move("sad", c, level: 2), c.rawValue)
             XCTAssertEqual(MoodRules.eased(from: "sad", cues: [c], level: 2)?.to, 1, c.rawValue)
@@ -139,7 +139,7 @@ final class MoodMapTests: XCTestCase {
     /// praise or love, happy; a very long turn failing or giving up, sad.
     func testLonely() {
         XCTAssertNil(move("lonely", .stroke), "a stroke cheers the moment, and it stays lonely")
-        XCTAssertEqual(move("lonely", .kindWords), "happy")
+        for c: Cue in [.kindWords, .goodNews] { XCTAssertEqual(move("lonely", c), "happy", c.rawValue) }
         for c: Cue in [.veryLongFailed, .gaveUp] { XCTAssertEqual(move("lonely", c), "sad", c.rawValue) }
     }
 }
@@ -174,7 +174,7 @@ final class RulesDecisionTests: XCTestCase {
             for mood in ["cross", "sad", "lonely"] {
                 for level in 1...3 {
                     for face in RulesDecision.colour(all, mood: mood, level: level, slot: slot) where Fit.bright.contains(face) {
-                        let win = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo].contains(slot)
+                        let win = [.doneVeryShort, .doneShort, .doneLong, .doneVeryLong, .checkFixed, .shipped, .echo, .wordsNews].contains(slot)
                         let yours = mood == "lonely" && face == "affectionate"
                         XCTAssertTrue(win && ["pleased", "proud"].contains(face) || win && face == "smug" && mood == "cross" || yours, "\(mood) \(level), \(slot): \(face)")
                     }
@@ -374,13 +374,19 @@ final class RulesDecisionTests: XCTestCase {
         }
         for w in ["my grandma is in hospital", "i got fired today"] { XCTAssertEqual(words(w).reply, "comfort", w) }
         for w in ["what's your name?", "who are you", "I'm back!"] { XCTAssertEqual(words(w).reply, "hello", w) }
-        for w in ["I got the job!", "yay", "nice", "merry christmas", "I missed you", "give me a hug"] {
+        for w in ["nice", "I missed you", "give me a hug"] {
             XCTAssertEqual(words(w).reply, "thanks", w)
             XCTAssertTrue(words(w).cues.contains(.kindWords), w)
         }
+        // Your news is no kind word to Boop: it makes nothing up.
+        for w in ["I got the job!", "yay", "it works now!", "wish me luck", "merry christmas"] {
+            XCTAssertEqual(words(w).reply, "thanks", w)
+            XCTAssertEqual(words(w).cues, [.goodNews], w)
+        }
         for w in ["brb", "I'll be right back", "going to lunch"] { XCTAssertEqual(words(w).reply, "bye", w) }
         for w in ["let's go", "wait", "never mind", "did you miss me?", "wake up"] { XCTAssertEqual(words(w).reply, "yes", w) }
-        for w in ["how old are you?", "be nice", "i missed the bus", "it's nice outside"] { XCTAssertEqual(words(w).reply, "huh", w) }
+        XCTAssertEqual(words("how old are you?").reply, "hehe", "an answer of its own")
+        for w in ["be nice", "i missed the bus", "it's nice outside"] { XCTAssertEqual(words(w).reply, "huh", w) }
         for w in ["did it work?", "what happened?"] { XCTAssertEqual(words(w).reply, "status", w) }
         // Hard words for a thing aren't for Boop.
         for w in ["this bug is so annoying", "stupid test", "this sucks", "fuck", "ugh"] { XCTAssertEqual(words(w).reply, "comfort", w) }

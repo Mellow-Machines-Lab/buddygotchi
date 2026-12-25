@@ -177,7 +177,7 @@ The first row that fits wins. The sizes are lines in the character's own file,
 | The turn | Size |
 | --- | --- |
 | A chat or a stopped turn | Small |
-| One that says part of it isn't working, or that it can't tell | Small, with no cheer |
+| One that says part of it isn't working, or that it can't tell | Small, with no cheer, and "not all done yet". After 5 minutes of work, Lively says what is left |
 | A win after a prompt of yours that sounded fed up | Small |
 | A win while Boop is sad or cross | Small, and grudging |
 | It ended by asking you | Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after |
@@ -321,8 +321,8 @@ confetti.
 | **Happy** | A long turn is done, a check passes after it failed, you are kind, you come back | After 30 minutes, to calm |
 | **Focused** | You sound frustrated, or a check fails while it is already a bit cross: it digs in | 3 minutes after the last agent stops |
 | **Proud** | While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy | After 15 minutes, to happy |
-| **Cross**, three levels | A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level | One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks or any finished turn takes off one |
-| **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, a fix or a win of a minute or more takes off one |
+| **Cross**, three levels | A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level | One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks, your good news or any finished turn takes off one |
+| **Sad**, three levels | Rude words, sad news, a very long turn that fails, an agent that gives up | One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one |
 | **Lonely**, three levels | Boop no longer feels close to you (see [closeness](#growth)) | As closeness grows. Kind words help at once |
 
 - **A good mood is a cushion.** While Boop is happy, one failed check gets a put-out face, and the
@@ -420,22 +420,25 @@ writer then answers in its own words.
 
 | You say something like | Boop |
 | --- | --- |
-| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "tests failed", "checkout: done!" |
+| "what's claude doing?", "did the tests pass?", "how's the checkout going?" | Looks it up. "claude: 3/7 done", "tests failed", "checkout: done!". One word of a thread's name is enough |
+| "is it finished?", "how much longer?" while it works | How far it is: its to-do list, else its minutes. Never an old check's result |
 | "who needs me?", "what should I look at?" | Names what waits, else what finished last |
 | "yes", "ok", "approve it" while an agent waits | Never answers for you. "that's ur job" |
 | "not now", "in a minute" while an agent waits | "ok. later", with no sound |
+| "bye" while an agent waits | "psst, one waits" |
 | "shh", or only "stop" | A whisper, then quiet for 30 minutes. Your next words to it end that |
 | "I'm on a call", "not now" | The same quiet, shown on the sign with no word |
 | "are you mad at me?" | Answers truthfully |
 | "sorry", "just kidding" | Forgives you. "it's ok <3" |
 | "you're stupid", "shut up" | Is hurt |
 | "my grandma died", "bad day" | Comforts you, and is sad with you. "\*hug\*" |
-| "I'm tired" | Comforts you, and keeps its own mood |
-| "ugh, this bug" | Is on your side. "u got this" |
+| "I'm tired", "I'm nervous" | Comforts you, tells you to go slowly, and keeps its own mood |
+| "ugh, this bug" | Grumbles along, on your side. "u got this" |
 | "hi", "how are you?", "who are you?" | "hi hi!", "good, u?", "i'm boop!" |
 | "bye", "good night" | Says bye |
 | "thanks", "good job", "love you" | "anytime!", "i know ;)", "love u too" |
-| "we did it", "wish me luck" | Cheers. "you got this!" |
+| "we did it", "wish me luck" | Cheers. "you got this!" While it is cross or sad: "ok, nice". It lifts Boop a level, but only a sorry gets "I forgive you" |
+| "what do you eat?", "how old are you?" | Its own small answer. "ur bugs. yum", "old as goo" |
 | "dance", "roll over" | "make me" |
 | Any other question | A shrug. "beats me" |
 | Anything else you tell it | A nod. "mm-hm" |
@@ -522,9 +525,17 @@ a recording fills in.
 
 In Lively the sign shows the writer's own words, in two short rows. With them you hear a recording
 that means the same, which the writer picks from a few that are true right then. When none does,
-you hear a little sound that suits the face, never words that say something else. A recording just
+you hear a little sound that suits the face, never words that say something else. A recording thanks
+you, laughs or pities you only when your words did, or its face laughs. A recording just
 said rests. If you add an ElevenLabs key, it speaks the exact sentence instead. Lively uses your own Claude or
 Codex plan. We have not yet measured how much.
+
+What it finds to say in a quiet moment is what an agent finished and you haven't gone back to, told
+once, or a silly little thought of its own. That it is quiet is no news. Left alone for hours it keeps
+itself busy, and only now and then asks for you. When an agent fails again and again, the tease is
+for the agent, and you get it easy. When you answer an agent, it
+thanks or teases *you*, or says nothing. A line about something that is over by the time it is written,
+a thread you closed or an agent you answered, is dropped.
 
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
@@ -532,7 +543,7 @@ Codex plan. We have not yet measured how much.
 | Kind | Which moments | After Boop's last sentence |
 | --- | --- | --- |
 | Always, you | Your words. A prompt that sounds fed up, or that names Boop. The day's first hello. You, back after days | At once |
-| Always, the work | A turn of 10 minutes or more. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up | At once |
+| Always, the work | A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up | At once |
 | Cheer | A win that is medium or bigger | About 2 minutes |
 | Company | A line about the work while an agent works, only with an ElevenLabs key | 8 to 12 minutes after the last one, none in a turn's first 5 |
 | Musing | A quiet moment | About 12 minutes |

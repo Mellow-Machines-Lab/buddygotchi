@@ -89,7 +89,7 @@ struct AgentsPane: View {
         let good = found && health == .installed && !trouble
         let quiet = health == .installed && model.lastHook[agent] == nil
         let face = LitBoop(look: trouble ? SmallBoop(mood: "sad") : good ? .awake : .asleep, color: model.color,
-                           light: Color(hex: agent == .codex ? Palette.codex : Palette.claude), width: 32, faint: !found)
+                           light: Color(hex: agent == .codex ? Palette.codex : Palette.claude), width: 38, onPage: true, faint: !found)
         return DeskRow(face: face, title: agent.displayName, sub: text, trouble: trouble, good: good, more: more) {
             switch health {
             case .installed?:

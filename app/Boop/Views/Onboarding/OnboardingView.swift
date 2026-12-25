@@ -2,8 +2,8 @@ import AppKit
 import BoopKit
 import SwiftUI
 
-/// The onboarding window's content: Boop on its dark glass with a drop for
-/// each step over it, and on the paper below, the act. Boop is the same one
+/// The onboarding window's content: Boop in its own colour with a drop for
+/// each step over it, and on the page below, the act. Boop is the same one
 /// all the way, and grows, shrinks and changes its look between acts.
 /// Confetti goes over everything when something goes well.
 struct OnboardingView: View {
@@ -21,8 +21,8 @@ struct OnboardingView: View {
     var body: some View {
         let scene = model.scene
         ZStack(alignment: .top) {
-            Theme.night.ignoresSafeArea()
-            Glow(color: scene.light).frame(width: 460, height: 110).opacity(0.8)
+            Sky(foot: 440).ignoresSafeArea()
+            Glow(color: scene.light).frame(width: 560, height: 260).opacity(0.6)
                 .position(x: Self.size.width / 2, y: scene.foot - 4)
                 .accessibilityHidden(true)
             // Under the finale's trophy, there's nothing left to count.
@@ -34,7 +34,7 @@ struct OnboardingView: View {
                     insertion: .offset(x: model.forward ? 60 : -60).combined(with: .opacity),
                     removal: .offset(x: model.forward ? -60 : 60).combined(with: .opacity)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(Theme.paper, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous))
+                .background(Theme.paper, in: UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
                 .padding(.top, scene.height - DeskLook.overlap)
             Confetti(bursts: model.confetti)
                 .allowsHitTesting(false)
@@ -49,6 +49,7 @@ struct OnboardingView: View {
         .animation(.boopEase(0.45), value: scene)
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
+        .boopWindow(app.color)
     }
 
     @ViewBuilder private var act: some View {
@@ -228,7 +229,7 @@ struct Drops: View {
     var body: some View {
         HStack(spacing: Theme.gapSnug) {
             ForEach(Onboarding.Act.allCases, id: \.self) { step in
-                Capsule().fill(Color(hex: step.index <= act.index ? Palette.ringDark : Palette.wellDark))
+                Capsule().fill(.white.opacity(step.index <= act.index ? 0.95 : 0.25))
                     .frame(width: step == act ? Self.here : Self.drop, height: Self.drop)
             }
         }
@@ -326,7 +327,7 @@ struct ActRow<Trailing: View>: View {
             if step.done {
                 Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
             } else {
-                Text("\(step.number)").font(.system(size: 12, weight: .semibold)).foregroundStyle(step.due ? .white : Theme.inkSoft)
+                Text("\(step.number)").font(.system(size: 12, weight: .semibold)).foregroundStyle(step.due ? Theme.fillLabel : Theme.inkSoft)
             }
         }
         .frame(width: 22, height: 22)
@@ -411,7 +412,7 @@ struct Confetti: View {
                 guard let started else { return }
                 let t = timeline.date.timeIntervalSince(started)
                 guard t < Self.duration else { return }
-                let colours = [Theme.amber, Theme.blush, Theme.sage, Color(hex: "#3A9BF0"), Theme.ink]
+                let colours = [Theme.amber, Theme.blush, Theme.sage, Color(hex: "#3A9BF0"), Color(hex: Palette.lights[2])]
                 for i in 0..<Self.pieces {
                     // Each piece's own direction, speed, spin and colour, from its number.
                     let a = Double((i * 137) % 360) * .pi / 180

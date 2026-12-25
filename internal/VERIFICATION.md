@@ -437,7 +437,8 @@ Each suite says what it pins.
   never moves.
   Each onboarding picture's face is a still in the look its act and state
   give it (napping, curious, sad when stuck, excited). It includes the Now
-  tab in each state (`now-*`), Talk (`talk-*`), the Boop tab (`boop-*`), the
+  tab in each state (`now-*`), Talk (`talk-*`), the Boop tab (`boop-*`, and in each of its
+  colours `boop-in-*`), the
   World tab and a friend's page (`world-*`), Settings and its pages, each
   setting pointed at (`tip-*`), the stack (`stack-*`), the menu bar
   (`menubar-*`), every onboarding act (`onboarding-*`), and each page at its

@@ -351,8 +351,8 @@ final class ReplyTests: XCTestCase {
     let min: Int64 = 60_000
 
     /// Pins the order: something waiting on you, then the work going on
-    /// (the latest check of its turn, else its to-do list, else how long),
-    /// then how the last of it came out within `recentMs`, else all quiet.
+    /// (its to-do list, else how long; the latest check of its turn only
+    /// where you ask how it came out), then how the last of it came out within `recentMs`, else all quiet.
     func testTheFactThatAnswers() {
         let now: Int64 = 100 * min
         let working = Agent(agent: "claude", places: ["landing"], workingSince: now - 4 * min)
@@ -361,9 +361,14 @@ final class ReplyTests: XCTestCase {
         XCTAssertEqual(sign([Agent(agent: "claude", places: [], workingSince: now - 20_000)]), "just started", "the agent left off: it won't fit")
         var checked = working
         checked.result = Result(topic: "build", outcome: "failed", at: now - min)
-        XCTAssertEqual(sign([checked]), "build failed", "a result of its turn, whatever it checks")
+        XCTAssertEqual(sign([checked], "did it work?"), "build failed", "a result of its turn, whatever it checks")
+        checked.result?.outcome = "passed"
+        for words in ["is claude done?", "is it finished?", "did it finish?", "how much longer?", "is it stuck?", "how long has it been running?"] {
+            XCTAssertEqual(sign([checked], words), "claude: 4 min in", "\(words): a passed check isn't a yes")
+        }
+        XCTAssertEqual(sign([checked], "who is done?"), "none done yet")
         checked.result = Result(topic: "tests", outcome: "failed", at: now - 5 * min)
-        XCTAssertEqual(sign([checked]), "claude: 4 min in", "a check from before its turn isn't its own")
+        XCTAssertEqual(sign([checked], "did claude make it?"), "claude: 4 min in", "a check from before its turn isn't its own")
         var listed = working
         listed.todo = BoardState.Todo(done: 3, total: 5)
         XCTAssertEqual(sign([listed]), "claude: 3/5 done")
@@ -443,8 +448,29 @@ final class ReplyTests: XCTestCase {
         XCTAssertFalse(StatusReply.mentions(StatusReply.tokens("a b c"), "ab"), "too short to match")
         XCTAssertFalse(StatusReply.mentions(StatusReply.tokens("rapid"), "api"), "a word, not part of one")
         let long = Agent(agent: "claude", places: [], workingSince: now, result: Result(topic: "deploy", outcome: "passed", at: now))
-        XCTAssertLessThanOrEqual(StatusReply.answer([long], words: "", at: now).sign.count, Signs.maxLength)
-        XCTAssertEqual(StatusReply.answer([long], words: "", at: now).sign, "deploy passed", "the agent left off when it won't fit")
+        XCTAssertLessThanOrEqual(StatusReply.answer([long], words: "did it work?", at: now).sign.count, Signs.maxLength)
+        XCTAssertEqual(StatusReply.answer([long], words: "did it work?", at: now).sign, "deploy passed", "the agent left off when it won't fit")
+    }
+
+    /// A thread is named by a word of its own too, never by an ordinary
+    /// one, and a whole name wins over a word.
+    func testAWordOfItsOwnNamesAThread() {
+        let now: Int64 = 100 * min
+        func thread(_ name: String, _ since: Int64) -> Agent {
+            var s = Agent(agent: "claude", places: ["shop", name], workingSince: now - since * min)
+            s.name = name
+            return s
+        }
+        let form = thread("checkout-form", 2), docs = thread("docs-page", 5)
+        func sign(_ words: String, _ s: [Agent]) -> String { StatusReply.answer(s, words: words, at: now).sign }
+        XCTAssertEqual(sign("how's the checkout going?", [form, docs]), "checkout: 2 min in")
+        XCTAssertEqual(sign("is the docs one done?", [form, docs]), "docs: 5 min in")
+        XCTAssertEqual(sign("does the page work?", [form, docs]), "2 working", "ordinary words name none")
+        XCTAssertEqual(StatusReply.naming("does the page work?", ["docs-page"]), [])
+        XCTAssertEqual(StatusReply.naming("what about the form", ["checkout-form"]), ["form"])
+        XCTAssertEqual(sign("how's checkout?", [form, thread("checkout", 9)]), "checkout: 9 min in")
+        XCTAssertEqual(sign("how's checkout?", [form, thread("checkout-api", 9)]), "2 working", "both have it")
+        XCTAssertEqual(StatusReply.shortestWord, 4)
     }
 
     /// Ask what it's doing and the work going on says what you asked it

@@ -81,6 +81,13 @@ enum Snapshots {
                     }
                 }
                 for (name, model) in overviews(installer) { shot("now-\(name)", model, pane: .overview, whole: !name.hasPrefix("long")) }
+                // The window in each of its Boop's colours.
+                for color in BuddyColor.all {
+                    var its = status(sessions: [["claude", "jetpack", "idle"], ["codex", "landing", "idle"]])
+                    its.settings.color = color.id
+                    its.snapshot.color = color.id
+                    shot("boop-in-\(color.name.lowercased())", model(installer, status: its), pane: .overview, tab: .boop)
+                }
                 // On a small screen: what's under the scene folds, and then scrolls.
                 for name in ["crowded", "needs-you", "long"] {
                     if let small = overviews(installer).first(where: { $0.0 == name })?.1 {
@@ -954,7 +961,7 @@ enum Snapshots {
 
     /// Every small Boop the pictures show, drawn before the first of them.
     static func warmSmallBoops() {
-        let looks = [SmallBoop.awake, .happy, .asking, .asleep, SmallBoop(mood: "faint"), SmallBoop(mood: "calm"), SmallBoop(mood: "lonely"), SmallBoop(mood: "proud"), SmallBoop(mood: "sad")] + Tip.allCases.map(\.look) + packSouls.map { SmallBoop(mood: $0.face) }
+        let looks = [SmallBoop.awake, .happy, .asking, .asleep, SmallBoop(mood: "faint"), SmallBoop(mood: "calm"), SmallBoop(mood: "lonely"), SmallBoop(mood: "proud"), SmallBoop(mood: "sad")] + SmallBoop.desks + Tip.allCases.map(\.look) + packSouls.map { SmallBoop(mood: $0.face) }
         let wanted = [0, 3, 5, 6].flatMap { color in Set(looks).map { (look: $0, color: color) } }
         SlimeStills.shared.want(wanted.map { $0.look.snapshot(color: $0.color) })
         func drawn() -> Bool { wanted.allSatisfy { SlimeStills.shared.cut($0.look, $0.color) != nil } }
@@ -1016,6 +1023,7 @@ enum Snapshots {
             }
             if s.status == .working {
                 s.word = words[working % words.count]
+                s.act = [.running, .typing, .looking, .typing, .running, .looking][working % words.count]
                 s.slot = working < 4 ? working : nil
                 if working == 0 { s.todo = BoardState.Todo(done: 3, total: 7) }
                 working += 1
@@ -1462,56 +1470,51 @@ enum Snapshots {
 
     // MARK: Contrast
 
-    /// The popover's contrast rules, checked on every run, in both
-    /// appearances: each text tone at least 4.5:1 on everything it sits on
-    /// (the paper, a card, the well, its own chip and the needs-you card's
-    /// amber wash); the filled buttons' labels 4.5:1 on their fills, pressed
-    /// too; the filled button 3:1 on a card, so it outweighs an outlined
-    /// one; and what's said on black 4.5:1.
+    /// The window's contrast rules, checked on every run, for each of Boop's
+    /// colours in both appearances: each text tone at least 4.5:1 on
+    /// everything it sits on (the page, a card, what's chosen, a field); the
+    /// filled buttons' labels 4.5:1 on their fills, pressed too; the filled
+    /// button 3:1 on a card, so it outweighs an outlined one; shapes that
+    /// carry meaning 3:1 on the page and a card (WCAG 1.4.11); and what's
+    /// said on the scene 4.5:1 where it's written, and on black and amber.
     static func checkContrast() {
         var pairs: [(String, String, String, Double)] = []
-        let tones = [("ink", Palette.inkLight, Palette.inkDark), ("inkSoft", Palette.inkSoftLight, Palette.inkSoftDark),
-                     ("sageInk", Palette.sageInkLight, Palette.sageInkDark),
-                     ("clayInk", Palette.clayInkLight, Palette.clayInkDark)]
-        // Each appearance's paper, card and well, and its filled button: fill, pressed fill, label.
-        let looks = [("light", Palette.paperLight, Palette.raisedLight, Palette.wellLight,
-                      Palette.inkLight, Palette.glassPressed, Palette.oat),
-                     ("dark", Palette.paperDark, Palette.raisedDark, Palette.wellDark,
-                      Palette.oat, Palette.oatPressed, Palette.glass)]
-        for (i, (look, paper, card, well, fill, pressed, label)) in looks.enumerated() {
-            for (name, light, dark) in tones {
-                let tone = i == 0 ? light : dark
-                pairs += [("\(name) on \(look) paper", tone, paper, 4.5),
-                          ("\(name) on a \(look) card", tone, card, 4.5),
-                          ("\(name) on the \(look) well", tone, well, 4.5)]
+        for color in BuddyColor.all {
+            for dark in [false, true] {
+                let look = "\(color.name)'s \(dark ? "dark" : "light")"
+                func hex(_ tone: Tone) -> String { Tone.hex(tone, color.id, dark: dark) }
+                for (name, tone) in [("ink", Tone.ink), ("inkSoft", .inkSoft), ("sageInk", .sageInk), ("clayInk", .clayInk)] {
+                    for (on, surface) in [("page", Tone.paper), ("card", .raised), ("chosen", .well), ("field", .field)] {
+                        pairs.append(("\(name) on \(look) \(on)", hex(tone), hex(surface), 4.5))
+                    }
+                }
+                pairs += [("a button's label on \(look) fill", hex(.paper), hex(.ink), 4.5),
+                          ("a button's label on \(look) pressed fill", hex(.paper), hex(.fillPressed), 4.5),
+                          ("a filled button on \(look) card", hex(.ink), hex(.raised), 3),
+                          ("setup's needs you on \(look) wash", hex(.inkSoft), hex(.amberWash), 4.5),
+                          ("a row's own words on \(look) page", hex(.ring), hex(.paper), dark ? 4.5 : 4)]
+                // Needs you's dot, the ring and a full one (and a done step's
+                // circle), a switch that's off, and the medals.
+                for (name, tone) in [("needs you's dot", Tone.amberSignal), ("the ring", .ring), ("a full ring", .sageSignal), ("a switch that's off", .controlOff),
+                                     ("something new's dot", .careSignal), ("gold", .gold), ("silver", .silver), ("bronze", .bronze)] {
+                    pairs += [("\(name) on \(look) page", hex(tone), hex(.paper), 3), ("\(name) on \(look) card", hex(tone), hex(.raised), 3)]
+                }
+                // What's on the scene is written down to its middle.
+                let middle = mix(hex(.skyFoot), 0.5, over: hex(.skyTop))
+                for (name, words) in [("white", "#FFFFFF"), ("soft words", hex(.skySoft))] {
+                    pairs += [("\(name) on \(look) scene", words, hex(.skyTop), 4.5), ("\(name) half down \(look) scene", words, middle, 4.5)]
+                }
+                pairs += [("soft words on \(look) deep scene", hex(.skySoft), hex(.skyDeep), 4.5),
+                          ("the words in \(look) talk field", hex(.skySoft), mix("#FFFFFF", 0.14, over: hex(.skyDeep)), 4.5)]
+                pairs.append(("a button's word on \(look) scene", "#FFFFFF", mix("#FFFFFF", 0.14, over: middle), 4.5))
             }
-            pairs += [("a button's label on its \(look) fill", label, fill, 4.5),
-                      ("a button's label on its \(look) pressed fill", label, pressed, 4.5),
-                      ("a \(look) filled button on a card", fill, card, 3)]
         }
+        // A quarter down, where who needs you is written.
+        let amber = mix(Palette.amberSkyFoot, 0.25, over: Palette.amberSkyTop)
         pairs += [("needs you on the night", Palette.amber, Palette.night, 4.5), ("soft words on the night", Palette.nightSoft, Palette.night, 4.5),
                   ("who needs you", Palette.onAmber, Palette.amber, 7), ("what it wants", Palette.onAmberSoft, Palette.amber, 4.5),
-                  ("setup's needs you, light", Palette.inkSoftLight, Palette.amberWashLight, 4.5), ("setup's needs you, dark", Palette.inkSoftDark, Palette.amberWashDark, 4.5),
+                  ("who needs you, on the scene", Palette.amberSkySoft, amber, 4.5), ("a button's word on the amber scene", "#FFFFFF", mix("#FFFFFF", 0.14, over: amber), 4.5),
                   ("its Open", Palette.onAmberLabel, Palette.onAmber, 7)]
-        // Shapes that carry meaning, 3:1 on each surface they're drawn on
-        // (WCAG 1.4.11): needs you's dot, the
-        // ring and a full one (and a done step's circle), a switch on and
-        // off, a slider's groove, your time's part of the ring, the world's
-        // dots and medals.
-        let shapes = [("needs you's dot", Palette.menuAmberLight, Palette.amber),
-                      ("the ring", Palette.ringLight, Palette.ringDark),
-                      ("a full ring, or done", Palette.sageSignalLight, Palette.sage),
-                      ("a switch that's off", Palette.controlOffLight, Palette.controlOffDark),
-                      ("something new's dot", Palette.careSignalLight, Palette.blush)]
-            + Palette.medals.indices.map { ("medal \($0)", Palette.medalsLight[$0], Palette.medals[$0]) }
-        for (i, (look, paper, card, _, _, _, _)) in looks.enumerated() {
-            for (name, light, dark) in shapes {
-                let shape = i == 0 ? light : dark
-                pairs += [("\(name) on \(look) paper", shape, paper, 3), ("\(name) on a \(look) card", shape, card, 3)]
-            }
-        }
-        pairs += [("a switch's knob on it, on", "#FFFFFF", Palette.ringLight, 3),
-                  ("a switch's knob on it, off", "#FFFFFF", Palette.controlOffLight, 3)]
         let low = pairs.compactMap { what, fg, bg, least -> String? in
             let ratio = contrast(fg, bg)
             return ratio < least ? "\(what) is \(String(format: "%.2f", ratio)):1, under \(least):1" : nil

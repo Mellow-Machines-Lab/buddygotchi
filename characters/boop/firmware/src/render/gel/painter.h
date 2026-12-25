@@ -165,6 +165,9 @@ struct Paws;
 // timeout as it lands, by the work stream at `now`: none, by the look alone.
 // While Boop holds an agent's card (`held`), the monitor's frame lights in
 // that agent's lane colour: the card is the work's.
+// The row the desk's lower edge is on, once it's whole: the body behind it
+// shows no further down. Else the surface's last.
+int deskFoot(const Surface& surface, const Engine& e);
 void paintProps(Surface&, const Engine&, const Paws* paws = nullptr, const Stream* stream = nullptr, uint32_t now = 0,
                 const CardShow* held = nullptr);
 // A paw types: before each of its key contacts in the recipe playing it

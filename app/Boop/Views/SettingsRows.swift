@@ -107,13 +107,12 @@ struct RowField: View {
         .font(.deskRow)
         .padding(.horizontal, Theme.gapSnug)
         .frame(height: 28)
-        .fieldBox(Theme.lifted, radius: Theme.wellRadius, focus: focus)
+        .fieldBox(radius: Theme.wellRadius, focus: focus)
         .onSubmit(submit)
     }
 }
 
-/// A choice of a few short words, as the tab bar draws one: segments on a
-/// well, the chosen one lifted. Drawn here rather than the system's
+/// A choice of a few short words, drawn as the tab bar is. Drawn here rather than the system's
 /// segmented control, which draws grey in the popover's inactive window.
 struct Segmented<Value: Hashable>: View {
     let label: String
@@ -121,24 +120,22 @@ struct Segmented<Value: Hashable>: View {
     @Binding var chosen: Value
 
     var body: some View {
-        HStack(spacing: Theme.hair) {
+        HStack(spacing: Theme.gapTight) {
             ForEach(options, id: \.value) { option in
                 let on = option.value == chosen
                 Button { withAnimation(.boopSettle) { chosen = option.value } } label: {
                     Text(option.title)
-                        .font(.detailStrong)
+                        .font(.deskButton)
                         .foregroundStyle(on ? Theme.ink : Theme.inkSoft)
                         .fixedSize()
-                        .padding(.horizontal, Theme.gapMid).padding(.vertical, Theme.gapTight)
-                        .liftedChip(on)
-                        .contentShape(Rectangle())
+                        .padding(.horizontal, Theme.gapMid).frame(height: Theme.button)
+                        .chosen(on)
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(Theme.hair)
-        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.wellRadius))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }

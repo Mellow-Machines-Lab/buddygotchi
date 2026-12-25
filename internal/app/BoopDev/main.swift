@@ -145,6 +145,8 @@ func eval(_ raw: [String]) async {
     }
     let steering: Steering
     do { steering = try Steering(directory: path("--steering", "steering")) } catch { fail("\(error)") }
+    // What the pack itself reads of its steering, too: the words and the manners.
+    if let given = args["--steering"] { CharacterPack.use(CharacterPack.active.steered(by: URL(fileURLWithPath: given))) }
     let given = args["--runs"].map { Int($0) }
     if let given, (given ?? 0) < 1 { fail("--runs is a count, 1 or more") }
     func planOf(_ s: Scenario) -> Eval.Plan {

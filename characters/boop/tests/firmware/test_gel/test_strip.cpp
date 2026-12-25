@@ -139,8 +139,11 @@ void test_the_top_line_says_work_with_no_agents() {
   TEST_ASSERT_TRUE(head(Several("ww").s).opens);
 }
 
+// How wide what shows of the top line's name is.
+int nameWidth(const HeadLine& l) { return fitWidth(kLarge, l.name, l.nameFit); }
+
 // The top line is centred and stays clear of the corners, on one line. A
-// work's term leaves a long name kNameKeeps columns and is cut with "…"; a
+// work's term leaves a long name kNameKeeps px and is cut with "…"; a
 // state's words are never cut, the name gives way to them.
 void test_the_top_line_fits_inside_the_corners() {
   HeadFacts work;
@@ -150,7 +153,7 @@ void test_the_top_line_fits_inside_the_corners() {
     for (const char* kinds : {"ww", "nw", "qw", "dw", "fw", "aw", "iw"}) {
       const HeadLine l = head(Several(kinds, 0, who).s, kinds[0] == 'w' ? work : HeadFacts{});
       const int y0 = l.textY, y1 = l.textY + kLarge.h;
-      const int right = l.phraseX + l.phraseFit.cols() * kLarge.w;
+      const int right = l.phraseX + stringWidth(kLarge, l.phrase);
       TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, right, y1}, y0 + 6, y1 - 4), who);
       TEST_ASSERT_TRUE(std::abs(2 * (l.dotX - 5) + l.width - kW) <= 1);  // centred
       if (l.asks) TEST_ASSERT_TRUE(inside(l.capsule, l.capsule.y0, l.capsule.y1, (l.capsule.y1 - l.capsule.y0) / 2));
@@ -159,11 +162,11 @@ void test_the_top_line_fits_inside_the_corners() {
         TEST_ASSERT_EQUAL_INT(glyphCount(l.phrase), l.phraseFit.keep);
       }
     }
-  // A long name and a long term: the name keeps kNameKeeps columns, the
+  // A long name and a long term: the name keeps kNameKeeps px, the
   // term has the rest and ends in "…".
   const HeadLine both = head(Several("ww", 0, "Rework the onboarding tour").s, work);
   TEST_ASSERT_TRUE(both.nameFit.cut);
-  TEST_ASSERT_TRUE(both.nameFit.cols() <= kNameKeeps && both.nameFit.cols() >= kNameKeeps * 2 / 3);
+  TEST_ASSERT_TRUE(nameWidth(both) <= kNameKeeps && nameWidth(both) >= kNameKeeps * 6 / 10);
   const size_t bytes = std::strlen(both.phrase);
   TEST_ASSERT_TRUE(both.phraseFit.cut || (bytes > 3 && !std::strcmp(both.phrase + bytes - 3, "\xE2\x80\xA6")));
   // A short term leaves the name more.
@@ -171,7 +174,7 @@ void test_the_top_line_fits_inside_the_corners() {
   tests.term = "running tests";
   const HeadLine more = head(Several("ww", 0, "Onboarding-tour-rework-flow").s, tests);
   TEST_ASSERT_FALSE(more.phraseFit.cut);
-  TEST_ASSERT_TRUE(more.nameFit.cols() > kNameKeeps);
+  TEST_ASSERT_TRUE(nameWidth(more) > kNameKeeps);
   // Short, both whole.
   const HeadLine l = head(Several("ww").s, work);
   TEST_ASSERT_EQUAL_INT(3, l.nameFit.keep);
@@ -179,7 +182,7 @@ void test_the_top_line_fits_inside_the_corners() {
 }
 
 // The to-do list always shows beside the work's term: with a long name and
-// a long term, the name keeps its kNameKeeps columns, the term is cut with
+// a long term, the name keeps its kNameKeeps px, the term is cut with
 // "…" as fitTerm cuts it, and " · 3/7" follows it, all inside the corners.
 void test_the_top_line_keeps_the_todo() {
   const char* todo = " \xC2\xB7 3/7";
@@ -197,20 +200,19 @@ void test_the_top_line_keeps_the_todo() {
       TEST_ASSERT_TRUE_MESSAGE(bytes > todoBytes && !std::strcmp(l.phrase + bytes - todoBytes, todo), msg);
       TEST_ASSERT_FALSE_MESSAGE(l.phraseFit.cut, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(glyphCount(l.phrase), l.phraseFit.keep, msg);
-      TEST_ASSERT_TRUE_MESSAGE(l.nameFit.cols() >= std::min(glyphCount(who), kNameKeeps * 2 / 3), msg);
+      TEST_ASSERT_TRUE_MESSAGE(nameWidth(l) >= std::min(stringWidth(kLarge, who), kNameKeeps * 6 / 10), msg);
       const int y0 = l.textY, y1 = l.textY + kLarge.h;
-      const int right = l.phraseX + l.phraseFit.cols() * kLarge.w;
+      const int right = l.phraseX + stringWidth(kLarge, l.phrase);
       TEST_ASSERT_TRUE_MESSAGE(inside({l.dotX - 5, y0, right, y1}, y0 + 6, y1 - 4), msg);
     }
-  // The case the test pass met: 28 columns, so "checkout-servi… running…
-  // · 3/7", the name in its kNameKeeps columns and the to-do whole.
+  // The case the test pass met: both whole, the phrase less its article.
   Several service("ww", 0, "checkout-service");
   service.s.todoDone = 3, service.s.todoTotal = 7;
   HeadFacts tests;
   tests.term = "running the tests";
   const HeadLine l = head(service.s, tests);
-  TEST_ASSERT_EQUAL_INT(kNameKeeps, l.nameFit.cols());
-  TEST_ASSERT_EQUAL_STRING("running\xE2\x80\xA6 \xC2\xB7 3/7", l.phrase);
+  TEST_ASSERT_FALSE(l.nameFit.cut);
+  TEST_ASSERT_EQUAL_STRING("running tests \xC2\xB7 3/7", l.phrase);
 }
 
 // A work's term cut at a word never ends on a little word ("running the…"
@@ -218,24 +220,24 @@ void test_the_top_line_keeps_the_todo() {
 // keeps the start of what it's done to, but never of a little word.
 void test_a_cut_term_never_ends_on_a_little_word() {
   struct Case {
-    const char* term;
-    int cells;
+    const char *term, *room;  // `room`: a text just as wide as the room
     const char* fitted;
   };
-  const Case cases[] = {{"running the tests", 17, "running the tests"},
-                        {"running the tests", 13, "running\xE2\x80\xA6"},
-                        {"running the tests", 9, "running\xE2\x80\xA6"},
-                        {"reading CHANGELOG.md", 12, "reading CHA\xE2\x80\xA6"},
-                        {"pushing to main now", 16, "pushing to main\xE2\x80\xA6"},
-                        {"pushing to main now", 15, "pushing\xE2\x80\xA6"},
-                        {"searching for a needle", 20, "searching\xE2\x80\xA6"}};
+  const Case cases[] = {{"running the tests", "running the tests", "running the tests"},
+                        // Its article goes first.
+                        {"running the tests", "running the t…", "running tests"},
+                        {"searching for a needle", "searching for needle", "searching for needle"},
+                        {"running the tests", "running t…", "running t…"},
+                        {"reading CHANGELOG.md", "reading CHA…", "reading CHA…"},
+                        {"pushing to main now", "pushing to main…", "pushing to main…"},
+                        {"pushing to main now", "pushing to mai…", "pushing…"},
+                        {"searching for a needle", "searching for nee…", "searching…"}};
   for (const Case& c : cases) {
     char fitted[Stream::kDoingBytes];
-    const char* got = fitTerm(c.term, kLarge, c.cells * kLarge.w, fitted);
-    char msg[64];
-    snprintf(msg, sizeof msg, "%s in %d", c.term, c.cells);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE(c.fitted, got, msg);
-    TEST_ASSERT_TRUE_MESSAGE(glyphCount(got) <= c.cells, msg);
+    const int room = stringWidth(kLarge, c.room);
+    const char* got = fitTerm(c.term, kLarge, room, fitted);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(c.fitted, got, c.room);
+    TEST_ASSERT_TRUE_MESSAGE(stringWidth(kLarge, got) <= room, c.room);
   }
   // The top line the test pass met: "checkout-sear… running…".
   Several other("ww", 0, "checkout-search");
@@ -251,29 +253,28 @@ void test_a_cut_term_never_ends_on_a_little_word() {
 // in the "…" instead.
 void test_a_name_uses_its_columns() {
   struct Case {
-    const char* name;
-    int cols, keep;
+    const char *name, *room;  // `room`: a text just as wide as the room
+    int keep;
     bool cut;
   };
-  const Case cases[] = {{"Shipping", 9, 8, false},
-                        {"Move the settings pane", 9, 8, true},  // "Move the…"
-                        {"Move the..", 9, 8, true},              // as the board cut it
-                        {"Move the..", 12, 8, true},
-                        {"Fix Boop's..", 14, 10, true},  // "Fix Boop's…"
-                        {"Fix Boop's..", 9, 8, true},    // "Fix Boop…": "Fix" alone is too little
-                        {"abcdefghijkl", 9, 8, true},    // mid-word
-                        {"Docs site", 9, 9, false},
-                        {"Docs site rework", 9, 8, true},   // "Docs sit…": "Docs" alone is too little
-                        {"Docs site review", 10, 9, true},  // "Docs site…"
-                        {"a...", 9, 4, false},              // three dots aren't a cut
-                        {"配送方案配送方案", 9, 8, true}};
+  const Case cases[] = {{"Shipping", "Shipping", 8, false},
+                        {"Move the settings pane", "Move the…", 8, true},
+                        {"Move the..", "Move the…", 8, true},  // as the board cut it
+                        {"Move the..", "Move the more", 8, true},
+                        {"Fix Boop's..", "Fix Boop's more", 10, true},
+                        {"Fix Boop's..", "Fix Boop…", 8, true},  // "Fix" alone is too little
+                        {"abcdefghijkl", "abcdefgh…", 8, true},  // mid-word
+                        {"Docs site", "Docs site", 9, false},
+                        {"Docs site rework", "Docs sit…", 8, true},  // "Docs" alone is too little
+                        {"Docs site review", "Docs site…", 9, true},
+                        {"a...", "a...", 4, false},  // three dots aren't a cut
+                        {"配送方案配送方案", "配送方案…", 8, true}};
   for (const Case& c : cases) {
-    const Fit f = fitName(c.name, c.cols);
-    char msg[64];
-    snprintf(msg, sizeof msg, "%s in %d", c.name, c.cols);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(c.keep, f.keep, msg);
-    TEST_ASSERT_EQUAL_MESSAGE(c.cut, f.cut, msg);
-    TEST_ASSERT_TRUE_MESSAGE(f.cols() <= c.cols, msg);
+    const int room = stringWidth(kLarge, c.room);
+    const Fit f = fitName(kLarge, c.name, room);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c.keep, f.keep, c.room);
+    TEST_ASSERT_EQUAL_MESSAGE(c.cut, f.cut, c.room);
+    TEST_ASSERT_TRUE_MESSAGE(fitWidth(kLarge, c.name, f) <= room, c.room);
   }
 }
 
@@ -298,7 +299,7 @@ void test_two_askers_never_read_the_same() {
       {"nnw", "two-askers-docs", "landing-page",
        "two-\xE2\x80\xA6"
        "-docs",
-       "landing-p\xE2\x80\xA6"},
+       "landing-pa\xE2\x80\xA6"},
   };
   for (const Case& c : cases) {
     Several several(c.kinds, 0, c.who);
@@ -307,10 +308,11 @@ void test_two_askers_never_read_the_same() {
     TEST_ASSERT_TRUE(l.count >= 2 && l.items[0].asks && l.items[1].asks);
     TEST_ASSERT_EQUAL_STRING(c.front, seen(c.who, l.items[0].name).c_str());
     TEST_ASSERT_EQUAL_STRING(c.second, seen(c.other, l.items[1].name).c_str());
-    for (int i = 0; i < 2; ++i) TEST_ASSERT_TRUE(l.items[i].name.cols() <= kNameCols);
+    for (int i = 0; i < 2; ++i)
+      TEST_ASSERT_TRUE(fitWidth(nameFont(), i ? c.other : c.who, l.items[i].name) <= kNameRoom);
   }
   // Double-width letters are never halved.
-  const Fit wide = fitMiddle("\xE7\xBD\x91\xE7\xAB\x99\xE7\xBD\x91\xE7\xAB\x99", 6);
+  const Fit wide = fitMiddle(kLarge, "网站网站", stringWidth(kLarge, "网…站") + 2);
   TEST_ASSERT_EQUAL_INT(2, wide.keep);
   TEST_ASSERT_EQUAL_INT(2, wide.tail);
 }
@@ -456,7 +458,7 @@ void test_the_row_fits_the_panel_and_the_finger() {
         int inkTop, inkBottom;
         inkRows(nameFont(), inkTop, inkBottom);
         const Box body{it.miniX + kMiniSide, it.miniY, it.miniX + l.miniW - kMiniSide, it.miniY + l.miniH};
-        const Box words{it.nameX, 0, it.nameX + it.name.cols() * nameFont().w, 0};
+        const Box words{it.nameX, 0, it.nameX + fitWidth(nameFont(), rowName(several.s, it.pip), it.name), 0};
         TEST_ASSERT_TRUE_MESSAGE(inside(body, body.y0, body.y1), kinds);
         TEST_ASSERT_TRUE_MESSAGE(inside(words, it.nameY + inkTop, it.nameY + inkBottom), kinds);
         TEST_ASSERT_TRUE(it.box.x0 >= lastX);
@@ -468,10 +470,10 @@ void test_the_row_fits_the_panel_and_the_finger() {
         TEST_ASSERT_EQUAL_INT(kH, it.hit.y1);
         TEST_ASSERT_EQUAL_INT(l.barTop(), it.hit.y0);
         const char* name = rowName(several.s, it.pip);
-        const int cols = l.count + (l.more ? 1 : 0) > kRoomy ? kTightNameCols : kNameCols;
+        const int room = l.count + (l.more ? 1 : 0) > kRoomy ? kTightNameRoom : kNameRoom;
         // Two that would read the same keep their ends too.
-        if (!it.name.tail) TEST_ASSERT_EQUAL_INT(fitName(name, cols).keep, it.name.keep);
-        TEST_ASSERT_TRUE_MESSAGE(it.name.cols() <= cols, kinds);
+        if (!it.name.tail) TEST_ASSERT_EQUAL_INT(fitName(nameFont(), name, room).keep, it.name.keep);
+        TEST_ASSERT_TRUE_MESSAGE(fitWidth(nameFont(), name, it.name) <= room, kinds);
       }
       if (l.more) {
         TEST_ASSERT_TRUE(l.moreBox.x0 >= lastX);
@@ -516,7 +518,7 @@ void test_the_row_spreads_evenly() {
     for (int i = 0; i < l.count; ++i) {
       const RowLayout::Item& it = l.items[i];
       middles[n++] = it.miniX + l.miniW / 2;
-      TEST_ASSERT_INT_WITHIN_MESSAGE(1, middles[i], it.nameX + it.name.cols() * nameFont().w / 2, msg);
+      TEST_ASSERT_INT_WITHIN_MESSAGE(1, middles[i], it.nameX + fitWidth(nameFont(), rowName(several.s, it.pip), it.name) / 2, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(l.items[0].miniY, it.miniY, msg);
       TEST_ASSERT_EQUAL_INT_MESSAGE(l.items[0].nameY, it.nameY, msg);
     }

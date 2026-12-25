@@ -29,22 +29,23 @@ size_t uncut(const char* text, bool& cut) {
   return n;
 }
 
-// What of pip `pip`'s name shows in `cols` columns: its start, or, where
+// What of pip `pip`'s name shows in `room` px: its start, or, where
 // another shown one's (`order`) would read the same, its start and its end. A
 // name that came cut has no end to show, and keeps its start.
-Fit shownName(const Strip& s, const int* order, int n, int pip, int cols) {
+Fit shownName(const Strip& s, const int* order, int n, int pip, int room) {
+  const Font& f = nameFont();
   const char* name = rowName(s, pip);
-  const Fit fit = fitName(name, cols);
+  const Fit fit = fitName(f, name, room);
   bool came;
   uncut(name, came);
   if (!fit.cut || came) return fit;
   for (int k = 0; k < n; ++k) {
     if (order[k] == pip) continue;
     const char* its = rowName(s, order[k]);
-    const Fit theirs = fitName(its, cols);
+    const Fit theirs = fitName(f, its, room);
     if (theirs.cut && theirs.keep == fit.keep && std::strcmp(name, its) &&
         !std::strncmp(name, its, size_t(bytesOf(name, fit.keep))))
-      return fitMiddle(name, cols);
+      return fitMiddle(f, name, room);
   }
   return fit;
 }
@@ -59,7 +60,7 @@ void inkRows(const Font& f, int& top, int& bottom) {
   for (int g = 1; g < f.count; ++g)
     for (int y = 0; y < f.h; ++y) {
       const uint8_t* row = glyphRow(f, g, y, scratch);
-      for (int b = 0; b < (f.w + 1) / 2; ++b)
+      for (int b = 0; b < (cellOf(f, g) + 1) / 2; ++b)
         if (row[b]) top = std::min(top, y), bottom = std::max(bottom, y + 1);
     }
 }
@@ -74,9 +75,9 @@ void inkSides(const Font& f, const char* text, int& left, int& right) {
     last = g;
   }
   if (first < 0) return;
-  // The first and last column a glyph inks, of its cell's.
+  // The first and last px a glyph inks, from its advance's start.
   auto ink = [&](int g, int& from, int& to) {
-    const int w = f.w * columns(g);
+    const int w = cellOf(f, g), pad = padOf(f, g);
     from = w, to = 0;
     GlyphRow scratch;
     for (int y = 0; y < f.h; ++y) {
@@ -84,7 +85,8 @@ void inkSides(const Font& f, const char* text, int& left, int& right) {
       for (int x = 0; x < w; ++x)
         if ((x % 2 ? row[x / 2] & 0x0F : row[x / 2] >> 4) > 3) from = std::min(from, x), to = std::max(to, x + 1);
     }
-    return w;
+    from -= pad, to -= pad;
+    return advanceOf(f, g);
   };
   int from, to;
   ink(first, from, to);
@@ -133,7 +135,7 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
   more = all - n;
   // "+N" says so when one it stands for needs you.
   for (int i = 0; i < pips; ++i) moreAsks |= pipAsks(s.pipKind[i]) && std::find(order, order + n, i) == order + n;
-  const int parts = n + (more ? 1 : 0), cols = parts > kRoomy ? kTightNameCols : kNameCols;
+  const int parts = n + (more ? 1 : 0), nameRoom = u(parts > kRoomy ? kTightNameRoom : kNameRoom);
   pitch = u(parts > kRoomy ? kTightPitch : kPitch);
   // A part's middle, and its finger's box: down to the panel's foot, up to
   // the bar's top, half way to its neighbours, the ends to the panel's sides.
@@ -147,8 +149,8 @@ RowLayout::RowLayout(const Strip& s, int width, int height, int cornerRadius)
     const int x = middleOf(count);
     it.pip = order[count];
     it.asks = pipAsks(s.pipKind[it.pip]), it.front = it.pip == s.watch;
-    it.name = shownName(s, order, n, it.pip, cols);
-    const int nameW = it.name.cols() * f.w, wide = std::max(miniW, nameW);
+    it.name = shownName(s, order, n, it.pip, nameRoom);
+    const int nameW = fitWidth(f, rowName(s, it.pip), it.name), wide = std::max(miniW, nameW);
     it.miniX = x - miniW / 2, it.miniY = rowTop();
     it.nameX = x - nameW / 2, it.nameY = it.miniY + miniH + u(3);
     it.box = {x - wide / 2, it.miniY, x - wide / 2 + wide, it.nameY + f.h};
@@ -267,38 +269,45 @@ HeadLine headLine(const Strip& s, const HeadFacts& facts, int w, int h, int corn
   const int textLeft = leftLimit(w, h, corner, l.textY + inkTop, l.textY + inkBottom);
   const int left =
       l.asks ? std::max(textLeft, leftLimit(w, h, corner, capTop, capTop + capH, capH / 2) + kPad) : textLeft;
-  const int room = w - 2 * left - dot - dotGap - (named ? f.w : 0), cols = room / f.w;
-  const int n = named ? glyphCount(l.name) : 0;
+  const int room = w - 2 * left - dot - dotGap - (named ? f.col : 0);
+  const int n = named ? stringWidth(f, l.name) : 0;
   // A state's words are whole, and the name has the rest. A work's term
   // and its to-do list (" · 3/7", always whole) leave the name kNameKeeps
-  // columns, or all it needs; the term has the rest: too long, a file's
+  // px, or all it needs; the term has the rest: too long, a file's
   // name loses its extension before it's cut (fitTerm), then it's cut at a
   // word with "…", and the to-do list follows the cut.
   char todo[24] = "";
   if (work && s.todoTotal > 0) std::snprintf(todo, sizeof todo, " \xC2\xB7 %d/%d", s.todoDone, s.todoTotal);
-  const int todoCols = glyphCount(todo);
+  const int todoW = stringWidth(f, todo);
   if (work && phrase == facts.term) {
-    const int p = glyphCount(phrase) + todoCols;
-    int nameCols = n + p <= cols ? n : std::min(n, std::max(kNameKeeps, cols - p));
-    // A name cut at a word leaves its last columns to the term.
-    if (named) l.nameFit = fitName(l.name, nameCols), nameCols = l.nameFit.cols();
-    const int termCols = cols - nameCols - todoCols;
+    const int p = stringWidth(f, phrase) + todoW;
+    int nameRoom = n + p <= room ? n : std::min(n, std::max(kNameKeeps, room - p));
+    // A name cut at a word leaves the rest of its room to the term.
+    if (named) l.nameFit = fitName(f, l.name, nameRoom), nameRoom = fitWidth(f, l.name, l.nameFit);
+    const int termRoom = room - nameRoom - todoW;
     char fitted[Stream::kDoingBytes];
-    const char* term = fitTerm(facts.term, f, termCols * f.w, fitted);
-    const Fit fit = fitText(term, termCols);
+    const char* term = fitTerm(facts.term, f, termRoom, fitted);
+    const Fit fit = fitText(f, term, termRoom);
     // The cut written into the phrase, so the to-do list can follow it.
-    std::snprintf(l.phrase, sizeof l.phrase, "%.*s%s%s", bytesOf(term, fit.keep), term, fit.cut ? "\xE2\x80\xA6" : "",
-                  todo);
+    // No room for even its verb beside the to-do list: the list alone.
+    const char* space = std::strchr(term, ' ');
+    if (todo[0] && fit.cut && space && fit.keep < int(space - term))
+      std::snprintf(l.phrase, sizeof l.phrase, "%s", todo + 4);
+    else
+      std::snprintf(l.phrase, sizeof l.phrase, "%.*s%s%s", bytesOf(term, fit.keep), term, fit.cut ? "\xE2\x80\xA6" : "",
+                    todo);
+    // What the phrase leaves goes back to the name.
+    if (named) l.nameFit = fitName(f, l.name, room - stringWidth(f, l.phrase));
   } else {
     std::snprintf(l.phrase, sizeof l.phrase, "%s%s", phrase, todo);
-    if (named) l.nameFit = fitName(l.name, cols - glyphCount(l.phrase));
+    if (named) l.nameFit = fitName(f, l.name, room - stringWidth(f, l.phrase));
   }
   l.phraseFit = {glyphCount(l.phrase), false};
-  const int nameW = l.nameFit.cols() * f.w, phraseW = l.phraseFit.cols() * f.w;
   if (!named && l.phrase[0] >= 'a' && l.phrase[0] <= 'z') l.phrase[0] -= 'a' - 'A';
-  l.width = dot + dotGap + nameW + (nameW && phraseW ? f.w : 0) + phraseW;
+  const int nameW = named ? fitWidth(f, l.name, l.nameFit) : 0, phraseW = stringWidth(f, l.phrase);
+  l.width = dot + dotGap + nameW + (nameW && phraseW ? f.col : 0) + phraseW;
   const int x0 = (w - l.width) / 2 + dx;
-  l.dotX = x0 + dot / 2, l.nameX = x0 + dot + dotGap, l.phraseX = l.nameX + nameW + (nameW ? f.w : 0);
+  l.dotX = x0 + dot / 2, l.nameX = x0 + dot + dotGap, l.phraseX = l.nameX + nameW + (nameW ? f.col : 0);
   l.capsule = {x0 - kPad, capTop, x0 + l.width + kPad, capTop + capH};
   return l;
 }

@@ -3,7 +3,7 @@
   "rest": 5,
   "items": [
     {"box": [440, 6], "round": 3, "x": 251, "y": 311, "ink": "floor"},
-    {"box": [150, {"of": "from", "by": 1.12, "plus": 12}], "foot": true, "round": 6, "line": 3, "x": 180, "y": 308, "ink": "edge"},
+    {"box": [148, {"of": "from", "by": 1.12, "plus": 11}], "foot": true, "round": 5, "line": 3, "x": 180, "y": 308, "ink": "edge"},
     {"box": [150, [[1.3, {"of": "from", "by": 1.12, "plus": 12}], [1.7, {"of": "to", "by": 1.12, "plus": 12}, "back"]]], "foot": true, "round": 6, "x": 180, "y": 308, "ink": "moss", "when": {"change": ""}},
     {"box": [150, [[1.3, {"of": "from", "by": 1.12, "plus": 12}], [1.7, {"of": "to", "by": 1.12, "plus": 12}, "back"]]], "foot": true, "round": 6, "x": 180, "y": 308, "ink": "moss", "when": {"change": "better"}},
     {"box": [150, [[1.3, {"of": "from", "by": 1.12, "plus": 12}], [1.7, {"of": "to", "by": 1.12, "plus": 12}, "back"]]], "foot": true, "round": 6, "x": 180, "y": 308, "ink": "coral", "when": {"change": "worse"}},

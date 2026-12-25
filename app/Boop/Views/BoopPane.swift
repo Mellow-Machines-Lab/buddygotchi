@@ -2,8 +2,8 @@ import BoopKit
 import SwiftUI
 
 /// The Boop tab's sheet, your buddy's profile (documentation/behaviour.md#growth):
-/// how close it is, its level, today's XP and what earned it,
-/// the last 7 days, and the way to what it knows.
+/// its level, today's XP and what earned it, the last 7 days, its medals,
+/// how close it is, and the way to what it knows.
 struct BoopPane: View {
     @ObservedObject var model: AppModel
 
@@ -83,43 +83,38 @@ private struct BoopSheet: View {
     var body: some View {
         if let status = model.status {
             VStack(alignment: .leading, spacing: 0) {
-                if let close = status.closeness {
-                    HStack(spacing: Theme.gapSnug) {
-                        Image(systemName: "heart").font(.system(size: 13))
-                        Text(close)
-                        Spacer(minLength: Theme.gapMid)
-                        if let earns = status.closeEarns {
-                            Text(earns).foregroundStyle(Theme.inkSoft)
-                                .help("The closer you are, the more your work earns")
-                        }
-                    }
-                    .font(.deskRow).frame(minHeight: Theme.row).accessibilityElement(children: .combine)
-                    Hairline()
-                }
                 if let growth = status.growth {
-                    level(growth, medals: status.world?.link.medals).padding(.vertical, pad)
-                    Hairline()
-                    today(growth, status).padding(.vertical, pad)
+                    level(growth)
+                    today(growth, status).padding(.top, pad + 4).padding(.bottom, fold == 0 ? Theme.gapMid : Theme.gapTight)
                 }
-                OpensRow(title: "What \(model.name) knows") { model.pane = .memory }
-                    .overlay(alignment: .top) { Hairline() }
-                    .help("See everything \(model.name) knows about you (⇧⌘M)")
+                DeskRows {
+                    if let medals = status.world?.link.medals, medals.any { DeskRow(title: "Medals") { MedalsRow(medals: medals) } }
+                    if let close = status.closeness {
+                        DeskRow(title: close) {
+                            if let earns = status.closeEarns {
+                                Text(earns).font(.deskSub).foregroundStyle(Theme.inkSoft).help("The closer you are, the more your work earns")
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                    OpensRow(title: "What \(model.name) knows") { model.pane = .memory }
+                        .help("See everything \(model.name) knows about you (⇧⌘M)")
+                }
             }
         }
     }
 
     private var pad: CGFloat { fold == 0 ? Theme.deskGap : Theme.gapSnug }
 
-    /// The level and its medals, and the bar to the next.
-    private func level(_ growth: Growth, medals: World.Profile.Medals?) -> some View {
+    /// The level, and the bar to the next.
+    private func level(_ growth: Growth) -> some View {
         VStack(alignment: .leading, spacing: Theme.gapSnug) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-                Text("Level \(growth.level.formatted())").font(.boop(16, .bold))
-                if let medals, medals.any { MedalsRow(medals: medals) }
+                Text("Level \(growth.level.formatted())").font(.deskLead)
                 Spacer(minLength: 0)
                 Text("\(growth.toNextLevel) XP to level \(growth.level + 1)").font(.deskSub).foregroundStyle(Theme.inkSoft)
             }
-            LevelBar(part: Double(Growth.perLevel - growth.toNextLevel) / Double(Growth.perLevel)).accessibilityHidden(true)
+            LevelBar(part: Double(Growth.perLevel - growth.toNextLevel) / Double(Growth.perLevel), height: 8).accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -157,8 +152,8 @@ private struct BoopSheet: View {
                             Circle().strokeBorder(Theme.hairlineStrong, style: StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
                         }
                     }
-                    .frame(width: 30, height: 30)
-                    Text(isToday ? "Today" : slot.name).font(.system(size: 11, weight: isToday ? .semibold : .regular)).fixedSize()
+                    .frame(width: 34, height: 34)
+                    Text(isToday ? "Today" : slot.name).font(.boop(11, isToday ? .bold : .medium)).fixedSize()
                         .foregroundStyle(isToday ? Theme.ink : Theme.inkSoft)
                 }
                 .frame(width: 36)
@@ -171,7 +166,7 @@ private struct BoopSheet: View {
 }
 
 /// A day's ring: a track, and the day's share of it from the top,
-/// clockwise: blue while it fills, sage when full. The arc starts and ends
+/// clockwise: Boop's colour while it fills, sage when full. The arc starts and ends
 /// half a round cap in, so a cap never pokes back past the top.
 struct Ring: View {
     /// 0 to 1.

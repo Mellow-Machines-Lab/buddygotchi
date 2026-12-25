@@ -10,6 +10,8 @@ public struct PageFields: CheckedShape, Equatable {
         public var name = ""
         /// The chosen soul's PERSONALITY.
         public var text = ""
+        /// The colour its body has, a sentence.
+        public var looks: String?
     }
 
     /// What Boop remembers (`Memory`).
@@ -118,7 +120,8 @@ public struct PageFields: CheckedShape, Equatable {
     }
 
     public static let example = PageFields(
-        personality: Personality(name: "Boop", text: "Boop is lively and always on the person's side.\nAt heart Boop is cheeky: playful, a bit sassy and a little smug."),
+        personality: Personality(name: "Boop", text: "Boop is lively and always on the person's side.\nAt heart Boop is cheeky: playful, a bit sassy and a little smug.",
+                                 looks: "Boop's gel is blue."),
         memory: Memory(knows: ["You ship on Fridays."], lately: ["Wednesday: here 09:10 to 19:40, 31 turns"], moods: ["Wednesday: mostly happy"]),
         mood: Mood(name: "calm", level: 1, text: "Calm. Boop is settled and content, at rest.", feelings: "happy 0.4, tired 0.3",
                    missesYou: true, minutesSinceBoopSpoke: 47),
@@ -145,6 +148,6 @@ public struct PageFields: CheckedShape, Equatable {
 
     /// The fields that stay as they are for hours: a conversation is told a
     /// part made of these alone once, and again when it changes.
-    static let lasting: Set = ["personality.name", "personality.text", "memory.knows", "memory.lately", "memory.moods",
+    static let lasting: Set = ["personality.name", "personality.text", "personality.looks", "memory.knows", "memory.lately", "memory.moods",
                                "mood.text"]
 }

@@ -427,7 +427,7 @@ public enum Feelings {
         }
         if c.contains(.frustrated) { out.append(.frustrated) }
         if c.contains(.thanks) { out.append(.thanks) }
-        if c.contains(.praise) { out.append(.praise) } else if c.contains(.kindWords) { out.append(.kindWords) }
+        if c.contains(.praise) { out.append(.praise) } else if c.contains(.kindWords) || c.contains(.goodNews) { out.append(.kindWords) }
         if c.contains(.sorry) { out.append(.sorry) }
         if c.contains(.rudeWords) { out.append(.rudeWords) }
         if c.contains(.sadNews) { out.append(.sadNews) }

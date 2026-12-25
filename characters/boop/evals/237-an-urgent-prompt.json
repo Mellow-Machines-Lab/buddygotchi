@@ -1,0 +1,9 @@
+{
+  "name": "An urgent prompt gets an alert face",
+  "case": "The person tells claude that the importer is down in production. Boop looks set to work, and cheers nothing.",
+  "why": "PromptReading's rushed cues; RulesDecision's promptRushed",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "turn started", "at": "1m", "prompt": "the importer is down in production!!! users are screaming", "expect": {"react": "determined|none", "move": "none"}}
+  ]
+}

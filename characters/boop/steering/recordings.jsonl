@@ -816,7 +816,6 @@
 {"line": "sentence.quick", "words": "Aha! Thank you", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "I hear you. Thanks", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Lovely. Thanks!", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
-{"line": "sentence.quick", "words": "Thanks, I see", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
 {"line": "sentence.quick", "words": "Grazie!", "purpose": "thanks", "needs": ["answered", "answered_quick"], "say_when": "The person answered an agent within a minute."}
 {"line": "sentence.quick", "words": "Gomawo!", "purpose": "thanks", "needs": ["answered", "answered_quick"], "say_when": "The person answered an agent within a minute."}
 {"line": "sentence.quick", "words": "Arigato!", "purpose": "thanks", "needs": ["answered", "answered_quick"], "say_when": "The person answered an agent within a minute."}
@@ -850,6 +849,11 @@
 {"line": "sentence.quick", "words": "Thanks for the hand!", "purpose": "thanks", "needs": ["answered", "answered_quick"], "say_when": "The person answered an agent within a minute."}
 {"line": "sentence.quick", "words": "Thanks for the pointer", "purpose": "thanks", "needs": ["answered", "answered_quick"], "say_when": "The person answered an agent within a minute."}
 {"line": "reply.thanks", "words": "Thanks", "purpose": "thanks", "needs": ["answered"], "say_when": "The person answered an agent that waited."}
+{"line": "reply.yes", "words": "Okay", "purpose": "thanks", "needs": ["answered", "boop_low"], "say_when": "The person answered an agent while Boop is sad or cross, so it thanks them quietly."}
+{"line": "reply.yes", "words": "Mhm", "purpose": "thanks", "needs": ["answered", "boop_low"], "say_when": "The person answered an agent while Boop is sad or cross, so it thanks them quietly."}
+{"line": "reply.yes", "words": "Mm-hm", "purpose": "thanks", "needs": ["answered", "boop_low"], "say_when": "The person answered an agent while Boop is sad or cross, so it thanks them quietly."}
+{"line": "reply.comfort", "words": "Mm...", "purpose": "thanks", "needs": ["answered", "boop_low"], "say_when": "The person answered an agent while Boop is sad or cross, so it thanks them quietly."}
+{"line": "sentence.quick", "words": "Ah, there we go", "purpose": "thanks", "needs": ["answered", "boop_low"], "say_when": "The person answered an agent while Boop is sad or cross, so it thanks them quietly."}
 {"line": "sentence.cross.need-more", "words": "You'll need more. Try saying sorry", "purpose": "ask", "needs": ["still_cross", "first_time", "by_touch", "your_doing"], "say_when": "Boop is cross and calms down a little, but not enough. It says what would help."}
 {"line": "sentence.cross.try-sorry", "words": "Hmmph. Try saying sorry", "purpose": "ask", "needs": ["still_cross", "first_time", "by_touch", "your_doing"], "say_when": "Boop is cross and calms down a little, but not enough. It says what would help."}
 {"line": "sentence.cross.say-sorry", "words": "Not enough. Say sorry", "purpose": "ask", "needs": ["still_cross", "first_time", "by_touch", "your_doing"], "say_when": "Boop is cross and calms down a little, but not enough. It says what would help."}
@@ -1024,18 +1028,18 @@
 {"line": "reply.dunno", "words": "Hmm...", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Pff", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Dunno", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
-{"line": "reply.dunno", "words": "Maybe", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
+{"line": "reply.dunno", "words": "Maybe", "purpose": "unsure", "needs": ["you_spoke", "asked", "asked_yes_no"], "say_when": "The person asked a yes or no question, and Boop does not know."}
 {"line": "reply.dunno", "words": "Hmm", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Beats me", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "No idea", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Who knows?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
-{"line": "reply.dunno", "words": "Hmm, perhaps", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
+{"line": "reply.dunno", "words": "Hmm, perhaps", "purpose": "unsure", "needs": ["you_spoke", "asked", "asked_yes_no"], "say_when": "The person asked a yes or no question, and Boop does not know."}
 {"line": "reply.dunno", "words": "Hm?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Hm?", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
 {"line": "reply.dunno", "words": "Boh?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Eeto...", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Unsure", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
-{"line": "reply.dunno", "words": "Perhaps?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
+{"line": "reply.dunno", "words": "Perhaps?", "purpose": "unsure", "needs": ["you_spoke", "asked", "asked_yes_no"], "say_when": "The person asked a yes or no question, and Boop does not know."}
 {"line": "reply.dunno", "words": "Stumped", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Good question", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Hard to say", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
@@ -1045,7 +1049,7 @@
 {"line": "reply.dunno", "words": "You got me", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "I have no idea", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Not so sure", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
-{"line": "reply.dunno", "words": "Could be?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
+{"line": "reply.dunno", "words": "Could be?", "purpose": "unsure", "needs": ["you_spoke", "asked", "asked_yes_no"], "say_when": "The person asked a yes or no question, and Boop does not know."}
 {"line": "reply.dunno", "words": "A mystery", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "Your guess?", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
 {"line": "reply.dunno", "words": "That stumps me", "purpose": "unsure", "needs": ["you_spoke", "asked"], "say_when": "The person asked something that Boop does not know."}
@@ -1081,8 +1085,8 @@
 {"line": "reply.hello", "words": "Halloooo!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Oi!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Salve!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
-{"line": "reply.hello", "words": "Greetings!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
-{"line": "reply.hello", "words": "Welcome!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
+{"line": "reply.hello", "words": "Greetings!", "purpose": "greet", "needs": ["greeted", "said_hi"], "say_when": "The person says hello."}
+{"line": "reply.hello", "words": "Welcome!", "purpose": "greet", "needs": ["greeted", "said_hi"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Heya!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Well, hello!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
 {"line": "reply.hello", "words": "Hey, sunshine!", "purpose": "greet", "needs": ["greeted"], "say_when": "The person says hello."}
@@ -1156,11 +1160,16 @@
 {"line": "reply.bye", "words": "Ba bye!", "purpose": "greet", "needs": ["you_leave"], "say_when": "The person says goodbye or leaves the desk."}
 {"line": "reply.thanks", "words": "Yay", "purpose": "cheer", "needs": ["luck"], "say_when": "The person hopes for luck, and Boop cheers them on."}
 {"line": "reply.thanks", "words": "Woo", "purpose": "cheer", "needs": ["luck"], "say_when": "The person hopes for luck, and Boop cheers them on."}
+{"line": "reply.yes", "words": "Okay", "purpose": "cheer", "needs": ["luck", "boop_low"], "say_when": "The person hopes for luck while Boop is sad or cross."}
+{"line": "reply.yes", "words": "Sure", "purpose": "cheer", "needs": ["luck", "boop_low"], "say_when": "The person hopes for luck while Boop is sad or cross."}
 {"line": "reply.thanks", "words": "Yay", "purpose": "cheer", "needs": ["good_news"], "say_when": "The person tells Boop good news."}
 {"line": "reply.thanks", "words": "Woo", "purpose": "cheer", "needs": ["good_news"], "say_when": "The person tells Boop good news."}
 {"line": "reply.thanks", "words": "Nice", "purpose": "cheer", "needs": ["good_news"], "say_when": "The person tells Boop good news."}
 {"line": "reply.thanks", "words": "Nice one", "purpose": "cheer", "needs": ["good_news"], "say_when": "The person tells Boop good news."}
 {"line": "reply.thanks", "words": "Good stuff", "purpose": "cheer", "needs": ["good_news"], "say_when": "The person tells Boop good news."}
+{"line": "reply.yes", "words": "Okay", "purpose": "cheer", "needs": ["good_news", "boop_low"], "say_when": "The person has good news while Boop is sad or cross, so it is glad quietly."}
+{"line": "reply.yes", "words": "Mhm", "purpose": "cheer", "needs": ["good_news", "boop_low"], "say_when": "The person has good news while Boop is sad or cross, so it is glad quietly."}
+{"line": "reply.thanks", "words": "Aww", "purpose": "cheer", "needs": ["good_news", "boop_low"], "say_when": "The person has good news while Boop is sad or cross, so it is glad quietly."}
 {"line": "reply.thanks", "words": "We did it", "purpose": "cheer", "needs": ["good_news", "shipped"], "say_when": "The person says that the work went out or that they won together."}
 {"line": "reply.thanks", "words": "Team effort", "purpose": "cheer", "needs": ["good_news", "shipped"], "say_when": "The person says that the work went out or that they won together."}
 {"line": "reply.thanks", "words": "Love you too", "purpose": "thanks", "needs": ["praised", "loved"], "say_when": "The person says that they love Boop."}
@@ -1321,40 +1330,54 @@
 {"line": "reply.comfort", "words": "Breathe", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "One little breath", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Right beside you", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Take your time", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Take your time", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Lean on me", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Easy does it", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Little steps", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "No rush", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Easy does it", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Little steps", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "No rush", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Sending a squeeze", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "I hear you", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "I hear you", "purpose": "yes", "needs": ["you_told"], "say_when": "The person tells Boop something."}
-{"line": "reply.comfort", "words": "One step together", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "One step together", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Stay a moment", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "You matter", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "We can pause", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Easy", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Steady", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "We can pause", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Easy", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Steady", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Gently", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Slowly", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Little by little", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Bit by bit", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Steady now", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Tiny steps", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Slowly", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Little by little", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Bit by bit", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Steady now", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Tiny steps", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "One thing", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Small steps", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "One little step", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Small steps", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "One little step", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Deep breaths", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "One breath at a time", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Together", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "No hurry", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "No hurry", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Soft landing", "purpose": "comfort", "needs": ["person_sad", "retired"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Safe here", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Easy now", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Easy now", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
 {"line": "reply.comfort", "words": "Lean a little", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Softly", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Slow and steady", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
-{"line": "reply.comfort", "words": "Take a breather", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
+{"line": "reply.comfort", "words": "Slow and steady", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "reply.comfort", "words": "Take a breather", "purpose": "comfort", "needs": ["person_worn"], "say_when": "The person is tired, and Boop slows them down."}
+{"line": "skit.upset", "words": "Ugh...", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Grr...", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Argh", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Urgh...", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Tch...", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Hrr...", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Hmph, hmph", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "skit.upset", "words": "Good grief", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "sentence.upset", "words": "That one's being stubborn", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "sentence.upset", "words": "That's a sticky one", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "sentence.upset", "words": "Oh, bother", "purpose": "complain", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop is on their side."}
+{"line": "reply.comfort", "words": "I'm here", "purpose": "comfort", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop stays near."}
+{"line": "reply.comfort", "words": "We can pause", "purpose": "comfort", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop stays near."}
+{"line": "reply.comfort", "words": "One little breath", "purpose": "comfort", "needs": ["person_fed_up"], "say_when": "The person is cross with their work, and Boop stays near."}
 {"line": "reply.comfort", "words": "Tiny hug", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Shhh...", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
 {"line": "reply.comfort", "words": "Shh shh...", "purpose": "comfort", "needs": ["person_sad"], "say_when": "The person is sad or stressed, and Boop comforts them."}
