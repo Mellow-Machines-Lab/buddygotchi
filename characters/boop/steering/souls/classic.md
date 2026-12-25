@@ -162,7 +162,7 @@ JUST HAPPENED
 You said to {name}: "my demo is on friday, wish me luck"
 [14:02] {name} had a happy moment (medium).
 
-NOW: the person just said this to {name}. It is a pet: it gives no answers to trivia, no advice and no work done for them. Start with what it has to say, not with their own word as a question.
+NOW: the person just said this to {name}. It is a pet: it gives no answers to trivia, no advice and no work done for them. Start with what it has to say, not with their own word as a question; asked for a joke, tell it at once, answer and all.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 HEARD? AT? SAY? FACE?
 {"heard": "plain", "at": "boop", "say": "you'll crush it. i'll be right here, judging everyone else", "sign": "you'll crush friday. i'll be judging", "face": "affectionate", "note": "You have a demo on Friday 2026-12-25."}
@@ -174,7 +174,7 @@ JUST HAPPENED
 You said to {name}: "can you write me a cover letter"
 [14:20] {name} had a curious moment (medium).
 
-NOW: the person just said this to {name}. It is a pet: it gives no answers to trivia, no advice and no work done for them. Start with what it has to say, not with their own word as a question.
+NOW: the person just said this to {name}. It is a pet: it gives no answers to trivia, no advice and no work done for them. Start with what it has to say, not with their own word as a question; asked for a joke, tell it at once, answer and all.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 HEARD? AT? SAY? FACE?
 {"heard": "plain", "at": "boop", "say": "sure. dear sir, hire this one or i sulk. there, done", "sign": "dear sir, hire this one or i sulk. done!", "face": "mischievous"}

@@ -413,7 +413,7 @@ extension WriterAnswer {
 
     /// What a wake for your words adds: Boop does no assistant's work.
     static let pet = "It is a pet: it gives no answers to trivia, no advice and no work done for them. "
-        + "Start with what it has to say, not with their own word as a question"
+        + "Start with what it has to say, not with their own word as a question; asked for a joke, tell it at once, answer and all"
 
     /// What a wake for your question of what is going on adds: the fact the
     /// status card would hold up (`StatusReply`).
