@@ -3,7 +3,10 @@
 - [frustrated] {words}?!
 - [frustrated] {words}. again.
 - [shouting] {WORDS}!!
-- [polite] {words} <3
+- [polite] so polite <3
+- [polite] manners!
+- [polite] claude blushed
+- [polite] what a sweetie
 - [rushed] {words}!!
 - [rushed] {words}?! eek
 - [careful] {words}...

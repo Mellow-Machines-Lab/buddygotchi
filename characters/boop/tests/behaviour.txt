@@ -686,7 +686,7 @@
 @0:00 react {"sign":"for breaking :(","reason":"you asked claude","say":{},"mood":"determined","loops":2}
 @4:50 react {"reason":"working 4 min","say":{},"mood":"focused","loops":1}
 @8:00 task_complete {"outcome":"success","who":{"agent":"claude","thread":"landing"},"say":{"take":"sentence.mix.win.en103__proud"},"mood":"proud","loops":1}
-@10:00 react {"sign":"thanks","reason":"you asked claude","say":{},"mood":"pleased","loops":2}
+@10:00 react {"sign":"what a sweetie","reason":"you asked claude","say":{},"mood":"pleased","loops":2}
 
 == 21-busy-session.json
 0:40  claude finished turn 1 on "landing": done, a short turn, no tool calls.  → none relieved nod, small  [calm]
@@ -1960,6 +1960,12 @@
 @518:26 react {"say":{},"mood":"excited","loops":1}
 @525:00 react {"reason":"stroked once","greeting":true,"say":{"take":"nonverbal.talk-hello.heyy__happy"},"mood":"excited","loops":1}
 @538:20 react {"reason":"you poked Boop","say":{"take":"phrase.talk-hello.oh-hello__happy"},"mood":"excited","loops":1}
+
+== 321-your-manners-get-a-remark-not-an-echo.json
+0:00  You asked claude on "landing" in a sentence, politely.  → pleased, medium  [calm]
+2:00  claude finished turn 1 on "landing": done, a long turn, no tool calls.  → none relieved nod, small  [calm]
+@0:00 react {"sign":"what a sweetie","reason":"you asked claude","say":{},"mood":"pleased","loops":2}
+@2:00 react {"reply":"nod-relieved","say":{},"mood":"calm","loops":1}
 
 == 36-talk-when-grumpy.json
 0:00  You poked Boop.  → curious "Oh, hello", small  [calm]
