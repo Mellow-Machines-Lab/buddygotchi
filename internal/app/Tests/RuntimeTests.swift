@@ -113,7 +113,7 @@ final class RuntimeTests: XCTestCase {
             runtime.connection(true)
             runtime.device(FakeTransport.hello)
         }
-        func rows(_ type: EventType) -> Int { runtime.home.sync { runtime.harness.log.events.count { $0.type == type } } }
+        func rows(_ type: Event.Kind) -> Int { runtime.home.sync { runtime.harness.log.events.count { $0.type == type } } }
         let before = runtime.home.sync { transport.sent.count }
         runtime.touchedInWindow(#"{"t":"ev","kind":"tap","did":"poked","data":{"src":"screen"}}"#)
         XCTAssertEqual(rows(.poke), 1)
