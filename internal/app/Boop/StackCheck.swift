@@ -61,6 +61,15 @@ enum StackCheck {
                                                  windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0) else { return }
             watcher.mouseMoved(with: event)
         }
+        /// What's beside the bar is on the screen, large enough to read, and
+        /// next to the bar, not over it.
+        func readable(_ what: String) {
+            guard let side = stack.side?.panel, side.isVisible else { fail("stack: \(what) isn't there") }
+            let f = side.frame.insetBy(dx: StackBeside.margin, dy: StackBeside.margin)
+            guard f.width > 40, f.height > 24, screen.frame.contains(f) else { fail("stack: \(what) can't be read at \(side.frame)") }
+            let gap = state.left ? f.minX - (screen.frame.minX + StackView.bar) : screen.frame.maxX - StackView.bar - f.maxX
+            guard (0...40).contains(gap) else { fail("stack: \(what) is \(gap) pt from the bar") }
+        }
         let still = panel.frame, tall = StackView.barHeight(state.places)
         var names: [String] = []
         for y in Array(stride(from: 1, to: tall, by: 2)) + Array(stride(from: tall - 1, to: 0, by: -2)) {
@@ -68,7 +77,10 @@ enum StackCheck {
             pause(0.008)
             guard let key = state.pointed, stack.side?.panel.isVisible == true else { fail("stack: no name at \(y) pt down the bar") }
             guard panel.frame == still else { fail("stack: its window went from \(still) to \(panel.frame) under the pointer") }
-            if names.last != key { names.append(key) }
+            if names.last != key {
+                names.append(key)
+                readable("the name of \(key)")
+            }
         }
         let shown = state.places.shown.map(\.key)
         guard names == shown + shown.reversed().dropFirst() else { fail("stack: down the bar and back the names were \(names)") }
@@ -111,10 +123,21 @@ enum StackCheck {
         status.sessions[1].request = 1
         take()
         wait("the agent that asks to say so") { state.saying == state.places.shown[0].key && state.places.shown[0].needsYou }
+        readable("what it asks")
+
+        // One that finishes says so too, with nobody asking.
+        status.sessions[1].status = .idle
+        status.sessions[1].asks = nil
+        status.sessions[1].request = nil
+        status.sessions[1].finish = .init(.done, at: Date(), said: "All 24 tests passed")
+        take()
+        wait("the agent that finished to say so") { state.saying.map { key in state.places.shown.contains { $0.key == key && !$0.needsYou } } == true }
+        pause(0.2)
+        readable("what it finished")
         status.settings.stack.on = false
         take()
         guard !panel.isVisible else { fail("stack: switched off, it still shows") }
-        print("stack: points, clicks, drags, lands, asks and goes, with another app in front")
+        print("stack: points and reads, clicks, drags, lands, asks, finishes and goes, with another app in front")
     }
 
     private static func find(_ view: NSView?) -> PointedAt.Watcher? {

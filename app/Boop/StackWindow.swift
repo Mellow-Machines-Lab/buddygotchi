@@ -158,7 +158,8 @@ final class StackWindow {
         let fresh = now.filter { !said.contains(id($0)) }
         said = Set(now.map(id))
         queue = (queue + fresh.map(\.key)).filter(hasNews)
-        if fresh.contains(where: \.needsYou), state.saying.map(asks) != true || state.saying.map(hasNews) != true { sayNext() }
+        let interrupts = fresh.contains(where: \.needsYou) && state.saying.map(asks) != true
+        if interrupts || state.saying.map(hasNews) != true { sayNext() }
     }
 
     /// It still asks, or its finish is still unseen.
@@ -228,7 +229,9 @@ final class StackWindow {
             let made = NSPanel.floating(), host = StackHost(rootView: StackBeside(model: model, says: says, stack: self))
             made.collectionBehavior.formUnion([.stationary, .ignoresCycle])
             made.becomesKeyOnlyIfNeeded = true
-            host.sizingOptions = []
+            // Its words give the window its size: with no sizing at all,
+            // `fittingSize` is zero and nothing shows.
+            host.sizingOptions = .intrinsicContentSize
             made.contentView = host
             made.animationBehavior = .none
             side = (made, host, says)
