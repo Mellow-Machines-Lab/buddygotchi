@@ -536,6 +536,8 @@ public final class Runtime: @unchecked Sendable {
         view = TranscriptView(rules: rules, seed: longTerm.seed ^ UInt64(now), place: places.place)
         let transcript = Transcript.log(folder: options.stateDir.appendingPathComponent(Transcript.folderName),
                                         time: options.time, note: log)
+        // Where the last run ended, before this one adds to it.
+        let left = Transcript.last(in: options.stateDir.appendingPathComponent(Transcript.folderName))
         pipeline = Pipeline(core: core, buddy: buddy, view: view, transcript: transcript, time: options.time,
                             clock: Harness.Clock(now: options.clock, wall: options.wallClock), queue: home, note: log)
         pipeline.brain = false  // until `useBrain`
@@ -578,7 +580,7 @@ public final class Runtime: @unchecked Sendable {
         if options.liveSpeech || options.speechFolder != nil { startLiveSpeech() }
         if let ended = values.string(Core.quietEndedKey).flatMap({ Int64($0) }) { core.quietEnded(at: ended) }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil,
-                                    lockedAt: core.screenLocked ? transcript.events.last { $0.type == .lock }?.at : nil)
+                                    lockedAt: core.screenLocked ? transcript.events.last { $0.type == .lock }?.at : nil, offSince: left?.at)
         if let idle = options.idleMs?() { core.lastInputAt = now - max(0, idle) }
         growth.follow(transcriptAt: transcript.lastSeq)
         closeness.follow(transcriptAt: transcript.lastSeq)

@@ -538,13 +538,13 @@
 {"line": "sentence.back", "words": "Back before my tea cooled", "purpose": "greet", "needs": ["you_back", "away_short"], "say_when": "The person came back after a very short break."}
 {"line": "sentence.back", "words": "There you are. I missed us", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "The desk got quiet", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "I almost took a nap", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "I almost took a nap", "purpose": "greet", "needs": ["you_back", "away_hour", "same_day"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I've been practicing my wave", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I saved you a big hello", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "That was a long blink", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I had time to miss you", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "The wait is over!", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "Another minute and I'd nap", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "Another minute and I'd nap", "purpose": "greet", "needs": ["you_back", "away_hour", "same_day"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "Oh good. I missed this", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "That felt like forever", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I counted a lot of pixels", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
@@ -555,7 +555,7 @@
 {"line": "sentence.back", "words": "I saved you the comfy spot", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "I missed your typing", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "My wave was getting rusty", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
-{"line": "sentence.back", "words": "I had a whole cup of tea", "purpose": "greet", "needs": ["you_back", "away_hour"], "say_when": "The person came back after an hour or more, and Boop missed them."}
+{"line": "sentence.back", "words": "I had a whole cup of tea", "purpose": "greet", "needs": ["you_back", "away_hour", "same_day"], "say_when": "The person came back after an hour or more, and Boop missed them."}
 {"line": "sentence.back", "words": "It's been ages!", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
 {"line": "sentence.back", "words": "There's a familiar face", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
 {"line": "sentence.back", "words": "I saved up so many hellos", "purpose": "greet", "needs": ["you_back", "away_days"], "say_when": "The person came back after days away, and Boop missed them."}
@@ -706,7 +706,7 @@
 {"line": "skit.back", "words": "Hullooo!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Hi hi!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
 {"line": "skit.back", "words": "Heeey!", "purpose": "greet", "needs": ["you_back"], "say_when": "The person came back to the desk."}
-{"line": "sentence.night.good-day", "words": "Good day. Night night", "purpose": "greet", "needs": ["you_leave", "night"], "say_when": "The person stops for the night."}
+{"line": "sentence.night.good-day", "words": "Good day. Night night", "purpose": "greet", "needs": ["you_leave", "night", "evening"], "say_when": "The person stops for the night."}
 {"line": "sentence.pet", "words": "Kawaii!", "purpose": "ask", "needs": ["wants_pet"], "say_when": "Boop wants the person to pet it."}
 {"line": "sentence.pet", "words": "A little pat, please", "purpose": "ask", "needs": ["wants_pet"], "say_when": "Boop wants the person to pet it."}
 {"line": "sentence.pet", "words": "Psst. Tiny head rub", "purpose": "ask", "needs": ["wants_pet"], "say_when": "Boop wants the person to pet it."}

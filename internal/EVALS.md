@@ -126,7 +126,7 @@ and to be tightened once Boop meets it (`Eval.judge`):
 | `reactions` | The run plays a number of Moments outside this range |
 | `min_variety` | The run plays fewer different Moments (emotion, animation and take) than this |
 | `words_said` | The share of the Moments played that said something falls outside this range |
-| `signs_seen` | None of the signs it names (`"quiet day...|still here, u?"`) was held up at any pass: for what the brain does now and then, not at a given step |
+| `signs_seen` | None of the signs it names (`"quiet day...|i ate a pixel"`) was held up at any pass: for what the brain does now and then, not at a given step |
 | `moods_seen` | A mood it names (`"lonely"`, or several, each required, `"lonely|sad"`) was never the mood at any pass: one that came and faded between two steps still counts |
 
 **Always and gaps.** An `always` scenario is a must that's Boop's character,

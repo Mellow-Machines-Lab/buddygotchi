@@ -597,8 +597,8 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// TranscriptView.told: the dream is told on your first coming back
-    /// after it was dreamed: never an agent's event or while you're away,
-    /// and once.
+    /// of the day after: never an agent's event or while you're away, and
+    /// once.
     func testTheDreamIsToldTheFirstTimeYouShowUp() throws {
         let rig = CoreRig()
         let memory = Memory(store: try KeyValueStore(directory: nil), time: rig.time)
@@ -607,7 +607,7 @@ final class MemoryReaderTests: XCTestCase {
         rig.turn(60_000)
         rig.pipeline.presence(Event(at: rig.now, source: .mac, type: .presence, phase: .start, specificType: "locked",
                                     data: ["since": .int(rig.now)]))
-        rig.wait(16 * hour, every: 60_000)
+        rig.wait(22 * hour, every: 60_000)
         let dream = try XCTUnwrap(memory.dream, "away, with no agent working: it dreamed")
         XCTAssertFalse(dream.told)
         let told = { (fx: Fx) in events(fx).compactMap { $0.facts["dream_day"]?.string } }
@@ -633,7 +633,7 @@ final class MemoryReaderTests: XCTestCase {
         memory.attach(to: rig.pipeline)
         rig.note(Fx(rig.pipeline.gesture("stroke", at: rig.now)))
         rig.turn(60_000)
-        rig.wait(16 * hour, every: 60_000)
+        rig.wait(22 * hour, every: 60_000)
         let dream = try XCTUnwrap(memory.dream, "dozed off, with no agent working: it dreamed")
         let told = { (fx: Fx) in events(fx).compactMap { $0.facts["dream_day"]?.string } }
         rig.send(.turnStart, prompt: "good morning, fix the tests")

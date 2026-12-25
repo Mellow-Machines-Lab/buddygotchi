@@ -302,9 +302,9 @@ final class MomentRuleTests: XCTestCase {
     func testTheMannersAreThePacks() {
         let finishes = ["win", "loss", "stopped", "chat", "question", "minute", "long", "huge", "hard", "fixed", "pushed", "partly", "fedup", "epic", "often"]
         let tags: [Manners.Moment: [String]] = [
-            .lock: ["hushed", "night", "resting", "working", "stopping", "said", "while"], .greet: ["big"], .working: ["later"],
+            .lock: ["hushed", "night", "resting", "working", "stopping", "said", "waved", "evening", "long"], .greet: ["big"], .working: ["later"],
             .world: World.GestureKind.allCases.map(\.rawValue), .thanks: ["bright", "again", "instant"], .idle: ["waiting", "remembered", "musing"],
-            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result", "win", "fix", "upset", "back", "quiet", "first", "hours"],
+            .finish: finishes, .card: finishes + ["other"], .line: finishes, .ask: ["result", "win", "fix", "upset", "back", "quiet", "first", "hours", "look", "reached"],
             .limit: LimitsSource.Stage.allCases.map(\.rawValue)]
         let faces = Set(CharacterPack.active.faces.map(\.name)), moods = CharacterPack.active.lasting.map(\.id)
         let waves: Set = ["snub", "slight", "wave", "night", "nap"]
@@ -332,9 +332,9 @@ final class MomentRuleTests: XCTestCase {
             XCTAssertEqual(MomentRule.own.rows.last { $0.tags.first == moment.rawValue }?.tags, [moment.rawValue], "a plain row last")
         }
         let kind = Manners(TaggedLine.parse("- [lock sad] snub\n- [lock] wave"))
-        XCTAssertEqual(MomentRule.bye(sinceLastMs: 1, night: false, working: false, mood: "cross", manners: kind), .wave)
-        XCTAssertEqual(MomentRule.bye(sinceLastMs: 1, night: false, working: false, mood: "sad", manners: kind), .snub)
-        XCTAssertEqual(MomentRule.bye(sinceLastMs: nil, night: true, working: false, mood: "calm", manners: Manners()), .slight, "no file: the plainest")
+        XCTAssertEqual(MomentRule.bye(stayedMs: 1, day: [], working: false, mood: "cross", manners: kind), .wave)
+        XCTAssertEqual(MomentRule.bye(stayedMs: 1, day: [], working: false, mood: "sad", manners: kind), .snub)
+        XCTAssertEqual(MomentRule.bye(stayedMs: nil, day: ["night"], working: false, mood: "calm", manners: Manners()), .slight, "no file: the plainest")
     }
 
     /// You back while Boop is cross or sad: a slight hello, never a hop or
@@ -493,8 +493,8 @@ final class MomentRuleTests: XCTestCase {
     static var own: Manners { RuntimeTests.steering.manners }
     static func size(_ e: Event, facts: [String: JSONValue], mood: String?) -> Int { size(e, facts: facts, mood: mood, manners: own) }
     static func hello(_ e: Event, facts: [String: JSONValue], mood: String?) -> Hello? { hello(e, facts: facts, mood: mood, manners: own) }
-    static func bye(sinceLastMs: Int64?, night: Bool, working: Bool, mood: String?, stopping: Bool = false, hushed: Bool = false) -> Wave {
-        bye(sinceLastMs: sinceLastMs, night: night, working: working, mood: mood, stopping: stopping, hushed: hushed, manners: own)
+    static func bye(stayedMs: Int64?, day: [String], working: Bool, mood: String?, stopping: Bool = false, hushed: Bool = false, waved: Bool = false) -> Wave {
+        bye(stayedMs: stayedMs, day: day, working: working, mood: mood, stopping: stopping, hushed: hushed, waved: waved, manners: own)
     }
     static func checkIn(rung: Int, mood: String?, face: String) -> String { checkIn(rung: rung, mood: mood, face: face, manners: own) }
     static func world(kind: String, mood: String?) -> (face: String, size: Int) { world(kind: kind, mood: mood, manners: own) }

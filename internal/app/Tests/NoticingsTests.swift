@@ -206,6 +206,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
                 XCTAssertNil(row.take, row.text)
                 continue
             }
+            // A break reminder rests for days, so it has more lines than takes.
+            if row.take == nil, NoticingRules.Pattern(rawValue: row.tags[2])?.reminds == true { continue }
             let take = try XCTUnwrap(row.take, row.text)
             XCTAssertTrue(take.hasPrefix("noticing."), take)
             XCTAssertTrue(takes.insert(take).inserted, "one take per row: \(take)")
@@ -218,8 +220,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         NoticingRules.Now(at: at, time: utc)
     }
 
-    func played(_ key: String, _ row: String, at: Int64) -> NoticingRules.Played {
-        NoticingRules.Played(key: key, row: row, at: at)
+    func played(_ key: String, _ row: String, at: Int64, kind: NoticingRules.Played.Kind = .noticing) -> NoticingRules.Played {
+        NoticingRules.Played(key: key, row: row, at: at, kind: kind)
     }
 
     /// What's due among `seen`, in short (`describe`), with `rows` (by
@@ -458,6 +460,28 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         let rows = TaggedLine.parse("- [noticing mail many] busy day\n- [noticing mail many] so much mail")
         XCTAssertEqual(NoticingRules.due(many, played: [played("mail many", "busy day", at: dawn)], rows: rows, now: now(), roll: 0),
                        .nothing, "the day's patterns once a day")
+    }
+
+    /// How long you've been at something is a break reminder: one a day,
+    /// whatever it's about, in a line that rests for days, and never a
+    /// reason for the news to wait.
+    func testABreakReminder() {
+        let long = open("stretch", for: 70 * minute), longer = open("stretch", for: 4 * 60 * minute)
+        let rows = TaggedLine.parse("- [noticing stretch long] up, up\n- [noticing stretch long] wiggle\n- [noticing stretch longer] still going?\n- [noticing mail burst] mail!")
+        let reminded = played("stretch long", "up, up", at: afternoon - 5 * minute, kind: .reminder)
+        XCTAssertEqual(due([longer], rows: rows), "plays stretch longer: still going?")
+        XCTAssertEqual(due([longer], played: [reminded], rows: rows), "nothing", "one a day")
+        XCTAssertEqual(due([signal("mail", recent: 3, seq: 50)], played: [reminded], rows: rows), "plays mail burst: mail!", "news doesn't wait for it")
+        XCTAssertEqual(due([longer], played: [played("mail burst", "mail!", at: afternoon - 5 * minute)], rows: rows),
+                       "held stretch longer: one played 5 min ago", "it waits for the news")
+        for (rested, plays) in [("up, up", "plays stretch long: wiggle"), ("wiggle", "plays stretch long: up, up")] {
+            var n = now()
+            n.rested = [rested]
+            XCTAssertEqual(due([long], now: n, rows: rows), plays, "its line rests")
+        }
+        XCTAssertEqual(NoticingRules.reminderRestDays, 5)
+        XCTAssertTrue(NoticingRules.reminds("stretch longer"))
+        XCTAssertFalse(NoticingRules.reminds("rain started"))
     }
 
     /// A line of the writer's is Boop just speaking: a noticing waits
@@ -713,7 +737,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
 
     /// At a check-in, what's news only right away is looked at again
     /// while it still is: a start while it's on, under 15 minutes old;
-    /// an end under 10. Fresh then, whatever check-in came between.
+    /// an end under 10, but a break's under 5: later you're at work again.
+    /// Fresh then, whatever check-in came between.
     func testAPromptSignalStaysNewsAWhile() throws {
         let log = Transcript.log(time: utc)
         func add(_ r: Signal.Report?, at: Int64) throws -> Event { try self.add(r, at: at, to: log) }
@@ -730,6 +755,9 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(kinds(at: afternoon + 2 * minute, open: on), [.open(since: rain.at)], "past their time")
         let seen = NoticingRules.seen(at: checkIn, log: log.view(now: afternoon), open: on, running: [:], time: utc)
         XCTAssertEqual(patterns(seen[1], after: snow.seq), ["first", "started"], "fresh after a check-in between")
+        let rest = try add(Signal.Report("break", phase: .end), at: afternoon + 20 * minute)
+        XCTAssertEqual(kinds(at: afternoon + 24 * minute, open: [:]), [.signal(seq: rest.seq)])
+        XCTAssertEqual(kinds(at: afternoon + 25 * minute, open: [:]), [])
     }
 
     /// The view works a signal's derived facts out once, by its seq: its
@@ -1019,7 +1047,7 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
     /// back's own Moment plays, and the break's noticing, held back while
     /// its pass runs and for a minute after, waits for a later check-in.
     /// Forced over that pass, it would make the back's Moment sit out.
-    func testComingBackPlaysFirstAndTheBreakLater() throws {
+    func testComingBackPlaysFirstAndTheBreakNeverLate() throws {
         let clock = VirtualClock(afternoon)
         let lines = Lines()
         // The rules answer, as at every real launch: coming back is a pass.
@@ -1051,16 +1079,18 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         XCTAssertTrue(moments.contains { $0.about == back.seq }, "the back's Moment plays")
         XCTAssertEqual(noticings(runtime, clock).filter { $0.hasPrefix("break") }, [], "not over it")
         XCTAssertTrue(lines.all.contains { $0.hasPrefix("noticing: break ended held back, you came back") }, "\(lines.all)")
-        // You set an agent to work: the break plays at a working check-in, still news.
+        // You set an agent to work: soon it's a welcome no more, after the hello you had.
         hook("UserPromptSubmit")
-        for _ in 0..<9 where !noticings(runtime, clock).contains("break ended") {
+        for _ in 0..<12 where !noticings(runtime, clock).contains("break ended") {
             hook("PreToolUse")
             hook("PostToolUse")
             minute(idle: 0)
         }
-        XCTAssertTrue(noticings(runtime, clock).contains("break ended"), "at a later check-in")
-        let played = try XCTUnwrap(logged(runtime, clock) { $0.kind == Event.did && $0["noticing"]?.string == "break ended" }.last)
-        XCTAssertGreaterThanOrEqual(played.at - back.at, NoticingRules.afterBackMs)
+        let late = logged(runtime, clock) { $0.kind == Event.did && $0["noticing"]?.string == "break ended" }
+        if let played = late.last {
+            XCTAssertGreaterThanOrEqual(played.at - back.at, NoticingRules.afterBackMs)
+            XCTAssertLessThan(played.at - end.at, 5 * 60_000)
+        }
     }
 
     // MARK: Your alerts

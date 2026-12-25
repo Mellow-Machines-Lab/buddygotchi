@@ -1144,6 +1144,7 @@ final class OneVoiceTests: XCTestCase {
             let moment = try XCTUnwrap(left.first?.noticed)
             XCTAssertTrue(moment.contains("noticed something of the person's day: You switched to design"), moment)
             XCTAssertFalse(moment.contains("ooh, design time"), "never the pack's line")
+            XCTAssertEqual(left.first?.reserve, "ooh, design time", "which shows only if the writer has none")
             XCTAssertEqual(result?.facts[MomentOutput.routineSaidFact] != nil, small, "small talk starts the routine rest")
             XCTAssertEqual(result?.facts[NoticingRules.fact], wasResult?.facts[NoticingRules.fact], "it counts against its limits")
             XCTAssertEqual(result?.facts[NoticingRules.writerWordsFact], true)
@@ -1162,35 +1163,47 @@ final class OneVoiceTests: XCTestCase {
     /// Through the runtime in one voice, by a dev line: a prompt signal's
     /// noticing plays at once with no take, and wakes the writer through the
     /// speaking head with what it noticed, facts only; no row of the
-    /// signal goes on the writer's page. The writer's line plays as its own.
+    /// signal goes on the writer's page. The writer's line plays as its own; with
+    /// none, the pack's shows.
     func testInOneVoiceANoticingWakesTheWriterWithItsFacts() throws {
-        let clock = VirtualClock(harnessT0)
-        let stub = LineWriterTests.Stub([.success(#"{"say": "ooh, rain"}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
-        let run = try runtime(stub, speech: true, clock: clock)
-        defer { run.stop() }
-        try start(run, speech: true)
-        XCTAssertTrue(run.home.sync { run.oneVoice })
-        awake(run, clock)
-        run.home.sync { run.dev(Data(#"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#.utf8)) }
-        answered(run)
-        clock.now += 2 * 60_000
-        answered(run)
-        let woken = stub.texts.count
-        run.home.sync { run.dev(Data(#"{"dev":"signal","name":"rain","phase":"start"}"#.utf8)) }
-        let noticed = { run.home.sync { run.harness.log.events.last { $0.kind == Event.did && $0[NoticingRules.fact] != nil } } }
-        eventually("the noticing", timeout: 10) { noticed() != nil }
-        answered(run)
-        let played = noticed()
-        XCTAssertEqual(played?[NoticingRules.fact]?.string, "rain started", "the noticing played")
-        XCTAssertEqual(played?["takes"], .array([]), "its face, with no take")
-        XCTAssertNil(played?["sign"])
-        XCTAssertEqual(played?[NoticingRules.writerWordsFact], true)
-        XCTAssertEqual(stub.texts.count, woken + 1, "the writer is woken for its words")
-        let wake = stub.texts.last ?? ""
-        XCTAssertTrue(wake.contains("NOW: Pip noticed something of the person's day: It started raining."), wake)
-        XCTAssertFalse(wake.contains("] It started raining"), "no row of the signal: \(wake)")
-        let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
-        XCTAssertEqual(said?["message"]?.string, "ooh, rain", "the writer's line plays")
+        for says in ["ooh, rain", ""] {
+            try? FileManager.default.removeItem(at: dir)
+            let clock = VirtualClock(harnessT0)
+            let stub = LineWriterTests.Stub([.success(#"{"say": "\#(says)"}"#), .success(#"{"say": ""}"#), .success(#"{"say": ""}"#)])
+            let run = try runtime(stub, speech: true, clock: clock)
+            defer { run.stop() }
+            try start(run, speech: true)
+            XCTAssertTrue(run.home.sync { run.oneVoice })
+            awake(run, clock)
+            run.home.sync { run.dev(Data(#"{"dev":"presence","idle_ms":0,"key_idle_ms":0}"#.utf8)) }
+            answered(run)
+            clock.now += 2 * 60_000
+            answered(run)
+            let woken = stub.texts.count
+            run.home.sync { run.dev(Data(#"{"dev":"signal","name":"rain","phase":"start"}"#.utf8)) }
+            let noticed = { run.home.sync { run.harness.log.events.last { $0.kind == Event.did && $0[NoticingRules.fact] != nil } } }
+            eventually("the noticing", timeout: 10) { noticed() != nil }
+            answered(run)
+            let played = noticed()
+            XCTAssertEqual(played?[NoticingRules.fact]?.string, "rain started", "the noticing played")
+            XCTAssertEqual(played?["takes"], .array([]), "its face, with no take")
+            XCTAssertNil(played?["sign"])
+            XCTAssertEqual(played?[NoticingRules.writerWordsFact], true)
+            XCTAssertEqual(stub.texts.count, woken + 1, "the writer is woken for its words")
+            let wake = stub.texts.last ?? ""
+            XCTAssertTrue(wake.contains("NOW: Pip noticed something of the person's day: It started raining."), wake)
+            XCTAssertFalse(wake.contains("] It started raining"), "no row of the signal: \(wake)")
+            if says.isEmpty {
+                // A face over nothing said means nothing.
+                let own = Set(RuntimeTests.steering.signs.filter { $0.tags.prefix(2) == ["noticing", "rain"] }.map(\.text))
+                eventually("the pack's own line", timeout: 10) {
+                    run.home.sync { run.harness.log.events.contains { $0.kind == Event.did && own.contains($0["sign"]?.string ?? "") } }
+                }
+                continue
+            }
+            let said = run.home.sync { run.harness.log.events.last { $0["by"]?.string == "mind" } }
+            XCTAssertEqual(said?["message"]?.string, "ooh, rain", "the writer's line plays")
+        }
     }
 
     /// In one voice a remembered line reaches the writer at a quiet moment,

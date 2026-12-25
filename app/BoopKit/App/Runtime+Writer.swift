@@ -285,12 +285,14 @@ extension Runtime {
     /// 0: `Withheld.reserve`), and the answer is the writer's: owed as an
     /// alert's line is, so with none by `writerRemindMs` the status card shows
     /// after all, and a later line is dropped. One answer, and never silence.
-    func writerStatus(_ e: Event, _ answer: StatusReply.Answer, takes: [Recording]) {
+    /// The pack's line for something Boop noticed is owed the same way
+    /// (`Withheld.reserve`), but doesn't `last`.
+    func writerStatus(_ e: Event, _ answer: StatusReply.Answer, takes: [Recording], lasts: Bool = true) {
         if writerAlertOwed?.fellBack == false { writerAlertFallBack("you asked something") }
         let seq = e.seq, key = writerKey(e)
         writerAlertOwed = (seq, options.clock(), { [weak self] in
             self?.home.async { [weak self] in
-                guard let self else { return }
+                guard let self, lasts || !writerMomentOver(e) else { return }
                 run(core.ruleSays(takes, sign: answer.sign, show: answer.show, reply: writerReplies(e), for: seq, about: key, at: options.clock()))
             }
         }, {}, false)
@@ -499,7 +501,8 @@ extension Runtime {
             moment += ". " + WriterAnswer.status(status.sign)
             writerStatus(e, status, takes: left?.takes ?? [])
         } else if let own = left?.reserve {
-            writerStatus(e, StatusReply.Answer(sign: own), takes: [])
+            // What it noticed by itself is no answer: past once something newer plays.
+            writerStatus(e, StatusReply.Answer(sign: own), takes: [], lasts: e.type == .said || left?.kind == .always)
         }
         if let step = MoodOutput.eased(rig.mood, harness.log.view(now: now), at: e, cues: RulesDecision.read(e, facts: facts).cues, pack: core.config.pack) {
             moment += ". " + WriterAnswer.eased(step, name: name)

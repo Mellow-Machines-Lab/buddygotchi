@@ -218,7 +218,7 @@ Where it asks for a stroke, a tap is a pat and counts.
 | Event | Boop |
 | --- | --- |
 | You unlock the Mac or come back | A small greeting after minutes, a real hello after an hour, a big one after a day. On the day's first, or after two hours or more, it may ask to be close. The day's first hello is never lost, even if an agent needs you at that moment |
-| You lock the Mac | A small silent wave. A real goodbye if the last lock was three hours ago or more, or you stop for the day about now. At night, one "good night", and it sleeps; if you are back and gone again soon, a small wave |
+| You lock the Mac | A small silent wave. A real goodbye in the evening, after three hours or more at the Mac, or when you stop for the day about now, and not twice in an hour. At night, one "good night", and it sleeps; if you are back and gone again soon, a small wave |
 | A check fails | Annoyed. The second in a row gets a deadpan stare, the third a silent scream. From the fourth on, a small face, and a word only after ten quiet minutes |
 | A check passes after it failed | The flop against the glass, and "Phew... Fixed". In tests-first work only the turn's first one, and one that failed twice or more. The others get a small glad face |
 | A push goes through | A cheer with a "shipped" sign, and 10 XP. "Shipped! Woo!" at most once in half an hour. The turn that ends right after says nothing more |
@@ -465,7 +465,11 @@ When little is happening, Boop does small things of its own accord. Mostly these
 **whims**: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
 fifteen minutes apart, so it stays alive without going off all the time. Now and then it holds up
 something it remembers about you, or reminds you of an agent that has waited for a while. What it
-brings up rests for two weeks. A day at the Mac with no agent goes the same way, only quieter.
+brings up rests for two weeks. In a quiet stretch it holds up a small thought of its own ("do fish
+nap?"), and the ones you just saw wait their turn. On a call it brings up nothing.
+
+Left alone for hours, it keeps itself busy and tries for you only now and then: a peek, a hopeful
+look, a small "psst" or a lean in for a pet, one of them in two hours at most. A day at the Mac with no agent goes the same way, only quieter.
 Nothing plays to a locked Mac.
 
 ### <a id="noticings"></a>It notices your day
@@ -639,7 +643,8 @@ Nobody sees your name, your projects or your words.
 
 During the day Boop collects small notes. While it sleeps, it **dreams**: it goes through the day
 and rewrites a short page about you, in three parts: *You*, *Your work*, and *You and Boop*. In
-the morning it knows you a little better.
+the morning it knows you a little better. It tells you a line of the dream at the day's first
+hello, and if that was cut short, at another within the hour.
 
 > **Example.** An agent leaves the note "You are shipping the landing page on Friday". That night
 > the dream files it under your work. On Thursday, in a quiet moment, Boop may bring it up.

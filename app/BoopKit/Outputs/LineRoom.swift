@@ -167,7 +167,7 @@ extension MomentOutput {
             if m.slot == .gaveUp { out.insert(.gaveUp) }
             if Asides.failsInARow(m.facts) >= Asides.failsWorthWords { out.insert(.failedAgain) }
         case .back?, .backDays?, .backMissingYou?:
-            out = [.youBack]
+            out = m.facts[TranscriptView.firstTodayFact] == nil ? [.youBack, .sameDay] : [.youBack]
             let away = m.facts["away_ms"]?.int ?? 0
             if away >= Band.daysAwayMs {
                 out.insert(.awayDays)

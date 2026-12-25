@@ -181,7 +181,7 @@ Boop did nothing on its own.
 === pass 18
 HISTORY (oldest first; indented lines add to the line above)
 6 min ago: You came back to the Mac after 50 min away.
-  Boop had a focused moment (small), and said "Hey, there you are!".
+  Boop had a focused moment (small), and said "Oh, hello".
 just now: claude started turn 4 on "landing".
 
 NOW (12:36)
@@ -204,7 +204,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 3 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (medium), playing a success, and said "Huzzah".
+  Boop had a happy moment (medium), playing a success, and said "Victory".
 just now: claude started turn 5 on "landing".
 
 NOW (12:47)
@@ -216,7 +216,7 @@ HISTORY (oldest first; indented lines add to the line above)
   Boop had a focused moment (small).
 6 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (medium), playing a success, and said "Huzzah".
+  Boop had a happy moment (medium), playing a success, and said "Victory".
 3 min ago: claude started turn 5 on "landing".
 3 min ago: You asked claude on "landing" for a fix, in a sentence, in a hurry.
   Boop had a focused moment (medium).
@@ -228,7 +228,7 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 8 min ago: claude finished turn 4 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (medium), playing a success, and said "Huzzah".
+  Boop had a happy moment (medium), playing a success, and said "Victory".
 5 min ago: claude started turn 5 on "landing".
 5 min ago: You asked claude on "landing" for a fix, in a sentence, in a hurry.
   Boop had a focused moment (medium).
@@ -331,7 +331,7 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 7 min ago: claude finished turn 7 on "landing": done, a very long turn, 1 tool call, saying it's done.
   Boop's mood changed: calm → happy.
-  Boop had a happy moment (medium), playing a success, and said "We did it".
+  Boop had a happy moment (medium), playing a success, and said "Hooray, it's ready!".
 
 NOW (14:55)
 You stroked Boop.

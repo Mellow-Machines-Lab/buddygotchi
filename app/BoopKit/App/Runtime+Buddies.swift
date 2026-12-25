@@ -69,6 +69,9 @@ extension Runtime {
         /// What a skit's remark is picked by (`MomentOutput.Remarking`), or
         /// nil for none ever.
         public var remarking: MomentOutput.Remarking?
+        /// The lines that rest, shown today and the days `before` it
+        /// (`Normals.shown`), the oldest first.
+        public var shown: (_ before: Int) -> [String] = { _ in [] }
         /// The Mac keeps quiet now (`MomentOutput.macQuiet`).
         public var macQuiet: () -> Bool = { false }
         /// Ranks lines by meaning (`MomentOutput.meaning`).
@@ -123,9 +126,11 @@ extension Runtime {
 
         /// Everything it reads from its memory, `remembers` (nil: none yet,
         /// or none ever), the app's and the evals' alike: your company today,
-        /// what it felt and, if it `notices`, what it notices from.
+        /// what it felt, which lines rest and, if it `notices`, what it
+        /// notices from.
         public mutating func remember(_ remembers: @escaping () -> Memory?, notices: Bool = true) {
             company = { remembers()?.today }
+            shown = { remembers()?.normals.state?.shown(before: $0) ?? [] }
             felt = { remembers()?.felt(at: $0) ?? [] }
             self.notices = notices ? NoticeMemory(digests: { remembers()?.digests ?? [] }, shown: { remembers()?.noticesShown() ?? [:] },
                                                   onLately: { remembers()?.onLately($0) ?? false }) : nil

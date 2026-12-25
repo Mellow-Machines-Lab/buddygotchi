@@ -136,7 +136,7 @@ final class SignTests: XCTestCase {
         tags += PromptReading.Tone.allCases.map(\.rawValue)
         tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "quiet", "busy", "world", "notice", "special"] + MomentOutput.momentTags
         tags += Notices.Kind.allCases.map(\.rawValue) + World.GestureKind.allCases.map(\.rawValue)
-        tags += ["invite"] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
+        tags += ["invite", Signs.missedTag] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
         tags += Remarks.all + Days.calendarTags
         let known = Set(tags)
         let file = CharacterPackTests.repo.appendingPathComponent("characters/\(pack)/steering/sign-lines/everyday.md")

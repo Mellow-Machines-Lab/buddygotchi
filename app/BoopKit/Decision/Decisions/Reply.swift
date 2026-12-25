@@ -87,6 +87,7 @@ extension MomentOutput {
         case Self.hushReply: (.report, [.hushed])
         default: (.unsure, [.youSpoke, .misheard])
         }
+        if reply == "bye", tags.contains("evening") { facts.insert(.evening) }
         if sassy { facts.insert(.sassy) }
         return LineRoom(facts: facts, purpose: purpose, leads: reply != "status" && reply != Self.hushReply)
     }

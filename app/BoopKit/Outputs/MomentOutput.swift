@@ -458,6 +458,9 @@ public final class MomentOutput: Output {
         }
     }
     public var inviting: Inviting?
+    /// Whether Boop just tried for you (`IdleBeat.reached`), a tag of `ask`.
+    public var reached: () -> Bool = { false }
+    static let reachedTag = "reached"
 
     /// The whim Boop has at a check-in, if any (`Whims`): the feelings
     /// brain's pick, where the rules leave room for one. Nil, no whims ever.
@@ -546,8 +549,9 @@ public final class MomentOutput: Output {
         /// tells it, and the card shows only if no line comes.
         public var status: StatusReply.Answer?
         /// With the Mac at volume 0, the sign the rules would have answered
-        /// your words with. The writer answers on the sign too, and two would
-        /// contradict each other, so this one shows only if no line comes.
+        /// your words with; or the pack's line for what Boop noticed. The writer
+        /// answers on the sign too, and two would contradict each other, so this
+        /// one shows only if no line comes.
         public var reserve: String?
 
         public init(about: Event, routine: Bool, context: String? = nil, brings: [String: JSONValue] = [:], highFive: Bool = false,
@@ -592,7 +596,7 @@ public final class MomentOutput: Output {
     /// here and not on a call.
     func mayInvite(_ skit: Skit, facts: [String: JSONValue], mood: String?) -> InviteLedger? {
         guard skit.invite != nil, let inviting, inviting.board(), blocked() == nil,
-              manners.way(.ask, [skit.id, inviting.showing() ? "result" : nil] + MomentRule.backTags(facts), mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
+              manners.way(.ask, [skit.id, inviting.showing() ? "result" : nil, reached() ? Self.reachedTag : nil] + MomentRule.backTags(facts), mood: mood) != "no", inviting.here(), !inviting.onCall() else { return nil }
         return inviting.ledger()
     }
 
@@ -820,6 +824,8 @@ public final class MomentOutput: Output {
     static let goldFact = "gold"
     /// The fact that marks a lock's good night.
     static let goodNightFact = "good_night"
+    /// The fact that marks a lock's real goodbye, good night too.
+    static let wavedFact = "waved"
     /// The fact of the writer's line said out loud (`Core.writerSays`): it
     /// counts toward the day's speech as a take does.
     public static let writerAloudFact = "aloud"
@@ -917,6 +923,12 @@ public final class MomentOutput: Output {
         log.lastDid(outputName) { $0["ok"]?.bool == true && $0[goodNightFact]?.bool == true }.map { at - $0.at < MomentRule.lockWhileMs } ?? false
     }
 
+    /// Whether Boop waved a real goodbye within `MomentRule.wavedMs` of
+    /// `at`, at a lock or as you said bye.
+    static func waved(at: Int64, _ log: LogView) -> Bool {
+        log.lastDid(outputName) { $0["ok"]?.bool == true && $0[wavedFact]?.bool == true }.map { at - $0.at < MomentRule.wavedMs } ?? false
+    }
+
     /// The Moment the rules make at `e`, whose line has `facts`, or nil
     /// where they make none: at your lock its bye and at your unlock its
     /// hello (`MomentRule.bye`, `hello`), at a working check-in its face in
@@ -937,10 +949,10 @@ public final class MomentOutput: Output {
             let hushed = hushed(e.at)
             if hushed, let way = manners.way(.hush, mood: mood), way != Manners.own { mood = way; face = pack.restingFace(mood) }
             let usual = lock ? remarking.flatMap { r in r.normals().map { ($0.usual(before: e.seq, minutes: r.minutes), r.minutes(e.at)) } } : nil
-            let wave = lock ? MomentRule.bye(sinceLastMs: facts["since_last_ms"]?.int, night: calendar(e).contains("night"),
+            let wave = lock ? MomentRule.bye(stayedMs: facts[TranscriptView.stayedFact]?.int, day: calendar(e),
                                              working: moment(e).contains("working"), mood: mood,
                                              stopping: usual.map { MomentRule.stopping(minutes: $0.1, usual: $0.0) } ?? false,
-                                             hushed: hushed, said: Self.saidGoodNight(at: e.at, log), manners: manners)
+                                             hushed: hushed, said: Self.saidGoodNight(at: e.at, log), waved: Self.waved(at: e.at, log), manners: manners)
                 : MomentRule.hello(e, facts: facts, mood: mood, manners: manners)?.wave ?? .slight
             let word = lock ? "bye" : "hello"
             // You said bye and Boop answered: the lock that follows gets a

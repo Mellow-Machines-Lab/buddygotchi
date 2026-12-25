@@ -84,14 +84,26 @@ public enum Signs {
     /// A day is `busy` from this many turns, and `quiet` before.
     static let busyFrom = 10
 
+    /// The tag of a musing that calls you, true once you've given Boop no
+    /// touch or word for hours and it hasn't just tried (`IdleBeat.reached`).
+    public static let missedTag = "missed"
+
     /// The idle musings: `sign-lines/everyday.md`'s `[idle]` lines whose other tags the
     /// calendar and the kept answers (`tags`) and the day so far (`busy`
-    /// or `quiet`, by its turns) all have; at most `maxOffered`, each at
-    /// most `maxLength`.
-    public static func musings(_ lines: [TaggedLine], tags: [String], turns: Int) -> [String] {
+    /// or `quiet`, by its turns) all have, each at most `maxLength`; at
+    /// most `maxOffered` of them, from a place in the file `roll` picks.
+    /// Of those `shown` lately (the oldest first), the latest rest, half
+    /// as many as fit. With `missed` among the tags, those that call you
+    /// go alone. `every` one that's true, for a pass that names its own.
+    public static func musings(_ lines: [TaggedLine], tags: [String], turns: Int, shown: [String] = [], roll: UInt64 = 0, every: Bool = false) -> [String] {
         let on = Set(tags + ["idle", turns >= busyFrom ? "busy" : "quiet"])
-        return lines.filter { $0.tags.contains("idle") && $0.fits(on) }.compactMap { line in drawn(line.text).flatMap { fits($0) ? $0 : nil } }
-            .prefix(maxOffered).map { $0 }
+        let calls = lines.filter { $0.tags.contains(missedTag) && $0.fits(on) }
+        let fit = (calls.isEmpty ? lines : calls).filter { $0.tags.contains("idle") && $0.fits(on) }.compactMap { line in drawn(line.text).flatMap { fits($0) ? $0 : nil } }
+        if every { return fit }
+        let rest = Set(shown.filter(fit.contains).suffix(fit.count / 2)), fresh = fit.filter { !rest.contains($0) }
+        guard !fresh.isEmpty else { return [] }
+        let from = Int(NoticingRules.mixed(roll) % UInt64(fresh.count))
+        return (fresh[from...] + fresh[..<from]).prefix(maxOffered).map { $0 }
     }
 
     public static func offered(_ lines: [TaggedLine], reading: PromptReading, name: String = CharacterPack.active.name,
