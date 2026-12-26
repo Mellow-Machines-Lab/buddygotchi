@@ -78,6 +78,8 @@ enum Headless {
         let recorder = args["--record"].map { _ in DemoRecorder() }
         if let recorder { options.onDeviceLine = { recorder.sent($0) } }
         options.hidesGrowth = script != nil
+        // A demo says only what its script has.
+        if script != nil { options.workLines = nil }
         // The clock can be moved forward with `{"dev":"advance","ms":N}`, so
         // the pipeline check can finish a 6-minute turn without waiting it out.
         // A demo with a `start` begins at that date and time.

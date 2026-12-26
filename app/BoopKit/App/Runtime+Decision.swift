@@ -40,7 +40,6 @@ extension Runtime {
     func applyTemperament(_ choice: Temperament?) {
         guard effectiveTemperament != choice else { return }
         temperament.withLock { $0 = choice }
-        crewFeelingSample = nil
         updateCrew(at: options.clock())
     }
 

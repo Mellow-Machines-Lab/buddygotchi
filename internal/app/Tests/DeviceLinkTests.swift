@@ -449,6 +449,73 @@ final class DeviceLinkTests: XCTestCase {
         XCTAssertEqual(chooser.backlog, 0)
     }
 
+    /// The board you chose speaks alone: gone, nothing takes its place,
+    /// until you let go of it, and then the Mac does.
+    func testTheBoardYouChoseIsNeverStoodInFor() {
+        let board = FakeTransport(), mac = FakeTransport(), made = Lines(), lines = Lines(), ups = Lines()
+        mac.name = DeviceChooser.macName
+        let chooser = DeviceChooser(board: board, simulator: { FakeTransport() }, mac: { made.add("mac"); return mac }, selected: true)
+        chooser.start(onLine: { lines.add($0) }, onConnection: { ups.add($0 ? "up" : "down") })
+        board.onConnection?(true)
+        board.onConnection?(false)
+        XCTAssertEqual(made.all, [], "it's quiet until the board is back")
+        XCTAssertEqual(ups.all, ["up", "down"])
+        chooser.selectBoard(false)
+        mac.onConnection?(true)
+        XCTAssertEqual(chooser.name, DeviceChooser.macName)
+        chooser.send("to the Mac")
+        XCTAssertTrue(mac.lines.contains("to the Mac"))
+        XCTAssertFalse(board.lines.contains("to the Mac"))
+        // Chosen again, it's the only one, here or not.
+        chooser.selectBoard(true)
+        XCTAssertEqual(ups.all, ["up", "down", "up", "down"])
+        XCTAssertEqual(made.all, ["mac"])
+        chooser.stop()
+    }
+
+    /// With no board chosen yet the Mac is the body at once, and a board
+    /// that turns up takes over, one body at a time.
+    func testTheMacIsTheBodyUntilABoardTurnsUp() {
+        let board = FakeTransport(), mac = FakeTransport(), made = Lines(), lines = Lines(), ups = Lines()
+        mac.name = DeviceChooser.macName
+        let chooser = DeviceChooser(board: board, simulator: { FakeTransport() }, mac: { made.add("mac"); return mac }, selected: false)
+        chooser.start(onLine: { lines.add($0) }, onConnection: { ups.add($0 ? "up" : "down") })
+        let fromMac = mac.onLine
+        mac.onConnection?(true)
+        mac.onLine?("from the Mac")
+        board.onConnection?(true)
+        XCTAssertEqual(ups.all, ["up", "down", "up"], "the Mac's went, then the board's came")
+        fromMac?("from the Mac, late")
+        chooser.send("to the board")
+        XCTAssertTrue(board.lines.contains("to the board"))
+        XCTAssertEqual(lines.all.filter { !$0.contains("hello") }, ["from the Mac"])
+        chooser.selectBoard(true)  // its first tap pairs it
+        board.onConnection?(false)
+        XCTAssertEqual(made.all, ["mac"])
+        chooser.stop()
+    }
+
+    /// The simulator, chosen, takes over at once, and put away it's silent
+    /// as a board is; back to no board, the Mac is the body again.
+    func testTheSimulatorIsTheOnlyBodyOnceChosen() {
+        let macs = [FakeTransport(), FakeTransport()], window = FakeTransport(), made = Lines(), ups = Lines()
+        macs.forEach { $0.name = DeviceChooser.macName }
+        window.name = "simulator"
+        let chooser = DeviceChooser(board: nil, simulator: { window }, mac: { made.add("mac"); return macs[made.all.count - 1] })
+        XCTAssertEqual(chooser.name, "none")
+        chooser.start(onLine: { _ in }, onConnection: { ups.add($0 ? "up" : "down") })
+        macs[0].onConnection?(true)
+        chooser.choose(.simulator)
+        XCTAssertEqual(chooser.name, "simulator")
+        window.onConnection?(true)
+        window.onConnection?(false)
+        XCTAssertEqual(made.all, ["mac"], "its window put away, nothing speaks for it")
+        chooser.choose(.board)
+        macs[1].onConnection?(true)
+        XCTAssertEqual(ups.all, ["up", "down", "up", "down", "up"])
+        chooser.stop()
+    }
+
     func testLinkSettings() {
         XCTAssertEqual(LinkSetting("usb:/tmp/x.sock"), .usb("/tmp/x.sock"))
         XCTAssertEqual(LinkSetting("ble"), .bluetooth)

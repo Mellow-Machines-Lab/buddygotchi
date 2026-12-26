@@ -721,6 +721,11 @@ def bundle(view: Path, dest: Path) -> None:
     # Of the rig, only its clips, for how long each one moves.
     if (view / "rig/clips").is_dir():
         shutil.copytree(view / "rig/clips", dest / "rig/clips")
+    # The lines it says while an agent works, in the voice's own format.
+    work = view / "tools/voicegen/work.py"
+    if work.is_file():
+        (dest / "work").mkdir()
+        subprocess.run([sys.executable, str(work), str(dest / "work")], check=True, stdout=subprocess.DEVNULL)
 
 
 def checked_pack(pack: Path, reads: Reads | None = None) -> tuple[dict, dict[str, Path]] | None:

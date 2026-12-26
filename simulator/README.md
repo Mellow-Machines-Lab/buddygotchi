@@ -30,9 +30,11 @@ another voice file on the board's card than the character pack's.
 
 **On your screen.** In the Mac app the simulator can be Boop's
 body: a small board on the screen, the size a board is on a desk, over
-every app and Space. Every build of Boop.app has it, but only debug mode
-(`make dev`, or `--debug`) offers it, until it's removed: in Settings, under
-More ("Boop on this Mac"),
+every app and Space. Every build of Boop.app has it. One setting shows or
+hides its switch in Settings, under More ("Boop on your screen"):
+`offersSimulator` in `settings.json`. Unset, debug mode (`make dev`, or
+`--debug`) shows it and nobody else sees it, until
+`AppSettings.simulatorForEveryone` goes on. It runs
 with your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
 never uses Bluetooth. The same board messages pass through `BoardLink`.
@@ -47,7 +49,8 @@ the moods show this same build too. There is no second one.
 | Boop's body | What the popover shows |
 | --- | --- |
 | On the screen | That very Boop. Its page (`web/desk.html`) hands each picture it draws to the app, which draws it in both places |
-| A real board, or the body put away | A quiet board of its own (`web/quiet.html`): no sound, no window, and all it tells the app is what it made of your mouse |
+| A real board | A quiet board of its own (`web/quiet.html`), a mirror: no sound, no window, and all it tells the app is what it made of your mouse |
+| None: no board selected, or you disconnected it | That same quiet board, now Boop's body (`QuietBoard.live`, `MacLink`): the voice's card is in, it's heard, and it's on the app's link as a board is. With the window closed it runs on a timer, 30 passes a second while it plays and 4 while it waits |
 
 In the menu bar's window Boop stands on that window's own ground, so the
 page cuts it free of the board's black glass (`cutFree` in `web/live.js`),
@@ -120,29 +123,11 @@ The Mac also sends the page a local list of the agents
 (`Core.crew(at:)`, `Runtime.onCrew`, to the local WebKit page only).
 `web/crew.js` keeps only what the Mac's own sounds and the agenda sign
 need from it and from the board's state lines; it draws nothing.
-The optional `feelings` snapshot supplies ten local weights and, only with an
-active Lively profile, a temperament, which bias the work voices' takes.
 None of these fields change USB.
 
-Work makes no sound of its own in the Mac window: no typing or ticking.
-Sustained work can speak (`web/crew-voices.js`), for the front agent
-only. A first line is due after 12–21 seconds in work mode, then every
-42–75 seconds, with at least 10–16 seconds between lines.
-
-The Mac picks a local category from tool and topic tags, a status hint,
-plan mode, recent activity in this turn and the thread title. Tests,
-builds and deploys require a running tagged call. Other categories are
-coding, designing, researching, writing, reading, planning and analyzing.
-Unclear work uses general lines. Chat and display-only recovered sessions
-get no work speech. Edits and execution enter work immediately. A turn
-with only research or similar lookup tools enters work after a minute.
-The category describes an activity, never a measured completion percentage.
-All playback is local. No conversation or title is sent for synthesis.
-
-The lines stop for a request, the list open, listening, a call, a card or a
-show, sleep, Boop face down, 90 seconds without input, Quiet and mute.
-Speech, reactions and alerts have priority, and a touch interrupts a
-line. See G14, G16 and G27a in `internal/TESTPASS.md`.
+Work makes no typing or ticking sound. The short lines Boop says while the
+front agent works come down the link as speech, as they do to a real board
+(`Runtime+Work.swift`, `WorkLines`).
 
 The names come from the session titles supplied to the Mac. The Mac
 checks active Codex and linked Claude Desktop titles once a second;
@@ -225,7 +210,7 @@ and `tests/test_parity.py` fails when one is added and not listed:
 | BOOT | `bootDown`: the pin | The button under the screen, or Space, and on your screen the button on the case's side; hold it to talk |
 | Motion | `motion`: the QMI8658 | The same readings, lying flat on the desk from power-on, played by the page's `Hand` for each move: with `motion`, buttons that move the board as it feels it (Shake, Pick up and Put down, Thump, Face down and Face up), and on your screen your hand on its case. No move leans it: it always lies level, so the gel never sloshes to a side as it does on a board held at an angle |
 | Sound | `say`, `hush`, `effect`, `stopEffects`, `audioOut`, `ampOn`: the DAC and its amp | The firmware's own samples (`app/sound.h`, the code the boards' sound task runs), at the pace a DAC plays them. A browser plays nothing until a click, so the first touch of the board, its screen or BOOT, turns it on, as Sound on does; once Sound on or off is clicked, that's the choice |
-| Speech | `stream`: the ring the Mac's speech plays from (LinkKit's stream on channel "voice") | None: the simulator's hello names no stream, so the Mac speaks Boop's made-up lines itself, as it does with an older board |
+| Speech | `stream`: the ring the Mac's speech plays from (LinkKit's stream on channel "voice") | The same ring, where the simulator has a speaker (the web build and the live one): its hello names the stream, and the speech plays with the mouth moving, as on the board. The frozen one for tests has no speaker and names none |
 | Backlight | `setBacklight` | The screen dims as the firmware dims it |
 | Card | `cardState`, `copyBegin`, `copyAppend`, `copyEnd`: the microSD | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
 | Power, reset | `bootId`, `resetReason` | Power off and Reset, each power-on a new boot, its reason always `power`. The card stays in its slot through both |
@@ -472,10 +457,9 @@ make -C internal sim-test
   it made; and a cable needs a name and a socket of its own.
 - **The Mac window's own sounds.** After the web build, run
   `node --test simulator/tests/crew*.test.mjs` from the repository root.
-  `crew.test.mjs` checks that the work voices follow only the front agent
-  while it works, and listening;
-  `crew-voices.test.mjs` the work bank; `crew-agenda.test.mjs` the agenda
-  sign.
+  `crew.test.mjs` checks listening, and `crew-agenda.test.mjs` the agenda
+  sign. The lines said while an agent works are the Mac's, on every body
+  (`WorkLinesTests`).
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
   the page drives it: hello and drawing, the face's panel, a touch
   that's a poke however soon it lifts, BOOT held as talking, a new boot, a
@@ -508,7 +492,8 @@ make -C internal sim-test
 - **`tests/live.test.mjs`**, the Boop in the app's own windows, on the real
   core with a clock the test moves: it draws only while shown, at the
   board's pace on any display, and starts settled; a slow window never
-  misses the last picture; and a quiet page makes no sound. `make -C
+  misses the last picture; and a mirror makes no sound, while Boop's body
+  is heard, says what ended, and stops when a board comes. `make -C
   internal mirror` runs it too.
 
 The page's core is held to the Mac build's pixels by `make -C internal

@@ -13,7 +13,10 @@ namespace sim {
 
 class ChunkSpeaker : public Speaker, protected app::Sound::Out {
  public:
-  explicit ChunkSpeaker(SimHal& hal) : hal_(hal), sound_(*this) { sound_.ready(); }
+  explicit ChunkSpeaker(SimHal& hal) : hal_(hal), sound_(*this) {
+    sound_.attach(hal.stream());
+    sound_.ready();
+  }
 
   void say(const voice::Say& l) override { send({app::Sound::Kind::kSay, l, {}}); }
   void hush() override { send({app::Sound::Kind::kHush, {}, {}}); }

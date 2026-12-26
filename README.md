@@ -115,7 +115,7 @@ too.
 
 **No board?** Skip step 1, and in step 3 just press Next. Boop then lives on
 your Mac: in the menu bar, and as one small Boop for each agent at the edge of
-your screen. You can connect a board later, in Settings → More → Board.
+your screen. It speaks from the Mac's speakers, from the start. You can connect a board later, in Settings → More → Board.
 
 ### Words of its own
 

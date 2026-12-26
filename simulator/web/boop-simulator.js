@@ -39,6 +39,13 @@ export const HEARTBEAT_MS = 8000;
 let compiled = null;
 // A timer of a worker's own, which answers each message after the ms it names (Board.awake).
 let ticker = null;
+/// A worker to ask, in ms, for the next of its messages: a hidden page's own timers come once a second.
+export function timer(then) {
+  ticker ??= URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'], { type: 'text/javascript' }));
+  const worker = new Worker(ticker);
+  worker.onmessage = then;
+  return worker;
+}
 
 /// One simulated board: the core, switched on and off, with its USB as
 /// lines in and out. A page can have several. It fires `power` (on or
@@ -119,18 +126,16 @@ export class Board extends EventTarget {
     if (manual) return this.#pass();
     // The board's loop: its lines, a frame when it drew one, its sound.
     if (this.awake && typeof Worker !== 'undefined') {
-      ticker ??= URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'], { type: 'text/javascript' }));
-      const next = this.#ticker = new Worker(ticker);
       // Each pass asks for the next, so none waits behind a slow one: for
       // when it's due, so the pace holds however long a pass or the
       // timer took, and never for several at once to catch up.
       let due = performance.now() + this.pace;
-      next.onmessage = () => {
+      const next = this.#ticker = timer(() => {
         this.#pass();
         const now = performance.now();
         due = Math.max(due + this.pace, now);
         next.postMessage(due - now);
-      };
+      });
       next.postMessage(this.pace);
     } else {
       this.#timer = setInterval(() => this.#pass(), this.pace);
@@ -204,6 +209,9 @@ export class Board extends EventTarget {
   /// Its sound can be heard: the page's audio was let run, and isn't muted.
   /// A board that's silent rests its audio (`#sound`), and is audible still.
   get audible() { return this.#live && !this.#muted; }
+
+  /// It makes a sound now, or did within the last second.
+  get sounding() { return this.audible && !this.#resting; }
 
   #say(line) { if (this.on) this.#input(line); }
   #clock() { return this.audible && !this.#resting ? this.#audio.currentTime : performance.now() / 1000; }

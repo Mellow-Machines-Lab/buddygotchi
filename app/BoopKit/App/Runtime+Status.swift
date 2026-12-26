@@ -198,7 +198,7 @@ extension Runtime {
         let now = options.clock()
         updateCrew(at: now)
         var status = Status(name: name, snapshot: latest ?? core.snapshot(at: now), sessions: core.sessionList(at: now),
-                            connected: link.connected, device: link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
+                            connected: link.connected && !rig.onTheMac, device: rig.onTheMac ? nil : link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",
                             listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)

@@ -2,8 +2,8 @@ import AgentHooks
 import Foundation
 
 /// What the Mac window's page needs of the agents, beside the board it runs:
-/// when its work voices and agenda sign may play. This stays
-/// local to the Mac. The board itself gets the same BoardState as ever.
+/// when its agenda sign may show. The work lines go by it too
+/// (`Runtime.workLine`). This stays local to the Mac. The board itself gets the same BoardState as ever.
 public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public enum Status: String, Encodable, Sendable {
         case working, waiting, done, failed, stopped
@@ -20,40 +20,11 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         public let workKind: String
     }
 
-    /// Local display only. Quantize slow decay to avoid rerendering
-    /// identical desks for subpixel changes. No names or raw log data.
-    public struct Spectrum: Equatable, Encodable, Sendable {
-        let happy, proud, focused, cross, sad, lonely, company, playful, tired, tense: Double
-        let temperament: Temperament?
-
-        init(_ state: Feelings.State, temperament: Temperament?) {
-            func q(_ f: Feelings.Feeling) -> Double { (state[f] * 32).rounded() / 32 }
-            happy = q(.happy)
-            proud = q(.proud)
-            focused = q(.focused)
-            cross = q(.cross)
-            sad = q(.sad)
-            lonely = q(.lonely)
-            company = q(.company)
-            playful = q(.playful)
-            tired = q(.tired)
-            tense = q(.tense)
-            self.temperament = temperament
-        }
-    }
-
-    public internal(set) var feelings: Spectrum?
     public let rows: [Row]
     public let working: Int
     public let waiting: Int
-    /// The front agent's row (`Core.watched`): the one the work voices follow.
+    /// The front agent's row (`Core.watched`): the one the work lines follow.
     public let watched: Int?
-    /// Only the live Mac runtime opts in. The window also checks the
-    /// board's current volume, face-down state and foreground reactions.
-    public internal(set) var workSoundsAllowed = false
-    /// Whether the window says its recorded work lines: false while the
-    /// writer writes them and live speech says them (`Runtime.workLinesWriters`).
-    public internal(set) var workVoices = true
     // Only permission to interrupt crosses here. The schedule belongs
     // to the Mac window, outside the agent roster and the board link.
     public internal(set) var agendaAllowed = false

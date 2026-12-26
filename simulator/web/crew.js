@@ -1,26 +1,6 @@
 // What the Mac window's page knows of the agents, beside the board it
 // runs: the Mac's roster and the board's own state lines. The firmware
-// draws every agent itself. This only decides when the Mac's own sounds
-// (the work voices) and the agenda sign may play.
-const drives = ['happy','proud','focused','cross','sad','lonely','company','playful','tired','tense'];
-// Local hints only. Older hosts omit the whole object. Never copy feelings
-// or personality to the USB state, the recording bank or a session title.
-function readFeelings(input) {
-  const result = {};
-  for (const key of drives) {
-    const n = input?.[key];
-    result[key] = Number.isFinite(n) ? Math.min(1, Math.max(0,n)) : 0;
-  }
-  if (['gentle','cheeky','grumpy','provocative'].includes(input?.temperament))
-    result.temperament = input.temperament;
-  return result;
-}
-// Match Feelings.some. Comfort comes before impatience, including on a
-// snapshot that arrives before the corresponding face on the board.
-export function subduedMood(mood, feelings) {
-  if (feelings?.sad >= .5 || mood === 'sad' || mood === 'wounded') return 'sad';
-  if (feelings?.cross >= .5 || ['cross','annoyed','grumpy','angry'].includes(mood)) return 'cross';
-}
+// draws every agent itself. This only decides when the agenda sign may show.
 
 // The roster's rows, and the request in front.
 export class Desks {
@@ -54,7 +34,6 @@ export function fit(name, width, measure, suffix = '') {
 export class CrewWindow {
   live = new Desks();
   backlight = 255;
-  stateAt = -Infinity;
   moments = new Map();
   listening = false;
   listenUntil = 0;
@@ -62,16 +41,13 @@ export class CrewWindow {
 
   constructor() {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    this.feelings = readFeelings();
   }
 
   reset() {
-    this.feelings = readFeelings();
     this.moments.clear();
     this.previewID = this.attention = null;
     this.listening = false;
     this.listenUntil = this.replyUntil = 0;
-    this.stateAt = -Infinity;
   }
 
   listen(on, waiting = false) {
@@ -105,14 +81,8 @@ export class CrewWindow {
       return;
     }
     if (msg.t !== 'state') return;
-    this.stateAt = performance.now();
-    // A live work picture (pic) can stay up the whole turn. It should
-    // still sound like work. A result or an agent's show has the floor.
-    const working = msg.base === 'working' && msg.busy > 0 && !msg.attn && !msg.card && !msg.show;
-    this.workVolume = working && Number.isFinite(msg.vol) ? Math.max(0, Math.min(msg.vol, 10)) : 0;
     this.attention = msg.attn?.id;
     this.presenting = !!(msg.card || msg.show);
-    this.mood = msg.mood;
     this.suspended = !!msg.list || msg.base === 'asleep' || (!!msg.attn && !msg.attn.id);
     this.quietMotion = !!msg.when?.includes('oncall');
   }
@@ -127,27 +97,9 @@ export class CrewWindow {
   }
 
   update(snapshot) {
-    this.feelings = readFeelings(snapshot?.feelings);
     this.agendaAllowed = snapshot?.agendaAllowed === true;
     this.agendaVolume = this.agendaAllowed ? snapshot.agendaVolume || 0 : 0;
-    this.workSoundsAllowed = snapshot?.workSoundsAllowed === true;
-    // False while Boop's own live speech says the work lines.
-    this.workVoices = snapshot?.workVoices !== false;
-    this.watched = snapshot?.watched;
     this.previewID = snapshot?.previewID;
     this.live.apply(snapshot?.rows ?? []);
-  }
-
-  // The front agent, while it works and the board shows its work: the
-  // one desk the work voices follow.
-  soundingDesks(now) {
-    if (!this.workSoundsAllowed || !this.workVolume || this.faceDown || !this.backlight ||
-        now - this.stateAt >= 22000 || this.suspended || this.quietMotion || this.listening ||
-        this.attention || this.live.head || this.previewID) return [];
-    // A work-stream call is routine activity, often several per second.
-    // An actual voice or effect still takes the shared speaker first.
-    for (const m of this.moments.values()) if (!m.call) return [];
-    const row = this.live.rows.find(r => r.id === this.watched && r.status === 'working');
-    return row ? [row] : [];
   }
 }

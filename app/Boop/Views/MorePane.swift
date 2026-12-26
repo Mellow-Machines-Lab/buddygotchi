@@ -30,15 +30,14 @@ struct MorePane: View {
         if !model.usingSimulator {
             OpensRow(title: "Board", value: board.words, trouble: board.trouble, tip: .board) { model.pane = .board }
         }
-        // With no link there's no body to choose between.
-        if model.showsSimulatorSwitch, model.seekable || model.usingSimulator {
-            DeskRow(title: "\(model.name) on this Mac", tip: .mac) {
+        if model.showsSimulatorSwitch, model.devices != nil || model.usingSimulator {
+            DeskRow(title: "\(model.name) on your screen", tip: .mac) {
                 HStack(spacing: Theme.gapMid) {
                     if model.usingSimulator {
                         Button("Show", action: model.showSimulator).buttonStyle(.deskSmall(.soft))
                             .help("Bring \(model.name) back onto your screen")
                     }
-                    Toggle("\(model.name) on this Mac", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
+                    Toggle("\(model.name) on your screen", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
                         .toggleStyle(.boop).labelsHidden()
                 }
             }
@@ -125,8 +124,7 @@ struct BoardPane: View {
 
     var body: some View {
         let device = model.device
-        // The one board Boop takes over Bluetooth, once it has met one.
-        let paired = model.link == .bluetooth ? model.status?.settings.board : nil
+        let paired = model.paired
         let here = model.status?.device?.id ?? paired
         SettingsPage(model: model, title: "Board", look: scene) {
             DeskRows {
@@ -146,6 +144,9 @@ struct BoardPane: View {
                 // Reconnecting can't help while Boop isn't running or Bluetooth is off.
                 if model.link != .none, let status = model.status, status.linkTrouble == nil {
                     DoRow(title: "Reconnect") { model.runtime?.reconnectDevice() }
+                }
+                if paired != nil, model.seeksBoard {
+                    DoRow(title: "Disconnect", note: "\(model.name) moves to this Mac") { model.seekBoard(false) }
                 }
                 if paired != nil {
                     DoRow(title: "Unpair", note: "Then tap a board to pair it") { model.runtime?.forgetBoard() }

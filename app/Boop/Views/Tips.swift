@@ -20,7 +20,7 @@ enum Tip: CaseIterable {
         case .agents: "The agents \(name) watches. It never answers for you."
         case .more: "Its board, the world and the app itself."
         case .world: "Others see its name, level and what it’s doing. Never your work."
-        case .mac: "No board? \(name) can live on your screen."
+        case .mac: "A whole board, in a small window on your screen."
         case .board: "The little screen on your desk where \(name) lives."
         case .sits: "Show \(name) where it sits, and it looks where your pointer goes."
         case .lively: "\(name) makes up its own lines, with your \(tool)."

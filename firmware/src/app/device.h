@@ -95,8 +95,8 @@ struct Hal : linkkit::Platform {
   virtual void stopEffects() {}
   virtual AudioOut audioOut() { return {}; }
   // The Mac's speech as it comes (voice/stream.h); none where there's no
-  // sound to play it on (the simulator), so the board's hello names no
-  // stream and the Mac speaks itself.
+  // sound to play it on (the frozen simulator), so its hello names no
+  // stream and gets none.
   virtual voice::Stream* stream() { return nullptr; }
   // The microSD card that holds the voice file, for dbg.ping's `card`;
   // the simulator's is a file.

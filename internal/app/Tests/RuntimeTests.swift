@@ -147,6 +147,37 @@ final class RuntimeTests: XCTestCase {
         XCTAssertEqual(heard, 0)
     }
 
+    /// With no board the Mac is Boop's body: what it says and feels counts
+    /// as with a board, but no board is said to be there, none comes or
+    /// goes in the diary, and a touch there is your mouse on the window.
+    func testTheMacAsTheBodyIsNoBoardToAnyoneElse() throws {
+        let transport = FakeTransport()
+        transport.name = DeviceChooser.macName
+        let runtime = try makeRuntime(transport)
+        var statuses: [Runtime.Status] = [], taps = 0
+        runtime.home.sync {
+            runtime.onChange = { statuses.append($0) }
+            runtime.onBoardTap = { _ in taps += 1 }
+            runtime.onTap = { taps += 1 }
+            runtime.show(sampleSnapshot(busy: 1))
+            runtime.connection(true)
+            runtime.device(FakeTransport.hello)
+            XCTAssertFalse(runtime.player.away, "it has somewhere to speak")
+            runtime.status()
+            XCTAssertEqual(statuses.last?.connected, false)
+            XCTAssertNil(statuses.last?.device)
+            runtime.player.play(Moment(anim: "wake_up"))
+            XCTAssertEqual(transport.dos.count, 1)
+            runtime.device(#"{"t":"ev","kind":"tap","did":"poked","data":{"src":"screen"}}"#)
+            XCTAssertEqual(runtime.harness.log.events.count { $0.type == .poke }, 1)
+            runtime.connection(false)
+            XCTAssertEqual(runtime.harness.log.events.count { $0.type == .link }, 0)
+        }
+        runtime.home.sync {}
+        XCTAssertEqual(taps, 0, "no tap that pairs a board")
+        runtime.stop()
+    }
+
     /// A touch is always answered: the brain's answer to a poke or a
     /// gesture goes `now`, cutting a long Moment that plays rather than
     /// waiting behind it to be skipped late; behind a finish in flight it
@@ -1867,6 +1898,10 @@ final class RuntimeTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: dir.appendingPathComponent(AppSettings.file))
         XCTAssertFalse(AppSettings.load(from: dir).simulator, "the board by default")
+        XCTAssertNil(AppSettings.load(from: dir).offersSimulator, "offered as the app says")
+        XCTAssertFalse(AppSettings.simulatorForEveryone, "hidden, for now")
+        try AppSettings.update(in: dir) { $0.offersSimulator = true }
+        XCTAssertEqual(AppSettings.load(from: dir).offersSimulator, true)
         try AppSettings.update(in: dir) { $0.simulator = true }
         XCTAssertTrue(AppSettings.load(from: dir).simulator)
         try AppSettings.update(in: dir) { $0.simulator = false }

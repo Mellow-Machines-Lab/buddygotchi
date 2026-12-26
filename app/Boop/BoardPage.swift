@@ -22,6 +22,7 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
         /// Boop with no body: silent, and off every screen.
         case quiet
         /// The same with Boop and what it's at alone: no words, no agents.
+        /// With no board, it's Boop's body, and heard (`SlimeFeed.plug`).
         case free
 
         var page: String { self == .body ? "desk.html" : "quiet.html" }
@@ -71,8 +72,8 @@ final class BoardPage: NSObject, WKScriptMessageHandler, WKURLSchemeHandler, WKN
         super.init()
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        // The body's speaker needs no click first; a quiet board has none.
-        config.mediaTypesRequiringUserActionForPlayback = kind == .body ? [] : .all
+        // Boop's speaker needs no click first; onboarding's board has none.
+        config.mediaTypesRequiringUserActionForPlayback = kind == .quiet ? .all : []
         config.setURLSchemeHandler(self, forURLScheme: Self.scheme)
         config.userContentController.add(self, name: "board")
         let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 2, height: 2), configuration: config)

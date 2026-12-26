@@ -3,7 +3,7 @@
 // this hands the app the board's picture, frame by frame, for its other
 // windows to show (app/Boop/BoardPage.swift takes it).
 
-import { CANVAS } from './boop-simulator.js';
+import { CANVAS, timer } from './boop-simulator.js';
 
 /// The app's end: a page's picture goes to it as a request to the page's
 /// own scheme, which carries bytes and nothing leaves the Mac.
@@ -206,25 +206,45 @@ const FINGER = '{"t":"dbg.touch","x":160,"y":100,"ms":100}', BOOT = '{"t":"dbg.p
 // What a board says of a touch, and how long after it lets go it has said it.
 const FELT = /^\{"t":"ev","kind":"(tap|gesture|invite)"/, LET_GO_MS = 300;
 
-/// A board with no body: Boop in the app's windows when it lives on a real
-/// board, and in onboarding before it lives anywhere. It hears what it's
-/// sent and takes the taps it's told of, draws only while it's shown, and
-/// is never heard: it has no card, its page is never unmuted, and all it
-/// says that leaves the page is what it made of your own mouse (`touched`).
+/// From one pass to the next, in ms, of a board that lives here (`live`)
+/// and isn't shown: a board's own pace while it plays or sounds, and a slow
+/// one while it only waits, which costs next to nothing.
+const PLAYS_MS = 33, WAITS_MS = 250;
+/// A `do` that never says it ended isn't waited for longer than this.
+const DO_MOST_MS = 30_000;
+
+/// Boop in the app's windows when it isn't in a window of its own. It
+/// draws only while it's shown, and is one of two things:
+///
+/// - A mirror, while Boop lives on a real board, and in onboarding before
+///   it lives anywhere. It hears what the board is sent and takes the taps
+///   it's told of, and is silent: all it says that leaves the page is what
+///   it made of your own mouse (`touched`).
+/// - Boop's body itself, while there's no board (`live`): it's plugged into
+///   the app, all it says goes there (`said`), and it's heard, with the
+///   voice's card in (`voice`).
 export class QuietBoard {
   #board; #picture; #clock; #free; #said = []; #state = ''; #shown = false; #still = false; #loop = 0;
   #touched; #handUntil = 0; #felt = 0;
+  #tell; #voice; #card = false; #lives = false; #timer = null; #passed = 0; #playing = new Map();
 
   /// `free`: Boop and what it's at alone, cut free of the glass, for a
   /// window that stands it on a scene of its own.
-  constructor(board, { post, clock = refreshClock(), free = false, touched = () => {} } = {}) {
+  constructor(board, { post, clock = refreshClock(), free = false, touched = () => {}, said = () => {}, voice = async () => null } = {}) {
     this.#board = board;
     this.#free = free;
     this.#picture = new Picture(board, post, free);
     this.#clock = clock;
     this.#touched = touched;
+    this.#tell = said;
+    this.#voice = voice;
     board.addEventListener('line', e => {
       this.#said = [...this.#said.slice(-20), e.detail];
+      if (this.#lives) {
+        const ended = /^\{"t":"ev","kind":"ended".*?"id":(\d+)/.exec(e.detail);
+        if (ended) this.#playing.delete(+ended[1]);
+        return this.#tell(e.detail);
+      }
       if (performance.now() < this.#handUntil && FELT.test(e.detail)) this.#touched(e.detail);
     });
   }
@@ -235,11 +255,65 @@ export class QuietBoard {
     if (this.#still) return;
     const isState = line.startsWith('{"t":"state"');
     if (isState) this.#state = line;
+    const plays = /^\{"t":"do","id":(\d+)/.exec(line);
+    // Its body is elsewhere again, and speaks from now on.
+    if (plays && !this.#lives) this.#quieten();
     if (!this.#board.on) {
       this.#power();
       if (isState) return;  // it's in already
     }
     this.#board.send(line);
+    if (!this.#lives) return;
+    if (plays) this.#playing.set(+plays[1], performance.now() + DO_MOST_MS);
+    // Speech on its way, which it sounds from its first parts (`sounding`).
+    if (line.startsWith('{"t":"stream"')) this.#playing.set('speech', performance.now() + 2000);
+    this.#beat(true);
+  }
+
+  /// Boop's body from now on, plugged in and heard, or a mirror again. What
+  /// it was saying then it says to its end, unless its new body starts to
+  /// play (`send`).
+  async live(on) {
+    if (this.#still || this.#lives === !!on) return;
+    this.#lives = !!on;
+    this.#playing.clear();
+    if (!on) return;
+    if (!this.#card) {
+      this.#card = true;
+      const bytes = await this.#voice();
+      if (bytes) this.#board.insertCard(new Uint8Array(bytes));  // none: a board with no card
+    }
+    if (!this.#lives) return;
+    if (!this.#board.on) this.#power();
+    await this.#board.unmute();
+    if (!this.#lives) return this.#quieten();
+    this.#timer ??= timer(() => { this.#beat(); this.#timer?.postMessage(this.#pace); });
+    this.#timer.postMessage(0);
+    // The card is read, so its hello names the voice.
+    this.#beat(true);
+  }
+
+  // How soon it's looked at again: what plays, and what ends, is on time.
+  get #pace() {
+    const now = performance.now();
+    for (const [id, until] of this.#playing) if (until < now) this.#playing.delete(id);
+    return this.#playing.size || this.#board.sounding ? PLAYS_MS : WAITS_MS;
+  }
+
+  // A pass of a body the display's refreshes don't run, or run late (a
+  // locked screen has none).
+  #beat(now = false) {
+    if (!this.#lives && !this.#board.sounding) return this.#quieten();
+    if (!now && this.#shown && performance.now() - this.#passed < PLAYS_MS) return;
+    this.#passed = performance.now();
+    this.#board.drawNow();
+  }
+
+  #quieten() {
+    if (!this.#timer) return;
+    this.#timer.terminate();
+    this.#timer = null;
+    this.#board.mute();
   }
 
   /// A tap on the board: a finger on its screen, or BOOT.
@@ -277,6 +351,9 @@ export class QuietBoard {
     this.#picture.share(this.#shown);
     if (this.#shown && !this.#loop) this.#loop = requestAnimationFrame(at => this.#refresh(at));
   }
+
+  /// It's Boop's body, and can be heard.
+  get speaks() { return this.#lives && this.#board.audible; }
 
   get passing() { return this.#still ? null : this.#board.passing; }
 
@@ -316,6 +393,7 @@ export class QuietBoard {
     this.#loop = 0;
     if (!this.#shown || this.#still) return this.#clock.stop();
     this.#clock.refresh(at);
+    this.#passed = performance.now();
     this.#board.drawNow();
     this.#loop = requestAnimationFrame(next => this.#refresh(next));
   }

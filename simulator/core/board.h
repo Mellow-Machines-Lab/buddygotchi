@@ -16,7 +16,9 @@ class Board {
   // `usb` is where the board's USB lines go. A live board's clock runs,
   // and `bootId` differs each power-on; a frozen one's starts at 0 and
   // moves only by dbg.* lines, with a boot ID of 0, so every run is the same.
-  Board(linkkit::Out& usb, bool frozenClock, uint32_t bootId = 0) : hal_(bootId), board_(hal_, usb, frozenClock) {}
+  // `speaks`: it gets a speaker (speaker.h).
+  Board(linkkit::Out& usb, bool frozenClock, uint32_t bootId = 0, bool speaks = false)
+      : hal_(bootId, speaks), board_(hal_, usb, frozenClock) {}
 
   SimHal& hal() { return hal_; }
   // The board itself: what a host sends on its USB, its loop and its frames.

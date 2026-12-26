@@ -76,8 +76,8 @@ EMSCRIPTEN_KEEPALIVE void sim_power(int on) {
   if (!on) return;
   parts.clear();
   const bool frozen = std::getenv("BOOP_SIM_FROZEN") != nullptr;
-  board =
-      std::make_unique<Board>(said, frozen, frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
+  board = std::make_unique<Board>(
+      said, frozen, frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1, /*speaks=*/true);
   speaker = std::make_unique<PullSpeaker>(board->hal());
   board->hal().speaker = speaker.get();
   board->hosted().device().bare(std::getenv("BOOP_SIM_BARE") != nullptr);

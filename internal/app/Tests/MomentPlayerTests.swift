@@ -49,10 +49,10 @@ final class MomentPlayerTests: XCTestCase {
                             link.connection(up, now: clock.now)
                         } })
             player = MomentPlayer(home: home, clock: { [clock] in clock.now }, log: { _ in }, board: { [unowned self] in (link, reactions) },
-                                  onCall: { false }, volume: { 0 }, busy: { _ in }, clipMs: { ["hop": 2400, "reply-yes": 1200, "melt": 6200] })
+                                  onCall: { false }, busy: { _ in }, clipMs: { ["hop": 2400, "reply-yes": 1200, "melt": 6200] })
             player.speaker = LiveSpeaker(card: .example, key: { "k" }, model: speech, deadline: deadline,
                                          trouble: { [unowned self] t in lock.withLock { troubles.append(t) } })
-            player.sounds = SoundPlayer(card: .example, onMac: { [unowned self] data, _ in
+            player.sounds = SoundPlayer(card: .example, heard: { [unowned self] data in
                 lock.withLock { heardLines.append(String(decoding: data, as: UTF8.self)) }
             })
             if connected {

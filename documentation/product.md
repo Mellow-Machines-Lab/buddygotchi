@@ -41,9 +41,19 @@ it writes what Boop says, in the personality you pick, and it remembers you from
 
 The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
 keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
-or USB. It draws Boop, plays its voice and answers your finger. With no board, you still get the
-app: a menu-bar face, small Boops at the side of your screen, and a window. Boop watches the
-agents that run on this Mac. It can't see a session that runs in the cloud.
+or USB. It draws Boop, plays its voice and answers your finger. With no board, the Mac is
+its body: a menu-bar face, small Boops at the side of your screen, a window, and its voice from
+the Mac's speakers. Boop watches the agents that run on this Mac. It can't see a session that runs
+in the cloud.
+
+**Boop speaks from the body you selected**, and from one place at a time. With a board selected,
+only the board speaks. If that board drops off, Boop is quiet until it's back, and the app says so.
+Choose **Disconnect**, and Boop moves to this Mac and speaks there. With no board, the Mac speaks
+from the start. A board lying on its face keeps quiet, and so does the Mac.
+
+**While an agent works, Boop now and then says a short recorded line about it**, such as "Running
+tests" or "On it!". It does this on every body. In Lively with a voice key, the writer says these
+lines instead.
 
 **Who** Boop is sits apart from both, in a folder called the **character pack**: its looks, its
 voice, its lines and its personality. The app and the board could run a different creature. Today
@@ -1033,11 +1043,11 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 | **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More**, and that row says "Lively is on" | On, if you have Claude Code or Codex |
 | **Show my agents** | On the side, or in the menu bar only | On the side |
 | **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
-| **Volume** | 0 to 10, for the Mac and the board | 6 |
+| **Volume** | 0 to 10, wherever Boop speaks: the board, or the Mac without one. The Mac's own volume counts there too. At 0 Boop is silent, and its sign still shows its words | 6 |
 | **Name and colour** | Rename it, once a week (as often as you like in setup). Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Mochi, and blue |
 | **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
 | **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | All, once macOS lets it |
-| **More → Board** | Connect, update or unpair the board | |
+| **More → Board** | Connect, disconnect, update or unpair the board. Disconnected, Boop is on this Mac, and the board stays paired | |
 | **More → In the world** | Join or leave | On after setup |
 | **More → Where Boop sits** | Lets it look toward your screen and follow your pointer | Not set |
 | **More → Voice key** | Your ElevenLabs key, kept in the Keychain. Lively only | None |
@@ -1045,7 +1055,8 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 | **More → Report a bug** | Makes a file you can read, then opens an email. You send it, or you don't | |
 | **More → Uninstall** | Takes the hooks out and quits. Boop's memory stays unless you delete it | |
 
-In debug mode there is one more: **Boop on this Mac**, its body in a small window.
+One more is built and hidden for now: **Boop on your screen**, under More, a whole board in a small
+window. Debug mode shows it.
 
 </details>
 

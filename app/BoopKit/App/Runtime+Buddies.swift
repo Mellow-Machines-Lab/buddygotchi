@@ -14,6 +14,10 @@ extension Runtime {
         var mood: Choice!
         /// The newest snapshot sent to its board.
         var latest: BoardState?
+        /// Boop's body is the Mac itself (`DeviceChooser`): the board behind
+        /// the app's own window, which is no device to anyone but the link.
+        /// As it was when the link came up.
+        var onTheMac = false
         /// The last touch on Boop in the Mac's window, for the board to play
         /// too (`touchedInWindow`), and how many there have been.
         var touch: JSONObject?

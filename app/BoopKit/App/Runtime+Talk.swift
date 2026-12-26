@@ -102,25 +102,3 @@ extension Runtime {
         }
     }
 }
-
-extension Runtime {
-    /// The rules already fold the recent transcript for every pass. Reuse
-    /// it, refreshing decay and standing at most every 15 s between passes.
-    func setCrewFeelings(_ desks: inout CrewSnapshot, at now: Int64) {
-        guard !desks.rows.isEmpty, !core.screenLocked, let rules else {
-            crewFeelingSample = nil
-            return
-        }
-        let style = effectiveTemperament
-        let freshSince = now - 15_000
-        if let recent = rules.recentFeeling(after: max(freshSince, crewFeelingSample?.at ?? freshSince),
-                                           through: now, style: style) {
-            crewFeelingSample = recent
-        } else if let sample = crewFeelingSample, sample.at > freshSince, sample.at <= now {
-            // Nothing new since this sample.
-        } else if let state = rules.feels(harness.log.view(now: now))?.feels {
-            crewFeelingSample = (now, state)
-        }
-        if let sample = crewFeelingSample { desks.feelings = .init(sample.state, temperament: style) }
-    }
-}

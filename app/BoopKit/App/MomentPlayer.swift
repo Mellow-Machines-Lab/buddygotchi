@@ -11,8 +11,11 @@ import MellowHarness
 /// | What goes wrong | What you get |
 /// | --- | --- |
 /// | The sound takes longer than `LiveSpeaker.deadline` | The sign, with no voice |
-/// | No speech key, or no credits left | The nearest recording, and the sign |
-/// | The board is away | Nothing, and the row says so |
+/// | No speech key, no credits left, or a board whose firmware plays no speech | The nearest recording, and the sign |
+/// | No body: the board you chose is gone | Nothing, and the row says so |
+///
+/// It plays on Boop's one body, whichever that is (`DeviceChooser`): the
+/// board you chose, the simulator, or with neither the Mac.
 final class MomentPlayer: @unchecked Sendable {
     private let home: DispatchQueue
     private let clock: () -> Int64
@@ -21,7 +24,6 @@ final class MomentPlayer: @unchecked Sendable {
     private let board: () -> (link: DeviceLink, reactions: Reactions)
     /// Whether you're on a call, when every Moment is small.
     private let onCall: () -> Bool
-    private let volume: () -> Int
     /// The board became busy, or free.
     private let busy: (Bool) -> Void
     /// What makes a line's sound, and what plays it; none where this
@@ -56,17 +58,19 @@ final class MomentPlayer: @unchecked Sendable {
     private var waiting: [(until: Int64, go: () -> Void)] = []
 
     init(home: DispatchQueue, clock: @escaping () -> Int64, log: @escaping (String) -> Void,
-         board: @escaping () -> (link: DeviceLink, reactions: Reactions), onCall: @escaping () -> Bool, volume: @escaping () -> Int,
+         board: @escaping () -> (link: DeviceLink, reactions: Reactions), onCall: @escaping () -> Bool,
          busy: @escaping (Bool) -> Void, clipMs: @escaping () -> [String: Int] = { [:] }) {
         self.home = home
         self.clock = clock
         self.log = log
         self.board = board
         self.onCall = onCall
-        self.volume = volume
         self.busy = busy
         self.clipMs = clipMs
     }
+
+    /// Nothing is out on the board, or waits for it.
+    var idle: Bool { out.isEmpty && waiting.isEmpty }
 
     // MARK: - A written line's voice
 
@@ -91,12 +95,12 @@ final class MomentPlayer: @unchecked Sendable {
     /// (a palm held up, a request that waits), so it waits for nothing.
     func voice(_ line: SpokenLine, over: Bool, until: Int64, _ done: @escaping (LiveSpeaker.Answer) -> Void) {
         guard !away else { return done(.away) }
-        guard let speaker else { return done(.refused) }
+        guard let speaker, let sounds, sounds.folder != nil || sounds.heard != nil || BoardSound.takes(board().link) else { return done(.refused) }
         let home = home, done = Handed(run: done)
         Task.detached { [weak self] in
             let answer = await speaker.sound(line)
             // Made ready to play while the line waits.
-            if let sound = answer.sound { self?.sounds?.prepare(sound) }
+            if let sound = answer.sound { sounds.prepare(sound) }
             home.async {
                 guard let self else { return }
                 if over { return done.run(answer) }
@@ -207,8 +211,7 @@ final class MomentPlayer: @unchecked Sendable {
                 guard let self else { return }
                 // A run with a folder for a speaker needs no board.
                 guard !unplayed || sounds.folder != nil else { return log("full voice: the board didn't show \"\(line.words)\", so it isn't said") }
-                let volume = volume()
-                Task.detached { await sounds.play(sound, volume: volume) }
+                Task.detached { await sounds.play(sound) }
             }
         }
         return id

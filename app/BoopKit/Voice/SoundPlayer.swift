@@ -1,43 +1,42 @@
 import AVFoundation
 import Foundation
 
-/// Plays a line's sound, pitched up and quick as the recorded voice is: on
-/// the board's speaker when the board on the link plays speech
-/// (`BoardSound`), else on the Mac. `MomentPlayer` says when.
+/// Plays a line's sound, pitched up and quick as the recorded voice is, on
+/// the speaker of whichever body Boop has: a real board, the simulator and
+/// the Mac's own Boop all take it the same way (`BoardSound`).
+/// `MomentPlayer` says when.
 final class SoundPlayer: @unchecked Sendable {
     /// The pitch and the pace.
     let card: VoiceCard
     /// Where each sound is written instead of played, for runs that
     /// mustn't make a sound.
     let folder: URL?
-    /// The board, when there may be one to speak on.
+    /// The body it speaks on.
     let board: Board?
     let note: @Sendable (String) -> Void
-    /// Plays on the Mac in place of `play(_:volume:)`, for tests that mustn't make a sound.
-    let onMac: (@Sendable (Data, Int) async -> Void)?
+    /// Takes each sound in the body's place, for tests.
+    let heard: (@Sendable (Data) async -> Void)?
     private let lock = NSLock()
     private var written = 0
-    private var engine: AVAudioEngine?
     /// The last sound made ready for the board (`prepare`).
     private var prepared: (sound: Sound, samples: Task<[Int16]?, Never>)?
 
     /// Where a line's sound goes when a board can play it.
     struct Board: Sendable {
-        /// Whether a board that plays speech is on the link now.
+        /// Whether a body that plays speech is on the link now.
         var ready: @Sendable () async -> Bool
         /// Sends the sound (16-bit mono at `BoardSound.rate`): true once
-        /// it's going to the board. Nothing plays on the Mac then, even if
-        /// the link drops halfway: heard late on the Mac would be worse.
+        /// it's on its way.
         var send: @Sendable (_ samples: [Int16]) async -> Bool
     }
 
     init(card: VoiceCard, folder: URL? = nil, board: Board? = nil, note: @escaping @Sendable (String) -> Void = { _ in },
-         onMac: (@Sendable (Data, Int) async -> Void)? = nil) {
+         heard: (@Sendable (Data) async -> Void)? = nil) {
         self.card = card
         self.folder = folder
         self.board = board
         self.note = note
-        self.onMac = onMac
+        self.heard = heard
     }
 
     /// Starts making `sound` ready for the board, so it goes at once when
@@ -57,8 +56,8 @@ final class SoundPlayer: @unchecked Sendable {
         return await made?.value ?? render(sound.audio, rate: BoardSound.rate)
     }
 
-    /// Plays `sound`, at `volume` of 10. Returns once it has played.
-    func play(_ sound: Sound, volume: Int) async {
+    /// Plays `sound`, at the body's own volume. Returns once it's on its way.
+    func play(_ sound: Sound) async {
         let data = sound.audio
         if let folder {
             let n = lock.withLock { written += 1; return written }
@@ -66,22 +65,16 @@ final class SoundPlayer: @unchecked Sendable {
             try? data.write(to: folder.appendingPathComponent(String(format: "live-%03d.mp3", n)))
             return
         }
-        if let board, await board.ready() {
-            if let samples = await samples(sound) {
-                if await board.send(samples) {
-                    return note(String(format: "full voice: %.1f s sent to the board", Double(samples.count) / Double(BoardSound.rate)))
-                }
-            } else {
-                note("full voice: the audio couldn't be made for the board, so it plays on the Mac")
-            }
+        if let heard { return await heard(data) }
+        guard let board, await board.ready() else { return note("full voice: no body here plays speech, so nothing is heard") }
+        guard let samples = await samples(sound) else { return note("full voice: the audio couldn't be read, so nothing is heard") }
+        if await board.send(samples) {
+            note(String(format: "full voice: %.1f s sent to the board", Double(samples.count) / Double(BoardSound.rate)))
         }
-        if let onMac { return await onMac(data, volume) }
-        await play(data, volume: volume)
     }
 
-    /// The audio as it plays, pitched up and quick, made at once rather
-    /// than played: 16-bit mono at `rate`, for the board. Nil when it can't
-    /// be read or made.
+    /// The audio pitched up and quick: 16-bit mono at `rate`. Nil when it
+    /// can't be read or made.
     func render(_ data: Data, rate: Int) -> [Int16]? {
         // The service's MP3, or a test's CAF, named so it's read as what it is.
         let kind = data.starts(with: Data("caff".utf8)) ? "caf" : "mp3"
@@ -91,7 +84,7 @@ final class SoundPlayer: @unchecked Sendable {
         return Self.render(file, pitch: card.pitch, pace: card.pace, rate: rate)
     }
 
-    /// `file` through the same pitch and pace as `play`, offline, then
+    /// `file` through the pitch and pace, offline, then
     /// mixed to mono and converted to `rate`.
     static func render(_ file: AVAudioFile, pitch: Double, pace: Double, rate: Int) -> [Int16]? {
         let format = file.processingFormat, frames: AVAudioFrameCount = 4096
@@ -154,33 +147,5 @@ final class SoundPlayer: @unchecked Sendable {
         }
         guard status != .error, let out = made.floatChannelData?[0] else { return [] }
         return (0..<Int(made.frameLength)).map { Int16(max(-1, min(1, out[$0])) * 32767) }
-    }
-
-    /// Plays the audio pitched up and quick, as the bank's takes are, held
-    /// until it ends.
-    private func play(_ data: Data, volume: Int) async {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("boop-live-\(UUID().uuidString).mp3")
-        defer { try? FileManager.default.removeItem(at: url) }
-        guard (try? data.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url) else {
-            return note("full voice: the audio couldn't be read, so nothing is heard")
-        }
-        let engine = AVAudioEngine(), player = AVAudioPlayerNode(), shift = AVAudioUnitTimePitch()
-        shift.pitch = Float(1200 * log2(card.pitch))
-        shift.rate = Float(card.pace)
-        engine.attach(player)
-        engine.attach(shift)
-        engine.connect(player, to: shift, format: file.processingFormat)
-        engine.connect(shift, to: engine.mainMixerNode, format: file.processingFormat)
-        engine.mainMixerNode.outputVolume = Float(max(0, min(10, volume))) / 10
-        guard (try? engine.start()) != nil else { return note("full voice: the Mac's sound wouldn't start, so nothing is heard") }
-        lock.withLock { self.engine = engine }
-        player.scheduleFile(file, at: nil, completionHandler: nil)
-        player.play()
-        let seconds = Double(file.length) / file.processingFormat.sampleRate / card.pace
-        try? await Task.sleep(nanoseconds: UInt64((seconds + 0.3) * 1_000_000_000))
-        player.stop()
-        engine.stop()
-        note("full voice: played \(String(format: "%.1f", seconds)) s on the Mac at volume \(volume)")
-        lock.withLock { if self.engine === engine { self.engine = nil } }
     }
 }

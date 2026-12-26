@@ -23,13 +23,13 @@ let frames = [];
 let last;
 globalThis.requestAnimationFrame = fn => frames.push(fn);
 
-async function quiet(first = WORKING, free = false) {
+async function quiet(first = WORKING, free = false, more = {}) {
   Object.defineProperty(globalThis, 'performance', { configurable: true, writable: true, value: { now: () => clock } });
   frames = [];
   const { Board } = await import(path.join(dist, 'boop-simulator.js'));
   const { QuietBoard } = await import(path.join(dist, 'live.js'));
   const posted = [], touched = [], board = await Board.make();
-  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free, touched: line => touched.push(JSON.parse(line)) });
+  const boop = new QuietBoard(board, { post: async (frame, alone) => { posted.push({ w: frame.width, h: frame.height, alone }); last = frame; }, free, touched: line => touched.push(JSON.parse(line)), ...more });
   if (first) boop.send(first);
   await turn();
   return {
@@ -243,10 +243,12 @@ test('a slow window skips pictures, never the last, and gets none it didn\'t ask
   assert.deepEqual(got, [1, 2, 5]);
 });
 
-test('a quiet page makes no sound and reaches nothing but the app', () => {
+test('its page reaches nothing but the app, and is unmuted only as Boop\'s body', () => {
   const html = readFileSync(path.join(repo, 'simulator/web/quiet.html'), 'utf8'), script = readFileSync(path.join(repo, 'simulator/web/live.js'), 'utf8');
   for (const rule of ["default-src 'none'", "connect-src 'self'"]) assert.ok(html.includes(rule), rule);
-  assert.ok(!/unmute|AudioContext|XMLHttpRequest|https?:/.test((html + script).replace(/^\s*\/\/.*$|<!--[\s\S]*?-->/gm, '')));
+  const code = (html + script).replace(/^\s*\/\/.*$|<!--[\s\S]*?-->/gm, '');
+  assert.ok(!/AudioContext|XMLHttpRequest|https?:/.test(code));
+  assert.equal(code.match(/unmute/g).length, 1, 'only in `live`');
 });
 
 // The menu bar's window stands Boop on its own ground. A dark box, a comb
@@ -284,4 +286,114 @@ test('a cut goes round corners, and keeps the dark inside', { skip }, async () =
   lit(0, 0, w, w, 0), lit(5, 5, 30, 30, 90), lit(5, 29, 30, 30, 240);
   const foot = cutFree({ data, width: w, height: w });
   for (let y = 24; y < 28; y++) assert.equal(foot.data[(y * w + 17) * 4 + 3], 255, `nothing shows through it, ${30 - y} in`);
+});
+
+// A worker whose messages come when the test says, and a page's audio that
+// keeps what it was given to play.
+function speaker() {
+  const heard = [], timers = new Set();
+  globalThis.Worker = class {
+    constructor() { timers.add(this); }
+    postMessage(ms) { this.due = clock + ms; }
+    terminate() { timers.delete(this); }
+  };
+  URL.createObjectURL = () => 'blob:timer';
+  globalThis.AudioContext = class {
+    state = 'suspended';
+    get currentTime() { return clock / 1000; }
+    async resume() { this.state = 'running'; }
+    async suspend() { this.state = 'suspended'; }
+    createBuffer(_, length) { const data = new Float32Array(length); return { getChannelData: () => data }; }
+    createBufferSource() { return { connect() {}, start() { heard.push(clock); } }; }
+  };
+  return {
+    heard, timers,
+    async run(seconds) {
+      let passes = 0;
+      for (const end = clock + seconds * 1000; clock < end;) {
+        clock += 5;
+        for (const t of [...timers]) if (t.due <= clock) { t.due = Infinity; passes++; t.onmessage(); }
+        await turn();
+      }
+      return passes;
+    },
+  };
+}
+const HOP = id => `{"t":"do","id":${id},"name":"task_complete","play":"next","ttl":60000,"args":{"mood":"happy","loops":1,"say":{"take":"word.success.done__happy"}}}`;
+const VOICE = path.join(repo, 'characters/boop/voice/voice.bin');
+const mute = skip || (existsSync(VOICE) ? false : 'no voice file: make -C internal build');
+
+test('with no board it is Boop\'s body: plugged in, heard, and hardly running while it waits', { skip: mute }, async () => {
+  const s = speaker(), said = [];
+  const p = await quiet(WORKING, true, { said: line => said.push(JSON.parse(line)), voice: async () => readFileSync(VOICE) });
+  p.boop.send(HOP(1));
+  await s.run(5);
+  assert.deepEqual([said, s.heard, s.timers.size], [[], [], 0], 'a mirror says nothing and makes no sound');
+
+  await p.boop.live(true);
+  p.boop.send('{"t":"hello"}');
+  await s.run(1);
+  assert.match(said.find(l => l.t === 'hello')?.voice ?? '', /^[0-9a-f]{12}$/, 'it says hello on its link, with its card in');
+  assert.equal(p.posted.length, 1, 'and draws for no window that isn\'t open');
+  await s.run(5);
+  const waits = await s.run(10);
+  assert.ok(waits >= 30 && waits <= 50, `it waits at about 4 passes a second: ${waits / 10}`);
+
+  const quietBefore = s.heard.length;
+  p.boop.send(HOP(2));
+  const plays = await s.run(1);
+  assert.ok(plays >= 20, `and plays at a board's pace: ${plays}`);
+  await s.run(12);
+  assert.ok(s.heard.length > quietBefore, 'it\'s heard');
+  assert.ok(said.some(l => l.kind === 'ended' && l.data?.id === 2), 'and says the Moment ended');
+
+  // The Mac's own speech comes as a stream, as it does to a board.
+  assert.deepEqual(said.find(l => l.t === 'hello').streams, ['voice']);
+  await s.run(5);
+  const before = s.heard.length, block = Buffer.concat([Buffer.from([0, 0, 40, 0]), Buffer.alloc(320, 0x3b)]);
+  p.boop.send(`{"t":"stream","id":9,"n":0,"ch":"voice","size":${25 * block.length},"info":{"fmt":"ima_adpcm","rate":16000,"block":324}}`);
+  for (let n = 1; n <= 25; n++) {
+    p.boop.send(`{"t":"stream","id":9,"n":${n},"d":"${block.toString('base64')}"}`);
+    await s.run(0.03);
+  }
+  p.boop.send('{"t":"stream","id":9,"n":26,"end":true}');
+  await s.run(3);
+  const report = said.find(l => l.kind === 'stream')?.data;
+  assert.equal(report?.how, 'end');
+  assert.equal(report.underruns, 0);
+  assert.ok(report.played_ms > 900 && s.heard.length > before, 'it\'s heard, whole');
+  await s.run(5);
+
+  // Volume 0 is silence, here as on a board.
+  p.boop.send(WORKING.replace('"vol":6', '"vol":0'));
+  await s.run(2);
+  const muted = s.heard.length;
+  p.boop.send(HOP(3));
+  await s.run(12);
+  assert.equal(s.heard.length, muted, 'muted, it makes no sound');
+  p.boop.send(WORKING);
+
+  // A board comes: what it's saying it ends, and then it's a mirror again.
+  p.boop.send(HOP(4));
+  for (let i = 0; i < 400 && s.heard.length === muted; i++) await s.run(0.02);
+  const going = s.heard.length, lines = said.length;
+  assert.ok(going > muted);
+  await p.boop.live(false);
+  await s.run(12);
+  assert.ok(s.heard.length > going, 'the sound it was making goes on');
+  assert.equal(said.length, lines, 'with nothing said on its link');
+  assert.equal(s.timers.size, 0, 'then it stops');
+
+  // And a board that starts to play cuts it short.
+  await p.boop.live(true);
+  const from = s.heard.length;
+  p.boop.send(HOP(5));
+  for (let i = 0; i < 400 && s.heard.length === from; i++) await s.run(0.02);
+  assert.ok(s.heard.length > from);
+  await p.boop.live(false);
+  p.boop.send(HOP(6));
+  const cut = s.heard.length;
+  await s.run(12);
+  assert.equal(s.heard.length, cut, 'one voice at a time');
+  delete globalThis.Worker; delete globalThis.AudioContext;
 });

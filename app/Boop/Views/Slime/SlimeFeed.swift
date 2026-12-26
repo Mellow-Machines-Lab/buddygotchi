@@ -10,7 +10,9 @@ import LinkKit
 /// With Boop on a real board, whose screen the Mac can't see, it's a quiet
 /// board of its own that hears every message the real one is sent, and what
 /// that one did by itself (`Runtime.onBoardLine`, `onBoardTap`,
-/// `onBoardListening`), whether or not it's connected. Onboarding's has no
+/// `onBoardListening`). With no board at all, that quiet board is Boop's
+/// body itself (`plug`): heard, and on the runtime's link as any board is,
+/// whether or not a window shows it. Onboarding's has no
 /// board behind it, so it says what its views show itself, again as often
 /// as a link does, and plays its own reactions. A quiet board is silent,
 /// and nothing it says comes back: it can't play a reaction on the real
@@ -34,6 +36,8 @@ final class SlimeFeed: NSObject, ObservableObject {
     /// How many it has shown, for `WindowCheck`.
     private(set) var shownCount = 0
     private var ready = false
+    /// The runtime's link to it, while it's Boop's body.
+    private var link: MacLink?
     private var visible = false
     /// The latest `state` sent, a quiet board's first message.
     private var state: String?
@@ -72,9 +76,13 @@ final class SlimeFeed: NSObject, ObservableObject {
         quiet = page
         ready = false
         page.onPicture = { [weak self] in self?.show($0) }
-        page.onLost = { [weak self] in self?.ready = false }
+        page.onLost = { [weak self] in
+            self?.ready = false
+            self?.link?.plugged(false)
+        }
         page.onMessage = { [weak self] message in
             if message["ready"] != nil { self?.started() }
+            if let line = message["line"] as? String { self?.link?.heard(line) }
             if let line = message["touched"] as? String { self?.onTouched?(line) }
             if let why = message["failed"] as? String { self?.didFail?(why) }
         }
@@ -85,11 +93,46 @@ final class SlimeFeed: NSObject, ObservableObject {
         ready = true
         if let state { post(state) }
         call("window.boop.shown(on)", ["on": visible])
+        live()
         guard !mirrorsBoard else { return }
         keepalive?.invalidate()
         keepalive = Timer.scheduledTimer(withTimeInterval: Double(DeviceLink.keepaliveMs) / 1000, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { if let self, let state = self.state { self.post(state) } }
         }
+    }
+
+    // MARK: Boop's body
+
+    /// There's no board, so Boop's body is this one: it's plugged into
+    /// `link` once its page has the voice.
+    func plug(_ link: MacLink) {
+        self.link = link
+        preload()
+        live()
+    }
+
+    /// Boop's body is elsewhere again: a mirror from now on, which says to
+    /// its end what it was saying.
+    func unplug(_ link: MacLink) {
+        guard self.link === link else { return }
+        self.link = nil
+        call("window.boop.live(false)")
+    }
+
+    private func live() {
+        guard ready, let quiet, let link else { return }
+        // Its page is Boop's own voice, never your music.
+        if let web = quiet.webView { OwnSound.shared.add(web) }
+        quiet.run("await window.boop.live(true)") { [weak self] result in
+            guard let self, self.link === link, quiet === self.quiet else { return }
+            if case .failure(let error) = result { didFail?(error.localizedDescription) } else { link.plugged(true) }
+        }
+    }
+
+    /// A line for Boop's body, from the runtime's link.
+    func send(_ line: String, from link: MacLink) {
+        guard self.link === link, let line = BoardState.withoutCards(line) else { return }
+        call("window.boop.send(line)", ["line": line])
     }
 
     /// Shows Boop's body on the screen from now on, or, with none there any
@@ -104,12 +147,13 @@ final class SlimeFeed: NSObject, ObservableObject {
         body = page
         guard let page else {
             stateHeld = false
-            if visible || picture != nil { preload() }
+            if visible || picture != nil || link != nil { preload() }
             return
         }
         quiet?.close()
         quiet = nil
         ready = false
+        link?.plugged(false)
         page.onPicture = { [weak self] in self?.show($0) }
         page.share(visible)
     }
@@ -167,7 +211,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     private func post(_ line: String) {
         let isState = line.hasPrefix(#"{"t":"state""#)
         if isState { state = line }
-        guard body == nil else { return }
+        guard body == nil, link == nil else { return }
         if isState, mirrorsBoard, picture != nil, !visible { return stateHeld = true }
         if isState { stateHeld = false } else { sendHeld() }
         call("window.boop.send(line)", ["line": isState ? dressed(line) : line])
@@ -216,13 +260,13 @@ final class SlimeFeed: NSObject, ObservableObject {
     /// A tap on the board, which a quiet one takes as its own, as the board
     /// did: a finger on its screen, or BOOT (`button`).
     func tap(button: Bool) {
-        guard body == nil else { return }
+        guard body == nil, link == nil else { return }
         call("window.boop.tap(button)", ["button": button])
     }
     /// A gesture the board felt, which a quiet one plays too, but for lying
     /// face down: the window is still there to be seen.
     func felt(_ gesture: String) {
-        guard body == nil, gesture != "facedown", gesture != Core.dismissGesture else { return }
+        guard body == nil, link == nil, gesture != "facedown", gesture != Core.dismissGesture else { return }
         call("window.boop.felt(gesture)", ["gesture": gesture])
     }
     /// Your mouse, a finger on its panel, so far across and down it (0 to
@@ -259,5 +303,47 @@ final class SlimeFeed: NSObject, ObservableObject {
             guard quiet === self?.quiet, case .failure(let error) = result else { return }
             self?.didFail?(error.localizedDescription)
         }
+    }
+}
+
+/// The link to the quiet board behind the app's window while it's Boop's
+/// body, which it is with no board and no simulator (`DeviceChooser`).
+final class MacLink: Transport, @unchecked Sendable {
+    let name = DeviceChooser.macName
+    private let feed: SlimeFeed
+    private let lock = NSLock()
+    private var onLine: (@Sendable (String) -> Void)?
+    private var onConnection: (@Sendable (Bool) -> Void)?
+    private var up = false
+
+    init(_ feed: SlimeFeed) { self.feed = feed }
+
+    func start(onLine: @escaping @Sendable (String) -> Void, onConnection: @escaping @Sendable (Bool) -> Void) {
+        lock.withLock {
+            self.onLine = onLine
+            self.onConnection = onConnection
+        }
+        DispatchQueue.main.async { self.feed.plug(self) }
+    }
+
+    func send(_ line: String) { DispatchQueue.main.async { self.feed.send(line, from: self) } }
+    func reconnect() {}
+
+    func stop() {
+        lock.withLock { onLine = nil; onConnection = nil; up = false }
+        DispatchQueue.main.async { self.feed.unplug(self) }
+    }
+
+    /// A line the board said.
+    func heard(_ line: String) { lock.withLock { onLine }?(line) }
+
+    /// Its page has it running, or lost it.
+    func plugged(_ on: Bool) {
+        let changed = lock.withLock { () -> (@Sendable (Bool) -> Void)? in
+            guard up != on else { return nil }
+            up = on
+            return onConnection
+        }
+        changed?(on)
     }
 }

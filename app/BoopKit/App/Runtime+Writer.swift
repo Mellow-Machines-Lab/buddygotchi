@@ -310,7 +310,7 @@ extension Runtime {
 
     /// Whether the lines about the front agent's work are the writer's: in one
     /// voice, where live speech says them. Said with the recorded takes, the
-    /// Mac window's own work lines go on (`CrewSnapshot.workVoices`): they
+    /// recorded work lines go on (`Runtime.workLine`): they
     /// name the kind of work, which no nearer take would.
     var workLinesWriters: Bool { oneVoice && speaksLive }
 

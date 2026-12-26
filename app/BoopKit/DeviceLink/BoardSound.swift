@@ -6,8 +6,8 @@ import LinkKit
 /// LinkKit stream on the channel `voice`, IMA ADPCM at 16 kHz in blocks of
 /// one part each, about 8 kB of sound a second, and the board plays it as
 /// it comes (firmware/src/voice/stream.h). A board whose `hello` names no
-/// such stream (older firmware, the simulator, Boop's body on the screen)
-/// gets none, and the Mac speaks itself.
+/// such stream (older firmware)
+/// gets none: Boop says its recorded takes there.
 public enum BoardSound {
     public static let channel = "voice"
     /// Samples a second. The board plays at 22.05 kHz, upsampled; 16 kHz

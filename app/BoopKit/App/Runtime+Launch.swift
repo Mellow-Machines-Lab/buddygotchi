@@ -249,7 +249,11 @@ extension Runtime {
         let clock = options.clock, log = options.log
         // The device's taps and push-to-talk; the link leaves out those
         // of a device whose firmware doesn't fit.
-        rig.link.onEvent = { [weak self] ev in self?.deviceEvent(ev) }
+        rig.link.onEvent = { [weak self] ev in
+            guard let self else { return }
+            // On the Mac, a touch is your mouse in the app's window.
+            deviceEvent(ev, inWindow: rig.onTheMac)
+        }
         // A hello (the first on a link, or one that says something new):
         // log who the device is, and show it what's true now.
         // The board has a show's picture: its state names it now.
@@ -263,7 +267,7 @@ extension Runtime {
         rig.link.onHello = { [weak self] hello in
             DeviceInfo(hello).logLines.forEach(log)
             // Which way up it lies is the board's to say again.
-            self?.pipeline.hello(at: clock())
+            if let self, !rig.onTheMac { pipeline.hello(at: clock()) }
             // A board that says hello may have restarted: it has no picture.
             self?.showBlobs.forget()
             if let self, let latest = rig.latest { self.show(latest) }

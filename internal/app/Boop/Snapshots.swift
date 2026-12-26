@@ -342,6 +342,12 @@ enum Snapshots {
                 shot("board-firmware-writing", behind, pane: .board)
                 behind.firmwareWrite = .failed("plug Mochi’s body into this Mac with a USB cable that carries data, then try again.")
                 shot("board-firmware-failed", behind, pane: .board)
+                // The board it's paired with is away, and then disconnected by hand.
+                let away = model(installer, status: status(connected: false))
+                away.status?.settings.board = "b00p-01dd"
+                shot("board-away", away, pane: .board)
+                away.status?.settings.seeksBoard = false
+                shot("board-disconnected", away, pane: .board)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
                 // Its body on the screen (the simulator), which has a switch while it's on.
@@ -1064,6 +1070,7 @@ enum Snapshots {
             // The board is unplugged, or somewhere else, for a while.
             ("body-missing", {
                 let m = model(installer, status: status(base: "idle", sessions: [["claude", "jetpack", "idle"]], connected: false))
+                m.status?.settings.board = "b00p-01dd"
                 m.bodyMissedFrom = Date(timeIntervalSinceNow: -3600)
                 return m
             }()),

@@ -488,6 +488,25 @@ of it.
 the web, draws the live Boop in the Mac app and in our simulator. What you see on the Mac is what
 the board draws.
 
+**One body at a time.** Boop speaks from the body you selected, so there is never more than one on
+the link (`DeviceChooser`).
+
+| What is selected | Boop's body, and its speaker |
+| --- | --- |
+| A real board | The board. The Mac's Boop is a silent mirror of it. While the board is away nothing speaks, and the app says it's disconnected |
+| The simulator, chosen | Its window, on the Mac's speakers. No real board is looked for |
+| No board, or one you disconnected | The Mac: the Boop behind the app's window, which runs whether or not the window is open |
+
+The Mac as the body gets the same `state` and `do` lines as a board and answers with the same
+events. The rest of the app still counts it as no board: Settings says so, and the transcript has no
+connection in it. A line cut off by a change of body is not said again.
+
+**Every body is told the same things.** Each one names the `voice` stream in its `hello`, so the
+Mac's speech, and the recorded lines Boop says while an agent works (`WorkLines`), go down the link
+to a board, the simulator and the Mac's own Boop alike. A work line is a sound of the work, like a
+sound effect. It is not a Moment, waits until nothing else plays, and leaves no row in the
+transcript.
+
 <details>
 <summary>The messages, the board, and pairing</summary>
 

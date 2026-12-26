@@ -63,25 +63,6 @@ final class SpectrumTests: XCTestCase {
         }
     }
 
-    func testFoldedSpectrumReachesTheDisplayWithoutAKey() throws {
-        let b = brain()
-        var poke = Event(at: 100, source: .device, type: .poke, specificType: "input")
-        poke.seq = 1
-        _ = b.reading(now: poke, log: Log().view(now: 100))
-        let recent = try XCTUnwrap(b.recentFeeling(after: 99, through: 101, style: nil))
-        XCTAssertGreaterThan(recent.state[.playful], 0)
-        XCTAssertNil(b.recentFeeling(after: 100, through: 102, style: nil))
-        XCTAssertNil(b.recentFeeling(after: 99, through: 102, style: .grumpy))
-        func json(_ profile: Temperament?) throws -> [String: Any] {
-            let data = try JSONEncoder().encode(CrewSnapshot.Spectrum(recent.state, temperament: profile))
-            return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        }
-        let local = try json(nil), lively = try json(.gentle)
-        XCTAssertEqual(local.count, 10)
-        XCTAssertNil(local["temperament"])
-        XCTAssertEqual(lively["temperament"] as? String, "gentle")
-    }
-
     func testWorkQuestionsUseTheSelectedDeskAndNeverOverrideNamedOrFleetRequests() throws {
         let peers = [StatusReply.Agent(agent: "codex", places: ["Front End"], workingSince: 10, asked: .tests, desk: 7),
                      .init(agent: "claude", places: ["Site"], needsYou: true, desk: 9)]

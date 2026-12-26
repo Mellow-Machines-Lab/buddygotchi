@@ -250,15 +250,16 @@ struct HelpsAct: View {
 
     // MARK: Talk with you
 
-    /// The Mac has no recorded voice of its own, only the gadget has: here
-    /// it speaks with your own speech key.
+    /// It speaks from its gadget, or with none from the Mac. Your own speech
+    /// key is for saying the lines it makes up, and nothing needs it.
     private var talk: some View {
         let loud = app.volume > 0
         return ActFrame(title: "Talk with you", lead: "macOS asks you about the microphone after you press Next.", bar: done) {
             DeskRows {
                 askRow(.talk, "Listen to you", "Ask me anything. Your voice stays on this Mac.")
                 ActRow(title: "Speak out loud",
-                       sub: model.lively ? "From my gadget, or from this Mac with an ElevenLabs key of your own." : "From my gadget, in a recorded voice.") {
+                       sub: model.lively ? "From my gadget, or this Mac without one. With an ElevenLabs key, I say my own lines too."
+                           : "From my gadget, or this Mac without one.") {
                     if model.lively, loud, !model.addingKey {
                         Button(app.hasSpeechKey ? "Change key" : "Add a key") { withAnimation(.boopSettle) { model.addingKey = true } }
                             .buttonStyle(.deskSmall(.soft))

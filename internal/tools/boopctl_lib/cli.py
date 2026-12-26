@@ -275,7 +275,7 @@ def cmd_mirror(args: argparse.Namespace) -> int:
 
 # hello's fields that say which body it is and how it started, not what it
 # can do: a board names itself, its firmware, its boot and its card's voice.
-# Live speech too (`streams`): a simulator has no speaker, so the Mac speaks.
+# Live speech too (`streams`): the frozen simulator has no speaker, so it names none.
 HELLO_ITS_OWN = {"board", "boot", "fw", "id", "reset", "streams", "voice"}
 
 

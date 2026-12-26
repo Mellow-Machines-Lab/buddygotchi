@@ -27,6 +27,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// app's own, rather than its board: chosen in onboarding or Settings, and
     /// kept from launch to launch. Off, the board, unless chosen.
     public var simulator = false
+    /// Whether the simulator is offered as Boop's body, in Settings and
+    /// when the board can't be found. It's finished, and hidden for now: to
+    /// show it to everyone, `simulatorForEveryone` goes on. Set here
+    /// (`"offersSimulator": true` in settings.json), it's this Boop's alone.
+    public var offersSimulator: Bool?
+    public static let simulatorForEveryone = false
     /// Where your agents show on the Mac.
     public var stack = Stack()
     /// Boop may look at Codex Desktop's sidebar for "Needs approval"
@@ -190,6 +196,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         seeksBoard = (try? c.decodeIfPresent(Bool.self, forKey: .seeksBoard)) ?? true
         onboarding = try? c.decodeIfPresent(Onboarding.Act.self, forKey: .onboarding)
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
+        offersSimulator = try? c.decodeIfPresent(Bool.self, forKey: .offersSimulator)
         stack = (try? c.decodeIfPresent(Stack.self, forKey: .stack)) ?? Stack()
         codexApprovalAlerts = (try? c.decodeIfPresent(Bool.self, forKey: .codexApprovalAlerts)) ?? false
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
@@ -218,7 +225,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case writer = "mind"
         case temperament, soul, dreams, liveVoice, codexApprovalAlerts
-        case renamed, volume, board, seeksBoard, onboarding, anchor, stack, simulator, worldShown, worldOff, color, tier
+        case renamed, volume, board, seeksBoard, onboarding, anchor, stack, simulator, offersSimulator, worldShown, worldOff, color, tier
         case codexLimits, claudeLimits, weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
@@ -233,6 +240,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         if stack != Stack() { try c.encode(stack, forKey: .stack) }
         if codexApprovalAlerts { try c.encode(true, forKey: .codexApprovalAlerts) }
         if simulator { try c.encode(simulator, forKey: .simulator) }
+        try c.encodeIfPresent(offersSimulator, forKey: .offersSimulator)
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if worldOff { try c.encode(worldOff, forKey: .worldOff) }
         if color != 0 { try c.encode(color, forKey: .color) }

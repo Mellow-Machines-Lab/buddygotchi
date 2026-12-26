@@ -40,6 +40,7 @@ enum WindowCheck {
         }
         let cost = cost(model)
         touch(window, model, pictures)
+        body(window, model)
         print("window: ok, \(cost)")
         exit(0)
     }
@@ -64,6 +65,109 @@ enum WindowCheck {
             if let picture = shot(window) { save(picture, pictures.appendingPathComponent("\(name).png")) }
         }
         exit(0)
+    }
+
+    /// With no board, the window's Boop is the body: plugged in with its
+    /// voice, touched and played to on its link, whether or not the window
+    /// shows it, and a mirror again once a board comes. Its volume is 0
+    /// throughout, so nothing is heard.
+    private static func body(_ window: NSWindow, _ model: AppModel) {
+        final class Heard: @unchecked Sendable {
+            private let lock = NSLock()
+            private var lines: [String] = [], ups: [Bool] = []
+            func line(_ l: String) { lock.withLock { lines.append(l) } }
+            func up(_ u: Bool) { lock.withLock { ups.append(u) } }
+            var all: (lines: [String], ups: [Bool]) { lock.withLock { (lines, ups) } }
+        }
+        final class Board: Transport, @unchecked Sendable {
+            let name = "ble"
+            var up: (@Sendable (Bool) -> Void)?
+            func start(onLine: @escaping @Sendable (String) -> Void, onConnection: @escaping @Sendable (Bool) -> Void) { up = onConnection }
+            func send(_ line: String) {}
+            func reconnect() {}
+            func stop() {}
+        }
+        func wait(_ what: String, _ seconds: Double = 20, _ done: () -> Bool) {
+            let until = Date().addingTimeInterval(seconds)
+            while !done() { guard Date() < until else { fail("window: waited \(Int(seconds)) s for \(what)") }; pause(0.05) }
+        }
+        func speaks() -> Bool {
+            var answer: Bool?
+            model.slime.quiet?.run("return window.boop.speaks") { answer = (try? $0.get()) as? Bool ?? false }
+            wait("the page's answer", 5) { answer != nil }
+            return answer == true
+        }
+        let heard = Heard(), board = Board(), feed = model.slime
+        let chooser = DeviceChooser(board: board, simulator: { board }, mac: { MacLink(feed) }, selected: false)
+        guard !speaks() else { fail("window: a mirror can be heard") }
+        chooser.start(onLine: { heard.line($0) }, onConnection: { heard.up($0) })
+        wait("the Mac to take over") { heard.all.ups == [true] }
+        guard speaks() else { fail("window: Boop's body on the Mac can't be heard") }
+        chooser.send(state(#""base":"idle","busy":0,"vol":0"#))
+        chooser.send(#"{"t":"hello"}"#)
+        wait("its hello, with its voice") { heard.all.lines.contains { $0.contains(#""t":"hello""#) && $0.contains(#""voice":""#) && !$0.contains(#""voice":"none""#) } }
+        func plays(_ id: Int, _ when: String) {
+            chooser.send(#"{"t":"do","id":\#(id),"name":"task_complete","play":"next","ttl":20000,"args":{"mood":"happy","loops":1}}"#)
+            wait("a Moment to end, \(when)") { heard.all.lines.contains { $0.contains(#""kind":"ended""#) && $0.contains(#""id":\#(id),"#) && $0.contains("done") } }
+        }
+        guard heard.all.lines.contains(where: { $0.contains(#""t":"hello""#) && $0.contains(#""streams":["voice"]"#) }) else { fail("window: it says it can't play speech") }
+        // Live speech and the work lines come as they do to a board.
+        func speech(_ id: Int, _ when: String) {
+            let blocks = ImaAdpcm.encode(BoardSound.testTone(seconds: 1), blockBytes: BoardSound.blockBytes)
+            chooser.send(Wire.streamOpen(id: id, channel: BoardSound.channel, size: blocks.reduce(0) { $0 + $1.count }, info: BoardSound.info))
+            for (i, block) in blocks.enumerated() { chooser.send(Wire.streamPart(id: id, part: i + 1, data: block)); pause(0.03) }
+            chooser.send(Wire.streamEnd(id: id, part: blocks.count + 1))
+            func report() -> JSONObject? {
+                heard.all.lines.lazy.compactMap { line -> JSONObject? in
+                    guard case .event(let ev) = Wire.decode(line), ev.kind == "stream" else { return nil }
+                    return ev.data
+                }.first { $0["id"]?.int == id }
+            }
+            wait("speech to play, \(when)") { report() != nil }
+            guard let r = report(), r["how"]?.string == "end", r["lost"]?.int == 0, (r["played_ms"]?.int ?? 0) > 900 else {
+                fail("window: speech didn't play whole, \(when)")
+            }
+        }
+        speech(81, "with the window open")
+        plays(71, "with the window open")
+        model.shown = false
+        model.slime.show(false)
+        plays(72, "with it closed")
+        speech(82, "with it closed")
+        let cost = helpers(model, idle: Double(ProcessInfo.processInfo.environment["BOOP_COST"] ?? "") ?? 5)
+        model.shown = true
+        model.slime.show(true)
+        board.up?(true)
+        wait("the board to take over") { heard.all.ups == [true, false, true] }
+        wait("the Mac to fall silent", 5) { !speaks() }
+        chooser.stop()
+        print("window: with no board, it is Boop's body; closed and waiting, \(cost)")
+    }
+
+    /// What the page's own processes cost over `idle` seconds, and their memory.
+    private static func helpers(_ model: AppModel, idle: Double) -> String {
+        guard let web = model.slime.quiet?.webView else { return "no page" }
+        var said: [String] = []
+        let pids = OwnSound.helperKeys.reversed().compactMap { (web.value(forKey: $0) as? NSNumber)?.int32Value }
+        func used(_ pid: pid_t) -> (cpu: Double, mb: Double) {
+            var info = rusage_info_v4()
+            let got = withUnsafeMutablePointer(to: &info) { p in
+                p.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
+            }
+            var base = mach_timebase_info()
+            mach_timebase_info(&base)
+            let ns = Double(info.ri_user_time + info.ri_system_time) * Double(base.numer) / Double(base.denom)
+            return got == 0 ? (ns / 1e9, Double(info.ri_phys_footprint) / 1e6) : (0, 0)
+        }
+        pause(3)
+        let before = pids.map(used), start = Date()
+        pause(idle)
+        let took = Date().timeIntervalSince(start)
+        for (i, pid) in pids.enumerated() {
+            let now = used(pid)
+            said.append(String(format: "%@ %.2f%% of a core and %.0f MB", i == 0 ? "its page" : "WebKit's sound and pictures", (now.cpu - before[i].cpu) / took * 100, now.mb))
+        }
+        return said.joined(separator: ", ")
     }
 
     /// What the open window costs with Boop at rest in it: the pictures it

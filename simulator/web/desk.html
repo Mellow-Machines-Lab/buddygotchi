@@ -18,7 +18,6 @@
   import { CrewWindow } from './crew.js';
   import { Picture } from './live.js';
   import { AgendaSign, notificationBank } from './crew-agenda.js';
-  import { WorkVoices, workBank } from './crew-voices.js';
   const app = window.webkit?.messageHandlers?.board;
   const say = message => app?.postMessage(message);
   addEventListener('error', e => say({ log: `${e.message} (${e.filename}:${e.lineno})` }));
@@ -35,7 +34,7 @@
   board.awake = true;
   board.pace = 33;
   const hand = new Hand(board);
-  // The Mac's own sounds and the agenda sign follow the board's state and the Mac's roster of agents.
+  // The agenda sign follows the board's state and the Mac's roster of agents.
   const crew = window.crew = new CrewWindow();
   const agenda = new AgendaSign(crew, say, window.SlimeSFX?.render);
   window.agenda = card => agenda.offer(card);
@@ -44,18 +43,7 @@
     .then(([index, bytes]) => { agenda.voices = notificationBank(index, bytes); })
     .catch(() => say({log: 'Notification recordings unavailable'}));
   if (window.SlimeSFX) {
-    Promise.all([fetch('work.json').then(r => r.json()), fetch('work.bin').then(r => r.arrayBuffer())])
-      .then(([index, bytes]) => {
-        crew.voices = new WorkVoices(workBank(index, bytes), Math.random,
-          () => say({log: 'First work line mixed'}));
-        say({log: 'Work voice ' + index.version});
-      }).catch(() => say({log: 'Work voice unavailable'}));
-    board.backgroundSound = (audio, length, rate) => {
-      const now = performance.now();
-      const cue = agenda.buffer(now, audio, length, rate, !audio && board.audible);
-      return cue ?? crew.voices?.buffer(crew, now, audio, length, rate) ?? null;
-    };
-    board.addEventListener('power', () => crew.voices?.reset());
+    board.backgroundSound = (audio, length, rate) => agenda.buffer(performance.now(), audio, length, rate, !audio && board.audible);
   }
   board.addEventListener('frame', e => {
     const frame = e.detail;

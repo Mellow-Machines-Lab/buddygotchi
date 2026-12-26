@@ -340,14 +340,6 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
     /// What Boop felt at the event read last, by its `seq`.
     private var feltAt: (seq: Int, at: Int64, felt: Felt, style: Temperament?)?
 
-    /// Reuse the last pass on the display path, without scanning the log on every tick.
-    func recentFeeling(after since: Int64, through now: Int64, style: Temperament?) -> (at: Int64, state: Feelings.State)? {
-        lock.withLock {
-            guard let v = feltAt, v.style == style, v.at > since, v.at <= now else { return nil }
-            return (v.at, v.felt.feels)
-        }
-    }
-
     /// How hard `ask` is asked at the event `seq`, the one read last, or
     /// nil with no feelings for it (`FeelingsNet.askStep`). The Moment asks
     /// by it (`MomentOutput.Inviting.step`), whoever picked the ask.

@@ -290,6 +290,8 @@ final class AppModel: ObservableObject {
     var seeksBoard: Bool { kept.seeksBoard }
     /// This run could have a board, looking for one or not.
     var seekable: Bool { given != .none && !onSimulator }
+    /// The one board Boop takes over Bluetooth, once it has met one, looking for it or not.
+    var paired: String? { given == .bluetooth && !usingSimulator ? status?.settings.board : nil }
     var runtime: Runtime?
     /// Boop's folder, for a bug report from a Boop that couldn't start.
     var stateDir: URL?
@@ -346,7 +348,15 @@ final class AppModel: ObservableObject {
     func take(_ status: Runtime.Status) {
         var status = status
         status.snapshot.calls = []
-        if status.connected != latest?.connected { bodyMissedFrom = status.connected ? nil : Date() }
+        if status.connected != latest?.connected {
+            bodyMissedFrom = status.connected ? nil : Date()
+            // The views look again once it has been gone long enough to say.
+            if !status.connected {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.missedAfter + 0.1) { [weak self] in
+                    if self?.bodyMissing == true { self?.objectWillChange.send() }
+                }
+            }
+        }
         latest = status
         var news = news
         news.take(status.sessions)
@@ -359,13 +369,14 @@ final class AppModel: ObservableObject {
     /// When the body went, or the look for it began; nil with it here, or
     /// once its notice is closed.
     @Published var bodyMissedFrom: Date?
-    /// How long a look goes unsaid: a board takes a few seconds to turn up.
-    static let missedAfter: TimeInterval = 60
+    /// How long a look goes unsaid: a board is often back within seconds.
+    static let missedAfter: TimeInterval = 10
 
-    /// The board has been gone a while, with no trouble that says why.
+    /// The board you chose has been gone a while, with no trouble that says
+    /// why. Boop is silent meanwhile (`DeviceChooser`).
     var bodyMissing: Bool {
         guard let from = bodyMissedFrom, let status, !status.connected, link != .none, !usingSimulator,
-              status.linkTrouble == nil else { return false }
+              status.linkTrouble == nil, link != .bluetooth || status.settings.board != nil else { return false }
         return Date().timeIntervalSince(from) >= Self.missedAfter
     }
 
@@ -687,13 +698,15 @@ final class AppModel: ObservableObject {
     /// Emscripten has none (app/tools/simulator.sh).
     nonisolated static let hasSimulator = BoardPage.folder != nil
 
-    /// Whether setup and Settings offer it: in debug mode (`--debug`, as
-    /// `make dev` runs) only, until it goes. The stack is Boop on your screen.
-    nonisolated static let offersSimulator = hasSimulator && CommandLine.arguments.contains("--debug")
+    /// Whether Boop offers it: the one gate, `AppSettings.offersSimulator`,
+    /// which debug mode (`--debug`, as `make dev` runs) opens too.
+    var offersSimulator: Bool {
+        Self.hasSimulator && (kept.offersSimulator ?? (AppSettings.simulatorForEveryone || CommandLine.arguments.contains("--debug")))
+    }
 
     /// Whether Settings has its switch: offered, or on already, so that it
     /// can always be switched off.
-    var showsSimulatorSwitch: Bool { Self.offersSimulator || usingSimulator }
+    var showsSimulatorSwitch: Bool { offersSimulator || usingSimulator }
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {
@@ -705,7 +718,6 @@ final class AppModel: ObservableObject {
         rememberBody(choice)
         if let devices {
             devices.choose(choice)
-            if choice == .board, !seeksBoard { change { $0.seeksBoard = true } }
         } else {
             // Not looking for a board, it runs with no link to choose on.
             usingSimulator = choice == .simulator
@@ -719,7 +731,7 @@ final class AppModel: ObservableObject {
     func seekBoard(_ on: Bool) {
         guard on != seeksBoard else { return }
         change { $0.seeksBoard = on }
-        if given == .bluetooth, !onSimulator { restart() }
+        if given == .bluetooth { restart() }
     }
 
     /// Brings Boop's body back onto the screen.
@@ -738,7 +750,7 @@ final class AppModel: ObservableObject {
                 : DeviceState(connected: false, detail: "\(name) isn’t running, so it isn’t looking for its body.")
         }
         if link == .none {
-            return DeviceState(connected: false, detail: seekable ? "\(name)’s gadget for your desk. Plug it in, then connect it."
+            return DeviceState(connected: false, detail: paired != nil ? "Disconnected. \(name) is on this Mac for now." : seekable ? "\(name)’s gadget for your desk. Plug it in, then connect it."
                 : "This copy of Boop runs without a device.")
         }
         guard status.connected else {
@@ -1265,7 +1277,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // In debug mode (`make dev`) the dashboard can drive it; without
         // --debug, as Boop.app runs, it stays deaf to it.
         var options = runtimeOptions(stateDir: stateDir, socketPath: stateDir.appendingPathComponent("boop.sock").path,
-                                     link: model.link, debug: debug, devLines: debug, log: log)
+                                     link: model.link, debug: debug, devLines: debug,
+                                     mac: model.slime, log: log)
         // Here and away: the Mac's idle time on
         // every tick, and its locks, sleeps and wakes below.
         options.idleMs = PresenceSignals.idleMs

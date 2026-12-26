@@ -13,10 +13,15 @@ extension Runtime {
     func connection(_ up: Bool) {
         let now = options.clock()
         rig.touch = nil  // a board that comes back plays none of the old ones
+        if up { rig.onTheMac = rig.transport?.name == DeviceChooser.macName }
         rig.link.connection(up, now: now)
         showBlobs.forget()
-        pipeline.link(up: up, at: now)
-        if !up { run(core.linkDown(at: now)) }
+        // No board came or went with the Mac's own.
+        if !rig.onTheMac { pipeline.link(up: up, at: now) }
+        if !up {
+            run(core.linkDown(at: now))
+            rig.onTheMac = false
+        }
         changed()
     }
 
@@ -178,6 +183,9 @@ extension Runtime {
     func show(_ snapshot: BoardState) {
         rig.latest = snapshot
         let now = options.clock()
+        var snapshot = snapshot
+        // The app's own window shows no agent's picture (`BoardState.withoutCards`).
+        if rig.onTheMac { snapshot.show = nil }
         var fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow(at: now), link: rig.link,
                                       now: now) { [core] up in
             up.show.scene.map { SceneArt.script($0, turn: up.id, pack: core.config.pack) } ?? ShowPicture.bytes(up.show)

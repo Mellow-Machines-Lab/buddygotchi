@@ -122,7 +122,8 @@ belong to one of them.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| on your screen | Boop's body with no board, offered in debug mode only: a small window of the Mac app that runs the board's firmware (`BoardWindow`) | desktop body, virtual board, widget | `simulator` in `settings.json` |
+| on your screen | Boop's body in a small window of the Mac app that runs the board's firmware (`BoardWindow`). Hidden for now, but in debug mode (`offersSimulator`) | desktop body, virtual board, widget | `simulator` in `settings.json` |
+| disconnect | Move Boop from a board to this Mac and leave the board paired (`seeksBoard`). Unpair forgets the board | unplug, forget | `seeksBoard` in `settings.json` |
 | the window | The Mac app's own, from the menu bar: Now, Boop, World, Talk and Settings (`PopoverView`) | dashboard, panel | |
 | the stack | Your agents down one side of the Mac's screen, a small Boop each (`StackWindow`) | dock, sidebar, edge bar | `stack` in `settings.json` |
 | place | One Boop's spot on the stack, six at most (`StackPlaces`) | slot, tile | |

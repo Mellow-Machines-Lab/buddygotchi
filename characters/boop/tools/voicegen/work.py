@@ -1,4 +1,4 @@
-"""Build the Mac Fleet's optional work lines offline, using the board's voice format."""
+"""Build the lines Boop says while an agent works, offline, using the board's voice format."""
 from __future__ import annotations
 
 import hashlib

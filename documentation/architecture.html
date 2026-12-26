@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from architecture.md by `make -C internal guides`: edit that. sources: 7acf314889137fe3 -->
+<!-- Made from architecture.md by `make -C internal guides`: edit that. sources: b41658e39eb47089 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1095,6 +1095,38 @@ of it.</p>
 <p><strong>One body, many screens.</strong> The board's program is written once, in C++. The same code, built for
 the web, draws the live Boop in the Mac app and in our simulator. What you see on the Mac is what
 the board draws.</p>
+<p><strong>One body at a time.</strong> Boop speaks from the body you selected, so there is never more than one on
+the link (<code>DeviceChooser</code>).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What is selected</th>
+<th>Boop's body, and its speaker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">A real board</td>
+<td>The board. The Mac's Boop is a silent mirror of it. While the board is away nothing speaks, and the app says it's disconnected</td>
+</tr>
+<tr>
+<td class="wrap">The simulator, chosen</td>
+<td>Its window, on the Mac's speakers. No real board is looked for</td>
+</tr>
+<tr>
+<td class="wrap">No board, or one you disconnected</td>
+<td>The Mac: the Boop behind the app's window, which runs whether or not the window is open</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Mac as the body gets the same <code>state</code> and <code>do</code> lines as a board and answers with the same
+events. The rest of the app still counts it as no board: Settings says so, and the transcript has no
+connection in it. A line cut off by a change of body is not said again.</p>
+<p><strong>Every body is told the same things.</strong> Each one names the <code>voice</code> stream in its <code>hello</code>, so the
+Mac's speech, and the recorded lines Boop says while an agent works (<code>WorkLines</code>), go down the link
+to a board, the simulator and the Mac's own Boop alike. A work line is a sound of the work, like a
+sound effect. It is not a Moment, waits until nothing else plays, and leaves no row in the
+transcript.</p>
 <details>
 <summary>The messages, the board, and pairing</summary>
 <div class="table"><table>

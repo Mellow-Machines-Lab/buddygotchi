@@ -47,6 +47,9 @@ public final class Runtime: @unchecked Sendable {
         /// both off unless asked, so they make no sound and no request.
         public var liveSpeech = false
         public var speechFolder: URL?
+        /// The recorded work lines' folder (`WorkLines`); nil says none, as
+        /// tests and demos do.
+        public var workLines: URL?
         /// Override the agent tool Boop thinks with in `settings.json`, for
         /// this run only: `--mind claude`.
         public var writer: WriterTool?
@@ -268,7 +271,7 @@ public final class Runtime: @unchecked Sendable {
     private(set) lazy var player = MomentPlayer(
         home: home, clock: { [unowned self] in options.clock() }, log: options.log,
         board: { [unowned self] in (rig.link, rig.reactions) }, onCall: { [unowned self] in core.along.onCall },
-        volume: { [unowned self] in core.config.volume }, busy: { [unowned self] in core.boardBusy = $0 },
+        busy: { [unowned self] in core.boardBusy = $0 },
         clipMs: { CharacterPack.active.clipMs })
     /// Why live speech says nothing, for Settings (`LiveSpeaker.trouble`). On `home`.
     var speechTrouble: String?
@@ -374,9 +377,10 @@ public final class Runtime: @unchecked Sendable {
     /// The Mac window's local list. Keep it off the board link.
     public var onCrew: ((CrewSnapshot) -> Void)?
     private(set) var lastCrew: CrewSnapshot?
-    var crewFeelingSample: (at: Int64, state: Feelings.State)?
     var crewTitleReader = CrewTitles()
     var crewTitlesPending = false
+    /// What Boop says to itself while an agent works (`workLine`).
+    var workLines: WorkLines?
 
     func updateCrew(at now: Int64) {
         guard let onCrew, rig.transport?.name == "simulator", rig.link.connected else {
@@ -384,9 +388,6 @@ public final class Runtime: @unchecked Sendable {
             return
         }
         var desks = core.crew(at: now)
-        setCrewFeelings(&desks, at: now)
-        desks.workSoundsAllowed = core.allowsWorkSounds(for: desks, talk: talk, at: now)
-        desks.workVoices = !workLinesWriters
         core.allowAgenda(&desks, talk: talk, at: now)
         if desks != lastCrew {
             lastCrew = desks
@@ -574,6 +575,7 @@ public final class Runtime: @unchecked Sendable {
         openConditions = OpenConditions.load(from: values)
         connectBrain(wires)
         if options.liveSpeech || options.speechFolder != nil { startLiveSpeech() }
+        startWorkLines()
         if let ended = values.string(Core.quietEndedKey).flatMap({ Int64($0) }) { core.quietEnded(at: ended) }
         presence = PresenceDetector(away: view.away(logNow) || values.string(PresenceDetector.awayKey) != nil,
                                     lockedAt: core.screenLocked ? transcript.events.last { $0.type == .lock }?.at : nil, offSince: left?.at)
@@ -947,6 +949,7 @@ public final class Runtime: @unchecked Sendable {
         // Your hands and a show's parts, unless their own timer reads them.
         if handsTimer == nil { handsTick() }
         run(pipeline.tick(at: now))
+        workLine(at: now)
         // A finished desk can expire without changing the board's state.
         updateCrew(at: now)
         pollCrewTitles()
@@ -1210,7 +1213,9 @@ public final class Runtime: @unchecked Sendable {
         // On the board at once, and the colour in the world's next send.
         if settings.color != before.color { run(core.setColor(settings.color, at: now)) }
         if settings.worldOn != before.worldOn { worldSwitched(at: now) }
-        if settings.volume != before.volume { run(core.setVolume(settings.volume, at: now)) }
+        if settings.volume != before.volume {
+            run(core.setVolume(settings.volume, at: now))
+        }
         if settings.tier != before.tier { options.log("tier \(tier.rawValue)") }
         // The writer's page opens with its soul, so a new one is a new session: the old one ends with what
         // it had read and any line on its way (`writerAsked`), and the next

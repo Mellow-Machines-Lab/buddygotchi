@@ -234,9 +234,9 @@ export class AgendaSign {
       return null;
     }
     cue.when = now;
-    // Let a work line or short board sound finish. Only a completely unplayed
+    // Let a short board sound finish. Only a completely unplayed
     // notification may wait, and only while its sign is still on screen.
-    if (foreground || this.crew.voices?.playing?.length) {
+    if (foreground) {
       if (cue.at) this.cue = null;
       return null;
     }

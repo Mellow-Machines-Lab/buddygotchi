@@ -630,7 +630,7 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertEqual(workLines(run).count, 0)
     }
 
-    /// Said with the recorded takes, the Mac window's own work lines go on,
+    /// Said with the recorded takes, the recorded work lines go on,
     /// and the writer isn't asked for one.
     func testWithNoLiveSpeechTheRecordedWorkLinesGoOn() throws {
         let clock = VirtualClock(harnessT0)

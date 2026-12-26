@@ -6,7 +6,7 @@ import XCTest
 
 /// The Mac's speech on the board's speaker (`BoardSound`): the codec the
 /// board decodes, what goes on the link, the log line of the board's
-/// report, and where `SoundPlayer` plays a line (the board, or the Mac).
+/// report, and where `SoundPlayer` plays a line (the body on the link, or nowhere).
 final class BoardSpeechTests: XCTestCase {
     /// 50 samples of a sawtooth in blocks of 20 bytes, and how the board
     /// decodes them: the same vectors as the firmware's test_stream, so
@@ -202,7 +202,7 @@ final class BoardSpeechTests: XCTestCase {
 
     final class Seen: @unchecked Sendable {
         let lock = NSLock()
-        var mac = 0, board: [[Int16]] = [], notes: [String] = []
+        var board: [[Int16]] = [], notes: [String] = []
         func add(_ f: (Seen) -> Void) { lock.withLock { f(self) } }
     }
 
@@ -216,26 +216,22 @@ final class BoardSpeechTests: XCTestCase {
                 return board.sends
             })
         }
-        let sounds = SoundPlayer(card: .example, board: to, note: { line in seen.add { $0.notes.append(line) } },
-                                 onMac: { _, _ in seen.add { $0.mac += 1 } })
-        await sounds.play(Sound(audio: audio, by: "test"), volume: 10)
+        let sounds = SoundPlayer(card: .example, board: to, note: { line in seen.add { $0.notes.append(line) } })
+        await sounds.play(Sound(audio: audio, by: "test"))
         return seen
     }
 
-    /// The fallback rules: no board, or one that doesn't play speech, or
-    /// one that won't take it, or audio that can't be made for it, and the
-    /// Mac speaks; a board that takes it gets the line pitched up and
-    /// quick (shorter than it was), and the Mac stays quiet, even if the
-    /// link then drops.
-    func testTheBoardSpeaksWhenItCanElseTheMac() async throws {
+    /// A body that takes it gets the line pitched up and quick (shorter
+    /// than it was). With none, or one that plays no speech or won't take
+    /// it, or audio that can't be read, nothing is heard anywhere else.
+    func testTheBodySpeaksOrNothingDoes() async throws {
         let tone = try Self.toneFile()
-        var seen = await speak(board: nil, audio: tone)
-        XCTAssertEqual(seen.mac, 1)
-        seen = await speak(board: (ready: false, sends: true), audio: tone)
-        XCTAssertEqual(seen.mac, 1)
-        XCTAssertTrue(seen.board.isEmpty)
-        seen = await speak(board: (ready: true, sends: true), audio: tone)
-        XCTAssertEqual(seen.mac, 0)
+        for body in [nil, (ready: false, sends: true)] as [(ready: Bool, sends: Bool)?] {
+            let seen = await speak(board: body, audio: tone)
+            XCTAssertTrue(seen.board.isEmpty)
+            XCTAssertTrue(seen.notes.contains { $0.contains("nothing is heard") })
+        }
+        var seen = await speak(board: (ready: true, sends: true), audio: tone)
         XCTAssertEqual(seen.board.count, 1)
         // 0.5 s at a pace of 1.15 is about 0.43 s, plus a short tail, at 16 kHz.
         let samples = try XCTUnwrap(seen.board.first)
@@ -244,10 +240,8 @@ final class BoardSpeechTests: XCTestCase {
         XCTAssertGreaterThan(samples.map { abs(Int($0)) }.max() ?? 0, 3000, "it isn't silence")
         XCTAssertTrue(seen.notes.contains { $0.contains("sent to the board") })
         seen = await speak(board: (ready: true, sends: false), audio: tone)
-        XCTAssertEqual(seen.mac, 1)
-        XCTAssertEqual(seen.board.count, 1)
+        XCTAssertFalse(seen.notes.contains { $0.contains("sent to the board") })
         seen = await speak(board: (ready: true, sends: true), audio: Data("not audio".utf8))
-        XCTAssertEqual(seen.mac, 1)
         XCTAssertTrue(seen.board.isEmpty)
     }
 }

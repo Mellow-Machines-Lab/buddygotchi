@@ -122,27 +122,39 @@ func transport(_ link: LinkSetting, only: String? = nil, log: LogFile) -> Transp
 /// `log`, in debug mode everything printed to the terminal, and with
 /// `devLines` the dashboard's `{"dev":…}` lines taken. The menu-bar app and `--headless` both start from these.
 func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug: Bool, devLines: Bool,
-                    log: LogFile) -> Runtime.Options {
+                    mac: SlimeFeed? = nil, log: LogFile) -> Runtime.Options {
     // The board over Bluetooth, or the simulator on the screen, when onboarding
     // or Settings makes it Boop's body. Over Bluetooth, the one Boop takes only
     // the board it remembered, and narrows to the first one tapped.
     let remembered = AppSettings.load(from: stateDir).board.flatMap(BoopDevice.advertised)
     let board = transport(link, only: remembered, log: log)
-    // The simulator to choose, in a window of the app's own, where the build has it.
-    let chooser = { (board: Transport) -> Transport in
-        AppModel.hasSimulator ? DeviceChooser(board: board, simulator: { BoardLink() }, log: { log.write($0) }) : board
+    // The simulator to choose, in a window of the app's own, where the build
+    // has it, and with `mac`, the app's own Boop, the Mac while no board is chosen.
+    var body = board, chooser: DeviceChooser?
+    if AppModel.hasSimulator, board != nil || mac != nil {
+        let makeMac: (@Sendable () -> Transport)? = mac.map { feed in { @Sendable in MacLink(feed) } }
+        chooser = DeviceChooser(board: board, simulator: { BoardLink() }, mac: makeMac,
+                                selected: remembered != nil || !(board is BLETransport), log: { log.write($0) })
+        body = chooser
     }
-    var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: board.map { chooser($0) }, steering: bundledSteering())
+    var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: body, steering: bundledSteering())
     // At a dream, your own agent tool writes the memory: the one Settings picks.
     options.agentTool = { chosen, folder in AgentToolModel.find(folder: folder, chosen: chosen) }
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
+    // What it says to itself while an agent works.
+    options.workLines = bundledPack?.appendingPathComponent("work")
     // The writer may think with your own agent tool, if Settings picks one.
     options.writerSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
     options.writerReadiness = { $0.readiness() }
     // Its key: the one pasted in Settings, kept in the Keychain.
     options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
-    if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
+    if let ble = board as? BLETransport {
+        options.chooseBoard = { [chooser] only in
+            ble.take(only: only)
+            chooser?.selectBoard(only != nil)
+        }
+    }
     options.log = { log.write($0) }
     options.debug = debug
     options.debugPrint = { log.echo($0) }
