@@ -24,17 +24,8 @@ import LinkKit
 final class BoardWindow: NSObject, NSWindowDelegate {
     static let shared = BoardWindow()
 
-    /// Where the body is on the screen while it shows, for Boop to follow
-    /// your pointer from (`Runtime.Options.onScreen`), read on the
-    /// runtime's own queue.
-    final class Place: @unchecked Sendable {
-        private let lock = NSLock()
-        private var anchor: Anchor?
-
-        var now: Anchor? { lock.withLock { anchor } }
-        fileprivate func set(_ anchor: Anchor?) { lock.withLock { self.anchor = anchor } }
-    }
-    nonisolated static let place = Place()
+    /// Where the body is on the screen while it shows.
+    nonisolated static let place = BodyPlace()
 
     /// Boop's name, for the window and its menu.
     var name: () -> String = { "Boop" }
@@ -195,18 +186,11 @@ final class BoardWindow: NSObject, NSWindowDelegate {
         moved()
     }
 
-    /// Says where the body is now (`place`): the middle of its screen, in
-    /// the display coordinates the pointer is read in (`Anchor`), and
-    /// nowhere while it's put away.
+    /// Says where the body is now (`place`): its screen, and nowhere while
+    /// it's put away.
     private func moved() {
-        guard let window, window.isVisible, let view = caseView, let main = NSScreen.screens.first,
-              let id = (window.screen ?? main).deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
-            return Self.place.set(nil)
-        }
-        let screen = view.shape.screen
-        Self.place.set(Anchor(x: window.frame.minX + screen.x + screen.width / 2,
-                              y: main.frame.maxY - (window.frame.minY + screen.y + screen.height / 2),
-                              display: AlongReader.rect(CGDisplayBounds(id)), onScreen: true))
+        guard let view = caseView else { return Self.place.clear() }
+        Self.place.set(NSRect(view.shape.screen), in: window)
     }
 
     /// Put down, it's wholly on a screen, clear of the menu bar and the
@@ -235,7 +219,7 @@ final class BoardWindow: NSObject, NSWindowDelegate {
     /// Put away, its board goes with it, as a board unplugged.
     func windowWillClose(_ notification: Notification) {
         unplug()
-        Self.place.set(nil)
+        Self.place.clear()
         NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
         board?.close()
         board = nil

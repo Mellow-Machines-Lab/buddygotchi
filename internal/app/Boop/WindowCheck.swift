@@ -100,6 +100,7 @@ enum WindowCheck {
         let heard = Heard(), board = Board(), feed = model.slime
         let chooser = DeviceChooser(board: board, simulator: { board }, mac: { MacLink(feed) }, selected: false)
         guard !speaks() else { fail("window: a mirror can be heard") }
+        guard feed.place.now == nil else { fail("window: a mirror says it's where Boop's body is") }
         chooser.start(onLine: { heard.line($0) }, onConnection: { heard.up($0) })
         wait("the Mac to take over") { heard.all.ups == [true] }
         guard speaks() else { fail("window: Boop's body on the Mac can't be heard") }
@@ -128,10 +129,12 @@ enum WindowCheck {
                 fail("window: speech didn't play whole, \(when)")
             }
         }
+        follows(window, model) { chooser.send($0) }
         speech(81, "with the window open")
         plays(71, "with the window open")
         model.shown = false
         model.slime.show(false)
+        guard feed.place.now == nil else { fail("window: closed, it still says where it is") }
         plays(72, "with it closed")
         speech(82, "with it closed")
         let cost = helpers(model, idle: Double(ProcessInfo.processInfo.environment["BOOP_COST"] ?? "") ?? 5)
@@ -140,8 +143,56 @@ enum WindowCheck {
         board.up?(true)
         wait("the board to take over") { heard.all.ups == [true, false, true] }
         wait("the Mac to fall silent", 5) { !speaks() }
+        guard feed.place.now == nil else { fail("window: with a board as the body, it still says where it is") }
         chooser.stop()
         print("window: with no board, it is Boop's body; closed and waiting, \(cost)")
+    }
+
+    /// As Boop's body it says where it is, for the pointer to be followed
+    /// from, there and wherever its window goes, and its eyes go the
+    /// pointer's way: idle, and typing at its desk.
+    private static func follows(_ window: NSWindow, _ model: AppModel, _ send: (String) -> Void) {
+        func place(_ when: String) -> BoopKit.Anchor {
+            pause(0.5)
+            guard let at = model.slime.place.now, at.onScreen, let view = model.slime.holder, let main = NSScreen.screens.first else {
+                fail("window: \(when), it doesn't say where it is")
+            }
+            let on = window.convertToScreen(view.convert(view.bounds, to: nil))
+            guard abs(at.x - on.midX) < 1, abs(at.y - (main.frame.maxY - on.midY)) < 1 else {
+                fail("window: \(when), it says it's at \(at.x), \(at.y), and it's at \(on)")
+            }
+            return at
+        }
+        let was = place("Boop's body"), origin = window.frame.origin
+        window.setFrameOrigin(NSPoint(x: origin.x - 200, y: origin.y - 100))
+        let moved = place("moved")
+        guard abs(moved.x - was.x + 200) < 1, abs(moved.y - was.y - 100) < 1 else { fail("window: moved, it's where it was") }
+        window.setFrameOrigin(origin)
+        for (doing, rest) in [("idle", #""base":"idle","busy":0"#), ("at its desk", #""base":"working","busy":1"#)] {
+            func eyes(_ x: Int) -> Double {
+                send(state(rest + #","ptr":[\#(x),0]"#))
+                pause(1.5)
+                guard let picture = model.slime.picture, let at = eyesAcross(picture.image) else { fail("window: no eyes to see, \(doing)") }
+                return at
+            }
+            let left = eyes(-8), right = eyes(8)
+            guard right - left > 20 else { fail("window: \(doing), its eyes don't follow the pointer: \(left) to \(right)") }
+            print(String(format: "window: %@, its eyes follow the pointer, %.0f px across", doing, right - left))
+        }
+        send(state(#""base":"idle","busy":0"#))
+    }
+
+    /// How far across the picture its eyes are: the middle of its dark ink.
+    private static func eyesAcross(_ image: CGImage) -> Double? {
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        var sum = 0.0, n = 0.0
+        for y in stride(from: 60, to: min(230, image.height), by: 2) {
+            for x in stride(from: 100, to: image.width - 100, by: 2) {
+                guard let c = bitmap.colorAt(x: x, y: y), c.alphaComponent > 0.95 else { continue }
+                if c.redComponent + c.greenComponent + c.blueComponent < 0.6 { sum += Double(x); n += 1 }
+            }
+        }
+        return n > 20 ? sum / n : nil
     }
 
     /// What the page's own processes cost over `idle` seconds, and their memory.

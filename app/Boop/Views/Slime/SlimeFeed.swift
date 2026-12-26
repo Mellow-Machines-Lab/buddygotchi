@@ -39,6 +39,9 @@ final class SlimeFeed: NSObject, ObservableObject {
     /// The runtime's link to it, while it's Boop's body.
     private var link: MacLink?
     private var visible = false
+    /// Where it is on the screen while it's Boop's body and shows, for its
+    /// eyes to follow your pointer.
+    nonisolated let place = BodyPlace()
     /// The latest `state` sent, a quiet board's first message.
     private var state: String?
     /// The mood its page gives it, awake, whatever its board's lines say.
@@ -116,6 +119,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     func unplug(_ link: MacLink) {
         guard self.link === link else { return }
         self.link = nil
+        placed()
         call("window.boop.live(false)")
     }
 
@@ -127,6 +131,14 @@ final class SlimeFeed: NSObject, ObservableObject {
             guard let self, self.link === link, quiet === self.quiet else { return }
             if case .failure(let error) = result { didFail?(error.localizedDescription) } else { link.plugged(true) }
         }
+    }
+
+    /// Says where it is (`place`), at every picture, so it's right wherever
+    /// its window or its page puts it: nowhere unless it's Boop's body and
+    /// a view shows it.
+    private func placed() {
+        guard link != nil, body == nil, visible, let holder else { return place.clear() }
+        place.set(holder.convert(holder.bounds, to: nil), in: holder.window)
     }
 
     /// A line for Boop's body, from the runtime's link.
@@ -156,6 +168,7 @@ final class SlimeFeed: NSObject, ObservableObject {
         link?.plugged(false)
         page.onPicture = { [weak self] in self?.show($0) }
         page.share(visible)
+        placed()
     }
 
     // MARK: Its views
@@ -184,6 +197,7 @@ final class SlimeFeed: NSObject, ObservableObject {
         let first = self.picture == nil
         self.picture = picture
         for view in views.allObjects { view.show(picture, fades: first) }
+        placed()
     }
 
     /// Stops for good.
@@ -197,6 +211,7 @@ final class SlimeFeed: NSObject, ObservableObject {
         body = nil
         holder = nil
         ready = false
+        placed()
     }
 
     // MARK: What it's told
@@ -249,6 +264,7 @@ final class SlimeFeed: NSObject, ObservableObject {
     func show(_ on: Bool) {
         guard visible != on else { return }
         visible = on
+        placed()
         if let body {
             body.share(on)
         } else {

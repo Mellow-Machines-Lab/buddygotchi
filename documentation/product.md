@@ -1226,7 +1226,7 @@ These move Boop's body as they happen. All are on from the start and need no per
 | Type fast | Keys in most of the last 2 seconds | Types faster |
 | Scroll | The time and the direction | Looks that way |
 | Read | Still hands, for up to 20 seconds | Reads along |
-| Move the pointer | Its position, once you have shown Boop where it sits | Follows it with its eyes |
+| Move the pointer | Its position. A board needs to be shown where it sits first | Follows it with its eyes |
 | Sit where you sit | The same setting | Turns to the Mac when something needs you |
 | Play music | Any app's sound for 45 seconds. macOS 14.2 or later | Jams, and stays awake |
 | Dictate | Another app records, with no camera on. macOS 14.2 or later | Leans in, a hand at its ear |

@@ -335,6 +335,36 @@ final class AlongTests: XCTestCase, HeadlessRig {
         XCTAssertEqual(AppSettings.load(from: dir).anchor, board, "the board's place was never touched")
     }
 
+    /// The Mac as Boop's body, in the app's own window, follows the pointer
+    /// as any body on the screen does. Its window closed, it's nowhere:
+    /// it's sent no pointer, and never one measured from where a board was
+    /// shown.
+    func testTheMacsOwnBodyFollowsThePointerWhileItsWindowShows() throws {
+        let clock = VirtualClock(t0)
+        let place = Place()
+        let runtime = try makeRuntime(clock: clock, onScreen: { place.now })
+        func sent() -> Pointer? { runtime.home.sync { runtime.latest?.pointer } }
+        dev(runtime, #"{"dev":"presence","idle_ms":0,"key_idle_ms":60000}"#)
+        dev(runtime, #"{"dev":"along","pointer":[700,500],"display":[0,0,1500,1000]}"#)
+        dev(runtime, #"{"dev":"anchor","at":[0,500]}"#)
+        runtime.home.sync { runtime.rig.onTheMac = true }
+        dev(runtime, #"{"dev":"along","pointer":[1400,300]}"#)
+        XCTAssertNil(sent(), "closed: a board's place isn't the Mac's")
+        XCTAssertNil(runtime.home.sync { runtime.core.macSide })
+
+        let window = Anchor(x: 1200, y: 200, display: display, onScreen: true)
+        place.now = window
+        dev(runtime, #"{"dev":"advance","ms":300}"#)
+        dev(runtime, #"{"dev":"along","pointer":[300,700]}"#)
+        let way = try XCTUnwrap(sent(), "open: followed")
+        XCTAssertEqual(way, window.pointer(at: 300, 700))
+        XCTAssertTrue(way.x < 0 && way.y > 0, "down and to its left: \(way)")
+
+        place.now = nil
+        dev(runtime, #"{"dev":"advance","ms":300}"#)
+        XCTAssertNil(sent(), "closed again")
+    }
+
     /// Every fact reaches the board as a tag or `ptr`, from the dev lines
     /// headless reads in the Mac's place; in the transcript only music and
     /// a call starting and ending, as signals, never your hands, a scroll

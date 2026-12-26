@@ -115,7 +115,7 @@ public final class Runtime: @unchecked Sendable {
         /// there (`displaysChanged`). Nil (headless): it always is.
         public var displays: (@Sendable () -> [Anchor.Rect])?
         /// Where Boop's body is while it's on the screen (the simulator's
-        /// window): it sits there then, whatever Settings was shown. Nil
+        /// window, or the app's own with no board): it sits there then, whatever Settings was shown. Nil
         /// from it while its body is a board, or put away.
         public var onScreen: (@Sendable () -> Anchor?)?
         /// Reads your hands every `handsEveryMs` (headless and the app), not
@@ -913,8 +913,9 @@ public final class Runtime: @unchecked Sendable {
     static let pointerEveryMs: Int64 = 250
 
     /// Where Boop sits: where its body is on the screen, else where it was
-    /// shown it sits beside it, unless that display has gone.
-    var anchor: Anchor? { options.onScreen?() ?? (anchorGone ? nil : settings.anchor) }
+    /// shown it sits beside it, unless that display has gone. That place is
+    /// a board's: the Mac's own body, its window closed, is nowhere.
+    var anchor: Anchor? { options.onScreen?() ?? (rig.onTheMac || anchorGone ? nil : settings.anchor) }
 
     /// The Mac's displays changed (or the app started): an anchor whose
     /// display is gone, or isn't where it was, is set aside until Boop is

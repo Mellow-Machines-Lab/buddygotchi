@@ -1325,7 +1325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                            LimitsReader(asks: [.codex: CodexLimits.ask(home: URL(fileURLWithPath: ThreadName.codexHome)),
                                                .claude: ClaudeLimits.ask(folder: stateDir.appendingPathComponent("limits"))], log: options.log)]
         options.displays = { AlongReader.displays() }
-        options.onScreen = { BoardWindow.place.now }
+        options.onScreen = { [place = model.slime.place] in BoardWindow.place.now ?? place.now }
         // Your prompts, read on this Mac on macOS 26 whenever Apple
         // Intelligence is on, even if it's turned on later.
         // The world of buddies: the live server, or BOOP_WORLD_URL's.
