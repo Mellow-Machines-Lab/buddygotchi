@@ -924,6 +924,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var menuBar: MenuBarItem?
     private var stack: StackWindow?
     let popover = NSPopover()
+    private lazy var closesAway = ClosesAway(popover)
     /// The page a button there sent you out of Boop from (a key, a sign-in,
     /// a macOS setting), which the window opens on when you come back.
     private var returnTo: (pane: Pane, at: Date)?
@@ -1408,7 +1409,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
-        } else {
+        } else if !closesAway.closedByThisPress() {
             showPopover()
         }
     }
@@ -1441,10 +1442,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverWillShow(_ notification: Notification) {
         model.slime.show(true)
         model.shown = true
+        closesAway.watch(true)
     }
 
     /// Settings and the memory close back to the overview; setup stays where it was.
     func popoverDidClose(_ notification: Notification) {
+        closesAway.watch(false)
         model.shown = false
         model.slime.show(false)
         // A finished update's word has been seen; one going on keeps going.
