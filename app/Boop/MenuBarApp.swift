@@ -1307,9 +1307,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             // it (`Runtime.alert`), and is logged, facts only, as it shows
             // (`Runtime.alertShown`).
             AgendaController.shared.rules = runtime
-            runtime.onCrew = { desks in
-                DispatchQueue.main.async { BoardWindow.shared.updateCrew(desks) }
-            }
             runtime.onChange = { [weak self] status in
                 Task { @MainActor in
                     self?.model.take(status)

@@ -276,17 +276,14 @@ final class RuntimeTests: XCTestCase {
         defer { runtime.stop() }
         connect(transport, runtime)
         try runtime.home.sync {
-            var roster: CrewSnapshot?
-            runtime.onCrew = { roster = $0 }
             runtime.device(String(FakeTransport.hello.dropLast()) + #","nudge":2}"#)
             for hook in ["UserPromptSubmit", "PermissionRequest"] {
                 runtime.hook(HookLine(agent: "claude", hook: hook, session: "build", cwd: "/tmp/jetpack",
                                       tool: hook == "PermissionRequest" ? "Bash" : nil, ts: clock.now), received: clock.now)
             }
             let id = try XCTUnwrap(runtime.latest?.attn?.id)
-            // The window receives a coalesced update on the home queue.
-            // Drive the next tick before reading its roster on that same queue.
             runtime.tick()
+            let roster = runtime.lastCrew
             let row = try XCTUnwrap(roster?.rows.first)
             XCTAssertEqual(row.request, id)
             XCTAssertEqual(roster?.watched, row.id, "the asking agent is the front one")

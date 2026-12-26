@@ -580,9 +580,9 @@ pack. Each bank has its plan and manifest beside it:
 | --- | --- | --- |
 | [`boop-voice-v1`](boop/design/assets/boop-voice-v1/README.md) | Every take of the board's voice, and the titles. How to record more is there | `voice.bin`, `takes.tsv` |
 | [`boop-work-v1`](boop/design/assets/boop-work-v1/README.md) | "Tap tap. Coding!": lines while an agent works | Every body, streamed from the Mac, where live speech does not say them |
-| [`boop-notifications-v1`](boop/design/assets/boop-notifications-v1/plans/notifications.json) | Your alerts' lines (mail, a meeting, a reminder…). The one swear for mail needs a soul that swears | The Mac window and the Windows companion |
+| [`boop-notifications-v1`](boop/design/assets/boop-notifications-v1/plans/notifications.json) | Your alerts' lines (mail, a meeting, a reminder…). The one swear for mail needs a soul that swears | The Windows companion |
 
-The last two are local files on the Mac. They change neither the
+Neither of the last two is on the board's card. They change neither the
 board's voice version nor the protocol, and no text goes to a voice service
 when they play.
 

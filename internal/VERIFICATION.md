@@ -31,8 +31,7 @@ the owner. The whole product, case by case, is the nightly test pass,
 
 The agent client workflow (`.github/workflows/clients.yml`) also runs the
 Swift tests of the Mac window's roster, thread titles and card routing,
-and the Node tests of its listening, on every branch push
-and pull request. The Node suite needs only Node 22+.
+on every branch push and pull request.
 
 CI (`.github/workflows/ci.yml`) runs what needs nothing on every push to
 `main` and every pull request, all as Boop, the default pack, except
@@ -457,14 +456,10 @@ Each suite says what it pins.
   `today`, and `ev agent watch` and `open`. Then `make -C internal sim` and
   open the shots of `one-ui`, `agents`, `drawer` and `switch` (L1). Use
   G11 to G14 and G21 to G24 in `TESTPASS.md` by hand.
-- **The Mac window's own sounds.** The page beside the board keeps only
-  what the agenda sign needs
-  (`simulator/web/crew*.js`). After `simulator/web/build.sh`, run
-  `node --test simulator/tests/crew*.test.mjs` (`make -C internal sim-test`
-  runs it). The lines said while an agent works go to every body as speech:
+- **The lines said while an agent works** go to every body as speech:
   `BOOP_TEST_FILTER=WorkLines` checks them, and `live.test.mjs` that the
   simulator plays a speech stream. In a live check, keep the Mac active: after 90
-  seconds without input, work sounds pause, and a question or a finished
+  seconds without input they pause, and a question or a finished
   task takes priority. Use G27a.
 - **Alerts and the Mac window's menu.** The native body check asserts the
   four menu actions and opens Settings through the menu callback (G19).
@@ -477,13 +472,11 @@ Each suite says what it pins.
   Exercise Connect all and Choose lists… independently for each permission.
   Verify one batch per selection, the scope of Deselect all and the saved counts.
   Run AgendaTests for the schedule and priority rules and
-  `node --test simulator/tests/crew-agenda.test.mjs` for all six signs,
-  the exact ding waveform, the gap before speech and a busy speaker.
+  `node --test simulator/tests/crew-agenda.test.mjs` for the Windows
+  companion's six signs, their ding, speech and interruption.
   Run MemoryReaderTests to verify that both memory readers use the same
   background folder cache as the active threads. A slow Git metadata read
   during a turn must leave the alert queue free, including during replay.
-  Run NotificationVoiceTests and simulator/tests/crew-agenda.test.mjs to
-  exercise title rotation, the two language switches, routing and interruption.
   `make -C internal tools-test` runs `internal/app/tools/check-calendar-review.sh`
   (late permission replies, each service on its own) and `check-mail-signals.sh`
   (inbox filters, deduplication), with no real access. Use G25c and G25d with

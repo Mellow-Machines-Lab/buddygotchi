@@ -1,4 +1,4 @@
-"""Choose local alert recordings with the same title rotation as NotificationVoice.swift."""
+"""Choose the local recording for each alert, and whether it calls you by a title."""
 
 import random
 

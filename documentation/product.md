@@ -1305,12 +1305,10 @@ from the same bare facts. A meeting's title, a sender or a subject never reaches
 Boop only reads. A request from an agent, a call, your own voice or Boop lying face down holds an
 alert back until it is over, if it is still news by then.
 
-With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time
+With a board, Boop acts the alert out, with a face and a line that never says the title. The hidden
+**Boop on your screen** does the same. With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time
 and no sound. A click opens what it is about, and an invitation, a cancellation and the morning
 summary show there too.
-
-In debug builds Boop can also live in a window on the Mac. There an alert is a card with the title
-and time, a ding and a short recorded line. The title is on these cards and nowhere else.
 
 A separate **Windows trial** shows the same six from Outlook
 ([simulator/windows](../simulator/windows/README.md)). It is not yet checked on a live account.

@@ -32,12 +32,10 @@ if [ ! -f "$dist/boop-sim.wasm" ] || [ ! -f "$dist/desk.html" ] || [ -n "$(find 
   fi
   simulator/web/build.sh >/dev/null
 fi
-cp simulator/web/desk.html simulator/web/quiet.html simulator/web/live.js simulator/web/crew.js simulator/web/crew-agenda.js "$dist/"
-python3 characters/boop/tools/voicegen/notifications.py "$dist"
-cp characters/boop/design/slime-blob/sound/sfx.js "$dist/crew-sfx.js"
+cp simulator/web/desk.html simulator/web/quiet.html simulator/web/live.js "$dist/"
 [ -n "$dest" ] || exit 0
+rm -rf "$dest"  # nothing left of an older build
 mkdir -p "$dest"
-cp "$dist/desk.html" "$dist/quiet.html" "$dist/live.js" "$dist/crew.js" "$dist/crew-agenda.js" "$dist/crew-sfx.js" \
-   "$dist/notifications.bin" "$dist/notifications.json" \
+cp "$dist/desk.html" "$dist/quiet.html" "$dist/live.js" \
    "$dist/boop-simulator.js" "$dist/boop-sim.js" "$dist/boop-sim.wasm" "$dest/"
 cp characters/boop/voice/voice.bin "$dest/voice.bin"

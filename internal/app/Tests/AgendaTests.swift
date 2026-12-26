@@ -118,39 +118,27 @@ final class AgendaTests: XCTestCase {
 
     func testNoAgentRequiredButRequestsCallsAndMicrophoneComeFirst() {
         let rig = CoreRig()
-        func snapshot(_ talk: Talk = .normal) -> CrewSnapshot {
-            var s = rig.core.crew(at: rig.now)
-            rig.core.allowAgenda(&s, talk: talk, at: rig.now)
-            return s
-        }
-        XCTAssertTrue(snapshot().rows.isEmpty)
-        XCTAssertTrue(snapshot().agendaAllowed)
-        XCTAssertTrue(snapshot().agendaVolume > 0)
-        XCTAssertEqual(snapshot(.quiet).agendaVolume, 0)
-        _ = rig.core.setVolume(0, at: rig.now)
-        XCTAssertEqual(snapshot().agendaVolume, 0)
+        func allowed() -> Bool { rig.core.agendaHeld(waiting: rig.core.crewWaits(at: rig.now), at: rig.now) == nil }
+        XCTAssertTrue(allowed())
         rig.core.along.onCall = true
-        XCTAssertFalse(snapshot().agendaAllowed)
+        XCTAssertFalse(allowed())
         rig.core.along.onCall = false
-        XCTAssertTrue(snapshot().agendaHere)
         rig.core.screenLocked = true
-        XCTAssertTrue(snapshot().agendaAllowed, "a meeting still calls you back")
-        XCTAssertFalse(snapshot().agendaHere, "what keeps waits for you")
+        XCTAssertTrue(allowed(), "a meeting still calls you back")
         rig.core.screenLocked = false
         rig.core.lastInputAt = rig.now - 600_000
-        XCTAssertTrue(snapshot().agendaAllowed)
-        XCTAssertTrue(snapshot().agendaHere, "still at the desk, reading")
+        XCTAssertTrue(allowed(), "still at the desk, reading")
         rig.core.lastInputAt = rig.now
         rig.core.napping = true
-        XCTAssertFalse(snapshot().agendaAllowed, "asleep for the night")
+        XCTAssertFalse(allowed(), "asleep for the night")
         rig.core.napping = false
         rig.talk(true)
-        XCTAssertFalse(snapshot().agendaAllowed)
+        XCTAssertFalse(allowed())
         rig.talk(false)
         rig.wait(Core.replyWaitMs)
-        XCTAssertTrue(snapshot().agendaAllowed)
+        XCTAssertTrue(allowed())
         rig.send(.turnStart)
         rig.send(.needsYou, tool: "AskUserQuestion")
-        XCTAssertFalse(snapshot().agendaAllowed)
+        XCTAssertFalse(allowed())
     }
 }

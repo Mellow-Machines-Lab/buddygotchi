@@ -16,8 +16,7 @@ ROOT = WINDOWS.parents[1]
 def stage(web):
     for name in ("index.html", "outlook.js"):
         shutil.copyfile(WINDOWS / "web" / name, web / name)
-    for name in ("crew-agenda.js", "crew.js"):
-        shutil.copyfile(ROOT / "simulator/web" / name, web / name)
+    shutil.copyfile(ROOT / "simulator/web/crew-agenda.js", web / "crew-agenda.js")
     shutil.copyfile(ROOT / "characters/boop/design/slime-blob/sound/sfx.js", web / "crew-sfx.js")
     (web / "notifications.json").write_text("[]", encoding="utf-8")
     (web / "notifications.bin").write_bytes(b"\x80")

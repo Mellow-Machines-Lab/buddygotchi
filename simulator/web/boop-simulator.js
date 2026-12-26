@@ -56,10 +56,6 @@ export class Board extends EventTarget {
   #core; #usb; #env; #input; #timer = 0; #ticker = null; #waits = [];
   #audio = null; #soundAt = 0; #muted = false; #live = false; #resting = false; #quiet = 0;
 
-  // An optional local window sound, on this speaker's clock. The board
-  // always has first use of each buffer, including the tail of a voice.
-  backgroundSound = null;
-
   /// The picture the board last drew, for whoever shows it.
   frame = null;
   on = false;
@@ -258,10 +254,6 @@ export class Board extends EventTarget {
       buffer ??= this.#audio.createBuffer(1, chunks * CHUNK, OUT_RATE);
       const out = buffer.getChannelData(0), samples = new Int16Array(core.HEAPU8.buffer, at, CHUNK);  // 16-bit
       for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = samples[j] / 32768;
-    }
-    if (this.backgroundSound) {
-      const extra = this.backgroundSound(this.audible && !buffer ? this.#audio : null, chunks * CHUNK, OUT_RATE);
-      buffer ??= extra;
     }
     if (buffer) {
       this.#quiet = 0;

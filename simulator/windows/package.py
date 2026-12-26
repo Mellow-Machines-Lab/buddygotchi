@@ -12,7 +12,7 @@ from voices import _KIND, _available
 _ROOT = Path(__file__).resolve().parents[2]
 _HOST = ("boop.py", "classic.py", "agenda.py", "voices.py", "outlook_graph.py",
          "requirements.txt", "README.md", "Start Boop.cmd")
-_WEB = ("boop-simulator.js", "crew-agenda.js", "crew.js")
+_WEB = ("boop-simulator.js", "crew-agenda.js")
 _DIST = ("boop-sim.js", "boop-sim.wasm", "notifications.json", "notifications.bin", "CJK-OFL.txt")
 
 _NOTICES = """

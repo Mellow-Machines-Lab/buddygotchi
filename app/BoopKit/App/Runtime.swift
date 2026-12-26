@@ -374,8 +374,8 @@ public final class Runtime: @unchecked Sendable {
     public var onBoardTap: ((_ button: Bool) -> Void)?
     public var onBoardGesture: ((String) -> Void)?
     public var onBoardListening: (() -> Void)?
-    /// The Mac window's local list. Keep it off the board link.
-    public var onCrew: ((CrewSnapshot) -> Void)?
+    /// The agents' rows whose thread titles are read (`pollCrewTitles`),
+    /// while Boop's body is on the screen.
     private(set) var lastCrew: CrewSnapshot?
     var crewTitleReader = CrewTitles()
     var crewTitlesPending = false
@@ -383,16 +383,11 @@ public final class Runtime: @unchecked Sendable {
     var workLines: WorkLines?
 
     func updateCrew(at now: Int64) {
-        guard let onCrew, rig.transport?.name == "simulator", rig.link.connected else {
+        guard rig.transport?.name == "simulator", rig.link.connected else {
             lastCrew = nil
             return
         }
-        var desks = core.crew(at: now)
-        core.allowAgenda(&desks, talk: talk, at: now)
-        if desks != lastCrew {
-            lastCrew = desks
-            onCrew(desks)
-        }
+        lastCrew = core.crew(at: now)
     }
 
     /// A tap on the board, its screen or its button (BOOT), after the core

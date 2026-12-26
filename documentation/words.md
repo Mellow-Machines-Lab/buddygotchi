@@ -115,7 +115,7 @@ belong to one of them.
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
 | your alert | A notice of your day, a card under the menu-bar icon (`AlertCard`), or a Moment on the board: a meeting soon, a reminder due, an invitation, a cancellation, the briefing, new mail | notification, noticing | `calendar_alert`, `mail_alert` |
-| alert voice | The short recorded line an alert may play. It never says a title or a sender | spoken message contents | |
+| alert voice | The short line Boop may say with an alert. It never says a title or a sender | spoken message contents | |
 | morning briefing | The alert, once a morning, of what is left of today, as counts and the first item. Any other alert goes first | an agent request | |
 
 **Where Boop's body is.**

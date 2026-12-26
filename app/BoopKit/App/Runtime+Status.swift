@@ -14,8 +14,6 @@ extension Runtime {
         /// The last turns that ended, newest first, for when none is open.
         public var earlier: [SessionSummary] = []
         public var connected: Bool
-        /// The body it's connected to is the Mac's own window, not a board.
-        public var onTheMac = false
         /// You're at the Mac, not away or locked.
         public var here = true
         /// What the device said of itself in its `hello`.
@@ -124,10 +122,6 @@ extension Runtime {
         public var uncleanExit = false
         /// Settings as they stand, with what this run overrides.
         public var settings = AppSettings()
-        /// Whether Boop swears now (`Runtime.swears`).
-        public var swears = false
-        /// What Boop calls you now and then (`Soul.calls`).
-        public var calls: AddressTitle?
         /// Whether Boop waits for the tap that shows where it sits.
         public var placing = false
         /// The display Boop was shown it sits by is gone or moved: it wants
@@ -203,7 +197,6 @@ extension Runtime {
                             listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
         if status.sessions.isEmpty { status.earlier = core.earlier }
-        status.onTheMac = rig.transport?.name == "simulator"
         status.here = !core.awayFromMac && !core.screenLocked
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)
@@ -236,8 +229,6 @@ extension Runtime {
         status.settings = settings
         status.settings.writer = writerTool
         status.talk = talk
-        status.swears = swears
-        status.calls = soul.calls
         status.placing = placing != nil
         status.anchorGone = anchorGone
         status.souls = rig.steering.souls.map(\.choice)

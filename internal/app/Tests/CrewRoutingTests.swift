@@ -147,8 +147,6 @@ final class CrewRoutingTests: XCTestCase {
         func name() -> String? { runtime.home.sync { runtime.core.sessionList(at: options.clock()).first?.name } }
         runtime.home.sync {
             runtime.crewTitleReader = CrewTitles(codexHome: root.path, home: root.path)
-            // The Mac window listens: only then does the runtime keep a roster to read titles for.
-            runtime.onCrew = { _ in }
             runtime.hook(HookLine(agent: "codex", hook: "UserPromptSubmit", session: thread, cwd: "/tmp/boop-title",
                                   name: "Shipping", app: HostApp.codex, ts: options.wallClock()), received: options.clock())
             runtime.tick()

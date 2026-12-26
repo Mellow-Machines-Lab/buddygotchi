@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
-import { AgendaSign, notificationBank } from '../web/crew-agenda.js';
+import { AgendaSign, fit, notificationBank } from '../web/crew-agenda.js';
 
 const { render } = createRequire(import.meta.url)('../../characters/boop/design/slime-blob/sound/sfx.js');
 const meeting = { token:31, kind:'meeting', heading:'09:30 · Meeting soon', detail:'Product review' };
@@ -305,4 +305,12 @@ test('while its line is owed or playing, the band stays over Boop\'s Moment', ()
   let played = 0;
   for (let n=0;n<200;n++) if (late.sound(8010+n*23)) played++;
   assert.ok(played > 20,'the whole take plays: '+played);
+});
+
+test('the agenda sign’s cut keeps whole graphemes and the ending', () => {
+  const measure = s => Array.from(s).length * 10;
+  assert.equal(fit('Short', 100, measure), 'Short');
+  assert.equal(fit('Product review with the team', 100, measure), 'Product r…');
+  assert.equal(fit('👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻', 60, s => [...new Intl.Segmenter().segment(s)].length * 10), '👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻…');
+  assert.equal(fit('Long meeting name', 100, measure, ' 2'), 'Long me… 2');
 });

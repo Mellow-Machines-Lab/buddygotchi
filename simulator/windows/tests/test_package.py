@@ -32,7 +32,7 @@ class PackageTests(unittest.TestCase):
         for name in ("boop.py", "agenda.py", "voices.py", "classic.py", "outlook_graph.py",
                      "Start Boop.cmd", "README.md", "requirements.txt", "web/index.html", "web/outlook.js"):
             add(self.host, name, f"host/{name}".encode())
-        for name in ("crew-agenda.js", "crew.js", "boop-simulator.js"):
+        for name in ("crew-agenda.js", "boop-simulator.js"):
             add(self.root / "simulator/web", name, f"shared/{name}".encode(), f"web/{name}")
         add(self.root, "characters/boop/design/slime-blob/sound/sfx.js", b"effects", "web/crew-sfx.js")
         rows = [{"id": key, "kind": kind, "offset": n, "length": 1, "explicit": ".explicit__" in key}
@@ -48,7 +48,7 @@ class PackageTests(unittest.TestCase):
             (directory / "preferences.json").write_text("private data")
             (directory / ".env").write_text("not for export")
         (self.dist / "index.html").write_text("other page")
-        (self.dist / "crew.js").write_text("old build")
+        (self.dist / "crew-agenda.js").write_text("old build")
         package(self.dist, self.out, self.root)
         files = {p.relative_to(self.out).as_posix() for p in self.out.rglob("*") if p.is_file()}
         self.assertEqual(files, set(self.expected))

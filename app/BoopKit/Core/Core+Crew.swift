@@ -1,9 +1,8 @@
 import AgentHooks
 import Foundation
 
-/// What the Mac window's page needs of the agents, beside the board it runs:
-/// when its agenda sign may show. The work lines go by it too
-/// (`Runtime.workLine`). This stays local to the Mac. The board itself gets the same BoardState as ever.
+/// The agents as the work lines (`Runtime.workLine`) and the thread titles go
+/// by them. This stays local to the Mac. The board itself gets BoardState.
 public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public enum Status: String, Encodable, Sendable {
         case working, waiting, done, failed, stopped
@@ -25,13 +24,6 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public let waiting: Int
     /// The front agent's row (`Core.watched`): the one the work lines follow.
     public let watched: Int?
-    // Only permission to interrupt crosses here. The schedule belongs
-    // to the Mac window, outside the agent roster and the board link.
-    public internal(set) var agendaAllowed = false
-    /// Whether you're at the Mac: an alert that keeps (the briefing, an
-    /// invitation, a cancellation) waits for you, one with a time doesn't.
-    public internal(set) var agendaHere = true
-    public internal(set) var agendaVolume = 0
 }
 
 extension Core {
@@ -45,13 +37,6 @@ extension Core {
             !along.onCall && !along.speaking && !showsListening(at: now)
     }
 
-    func allowAgenda(_ desks: inout CrewSnapshot, talk setting: Talk, at now: Int64) {
-        guard agendaHeld(waiting: desks.waiting > 0, at: now) == nil else { return }
-        desks.agendaAllowed = true
-        desks.agendaHere = !awayFromMac && !screenLocked
-        if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
-    }
-
     /// Why your alert's card may not show.
     enum AgendaHold: String, CustomStringConvertible {
         case needsYou = "something needs you"
@@ -60,9 +45,8 @@ extension Core {
         var description: String { rawValue }
     }
 
-    /// Why your alert's card may not show now, or nil: the one hush both
-    /// the card (`allowAgenda`) and the rules' answer (`Runtime.alert`)
-    /// go by. `waiting`: a request that needs you shows on the crew.
+    /// Why your alert may not show now, or nil: the hush the rules'
+    /// answer (`Runtime.alert`) goes by. `waiting`: a request that needs you shows on the crew.
     func agendaHeld(waiting: Bool, at now: Int64) -> AgendaHold? {
         if waiting { return .needsYou }
         if reactionBlock != nil { return .moment }

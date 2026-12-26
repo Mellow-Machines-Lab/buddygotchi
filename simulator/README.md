@@ -38,7 +38,7 @@ hides its switch in Settings, under More ("Boop on your screen"):
 with your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
 never uses Bluetooth. The same board messages pass through `BoardLink`.
-The Mac's window also receives a local list of the agents, for its own sounds. Boop looks at your
+Boop looks at your
 pointer from where it is on the screen (`Anchor.onScreen`), which moves
 with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
@@ -94,18 +94,13 @@ Mail filters the Inbox for recent unread messages, excluding junk and
 deleted items. Only numeric IDs return to Boop. A restart or pause
 resets the silent baseline. To test delivery, wait for the first scan,
 send yourself a message and leave it unread for a full check.
-The mail line swears only in a soul that does (Menace).
 
-Meeting, invitation, cancellation and timed reminder signs open Calendar
-or Reminders. The morning briefing opens **Today**. The Mac window reads a
-rolling 14-day schedule, refreshes after store changes and checks once per
-minute as a fallback. The page sees only the current sign. No meeting or
-task enters the agent roster or device link.
-
-All six signs share a single two-note ding with the
-[Windows companion](windows/README.md). Turn off **Speak short alerts**
-to keep the ding alone. Quiet and mute silence both sounds. The Mac waits
-up to 2.4 seconds for a busy speaker and drops interrupted playback.
+An alert on this window is what it is on a board: Boop acts it out
+(`Runtime.alertTold`), with no card or band, and no title reaches the page.
+With the window put away it's the card under the menu-bar icon. The Mac
+reads a rolling 14-day schedule, refreshes after store changes and checks
+once per minute as a fallback. The band with its ding and recorded lines
+(`web/crew-agenda.js`) is the [Windows companion](windows/README.md)'s.
 
 **Agents.** The window shows the board's own firmware and nothing drawn
 over it, so it looks and answers as a board does: the top line names the
@@ -116,14 +111,7 @@ front one marked, and
 goes to the board. The Mac decides the front agent (`Core.watched`), as
 for a board. A direct "What are you doing?" is about the front agent when
 listening began; named projects and questions about all the agents keep
-their own scope. The local status sign never sends speech or
-instructions to an agent.
-
-The Mac also sends the page a local list of the agents
-(`Core.crew(at:)`, `Runtime.onCrew`, to the local WebKit page only).
-`web/crew.js` keeps only what the Mac's own sounds and the agenda sign
-need from it and from the board's state lines; it draws nothing.
-None of these fields change USB.
+their own scope.
 
 Work makes no typing or ticking sound. The short lines Boop says while the
 front agent works come down the link as speech, as they do to a real board
@@ -455,10 +443,8 @@ make -C internal sim-test
   board has its own socket and no default one, all removed at the end; a
   cable whose socket is live stops the server and takes back the sockets
   it made; and a cable needs a name and a socket of its own.
-- **The Mac window's own sounds.** After the web build, run
-  `node --test simulator/tests/crew*.test.mjs` from the repository root.
-  `crew.test.mjs` checks listening, and `crew-agenda.test.mjs` the agenda
-  sign. The lines said while an agent works are the Mac's, on every body
+- **`tests/crew-agenda.test.mjs`**, the Windows companion's alert band. The
+  lines said while an agent works are the Mac's, on every body
   (`WorkLinesTests`).
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
   the page drives it: hello and drawing, the face's panel, a touch

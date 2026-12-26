@@ -54,21 +54,7 @@ final class BoardWindow: NSObject, NSWindowDelegate {
     private var on = false
     /// It lies on its face, its back showing.
     private var faceDown = false
-    private var desks: CrewSnapshot?
     var openSettings: (() -> Void)?
-
-    func updateCrew(_ snapshot: CrewSnapshot) {
-        desks = snapshot
-        AgendaController.shared.presence(snapshot)
-        if on { AgendaController.shared.allow(isShown && !faceDown && snapshot.agendaAllowed) }
-        refreshCrew()
-    }
-
-    private func refreshCrew() {
-        let data = desks.flatMap { try? JSONEncoder().encode($0) }
-        let roster = data.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
-        page("window.crew?.update(JSON.parse(roster))", ["roster": roster])
-    }
 
     var isShown: Bool { window?.isVisible == true }
     /// Its shape now, while there's a window.
@@ -87,7 +73,6 @@ final class BoardWindow: NSObject, NSWindowDelegate {
     /// Boop's body is its board again: the window goes.
     func detach(_ link: BoardLink) {
         guard self.link === link else { return }
-        desks = nil
         self.link = nil
         window?.close()
     }
@@ -263,7 +248,6 @@ final class BoardWindow: NSObject, NSWindowDelegate {
         guard on else { return }
         on = false
         onBody(nil)
-        AgendaController.shared.disconnect()
         link?.plugged(false)
     }
 
@@ -287,7 +271,6 @@ final class BoardWindow: NSObject, NSWindowDelegate {
 
     private func lie(faceDown down: Bool) {
         faceDown = down
-        if on { AgendaController.shared.allow(isShown && !down && desks?.agendaAllowed == true) }
         caseView?.faceDown = down
         board?.webView?.isHidden = down
         page("window.hand('face', down)", ["down": down])
@@ -324,11 +307,7 @@ final class BoardWindow: NSObject, NSWindowDelegate {
     // MARK: The page
 
     private func heard(_ body: [String: Any]) {
-        if let token = body["agendaSeen"] as? Int {
-            AgendaController.shared.seen(token, open: false)
-        } else if let token = body["agendaOpen"] as? Int {
-            AgendaController.shared.seen(token, open: true)
-        } else if let line = body["line"] as? String {
+        if let line = body["line"] as? String {
             link?.heard(line)
         } else if let power = body["power"] as? Bool {
             // A reset is a power-on with no power-off: the cable comes out
@@ -336,17 +315,7 @@ final class BoardWindow: NSObject, NSWindowDelegate {
             if on { link?.plugged(false) }
             on = power
             onBody(power ? board : nil)
-            if power {
-                link?.plugged(true)
-                refreshCrew()
-                AgendaController.shared.connect { [weak self] sign in
-                    if let sign { self?.page("window.agenda?.(sign)", ["sign": sign]) }
-                    else { self?.page("window.agenda?.(null)") }
-                }
-                AgendaController.shared.allow(isShown && desks?.agendaAllowed == true)
-            } else {
-                AgendaController.shared.disconnect()
-            }
+            if power { link?.plugged(true) }
             // A board powered on lies face up (the page's `Hand`).
             if faceDown { lie(faceDown: false) }
         } else if let text = body["log"] as? String {
