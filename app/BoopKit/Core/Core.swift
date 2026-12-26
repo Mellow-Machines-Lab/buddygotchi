@@ -642,11 +642,12 @@ public final class Core {
     /// it: the takes the rules chose for it (`MomentOutput.Withheld.takes`)
     /// are said after all, so a writer in trouble costs no moment its voice.
     /// `sign` and `show` are the status card's, for a question it left
-    /// unanswered (`Runtime.writerStatus`).
-    public func ruleSays(_ takes: [Recording], sign: String? = nil, show: Moment.Screen? = nil, reply: String? = nil, for seq: Int?, about: Int? = nil,
+    /// unanswered (`Runtime.writerStatus`). `face` is the one the rules chose
+    /// with the takes; with none, the mood's.
+    public func ruleSays(_ takes: [Recording], face: String? = nil, sign: String? = nil, show: Moment.Screen? = nil, reply: String? = nil, for seq: Int?, about: Int? = nil,
                          at now: Int64) -> [CoreEffect] {
         guard !takes.isEmpty || sign != nil, !needsYouShowing || reply != nil, !showsListening(at: now) else { return [] }
-        var thought = Moment.Thought(face: mood(), loops: sign == nil ? 1 : 2, voice: .recorded(takes), sign: sign)
+        var thought = Moment.Thought(face: face ?? mood(), loops: sign == nil ? 1 : 2, voice: .recorded(takes), sign: sign)
         thought.reply = reply
         thought.show = sign == nil || needsYouShowing ? nil : show
         let m = Moment(about: about ?? seq, thought: thought)

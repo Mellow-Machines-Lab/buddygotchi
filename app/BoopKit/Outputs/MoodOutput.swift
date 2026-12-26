@@ -170,8 +170,8 @@ public enum MoodOutput {
     /// How hurt Boop is as it turns sad at `e`, by the facts of its line:
     /// 2 for rude words, an agent giving up or a very long turn failing,
     /// 1 for anything else (sad news, being told to hush).
-    public static func hurt(_ e: Event, facts: [String: JSONValue]) -> Int {
-        let cues = RulesDecision.read(e, facts: facts).cues
+    public static func hurt(_ e: Event, facts: [String: JSONValue], in log: LogView) -> Int {
+        let cues = RulesDecision.cues(of: e, facts: facts, in: log)
         return cues.isDisjoint(with: [.rudeWords, .gaveUp, .veryLongFailed]) ? 1 : 2
     }
 
@@ -227,7 +227,7 @@ public enum MoodOutput {
     /// did Boop no wrong, so there's nothing to make up: it has no "I feel
     /// better" to say, nor a sorry to ask for.
     static func sadForYou(_ mood: Choice, _ log: LogView, before change: Event) -> Bool {
-        began(mood, log, before: change)?.about.flatMap { log.event($0) }.map { RulesDecision.read($0, facts: [:]).cues.contains(.sadNews) } ?? false
+        began(mood, log, before: change)?.about.flatMap { log.event($0) }.map { RulesDecision.cues(of: $0, facts: [:], in: log).contains(.sadNews) } ?? false
     }
 
     /// Whether your hand or your rude words began the upset `change` eased,
@@ -237,7 +237,7 @@ public enum MoodOutput {
         guard let began = began(mood, log, before: change), let cause = began.about.flatMap({ log.event($0) }) else { return true }
         let worse = log.all(Event.did, since: began) { $0.seq < change.seq && $0.action == mood.name && $0[easedFact] == nil }
         return ([cause] + worse.compactMap { $0.about.flatMap { log.event($0) } }).contains {
-            Touch($0) != nil || RulesDecision.read($0, facts: [:]).cues.contains(.rudeWords)
+            Touch($0) != nil || RulesDecision.cues(of: $0, facts: [:], in: log).contains(.rudeWords)
         }
     }
 

@@ -145,6 +145,19 @@ public final class RulesDecision: ReadingBrain, DecisionModel, @unchecked Sendab
         return read
     }
 
+    /// What `e` is to the mood, as `log` has it: the writer's reading of your
+    /// words (`heard`) stands in for the key words' one. A reading that
+    /// moves nothing (joking, plain) takes back only a hurt.
+    static func cues(of e: Event, facts f: [String: JSONValue], in log: LogView) -> Set<MoodRules.Cue> {
+        let cues = read(e, facts: f).cues
+        guard let row = log.events.last(where: { $0.type == .heard && $0["about"]?.int == Int64(e.seq) }),
+              let heard = WriterAnswer.Heard(rawValue: row.specificType) else { return cues }
+        guard let meant = WriterAnswer.happening(heard, at: (row["at"]?.string).flatMap(WriterAnswer.Target.init(rawValue:))).flatMap(MoodRules.Cue.init) else {
+            return cues.subtracting([.rudeWords, .frustrated])
+        }
+        return cues.subtracting([.kindWords, .praise, .goodNews, .sorry, .thanks, .rudeWords, .sadNews, .frustrated]).union([meant])
+    }
+
     /// `e` as it reads whoever's it is, the front agent's or not.
     static func reading(_ e: Event, facts f: [String: JSONValue]) -> Read {
         if TranscriptView.comesBack(e, f) {

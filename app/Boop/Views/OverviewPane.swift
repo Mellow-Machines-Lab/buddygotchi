@@ -169,9 +169,10 @@ extension Runtime.Status {
     }
 
     /// Why, short enough for a line: today's special day, what moved its
-    /// mood, or what it's at. Nothing for a calm one with nothing to say.
+    /// mood, or what it's at. Nothing for a calm one with nothing to say. A
+    /// special day is no reason to be cross, sad or lonely.
     var moodWhy: String? {
-        if let day = celebrating.first?.why { return day.hasPrefix("It") ? day.lowercasedFirst : day }
+        if CharacterPack.active.lasting(snapshot.mood)?.levelled != true, let day = celebrating.first?.why { return day.hasPrefix("It") ? day.lowercasedFirst : day }
         if snapshot.doing == "asleep" { return doingReason.map(Self.line) }
         guard snapshot.mood != CharacterPack.active.startupMood else { return nil }
         return (moodReason ?? doingReason).map(Self.line)

@@ -64,6 +64,20 @@ public enum MoodRules {
         case back = "you back from away"
         /// A quiet moment, you back or an idle check-in, while closeness is low.
         case missesYou = "a quiet moment while closeness is low"
+
+        /// What the writer may read your words as (`WriterAnswer.happening`).
+        init?(_ words: Feelings.Happening) {
+            switch words {
+            case .kindWords: self = .kindWords
+            case .praise: self = .praise
+            case .thanks: self = .thanks
+            case .sorry: self = .sorry
+            case .rudeWords: self = .rudeWords
+            case .sadNews: self = .sadNews
+            case .frustrated: self = .frustrated
+            default: return nil
+            }
+        }
     }
 
     /// One move: in `from`, `cue` moves the mood `to`. A move that makes

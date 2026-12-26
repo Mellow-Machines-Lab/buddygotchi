@@ -332,9 +332,10 @@ final class MoodRulesTests: XCTestCase {
     /// out but the map's.
     func testSadStartsAsStrongAsWhatHurt() throws {
         let said = { (words: String) in Event(at: 0, source: .device, type: .said, specificType: "said", data: ["words": .string(words)]) }
-        XCTAssertEqual(MoodOutput.hurt(said("you are stupid"), facts: [:]), 2)
-        XCTAssertEqual(MoodOutput.hurt(said("shh"), facts: [:]), 1)
-        XCTAssertEqual(MoodOutput.hurt(said("my cat died"), facts: [:]), 1)
+        let log = Log().view(now: 0)
+        XCTAssertEqual(MoodOutput.hurt(said("you are stupid"), facts: [:], in: log), 2)
+        XCTAssertEqual(MoodOutput.hurt(said("shh"), facts: [:], in: log), 1)
+        XCTAssertEqual(MoodOutput.hurt(said("my cat died"), facts: [:], in: log), 1)
         let pack = CharacterPack.active
         XCTAssertEqual(MoodOutput.held(from: "cross", level: 1, cues: [], pack: pack), [])
         XCTAssertEqual(MoodOutput.held(from: "cross", level: 3, cues: [.stroke], pack: pack), ["calm", "happy", "focused", "proud"])

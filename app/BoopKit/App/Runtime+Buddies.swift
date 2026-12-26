@@ -191,7 +191,7 @@ extension Runtime {
                 if e.action == mood.name, e["level"] == nil, let to = e["to"]?.string, to != e["from"]?.string, let count = levels(to),
                    let about, let facts = h.line(about.seq)?.facts {
                     if to == MomentRule.sad {
-                        step(MoodOutput.provoked(nil, by: MoodOutput.hurt(about, facts: facts), of: count), about, log, nil)
+                        step(MoodOutput.provoked(nil, by: MoodOutput.hurt(about, facts: facts, in: log), of: count), about, log, nil)
                     } else if let by = MoodOutput.provocation(about, facts: facts, played: MoodOutput.played(in: about, facts: facts, log)) {
                         step(MoodOutput.provoked(nil, by: by, of: count), about, log, nil)
                     }

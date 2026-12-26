@@ -521,6 +521,62 @@ final class LineWriterTests: XCTestCase {
         XCTAssertEqual(run.home.sync { run.writerSaid?.words }, "aw. i knew it")
     }
 
+    /// An insult the key words miss hurts once the writer reads it: the mood
+    /// goes with the words, stays down after the line, and says why. What
+    /// comes next is then met in that mood, not with a laugh.
+    func testTheMoodGoesWithWhatTheWriterRead() throws {
+        let stub = Stub([.success(#"{"heard": "rude", "at": "boop", "say": "rude?! i'm HURT", "face": "wounded"}"#),
+                         .success(#"{"heard": "joking", "at": "boop", "say": "fine, i'll sulk", "face": "grumpy"}"#)])
+        let run = try runtime(stub)
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        run.home.sync { run.forceMood("happy", by: Runtime.forcedBy) }
+        run.said("wow lol, rude")
+        settle(run)
+        let mood = { run.home.sync { () -> (String, Int, String?) in
+            let log = run.harness.log.view(now: run.options.clock())
+            return (MoodOutput.value(run.rig.mood, log), MoodOutput.level(run.rig.mood, log),
+                    MoodOutput.reason(run.rig.mood, log, line: { run.harness.line($0) })?.cause)
+        } }
+        XCTAssertEqual(mood().0, "sad")
+        XCTAssertEqual(mood().1, 2, "as much as any rude word")
+        XCTAssertTrue(mood().2?.contains("wow lol, rude") == true, mood().2 ?? "-")
+        run.said("not hurt enough, you're still happy lol")
+        settle(run)
+        XCTAssertEqual(mood().0, "sad", "a joke is no making up")
+        let events = run.home.sync { Array(run.harness.log.events) }
+        let last = try XCTUnwrap(events.last { $0.type == .said })
+        let reflex = try XCTUnwrap(events.last { $0.action == MomentOutput.outputName && $0.about == last.seq && $0["by"]?.string == "brain" })
+        XCTAssertFalse(reflex["reason"]?.string?.contains("amused") == true, "\(reflex.data)")
+    }
+
+    /// A tease the key words took for an insult: the hurt is taken back.
+    func testAHurtTheWriterTakesBackLeavesTheMoodAsItWas() throws {
+        let run = try runtime(Stub([.success(#"{"heard": "joking", "at": "boop", "say": "ha. ha.", "face": "amused"}"#)]))
+        defer { run.stop() }
+        try run.start()
+        settle(run)
+        run.home.sync { run.forceMood("happy", by: Runtime.forcedBy) }
+        run.said("you are stupid")
+        settle(run)
+        let moods = run.home.sync { run.harness.log.events.filter { $0.action == run.rig.mood.name }.compactMap { $0["to"]?.string } }
+        XCTAssertTrue(moods.contains("sad"), "\(moods)")
+        XCTAssertEqual(moods.last, "happy", "\(moods)")
+    }
+
+    /// A take said in the writer's place keeps the face the rules chose with
+    /// it, not the mood's: an unsure answer has no laugh.
+    func testATakeInTheWritersPlaceKeepsItsFace() throws {
+        let h = CoreRig()
+        let take = try XCTUnwrap(Recording(parsing: "t.dunno\tdunno\treply\tdunno\tword\tcurious\t\t400"))
+        let face = { (effects: [CoreEffect]) -> String? in
+            effects.compactMap { if case .reaction(let m) = $0 { m.thought?.face } else { nil } }.first
+        }
+        XCTAssertEqual(face(h.core.ruleSays([take], face: "curious", for: nil, at: 0)), "curious")
+        XCTAssertEqual(face(h.core.ruleSays([take], for: nil, at: 0)), h.core.mood())
+    }
+
     /// Another writer needs no agent tool: Boop is Lively with it alone.
     func testAnyModelCanWriteWithNoAgentTool() throws {
         let stub = Stub([]), model = WholePageWriter(id: "local") { _, page in

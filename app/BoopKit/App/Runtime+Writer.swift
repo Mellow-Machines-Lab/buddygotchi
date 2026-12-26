@@ -754,7 +754,7 @@ extension Runtime {
         guard let rules = withheld(for: e), !rules.takes.isEmpty, writerAloud(about: e), now - askedAt <= Self.writerFreshMs,
               writerSpeaks(kind, about: e, at: now) else { return }
         writerHas = nil
-        let effects = core.ruleSays(rules.takes, reply: writerReplies(e), for: e.seq, about: writerKey(e), at: now)
+        let effects = core.ruleSays(rules.takes, face: writerFace(rules.wish?.face, about: e, at: now), reply: writerReplies(e), for: e.seq, about: writerKey(e), at: now)
         guard !effects.isEmpty else { return }
         options.log("writer: no line, so the rules' take is said")
         run(effects)
@@ -890,8 +890,10 @@ extension Runtime {
 
     /// What your words meant, when the writer reads them otherwise than the
     /// rules' key words did: kept as a `heard` event about them, which the
-    /// feelings read from then on. A mood that turned low at those very
-    /// words, on a reading the writer takes back, goes back to what it was.
+    /// feelings and the mood read from then on. The mood map is asked again
+    /// from the mood Boop had as you spoke, so the mood goes with what it
+    /// says: hurt by an insult the key words missed, and back to what it was
+    /// after one that was none.
     func writerHeard(_ heard: WriterAnswer.Heard, at target: WriterAnswer.Target?, about e: Event, now: Int64) {
         let facts = harness.line(e.seq)?.facts ?? [:]
         let ruled = Set(Feelings.happenings(RulesDecision.read(e, facts: facts))).intersection(Feelings.words)
@@ -900,10 +902,14 @@ extension Runtime {
         guard ruled != Set([minded].compactMap { $0 }), !(ruled == [.praise] && minded == .kindWords) else { return }
         run([.record(Event(at: now, source: .boop, type: .heard, row: HeardRow(specificType: heard, about: e.seq, at: target)))])
         options.log("writer: read your words as \(heard.rawValue), not as the rules did")
-        let hurt: Set<Feelings.Happening> = [.rudeWords, .frustrated]
-        guard !ruled.isDisjoint(with: hurt), minded.map({ !hurt.contains($0) }) ?? true,
-              let moved = rig.mood.latest(harness.log.view(now: now)), moved.about == e.seq else { return }
-        let before = MoodOutput.value(rig.mood, harness.log.view(before: e), pack: core.config.pack)
-        forceMood(before, by: "mind", who: "mind")
+        let log = harness.log.view(now: now), was = harness.log.view(before: e)
+        // Something newer has moved the mood since: that stands.
+        if let moved = rig.mood.latest(log), moved.seq > e.seq, moved.about != e.seq { return }
+        let before = MoodOutput.value(rig.mood, was, pack: core.config.pack)
+        let to = MoodRules.moves(from: before, cues: RulesDecision.cues(of: e, facts: facts, in: log), level: MoodOutput.level(rig.mood, was)).first ?? before
+        let moved = MoodOutput.change(rig.mood, to: to, log: log)
+        guard moved.ok else { return }
+        harness.did(moved.message, for: e, action: rig.mood.name, by: "mind", facts: moved.facts)
+        changed()
     }
 }
