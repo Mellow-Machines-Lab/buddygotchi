@@ -145,7 +145,7 @@ enum StackCheck {
         status.sessions[1].asks = .approve
         status.sessions[1].request = 1
         take()
-        wait("the agent that asks to say so") { state.saying == state.places.shown[0].key && state.places.shown[0].needsYou }
+        wait("the agent that asks to say so") { state.saying == status.sessions[1].key && state.places.shown.map(\.key) == shown }
         readable("what it asks")
 
         // One that finishes says so too, with nobody asking.

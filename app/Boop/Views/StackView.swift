@@ -6,7 +6,7 @@ import SwiftUI
 /// each agent, on that agent's light, and a short name under it. Point at
 /// the bar and it opens: every full name, and what each is at (`StackOpen`).
 /// A click takes you to one. Over six agents, the last place counts the
-/// rest. What's said beside the bar is `StackBeside`, in a window of its own.
+/// rest. A Boop keeps its place, whatever its agent does (`StackPlaces`). What's said beside the bar is `StackBeside`, in a window of its own.
 struct StackView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var state: StackState
@@ -113,14 +113,14 @@ struct StackView: View {
     private var moreButton: some View {
         Button { stack.pressMore() } label: { StackCount(state: state) }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(state.places.more.count) more")
+            .accessibilityLabel("\(state.places.more.count) more\(state.places.more.contains(where: \.needsYou) ? ", one needs you" : state.places.more.contains { $0.status == .working } ? ", some at work" : "")")
     }
 
     // MARK: In a full-screen app
 
     /// Who needs you, half in from the edge.
     @ViewBuilder private var peek: some View {
-        if let session = sessions.first(where: \.needsYou) {
+        if let session = state.places.asking.first {
             // With nowhere to take you, a click puts it off.
             Button { if session.target == nil { model.dismiss(session) } else { model.open(session) } } label: {
                 HStack(spacing: 8) {
@@ -190,12 +190,17 @@ private extension StackState {
     }
 }
 
-/// "+5", the last place.
+/// "+5", the last place: amber when one under it needs you, with a light
+/// when one works, and dim, as a Boop at rest is, when they all rest.
 private struct StackCount: View {
     @ObservedObject var state: StackState
 
     var body: some View {
-        Text("+\(state.places.more.count)").font(.boop(12, .semibold)).foregroundStyle(.white)
+        let more = state.places.more, asks = more.contains(where: \.needsYou), works = more.first { $0.status == .working }
+        HStack(spacing: 3) {
+            if !asks, let works { Circle().fill(AgentLights.shared.light(works)).frame(width: 5, height: 5) }
+            Text("+\(more.count)").font(.boop(12, .semibold)).foregroundStyle(asks ? Theme.amber : .white.opacity(works == nil ? 0.55 : 1))
+        }
             .frame(width: 34, height: StackView.more)
             .background(Color(hex: state.moreOpen ? "#454D5E" : "#262D3D"), in: Capsule())
             .frame(width: StackView.bar)

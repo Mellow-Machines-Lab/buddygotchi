@@ -1191,11 +1191,11 @@ enum Snapshots {
         let working = [["claude", "boop-website", "work", "Login page"], ["codex", "api", "work", "Checkout"], ["claude", "notes", "idle", "Docs"]]
         let asking = [["codex", "api", "wait", "Checkout"], ["claude", "boop-website", "work", "Login page"], ["claude", "notes", "idle", "Docs"]]
         let many = asking + ["Prices", "Search", "Icons", "Billing", "Mail", "Logs"].map { ["claude", "jetpack", "work", $0] }
-        func one(_ name: String, _ status: Runtime.Status, left: Bool = false, _ set: (StackState, [SessionSummary]) -> Void = { _, _ in }) {
+        func one(_ name: String, _ status: Runtime.Status, before: Runtime.Status? = nil, left: Bool = false, _ set: (StackState, [SessionSummary]) -> Void = { _, _ in }) {
             let model = model(installer, status: status)
             model.take(status)
             let stack = StackWindow(model: model, openSettings: {}, openWindow: {}), state = stack.state
-            state.places = StackPlaces(status.sessions, finished: model.news.unseen)
+            state.places = StackPlaces(status.sessions, finished: model.news.unseen, before: before.map { StackPlaces($0.sessions) })
             state.left = left
             set(state, state.places.shown)
             // Its two windows as they stand on the screen.
@@ -1230,6 +1230,14 @@ enum Snapshots {
         one("limit-pace", status(sessions: working)) { state, _ in state.limit = limit(.codex, .fast, left: 25) }
         one("signed-out", signedOut()) { $0.saying = $1[0].key }
         one("many", status(sessions: many))
+        // Seven, two of them under "+2"; then one of those works, and has the
+        // place of the one that rested, and another asks where it stands.
+        func seven(_ said: [String]) -> Runtime.Status {
+            status(sessions: zip(["Login", "Checkout", "Docs", "Prices", "Search", "Icons", "Billing"], said).map { ["claude", "jetpack", $1, $0] })
+        }
+        let first = seven(["work", "work", "idle", "work", "work", "idle", "idle"])
+        one("more-rests", first)
+        one("more-moved", seven(["work", "wait", "idle", "work", "work", "idle", "work"]), before: first)
         one("many-open", status(sessions: many)) { state, _ in state.moreOpen = true }
         one("crowd-open", status(sessions: many + many.map { $0.dropLast() + [$0[3] + " two"] })) { state, _ in state.moreOpen = true }
         one("full-screen", status(sessions: asking)) { state, _ in state.peeking = true }

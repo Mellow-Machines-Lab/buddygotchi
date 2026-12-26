@@ -1280,6 +1280,7 @@ public final class Core {
             summary.since = since.map { Date(timeIntervalSince1970: (Double(wall($0)) / 1000).rounded()) }
             if config.workStream { summary.slot = slot(of: s.key) }
             summary.topic = topics[s.key]
+            summary.number = rows[s.key]
             if status == .waiting { (summary.wants, summary.request) = (wants(s), s.request) }
             if status == .working { (summary.saying, summary.act) = (cards.held[s.key]?.status?.text, held[s.key]?.act) }
             if status == .idle {
@@ -1788,6 +1789,8 @@ public struct SessionSummary: Equatable, Sendable {
     /// lane's slot there, whose colour it wears on the board.
     public var word: String?
     public var slot: Int?
+    /// Its number, by when Boop first saw it: the order of the board's row.
+    public var number: Int?
     /// And its pose at the desk, as the board would show it.
     public var act: Act?
     /// Its to-do list, as counts.

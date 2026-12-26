@@ -81,9 +81,76 @@ final class AgentWordsTests: XCTestCase {
 
     // MARK: The stack
 
-    func testTheStackPutsWhoNeedsYouFirst() {
-        let all = [agent("rests", .idle), agent("works"), agent("done", .idle, finish: .done), agent("asks", .waiting)]
-        XCTAssertEqual(StackPlaces(all, finished: [all[2].key]).shown.map(\.title), ["asks", "works", "done", "rests"])
+    /// Agents in the order Boop first saw them, each at rest for ten minutes when it rests.
+    private func crew(_ said: String) -> [SessionSummary] {
+        said.split(separator: " ").enumerated().map { i, word in
+            let parts = word.split(separator: ":"), status: [Substring: SessionSummary.Status] = ["asks": .waiting, "works": .working, "rests": .idle, "rested": .idle]
+            var s = agent(String(parts[0]), status[parts[1]]!)
+            s.number = i + 1
+            s.since = now.addingTimeInterval(parts[1] == "rested" ? -20 : -600)
+            return s
+        }
+    }
+
+    private func titles(_ p: StackPlaces) -> String { p.shown.map(\.title).joined() + "+" + p.more.map(\.title).joined() }
+
+    func testTheStackKeepsItsOrderWhateverAnAgentDoes() {
+        var places = StackPlaces(crew("a:works b:works c:rests d:rests"), at: now)
+        for said in ["a:rests b:works c:works d:rests", "a:rests b:rests c:rests d:asks", "a:works b:asks c:rests d:works"] {
+            // The core lists who asks first, then who works: that moves nobody.
+            places = StackPlaces(SessionSummary.byNeed(crew(said)), before: places, at: now)
+            XCTAssertEqual(titles(places), "abcd+", said)
+        }
+        places = StackPlaces(crew("a:works b:asks c:rests d:works e:works"), before: places, at: now)
+        XCTAssertEqual(titles(places), "abcde+", "a new one comes last")
+        places = StackPlaces(crew("a:works c:rests d:works e:works"), before: places, at: now)
+        XCTAssertEqual(titles(places), "acde+")
+    }
+
+    /// As it starts, who has a place goes by need, and where by who came first.
+    func testNobodyWorksUnderMoreWhileAnotherRestsOnTheStack() {
+        let all = crew("a:rests b:rests c:rests d:works e:works f:works g:asks")
+        XCTAssertEqual(titles(StackPlaces(SessionSummary.byNeed(all), at: now)), "adefg+bc")
+        XCTAssertEqual(titles(StackPlaces(crew("a:works b:works c:works d:works e:works f:works g:works"), at: now)), "abcde+fg")
+    }
+
+    func testOneUnderMoreThatWorksTakesARestersPlace() {
+        let start = StackPlaces(crew("a:works b:rests c:works d:works e:works f:rests g:rests"), at: now)
+        XCTAssertEqual(titles(start), "abcde+fg")
+        let works = StackPlaces(crew("a:works b:rests c:works d:works e:works f:rests g:works"), before: start, at: now)
+        XCTAssertEqual(titles(works), "agcde+bf", "g stands where b did, and no other moved")
+        let back = StackPlaces(crew("a:works b:works c:works d:works e:works f:rests g:works"), before: works, at: now)
+        XCTAssertEqual(titles(back), "agcde+bf", "everyone on it works")
+        let asks = StackPlaces(crew("a:works b:asks c:works d:works e:works f:rests g:works"), before: back, at: now)
+        XCTAssertEqual(titles(asks), "agcdb+ef", "one that needs you always has a place")
+    }
+
+    /// A short rest between two turns loses nobody their place.
+    func testOneThatHasJustComeToRestKeepsItsPlace() throws {
+        let start = StackPlaces(crew("a:works b:works c:works d:works e:works f:works g:rests"), at: now)
+        let resting = crew("a:works b:rested c:works d:works e:works f:works g:rests")
+        let soon = StackPlaces(resting, before: start, at: now)
+        XCTAssertEqual(titles(soon), "abcde+fg")
+        let at = try XCTUnwrap(soon.changesAt)
+        XCTAssertEqual(at, now.addingTimeInterval(40))
+        XCTAssertEqual(titles(StackPlaces(resting, before: soon, held: "claude:boop/b", at: at)), "abcde+fg", "nor the one under the pointer")
+        let later = StackPlaces(resting, before: soon, at: at)
+        XCTAssertEqual(titles(later), "afcde+bg")
+        XCTAssertNil(later.changesAt)
+    }
+
+    func testASeventhAgentFoldsTheLongestAtRest() {
+        let six = StackPlaces(crew("a:works b:rests c:works d:rested e:works f:works"), at: now)
+        XCTAssertEqual(titles(six), "abcdef+")
+        let seven = StackPlaces(crew("a:works b:rests c:works d:rested e:works f:works g:rests"), before: six, at: now)
+        XCTAssertEqual(titles(seven), "acdef+bg")
+        XCTAssertEqual(titles(StackPlaces(crew("a:works b:rests c:works d:rested e:works f:works"), before: seven, at: now)), "acdefb+")
+    }
+
+    func testTheOneThatHasWaitedLongestAsksFirst() {
+        var all = crew("a:asks b:works c:asks")
+        all[2].since = now.addingTimeInterval(-900)
+        XCTAssertEqual(StackPlaces(all, at: now).asking.map(\.title), ["c", "a"])
     }
 
     func testTheStackHasSixPlaces() {

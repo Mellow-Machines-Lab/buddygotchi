@@ -33,7 +33,7 @@ final class StackState: ObservableObject {
         func session(_ key: String?) -> SessionSummary? { key.flatMap { key in places.shown.first { $0.key == key } } }
         if open { return .open }
         // Two that ask say so once, beside the first.
-        let asking = places.shown.filter(\.needsYou)
+        let asking = places.asking
         if let one = session(saying), one.needsYou, asking.count > 1 { return .bubble(asking[0], asking: asking.count) }
         if let session = session(saying) { return .bubble(session) }
         return limit.flatMap { l in places.shown.first { $0.agent == l.agent.rawValue }.map { .limit(l, at: $0.key) } }
@@ -65,6 +65,7 @@ final class StackWindow {
     private var full = (now: false, at: Date.distantPast)
     private var watching: Set<AnyCancellable> = []
     private var bubble: Task<Void, Never>?
+    private var changing: (at: Date, task: Task<Void, Never>)?
     /// The requests and finishes that have had their bubble.
     private var said: Set<String> = []
     /// The limits that have had theirs.
@@ -115,7 +116,7 @@ final class StackWindow {
             return
         }
         guard let status = model.latest, status.settings.stack.on, let screen = NSScreen.screens.first,
-              case let places = StackPlaces(status.sessions, finished: model.news.unseen.union(state.pointed.map { [$0] } ?? [])), !places.shown.isEmpty else {
+              case let places = StackPlaces(status.sessions, finished: model.news.unseen, before: state.places, held: state.pointed), !places.shown.isEmpty else {
             watchEdge(false)
             return hide()
         }
@@ -125,6 +126,7 @@ final class StackWindow {
             func stands(_ p: StackPlaces) -> [String] { p.shown.map { "\($0.key) \($0.status) \($0.needsYou)" } + ["\(p.more.count)"] }
             withAnimation(stands(places) == stands(state.places) ? nil : .boopPop) { state.places = places }
         }
+        changes(at: places.changesAt)
         if settings.left != state.left { state.left = settings.left }
         // What was open for agents that have gone goes with them.
         if state.moreOpen, places.more.isEmpty { state.moreOpen = false }
@@ -138,6 +140,20 @@ final class StackWindow {
         guard !peeks || places.shown.contains(where: \.needsYou) else { return hide() }
         show()
         speakOfLimits(status)
+    }
+
+    /// Looks again at `at`, when one that rests gives up its place.
+    private func changes(at: Date?) {
+        guard at != changing?.at else { return }
+        changing?.task.cancel()
+        changing = at.map { at in
+            (at, Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, at.timeIntervalSinceNow) + 0.1))
+                guard !Task.isCancelled else { return }
+                self?.changing = nil
+                self?.update()
+            })
+        }
     }
 
     /// An agent low on its limit, once no other bubble shows.

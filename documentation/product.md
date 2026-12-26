@@ -1012,7 +1012,11 @@ An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturd
 "Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8
 seconds, and stay under the agents in the window until the limit starts over.
 
-The stack has six places, then "+N", which lists the rest. The short name is the agent's own when
+The stack has six places. With more agents than that, five have one and "+N" lists the rest. Who
+has a place goes by need: who needs you, who works, who just finished, then who rests. Where it
+stands doesn't change: when Billing starts to work under "+2", it takes the place of the agent that
+has rested longest, and no other moves. An agent keeps its place for a minute after its turn ends.
+"+N" has a small light while one under it works, and is amber when one needs you. The short name is the agent's own when
 it gives one, else a word or two of its thread's name: "Cut Boop's delay before it speaks" is
 "Delay". Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when
 every agent rests and you have seen each finish. In a full-screen app it hides, and one that needs

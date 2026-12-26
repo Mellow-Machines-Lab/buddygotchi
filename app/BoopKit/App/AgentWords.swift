@@ -123,17 +123,19 @@ extension SessionSummary {
         return minutes < 24 * 60 ? "\(minutes / 60)h" : "\(minutes / (24 * 60))d"
     }
 
+    /// How soon it comes, 0 the first, as `byNeed` has it.
+    func need(_ finished: Set<String>) -> Int {
+        switch status {
+        case .waiting: dismissed ? 2 : 0
+        case .working: 1
+        case .idle: needsYou ? 0 : finished.contains(key) ? 2 : 3
+        }
+    }
+
     /// Who comes first: who needs you, who works, who just finished, then
     /// the rest; each kind in the order the core gives it.
     public static func byNeed(_ sessions: [SessionSummary], finished: Set<String> = []) -> [SessionSummary] {
-        func rank(_ s: SessionSummary) -> Int {
-            switch s.status {
-            case .waiting: s.dismissed ? 2 : 0
-            case .working: 1
-            case .idle: s.needsYou ? 0 : finished.contains(s.key) ? 2 : 3
-            }
-        }
-        return sessions.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+        return sessions.enumerated().sorted { ($0.element.need(finished), $0.offset) < ($1.element.need(finished), $1.offset) }.map(\.element)
     }
 }
 
@@ -150,25 +152,67 @@ extension Narration {
 }
 
 /// What the stack shows: up to six places, five Boops and "+N" when there
-/// are more agents than that.
+/// are more agents than that. Who has a place goes by need; where it stands
+/// never does: like tabs, a Boop keeps its place whatever its agent does.
+/// One under "+N" that needs you, or works, comes in where one that rests
+/// stood, and no other moves.
 public struct StackPlaces: Equatable, Sendable {
     public static let most = 6
+    /// An agent that has only just come to rest keeps its place this long,
+    /// as a turn is often followed by the next, and its finish has to show.
+    public static let restsFor: TimeInterval = 60
     public let shown: [SessionSummary]
-    /// The ones folded under the last place.
+    /// The ones folded under the last place, who needs you and who works first.
     public let more: [SessionSummary]
     /// The short name under each Boop, by its session's key.
     public let names: [String: String]
+    /// When one that has just come to rest gives its place to one under
+    /// "+N" that works, with no other news to say so.
+    public let changesAt: Date?
 
     /// `finished` are the ones whose finish you haven't seen yet. With no
-    /// agent awake, and none of those, there's nothing to show.
-    public init(_ sessions: [SessionSummary], finished: Set<String> = []) {
-        guard sessions.contains(where: { $0.status != .idle || $0.needsYou || finished.contains($0.key) }) else {
-            (shown, more, names) = ([], [], [:])
+    /// agent awake, and none of those, there's nothing to show. `before` is
+    /// what the stack showed last, whose places these keep; `held` is the
+    /// one under the pointer, which stays there.
+    public init(_ sessions: [SessionSummary], finished: Set<String> = [], before: StackPlaces? = nil, held: String? = nil, at now: Date = Date()) {
+        guard sessions.contains(where: { $0.status != .idle || $0.needsYou || finished.contains($0.key) || $0.key == held }) else {
+            (shown, more, names, changesAt) = ([], [], [:], nil)
             return
         }
-        let all = SessionSummary.byNeed(sessions, finished: finished)
-        let room = all.count > Self.most ? Self.most - 1 : all.count
-        (shown, more, names) = (Array(all.prefix(room)), Array(all.dropFirst(room)), StackNames.of(all))
+        func justRested(_ s: SessionSummary) -> Bool { s.status == .idle && s.since.map { now.timeIntervalSince($0) < Self.restsFor } == true }
+        /// How much one with a place needs it: the least gives its up first.
+        func holds(_ s: SessionSummary) -> Int {
+            s.key == held ? -1 : justRested(s) ? min(1, s.need(finished)) : s.need(finished)
+        }
+        let byNeed = SessionSummary.byNeed(sessions, finished: finished)
+        let room = byNeed.count > Self.most ? Self.most - 1 : byNeed.count
+        var row = (before?.shown ?? []).compactMap { was in sessions.first { $0.key == was.key } }
+        /// Who gives up a place first: the one that needs it least, of
+        /// those the one at rest longest, then the last.
+        func least() -> Int? {
+            row.indices.max { a, b in
+                let (x, y) = (row[a], row[b]), (p, q) = (holds(x), holds(y))
+                if p != q { return p < q }
+                if x.status == .idle, y.status == .idle, x.since != y.since { return (x.since ?? .distantPast) > (y.since ?? .distantPast) }
+                return a < b
+            }
+        }
+        while row.count > room, let i = least() { row.remove(at: i) }
+        func waiting() -> [SessionSummary] { byNeed.filter { s in !row.contains { $0.key == s.key } } }
+        // The new ones after them, in the order Boop first saw them.
+        let new = Set(waiting().prefix(room - row.count).map(\.key))
+        row += sessions.enumerated().filter { new.contains($0.element.key) }
+            .sorted { ($0.element.number ?? 0, $0.offset) < ($1.element.number ?? 0, $1.offset) }.map(\.element)
+        while let next = waiting().first, let i = least(), next.need(finished) < holds(row[i]) { row[i] = next }
+
+        (shown, more, names) = (row, waiting(), StackNames.of(sessions))
+        changesAt = more.contains { $0.status == .working } ? row.filter { justRested($0) && $0.key != held }.compactMap(\.since).min()?.addingTimeInterval(Self.restsFor) : nil
+    }
+
+    /// Those with a place that need you, the one that has waited longest first.
+    public var asking: [SessionSummary] {
+        shown.enumerated().filter(\.element.needsYou)
+            .sorted { ($0.element.since ?? .distantFuture, $0.offset) < ($1.element.since ?? .distantFuture, $1.offset) }.map(\.element)
     }
 }
 
