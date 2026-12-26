@@ -72,17 +72,18 @@ final class WatchTests: XCTestCase {
             rig.wait(500)
         }
         var s = rig.state
-        XCTAssertEqual(s.pips.count, Core.maxPips)
+        XCTAssertEqual(s.pips.count, 3, "the fourth place is +4")
         XCTAssertEqual(s.everyAgent, 7)
+        XCTAssertEqual(s.watch, 2, "the front one has a place")
         XCTAssertTrue(s.jsonLine.contains(#""crewn":7"#), s.jsonLine)
         let order = rig.core.cardOrder(at: rig.now)
         let outside = order.first { !rig.core.pipOrder(at: rig.now).contains($0) }!
         rig.core.watchAgent(id: rig.core.rows[outside]!, at: rig.now)
         s = rig.state
         let pips = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(pips.count, Core.maxPips)
+        XCTAssertEqual(pips.count, 3)
         XCTAssertEqual(pips.last, outside)
-        XCTAssertEqual(s.watch, Core.maxPips - 1)
+        XCTAssertEqual(s.watch, 2)
         XCTAssertEqual(s.pipNames.last, "")
     }
 
@@ -119,7 +120,7 @@ final class WatchTests: XCTestCase {
             full.wait(1000)
         }
         let state = full.state
-        XCTAssertEqual(state.pips.count, 6)
+        XCTAssertEqual(state.pips.count, 3)
         XCTAssertNotNil(state.watchName)
         XCTAssertTrue(state.fits, "\(state.jsonLine.utf8.count) \(state.jsonLine)")
     }
@@ -368,23 +369,50 @@ final class WatchTests: XCTestCase {
     /// of the last that doesn't, and the rest keep their order.
     func testThePipsKeepTheirPlaces() throws {
         let rig = CoreRig()
-        for n in 1...8 {
+        for n in 1...4 {
             rig.send(.turnStart, session: "s\(n)", project: "p\(n)")
             rig.wait(1000)
         }
+        func number(_ n: Int) -> Int { rig.core.rows[SessionFold.key(.claude, "s\(n)")]! }
         let ids = rig.state.pipIds
-        XCTAssertEqual(ids.count, Core.maxPips)
-        XCTAssertEqual(ids, ids.sorted())
+        XCTAssertEqual(ids, (1...4).map(number))
         rig.core.watchAgent(id: ids[1], at: rig.now)
         XCTAssertEqual(rig.state.pipIds, ids, "a pick moves nothing")
         XCTAssertEqual(rig.state.watch, 1)
         rig.send(.needsYou, session: "s3", project: "p3", tool: "Bash")
         XCTAssertEqual(rig.state.pipIds, ids, "nor a request")
-        rig.send(.turnEnd, session: "s5", project: "p5")
+        rig.send(.turnEnd, session: "s4", project: "p4")
         XCTAssertEqual(rig.state.pipIds, ids, "nor a finish")
-        rig.send(.needsYou, session: "s7", project: "p7", tool: "AskUserQuestion")
-        let seventh = try XCTUnwrap(rig.core.rows[SessionFold.key(.claude, "s7")])
-        XCTAssertEqual(rig.state.pipIds, Array(ids.prefix(5)) + [seventh], "one that needs you comes in for the last that doesn't")
+    }
+
+    /// The Mac's stack's rule, with three places and "+N": one that works
+    /// takes the place of one at rest, never the front one's, and nobody
+    /// else moves.
+    func testNobodyWorksUnderMoreWhileAnotherRestsInTheRow() throws {
+        let rig = CoreRig()
+        func number(_ n: Int) -> Int { rig.core.rows[SessionFold.key(.claude, "s\(n)")]! }
+        func send(_ kind: Hook, _ n: Int, tool: String? = nil) {
+            rig.send(kind, session: "s\(n)", project: "p\(n)", tool: tool)
+            rig.wait(1000)
+        }
+        for n in 1...5 { send(.turnStart, n) }
+        XCTAssertEqual(rig.state.pipIds, [1, 2, 5].map(number), "the front one has a place")
+        send(.turnEnd, 1)
+        XCTAssertEqual(rig.state.pipIds, [1, 2, 5].map(number), "a short rest loses nobody their place")
+        rig.wait(Int64(StackPlaces.restsFor * 1000) + 1000)
+        XCTAssertEqual(rig.state.pipIds, [3, 2, 5].map(number))
+        send(.needsYou, 4, tool: "Bash")
+        XCTAssertEqual(Set(rig.state.pipIds.prefix(3)).isSuperset(of: [number(4)]), true)
+        XCTAssertEqual(rig.state.everyAgent, 5)
+        // A swipe goes along the row, and moves nobody.
+        let row = rig.state.pipIds
+        var seen: [Int] = []
+        for _ in 1...3 {
+            rig.core.swipeAgent(by: 1, at: rig.now)
+            seen.append(rig.state.watch ?? -1)
+            XCTAssertEqual(rig.state.pipIds, row)
+        }
+        XCTAssertEqual(Set(seen), [0, 1, 2])
     }
 
     /// While something needs you its pip is in the pips too, in its place, its
@@ -641,7 +669,8 @@ final class WatchTests: XCTestCase {
             rig.send(.turnEnd, session: id)
             rig.wait(500)
         }
-        let slots = rig.state.pips.map(\.slot)
+        let slots: [Int?] = rig.core.cardOrder(at: rig.now).map { rig.core.slot(of: $0) }
+        XCTAssertEqual(rig.state.pips.map(\.slot), rig.core.pipOrder(at: rig.now).map { rig.core.slot(of: $0) })
         XCTAssertEqual(slots.count, 6)
         XCTAssertFalse(slots.contains(nil), "resting ones too: \(slots)")
         XCTAssertEqual(Set(slots.compactMap { $0 }).count, 6, "each its own")

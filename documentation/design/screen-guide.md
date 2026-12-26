@@ -149,23 +149,22 @@ shows the plug and "no Mac", but only while Boop is awake.
 
 ### The order
 
-- The Mac sends up to 6 agents, in the order Boop first saw them
-  (`Core.pipOrder`), not by what they do.
-- With more than 6, the ones shown last stay. One that needs you, or the front
-  one, takes the place of the last that does not.
+- The Mac sends the agents the row shows (`Core.pipOrder`), in the order Boop
+  first saw them. What one does moves none of them.
 - The row keeps that order. A pick or a request moves nothing, so a finger on
   its way to an agent never lands on another.
 
 ### When it does not fit
 
 Four places fit between the panel's corners, "+N" among them. With more
-agents, they go into "+N" in this order:
+agents than four, the Mac picks the three that show, by the same rule as its
+stack (`StackPlaces.row`): who needs you, who works, who just finished, then who
+rests, and the front agent always. One under "+N" that starts to work takes the
+place of the one longest at rest, and no other moves. An agent keeps its place
+for a minute after its turn ends.
 
-1. Plain agents, from the end.
-2. The front agent, if it is plain. The top line names it already.
-3. The last ones that need you.
-
-So an agent that needs you never hides while a plain one shows. A name is cut
+When four or more need you, the Mac sends the others too, and "+N" is amber.
+A name is cut
 with "…", at a word's end only when that keeps two thirds of the room. Two
 names that start the same are cut in the middle, on the top line, in the row
 and the list, and keep the end that tells them apart, at a word where it fits

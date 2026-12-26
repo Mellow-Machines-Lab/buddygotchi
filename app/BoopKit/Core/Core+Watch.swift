@@ -21,28 +21,25 @@ extension Core {
     /// plays there (`boardBusy`), up to `finishHoldMostMs`.
     public static let finishHoldMs: Int64 = 10_000, finishHoldMostMs: Int64 = 30_000
 
-    /// The sessions the pips show, in the order Boop first saw them
-    /// (`rows`), so the row on the board keeps its places as agents change
-    /// state or you pick one: the first `maxPips`, and with more than that,
-    /// those the last `state` showed (`pipsShown`), each one that needs you,
-    /// the watched one, then each you put off, in place of the last that
-    /// doesn't.
+    /// The board's row has this many places, "+N" among them (`RowLayout`).
+    static let rowPlaces = 4
+
+    /// The sessions the pips show, by the rule of the Mac's stack
+    /// (`StackPlaces.row`), with the board's fewer places and the watched one
+    /// always among them: all of them while they fit, else three, who needs
+    /// you and who works before who rests, each in the place it had
+    /// (`pipsShown`). Any more that need you come after them, so that "+N"
+    /// can say so.
     func pipOrder(at now: Int64) -> [String] {
-        let (shown, dismissed, working, idle) = groups(at: now)
-        func first(_ a: String, _ b: String) -> Bool { (rows[a] ?? .max, a) < (rows[b] ?? .max, b) }
-        let all = (shown + dismissed + working + idle).map(\.key).sorted(by: first)
-        guard all.count > Self.maxPips else { return all }
-        let asking = Set(shown.map(\.key) + (watched(at: now).map { [$0] } ?? [])), putOff = Set(dismissed.map(\.key)).subtracting(asking)
-        // Those the row showed last stay while they can, then the earliest.
-        let kept = all.filter(pipsShown.contains)
-        var pips = Array((kept + all.filter { !pipsShown.contains($0) }).prefix(Self.maxPips))
-        for (some, over) in [(asking, asking), (putOff, asking.union(putOff))] {
-            for key in all where some.contains(key) && !pips.contains(key) {
-                guard let at = pips.lastIndex(where: { !over.contains($0) }) else { break }
-                pips[at] = key
-            }
-        }
-        return pips.sorted(by: first)
+        let keys = Dictionary(rows.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
+        let sessions = sessionList(at: now).filter { $0.number != nil }
+        func key(_ s: SessionSummary) -> String { s.number.flatMap { keys[$0] } ?? "" }
+        let its = Dictionary(sessions.map { (key($0), $0.key) }, uniquingKeysWith: { a, _ in a })
+        let row = StackPlaces.row(sessions, most: Self.rowPlaces, finished: Set(unseen.keys.compactMap { its[$0] }),
+                                  before: pipsShown.compactMap { its[$0] }, held: watched(at: now).flatMap { its[$0] },
+                                  at: Date(timeIntervalSince1970: Double(wall(now)) / 1000)).map(key)
+        guard row.count < sessions.count else { return row }
+        return Array((row + groups(at: now).shown.map(\.key).filter { !row.contains($0) }).prefix(Self.maxPips))
     }
 
     /// The session the screen follows now, by the rule: the oldest one
@@ -374,7 +371,7 @@ extension Core {
     /// too.
     func watchFields(into snapshot: inout BoardState, at now: Int64) {
         let order = pipOrder(at: now)
-        pipsShown = Set(order)
+        pipsShown = Array(order.prefix(cardOrder(at: now).count > Self.rowPlaces ? Self.rowPlaces - 1 : Self.rowPlaces))
         guard !order.isEmpty else { return }
         let (shown, _, working, _) = groups(at: now)
         let busy = Set(working.map(\.key))
@@ -384,7 +381,7 @@ extension Core {
         snapshot.pips = order.map { BoardState.Pip(kind: pipKind($0, shown: shown, busy: busy, showing: showing, front: watching, at: now),
                                                          slot: slot(of: $0)) }
         let names = order.map(threadName(of:))
-        let columns = order.count > 3 ? Self.tightRowColumns : Self.rowColumns
+        let columns = cardOrder(at: now).count > 3 ? Self.tightRowColumns : Self.rowColumns
         snapshot.pipNames = order.map { $0 == watching ? "" : label(of: $0, among: names, columns: columns) }
         snapshot.pipIds = order.map { rows[$0] ?? 0 }
         let every = cardOrder(at: now).count

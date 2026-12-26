@@ -187,8 +187,7 @@ final class CrewTests: XCTestCase {
         XCTAssertEqual(asking.rows.prefix(2).map(\.id), [start.rows[9].id, start.rows[1].id])
         XCTAssertEqual(asking.rows.first?.request, rig.state.attn?.id)
         XCTAssertEqual(rig.state.attn?.more, 1)
-        XCTAssertEqual(rig.state.pips.map(\.kind).filter { "qp".contains($0) }.sorted(), ["p", "q"], "the requests' pips are among the six")
-        XCTAssertEqual(rig.state.pipIds, rig.state.pipIds.sorted(), "in the order Boop first saw them")
+        XCTAssertEqual(rig.state.pips.map(\.kind).filter { "qp".contains($0) }.sorted(), ["p", "q"], "the requests have a place")
         let request = asking.rows[1]
         rig.send(.activity, session: "s10", tool: "AskUserQuestion", failed: false)
         XCTAssertEqual(rig.core.crew(at: rig.now).rows.first, request)

@@ -286,9 +286,9 @@ public final class Core {
     /// whose turn ended while you weren't watching, and how (`Unseen`).
     var watchSwiped: String?
     var watchSwipedAt: Int64?
-    /// The agents the last `state`'s pips showed, so the row keeps them
-    /// while more are open than fit (`pipOrder`).
-    var pipsShown: Set<String> = []
+    /// The agents with a place in the board's row in the last `state`, in
+    /// their order, which the next keeps (`pipOrder`).
+    var pipsShown: [String] = []
     var unseen: [String: Unseen] = [:]
     /// When you were last known gone (locked or away): `unseenMs` counts
     /// from there.

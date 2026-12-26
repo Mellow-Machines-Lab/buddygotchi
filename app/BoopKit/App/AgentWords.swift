@@ -179,14 +179,30 @@ public struct StackPlaces: Equatable, Sendable {
             (shown, more, names, changesAt) = ([], [], [:], nil)
             return
         }
-        func justRested(_ s: SessionSummary) -> Bool { s.status == .idle && s.since.map { now.timeIntervalSince($0) < Self.restsFor } == true }
+        let row = Self.row(sessions, most: Self.most, finished: finished, before: (before?.shown ?? []).map(\.key), held: held, at: now)
+        let placed = Set(row.map(\.key))
+        (shown, names) = (row, StackNames.of(sessions))
+        more = SessionSummary.byNeed(sessions, finished: finished).filter { !placed.contains($0.key) }
+        changesAt = more.contains { $0.status == .working }
+            ? row.filter { Self.justRested($0, at: now) && $0.key != held }.compactMap(\.since).min()?.addingTimeInterval(Self.restsFor) : nil
+    }
+
+    private static func justRested(_ s: SessionSummary, at now: Date) -> Bool {
+        s.status == .idle && s.since.map { now.timeIntervalSince($0) < restsFor } == true
+    }
+
+    /// Who has a place where there are `most`, one of them "+N"'s when
+    /// that's too few, in their order: the one rule of the stack and of the
+    /// board's row (`Core.pipOrder`). `before` are the keys of those that had
+    /// one, in theirs; `held` always has one.
+    static func row(_ sessions: [SessionSummary], most: Int, finished: Set<String>, before: [String], held: String?, at now: Date) -> [SessionSummary] {
         /// How much one with a place needs it: the least gives its up first.
         func holds(_ s: SessionSummary) -> Int {
-            s.key == held ? -1 : justRested(s) ? min(1, s.need(finished)) : s.need(finished)
+            s.key == held ? -1 : justRested(s, at: now) ? min(1, s.need(finished)) : s.need(finished)
         }
         let byNeed = SessionSummary.byNeed(sessions, finished: finished)
-        let room = byNeed.count > Self.most ? Self.most - 1 : byNeed.count
-        var row = (before?.shown ?? []).compactMap { was in sessions.first { $0.key == was.key } }
+        let room = byNeed.count > most ? most - 1 : byNeed.count
+        var row = before.compactMap { was in sessions.first { $0.key == was } }
         /// Who gives up a place first: the one that needs it least, of
         /// those the one at rest longest, then the last.
         func least() -> Int? {
@@ -204,9 +220,9 @@ public struct StackPlaces: Equatable, Sendable {
         row += sessions.enumerated().filter { new.contains($0.element.key) }
             .sorted { ($0.element.number ?? 0, $0.offset) < ($1.element.number ?? 0, $1.offset) }.map(\.element)
         while let next = waiting().first, let i = least(), next.need(finished) < holds(row[i]) { row[i] = next }
-
-        (shown, more, names) = (row, waiting(), StackNames.of(sessions))
-        changesAt = more.contains { $0.status == .working } ? row.filter { justRested($0) && $0.key != held }.compactMap(\.since).min()?.addingTimeInterval(Self.restsFor) : nil
+        // The one held has a place whatever it does.
+        if let held, !row.contains(where: { $0.key == held }), let its = sessions.first(where: { $0.key == held }), let i = least() { row[i] = its }
+        return row
     }
 
     /// Those with a place that need you, the one that has waited longest first.
