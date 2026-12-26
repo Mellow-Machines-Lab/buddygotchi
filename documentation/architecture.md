@@ -14,7 +14,7 @@ back over the transcript.
 Everything else follows from that. Things on one side append events. Things on the other side read
 them and act.
 
-![Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. The optional writer supplies the words a little later.](media/diagrams/architecture.svg)
+![Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. In Lively, the LLM writes the words a little later.](media/diagrams/architecture.svg)
 
 Follow the picture from the left.
 
@@ -33,19 +33,26 @@ Follow the picture from the left.
 The body reports back what it played and what you did to it. Those are new events in the transcript, and the loop
 goes round again.
 
-### <a id="ai"></a>Is there an AI in it?
+### <a id="ai"></a>Where the AI is
 
-Less than you might think. The policy, the part that decides, is **rules you can read**, helped by one
-[very small trained model](#feelings) that ranks the good choices. Both run on your Mac, offline, at
-once and for free. A large language model (LLM) comes in at two places only, through the Claude Code or Codex you already use:
+The AI is what makes Boop lively. **Lively** is the way Boop is meant to be used, and setup picks it when
+you have Claude Code or Codex. There, a large language model (LLM) is Boop's voice and its memory:
 
-- **The writer** puts Boop's reaction into words, in Lively. It never picks the mood,
-  the action, or whether Boop may speak.
-- **The dream** is memory consolidation: once a night it rewrites Boop's long-term memory of you.
+- **It writes what Boop says.** The jokes, the opinions about how a turn went, the small talk
+  and the answers to you are all written for that moment, in the personality you picked.
+- **It understands you.** It reads what you say to Boop, and can tell a joke from an insult.
+- **It remembers you.** Each night the **dream** consolidates the day into long-term memory, and the next
+  day's lines draw on it.
 
-We split it like this because a face must be instant and right, while an LLM is slow, may be
-signed out, and may be wrong. So the face goes first, and the words follow when they come.
-That gives Boop its [three speeds](product.md#speeds).
+The LLM runs through the Claude Code or Codex you already use, so there is no new account.
+
+Two faster parts work beside it, on your Mac. A [very small trained model](#feelings) holds Boop's
+feelings and ranks its choices. The policy, which is rules you can read, picks the mood and the
+action. We split it like this because a face must be instant, and an LLM takes a few seconds. So
+the face goes first, and the words follow. That gives Boop its [three speeds](product.md#speeds).
+
+With no agent tool, or in **Standard**, Boop falls back to recorded lines. It still works, but the
+words are no longer its own.
 
 ## <a id="flows"></a>Two events, followed through
 
@@ -262,9 +269,9 @@ only take you there.
 events. So two parts of Boop can't disagree about what happened, and we can replay a made-up day as an
 eval. *The price:* everything new needs a strict schema first.
 
-**Rules are the policy, and an LLM only writes words.** The rules are free and instant, and they work
-with no key and no network. *The price:* somebody has to write them, and Boop surprises
-us less than an LLM would.
+**An LLM gives Boop its words, and rules give it its reflexes.** Each does what it is best at. The LLM
+is funny, knows the story and remembers you. The rules are instant and show an approval at once. *The
+price:* the words come a few seconds after the face, and somebody has to write the rules.
 
 **A fixed action space, never open questions.** The policy can only pick from actions that make sense at
 that moment. So a bad pick is only odd, never out of bounds. It also means that we can swap in another
@@ -380,7 +387,8 @@ so any difference shows. The detail is in
 
 ## <a id="writer"></a>Where its own words come from
 
-In Lively, Boop keeps one quiet conversation a day open with your Claude Code or Codex. In Claude
+This is the heart of Lively: an LLM that plays Boop. We call it the **writer**. Boop keeps one quiet
+conversation a day open with your Claude Code or Codex. In Claude
 Code that conversation has no tools at all. In Codex it is read-only and can't change anything. It
 gets two things. The system prompt says who Boop is, from the soul you picked. Then each message gives
 the context of one moment:
@@ -535,8 +543,8 @@ These hold the design together.
 - **Boop only reports.** It never approves, denies or blocks. Its hooks always succeed, and if
   Boop is broken your agent does not notice.
 - **The screen never waits for a decision.** An agent that needs you is shown by plain rules.
-- **The rules always answer.** An LLM may add words. It may be late, wrong or missing, and Boop
-  is still whole.
+- **The rules always answer.** The LLM may be late, wrong or signed out, and Boop still reacts at
+  once, with a recorded line in place of its own.
 - **Everything goes through the transcript.** Boop reacts to nothing that is not written there.
 - **A recorded line is never untrue.**
 - **Your hands are never recorded.** That you type or scroll reaches the board and goes nowhere

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from architecture.md by `make -C internal guides`: edit that. sources: b78e13507a670296 -->
+<!-- Made from architecture.md by `make -C internal guides`: edit that. sources: 7acf314889137fe3 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -159,7 +159,7 @@ Boop</a></strong>.</p>
 <div class="page">
 <nav aria-label="Contents">
   <a class="part" href="#shape">1. The idea: a transcript, and an agent loop that reads it</a>
-  <a class="sub" href="#ai">Is there an AI in it?</a>
+  <a class="sub" href="#ai">Where the AI is</a>
   <a class="part" href="#flows">2. Two events, followed through</a>
   <a class="sub" href="#turn">A long turn finishes</a>
   <a class="sub" href="#approval">An agent needs your OK</a>
@@ -188,7 +188,7 @@ events. When it needs to know how it feels, what it said lately or how your day 
 back over the transcript.</p>
 <p>Everything else follows from that. Things on one side append events. Things on the other side read
 them and act.</p>
-<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 424" role="img" aria-label="Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. The optional writer supplies the words a little later.">
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 424" role="img" aria-label="Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. In Lively, the LLM writes the words a little later.">
 <text class="s" x="8" y="18">WHAT HAPPENS</text>
 <text class="s" x="206" y="18">THE MAC APP</text>
 <text class="s" x="664" y="18">THE BODY</text>
@@ -256,10 +256,10 @@ them and act.</p>
 <path class="h" d="M272 258l-5 -9h10z"/>
 <path class="l" d="M364 283 L380 283 L380 222 L396 222"/>
 <path class="h" d="M396 222l-9 -5v10z"/>
-<rect class="o" x="396" y="356" width="222" height="58" rx="12"/>
-<text class="t" x="410" y="381">The writer (optional)</text>
+<rect class="b" x="396" y="356" width="222" height="58" rx="12"/>
+<text class="t" x="410" y="381">The LLM: Boop&#x27;s words</text>
 <text class="s" x="410" y="399">your Claude Code or Codex</text>
-<path class="l d" d="M507 304 L507 356"/>
+<path class="l" d="M507 304 L507 356"/>
 <path class="h" d="M507 356l-5 -9h10z"/>
 <path class="h" d="M507 304l-5 9h10z"/>
 <text class="s" x="517" y="340">asks for a line</text>
@@ -283,18 +283,23 @@ mood now? Which face? Ask for a high five? Say something?</li>
 </ol>
 <p>The body reports back what it played and what you did to it. Those are new events in the transcript, and the loop
 goes round again.</p>
-<h3 id="ai">Is there an AI in it?</h3>
-<p>Less than you might think. The policy, the part that decides, is <strong>rules you can read</strong>, helped by one
-<a href="#feelings">very small trained model</a> that ranks the good choices. Both run on your Mac, offline, at
-once and for free. A large language model (LLM) comes in at two places only, through the Claude Code or Codex you already use:</p>
+<h3 id="ai">Where the AI is</h3>
+<p>The AI is what makes Boop lively. <strong>Lively</strong> is the way Boop is meant to be used, and setup picks it when
+you have Claude Code or Codex. There, a large language model (LLM) is Boop's voice and its memory:</p>
 <ul>
-<li><strong>The writer</strong> puts Boop's reaction into words, in Lively. It never picks the mood,
-the action, or whether Boop may speak.</li>
-<li><strong>The dream</strong> is memory consolidation: once a night it rewrites Boop's long-term memory of you.</li>
+<li><strong>It writes what Boop says.</strong> The jokes, the opinions about how a turn went, the small talk
+and the answers to you are all written for that moment, in the personality you picked.</li>
+<li><strong>It understands you.</strong> It reads what you say to Boop, and can tell a joke from an insult.</li>
+<li><strong>It remembers you.</strong> Each night the <strong>dream</strong> consolidates the day into long-term memory, and the next
+day's lines draw on it.</li>
 </ul>
-<p>We split it like this because a face must be instant and right, while an LLM is slow, may be
-signed out, and may be wrong. So the face goes first, and the words follow when they come.
-That gives Boop its <a href="product.html#speeds">three speeds</a>.</p>
+<p>The LLM runs through the Claude Code or Codex you already use, so there is no new account.</p>
+<p>Two faster parts work beside it, on your Mac. A <a href="#feelings">very small trained model</a> holds Boop's
+feelings and ranks its choices. The policy, which is rules you can read, picks the mood and the
+action. We split it like this because a face must be instant, and an LLM takes a few seconds. So
+the face goes first, and the words follow. That gives Boop its <a href="product.html#speeds">three speeds</a>.</p>
+<p>With no agent tool, or in <strong>Standard</strong>, Boop falls back to recorded lines. It still works, but the
+words are no longer its own.</p>
 </section>
 <section>
 <h2 id="flows"><span class="part-no">2</span> Two events, followed through</h2>
@@ -785,9 +790,9 @@ only take you there.</p>
 <p><strong>One transcript, and everything reads it.</strong> Mood, memory, XP and remarks all come from the same
 events. So two parts of Boop can't disagree about what happened, and we can replay a made-up day as an
 eval. <em>The price:</em> everything new needs a strict schema first.</p>
-<p><strong>Rules are the policy, and an LLM only writes words.</strong> The rules are free and instant, and they work
-with no key and no network. <em>The price:</em> somebody has to write them, and Boop surprises
-us less than an LLM would.</p>
+<p><strong>An LLM gives Boop its words, and rules give it its reflexes.</strong> Each does what it is best at. The LLM
+is funny, knows the story and remembers you. The rules are instant and show an approval at once. <em>The
+price:</em> the words come a few seconds after the face, and somebody has to write the rules.</p>
 <p><strong>A fixed action space, never open questions.</strong> The policy can only pick from actions that make sense at
 that moment. So a bad pick is only odd, never out of bounds. It also means that we can swap in another
 decision model, and it answers the same questions. <em>The price:</em> Boop can't do what nobody thought to offer.</p>
@@ -941,7 +946,8 @@ so any difference shows. The detail is in
 </section>
 <section>
 <h2 id="writer"><span class="part-no">6</span> Where its own words come from</h2>
-<p>In Lively, Boop keeps one quiet conversation a day open with your Claude Code or Codex. In Claude
+<p>This is the heart of Lively: an LLM that plays Boop. We call it the <strong>writer</strong>. Boop keeps one quiet
+conversation a day open with your Claude Code or Codex. In Claude
 Code that conversation has no tools at all. In Codex it is read-only and can't change anything. It
 gets two things. The system prompt says who Boop is, from the soul you picked. Then each message gives
 the context of one moment:</p>
@@ -1201,8 +1207,8 @@ forgets a Boop when it leaves, or 30 days after it was last heard from.</p>
 <li><strong>Boop only reports.</strong> It never approves, denies or blocks. Its hooks always succeed, and if
 Boop is broken your agent does not notice.</li>
 <li><strong>The screen never waits for a decision.</strong> An agent that needs you is shown by plain rules.</li>
-<li><strong>The rules always answer.</strong> An LLM may add words. It may be late, wrong or missing, and Boop
-is still whole.</li>
+<li><strong>The rules always answer.</strong> The LLM may be late, wrong or signed out, and Boop still reacts at
+once, with a recorded line in place of its own.</li>
 <li><strong>Everything goes through the transcript.</strong> Boop reacts to nothing that is not written there.</li>
 <li><strong>A recorded line is never untrue.</strong></li>
 <li><strong>Your hands are never recorded.</strong> That you type or scroll reaches the board and goes nowhere

@@ -31,9 +31,13 @@ not fond of.
 
 ### <a id="parts"></a>What it is made of
 
-![Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. The world and your own agent tool are optional.](media/diagrams/parts.svg)
+![Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. Your own Claude Code or Codex is the AI that writes its words and keeps its memory. The world is optional.](media/diagrams/parts.svg)
 
-Boop is two things: a **Mac app** that thinks, and a **body** that performs.
+Boop is a **Mac app** that thinks, a **body** that performs, and an **AI** that gives it its words and its
+memory.
+
+The AI is the Claude Code or Codex you already have. In **Lively**, the way Boop is meant to be used,
+it writes what Boop says, in the personality you pick, and it remembers you from day to day.
 
 The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
 keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
@@ -70,8 +74,7 @@ Boop should be **a coworker and a pet, about equally**. The pet must never hide 
 work must never turn the pet into a dashboard. Most design arguments end there. A few more
 principles settle the rest:
 
-- **Whole from the first minute.** You need no key and no new account. Plain rules on your Mac
-  give Boop its moods, its timing and its recorded voice. Words it makes up itself are an extra,
+- **Lively from the first minute.** You need no key and no new account. Boop's own words are
   written by the Claude Code or Codex you already have. Setup picks that if you have one. It uses
   a little of your plan, for the words and once a night to tidy Boop's memory. Pick Standard
   in setup and Boop uses none.
@@ -738,20 +741,17 @@ small thing has to wait for a longer silence.
 
 ![A moment is silent on a call. If it is of the always kind, it speaks. Otherwise it speaks only when its worth beats how talked out Boop is.](media/diagrams/speaking-head.svg)
 
-#### <a id="whose-words"></a>Recorded words, or its own
+#### <a id="whose-words"></a>Its own words, or recorded ones
 
-Boop has two settings for words. Setup picks Lively if you have Claude Code or Codex, and Standard
-if you have neither. You can switch at any time.
+Boop has two settings for words. **Lively** is the one we want you to use, and setup picks it if you
+have Claude Code or Codex. **Standard** is for when you have neither, or want Boop to use none of your
+plan. You can switch at any time.
 
-**Standard** needs nothing. Boop speaks with recordings, thousands of them, in one consistent
-little voice. Each recording carries a label that says what must be true for it to play. So Boop
-can't say "the tests pass" when they don't.
-
-**Lively** gives Boop words of its own. It borrows the Claude Code or Codex you already have and
-asks it for one short line, in character, about what just happened. The rules still decide the
-mood, the face and whether Boop may speak at all. The LLM only writes the line. The face and
-the move come at once, and the words follow a few seconds later. If your agent tool doesn't answer,
-a recording fills in.
+**Lively** is Boop with an AI behind it. It uses the Claude Code or Codex you already have, and that
+LLM writes what Boop says: what it thinks of a turn, its jokes, its answers to you. The line is
+new each time, in character, and about what just happened. The face and the move come at once from
+rules on your Mac, which also hold the mood and say when Boop must keep quiet. The words follow a few
+seconds later. If your agent tool doesn't answer, a recording fills in.
 
 ![The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.](media/diagrams/writer-lines.svg)
 
@@ -783,6 +783,10 @@ get it easy.
   you closed or an agent you answered, is dropped.
 
 </details>
+
+**Standard** needs nothing. Boop speaks with recordings, thousands of them, in one consistent
+little voice. Each recording carries a label that says what must be true for it to play. So Boop
+can't say "the tests pass" when they don't.
 
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 424" role="img" aria-label="Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. The optional writer supplies the words a little later.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 424" role="img" aria-label="Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. In Lively, the LLM writes the words a little later.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -87,10 +87,10 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <path class="h" d="M272 258l-5 -9h10z"/>
 <path class="l" d="M364 283 L380 283 L380 222 L396 222"/>
 <path class="h" d="M396 222l-9 -5v10z"/>
-<rect class="o" x="396" y="356" width="222" height="58" rx="12"/>
-<text class="t" x="410" y="381">The writer (optional)</text>
+<rect class="b" x="396" y="356" width="222" height="58" rx="12"/>
+<text class="t" x="410" y="381">The LLM: Boop&#x27;s words</text>
 <text class="s" x="410" y="399">your Claude Code or Codex</text>
-<path class="l d" d="M507 304 L507 356"/>
+<path class="l" d="M507 304 L507 356"/>
 <path class="h" d="M507 356l-5 -9h10z"/>
 <path class="h" d="M507 304l-5 9h10z"/>
 <text class="s" x="517" y="340">asks for a line</text>

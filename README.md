@@ -45,7 +45,7 @@ flowchart LR
   A["Your agents<br/>Claude Code, Codex"] -->|hooks, report only| M["The Mac app<br/>rules, mood, memory"]
   M -->|what to show and say| B["The board<br/>or your screen"]
   B -->|your touch and voice| M
-  T["Your own Claude Code or Codex"] -.->|words, optional| M
+  T["The AI<br/>your own Claude Code or Codex"] -->|its words and memory| M
 ```
 
 For example, Claude asks to run `git push`:
@@ -119,9 +119,9 @@ your screen. You can connect a board later, in Settings → More → Board.
 
 ### Words of its own
 
-Boop is whole with no key and no account. There is one big choice, which setup
-offers and Settings keeps. Lively is picked for you if you have Claude Code or
-Codex:
+In **Lively**, an AI writes what Boop says. It is the way to use Boop, and
+setup picks it if you have Claude Code or Codex. It needs no new key or account.
+**Standard** is the fallback, with recorded lines:
 
 | | Standard | Lively |
 | --- | --- | --- |

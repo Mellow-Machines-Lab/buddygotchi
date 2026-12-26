@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from product.md by `make -C internal guides`: edit that. sources: b78e13507a670296 -->
+<!-- Made from product.md by `make -C internal guides`: edit that. sources: 7acf314889137fe3 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -218,7 +218,7 @@ not fond of.</p>
 closed or broken, your agents run exactly as before.</p>
 </blockquote>
 <h3 id="parts">What it is made of</h3>
-<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 262" role="img" aria-label="Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. The world and your own agent tool are optional.">
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 262" role="img" aria-label="Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. Your own Claude Code or Codex is the AI that writes its words and keeps its memory. The world is optional.">
 <rect class="n" x="10" y="76" width="160" height="84" rx="12"/>
 <text class="t" x="24" y="105.5">Your agents</text>
 <text class="s" x="24" y="123.5">Claude Code</text>
@@ -243,17 +243,22 @@ closed or broken, your agents run exactly as before.</p>
 <text class="s" x="570" y="153" text-anchor="middle">touch, button</text>
 <rect class="o" x="200" y="214" width="190" height="42" rx="12"/>
 <text class="s" x="295" y="240" text-anchor="middle">The world: other Boops</text>
-<rect class="o" x="410" y="214" width="230" height="42" rx="12"/>
-<text class="s" x="525" y="240" text-anchor="middle">Your own Claude Code or Codex</text>
+<rect class="b" x="410" y="206" width="280" height="50" rx="12"/>
+<text class="t" x="550" y="227" text-anchor="middle">The AI: its words and memory</text>
+<text class="s" x="550" y="245" text-anchor="middle">your own Claude Code or Codex</text>
 <path class="l d" d="M340 182 L340 214"/>
 <path class="h" d="M340 214l-5 -9h10z"/>
 <path class="h" d="M340 182l-5 9h10z"/>
-<path class="l d" d="M470 182 L470 214"/>
-<path class="h" d="M470 214l-5 -9h10z"/>
+<path class="l" d="M470 182 L470 206"/>
+<path class="h" d="M470 206l-5 -9h10z"/>
+<path class="l" d="M470 206 L470 182"/>
 <path class="h" d="M470 182l-5 9h10z"/>
-<text class="s" x="405" y="24" text-anchor="middle">Bluetooth or USB joins the app and the body. Dashed boxes are optional.</text>
+<text class="s" x="405" y="24" text-anchor="middle">Bluetooth or USB joins the app and the body. The dashed box is optional.</text>
 </svg></div>
-<p>Boop is two things: a <strong>Mac app</strong> that thinks, and a <strong>body</strong> that performs.</p>
+<p>Boop is a <strong>Mac app</strong> that thinks, a <strong>body</strong> that performs, and an <strong>AI</strong> that gives it its words and its
+memory.</p>
+<p>The AI is the Claude Code or Codex you already have. In <strong>Lively</strong>, the way Boop is meant to be used,
+it writes what Boop says, in the personality you pick, and it remembers you from day to day.</p>
 <p>The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
 keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
 or USB. It draws Boop, plays its voice and answers your finger. With no board, you still get the
@@ -283,8 +288,7 @@ board really draws.</p>
 work must never turn the pet into a dashboard. Most design arguments end there. A few more
 principles settle the rest:</p>
 <ul>
-<li><strong>Whole from the first minute.</strong> You need no key and no new account. Plain rules on your Mac
-give Boop its moods, its timing and its recorded voice. Words it makes up itself are an extra,
+<li><strong>Lively from the first minute.</strong> You need no key and no new account. Boop's own words are
 written by the Claude Code or Codex you already have. Setup picks that if you have one. It uses
 a little of your plan, for the words and once a night to tidy Boop's memory. Pick Standard
 in setup and Boop uses none.</li>
@@ -1524,17 +1528,15 @@ small thing has to wait for a longer silence.</p>
 <path class="l" d="M713 84 L713 136"/>
 <path class="h" d="M713 136l-5 -9h10z"/>
 </svg></div>
-<h4 id="whose-words">Recorded words, or its own</h4>
-<p>Boop has two settings for words. Setup picks Lively if you have Claude Code or Codex, and Standard
-if you have neither. You can switch at any time.</p>
-<p><strong>Standard</strong> needs nothing. Boop speaks with recordings, thousands of them, in one consistent
-little voice. Each recording carries a label that says what must be true for it to play. So Boop
-can't say &quot;the tests pass&quot; when they don't.</p>
-<p><strong>Lively</strong> gives Boop words of its own. It borrows the Claude Code or Codex you already have and
-asks it for one short line, in character, about what just happened. The rules still decide the
-mood, the face and whether Boop may speak at all. The LLM only writes the line. The face and
-the move come at once, and the words follow a few seconds later. If your agent tool doesn't answer,
-a recording fills in.</p>
+<h4 id="whose-words">Its own words, or recorded ones</h4>
+<p>Boop has two settings for words. <strong>Lively</strong> is the one we want you to use, and setup picks it if you
+have Claude Code or Codex. <strong>Standard</strong> is for when you have neither, or want Boop to use none of your
+plan. You can switch at any time.</p>
+<p><strong>Lively</strong> is Boop with an AI behind it. It uses the Claude Code or Codex you already have, and that
+LLM writes what Boop says: what it thinks of a turn, its jokes, its answers to you. The line is
+new each time, in character, and about what just happened. The face and the move come at once from
+rules on your Mac, which also hold the mood and say when Boop must keep quiet. The words follow a few
+seconds later. If your agent tool doesn't answer, a recording fills in.</p>
 <div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 184" role="img" aria-label="The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.">
 <rect class="b" x="4" y="56" width="170" height="72" rx="12"/>
 <text class="t" x="18" y="79.5">The rules</text>
@@ -1585,6 +1587,9 @@ That it is quiet is no news.</li>
 you closed or an agent you answered, is dropped.</li>
 </ul>
 </details>
+<p><strong>Standard</strong> needs nothing. Boop speaks with recordings, thousands of them, in one consistent
+little voice. Each recording carries a label that says what must be true for it to play. So Boop
+can't say &quot;the tests pass&quot; when they don't.</p>
 <details>
 <summary>How soon each kind of moment may speak (Lively)</summary>
 <div class="table"><table>

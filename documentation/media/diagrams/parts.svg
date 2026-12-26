@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 262" role="img" aria-label="Agents report to the Mac app, which decides everything and tells the body what to show. The body sends touches back. The world and your own agent tool are optional.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 262" role="img" aria-label="Agents report to the Mac app, which decides everything and tells the body what to show. The body sends touches back. Your own Claude Code or Codex is the AI that writes its words and keeps its memory. The world is optional.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -44,13 +44,15 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <text class="s" x="570" y="153" text-anchor="middle">touch, button</text>
 <rect class="o" x="200" y="214" width="190" height="42" rx="12"/>
 <text class="s" x="295" y="240" text-anchor="middle">The world: other Boops</text>
-<rect class="o" x="410" y="214" width="230" height="42" rx="12"/>
-<text class="s" x="525" y="240" text-anchor="middle">Your own Claude Code or Codex</text>
+<rect class="b" x="410" y="206" width="280" height="50" rx="12"/>
+<text class="t" x="550" y="227" text-anchor="middle">The AI: its words and memory</text>
+<text class="s" x="550" y="245" text-anchor="middle">your own Claude Code or Codex</text>
 <path class="l d" d="M340 182 L340 214"/>
 <path class="h" d="M340 214l-5 -9h10z"/>
 <path class="h" d="M340 182l-5 9h10z"/>
-<path class="l d" d="M470 182 L470 214"/>
-<path class="h" d="M470 214l-5 -9h10z"/>
+<path class="l" d="M470 182 L470 206"/>
+<path class="h" d="M470 206l-5 -9h10z"/>
+<path class="l" d="M470 206 L470 182"/>
 <path class="h" d="M470 182l-5 9h10z"/>
-<text class="s" x="405" y="24" text-anchor="middle">Bluetooth or USB joins the app and the body. Dashed boxes are optional.</text>
+<text class="s" x="405" y="24" text-anchor="middle">Bluetooth or USB joins the app and the body. The dashed box is optional.</text>
 </svg>
