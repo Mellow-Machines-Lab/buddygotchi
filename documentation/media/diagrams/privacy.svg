@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the transcript, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
 <style>
 svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
 @media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
@@ -28,7 +28,7 @@ svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: 
 <rect class="n" x="24" y="146" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="174">keystrokes, app names, titles, senders</text>
 <rect class="n" x="24" y="204" width="268" height="46" rx="12"/>
-<text class="s" x="38" y="232">the diary, and all the rules</text>
+<text class="s" x="38" y="232">the transcript, and all the rules</text>
 <rect class="n" x="24" y="262" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="290">the sound of your voice</text>
 <text class="t" x="420" y="22">On after setup, unless you say no</text>

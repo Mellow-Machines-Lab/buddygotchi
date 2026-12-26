@@ -4,46 +4,47 @@ This is Boop from the inside: how an event becomes a reaction, what we decided o
 those choices cost. What Boop does, seen from the outside, is the other guide: **[What to expect from
 Boop](product.md)**.
 
-## <a id="shape"></a>The idea: a diary, and something that reads it
+## <a id="shape"></a>The idea: a transcript, and an agent loop that reads it
 
-At the centre of Boop is a diary. Everything that happens becomes one line in it: an agent
-finished, you poked Boop, it started to rain. (In the code it is called the transcript.) Boop has
-no other record of events. When it needs to know how it feels, what it said lately or how your day
-is going, it reads back over the diary.
+At the centre of Boop is a **transcript**, as in any agent. Everything that happens becomes one event
+in it: a coding agent finished, you poked Boop, it started to rain. Boop has no other record of
+events. When it needs to know how it feels, what it said lately or how your day is going, it reads
+back over the transcript.
 
-Everything else follows from that. Things on one side write lines. Things on the other side read
+Everything else follows from that. Things on one side append events. Things on the other side read
 them and act.
 
-![Agents, your touch and your day write to the diary. Plain rules update the screen at once. For events that matter, a snapshot is gathered, the rules decide, and one Moment goes to the body. The optional writer supplies the words a little later.](media/diagrams/architecture.svg)
+![Agents, your touch and your day write to the transcript. Plain rules update the screen at once. For events that matter, the context is built, the policy decides, and one Moment goes to the body. The optional writer supplies the words a little later.](media/diagrams/architecture.svg)
 
 Follow the picture from the left.
 
-1. **Something happens**, and it is written down as one short line with a strict shape.
+1. **Something happens**, and it is added to the transcript as one event with a strict schema.
 2. **The core rules run at once.** They know which agents work and which one needs you, and they
-   send the body a fresh picture of the world. This never waits for anything clever, so an
+   send the body the new state. This never waits for anything clever, so an
    approval reaches the screen even if everything after it fails.
-3. **Is it worth a reaction?** Most lines are not. A tool call is only a tool call. A finish, a
+3. **Is it worth a reaction?** Most events are not. A tool call is only a tool call. A finish, a
    poke or a failed test is.
-4. **Boop gathers a snapshot:** everything that is true right now, such as the event, the last
-   hour, its mood, and what it said lately.
-5. **It decides,** by answering eight small multiple-choice questions about that snapshot. Which
+4. **Boop builds the context:** everything that is true right now, such as the event, the last
+   hour, its mood, and what it said lately. (In the code this is the `Page`.)
+5. **The policy decides,** by answering eight small multiple-choice questions about that context. Which
    mood now? Which face? Ask for a high five? Say something?
 6. **The answers become one Moment**, which goes to the body to be performed.
 
-The body reports back what it played and what you did to it, and that is a new line in the diary.
+The body reports back what it played and what you did to it. Those are new events in the transcript, and the loop
+goes round again.
 
 ### <a id="ai"></a>Is there an AI in it?
 
-Less than you might think. What decides is **rules you can read**, helped by one very small learned
-table that [breaks ties](#feelings). Both run on your Mac, offline, at once and for free. A large
-language model comes in at two places only, through the Claude Code or Codex you already use:
+Less than you might think. The policy, the part that decides, is **rules you can read**, helped by one
+[very small trained model](#feelings) that ranks the good choices. Both run on your Mac, offline, at
+once and for free. A large language model (LLM) comes in at two places only, through the Claude Code or Codex you already use:
 
 - **The writer** puts Boop's reaction into words, in Lively. It never picks the mood,
   the action, or whether Boop may speak.
-- **The dream** rewrites Boop's memory of you, once a night.
+- **The dream** is memory consolidation: once a night it rewrites Boop's long-term memory of you.
 
-We split it like this because a face must be instant and right, while a language model is slow,
-may be signed out, and may be wrong. So the face goes first, and the words follow when they come.
+We split it like this because a face must be instant and right, while an LLM is slow, may be
+signed out, and may be wrong. So the face goes first, and the words follow when they come.
 That gives Boop its [three speeds](product.md#speeds).
 
 ## <a id="flows"></a>Two events, followed through
@@ -54,10 +55,10 @@ Claude worked for 16 minutes on "search". The tests failed twice on the way, and
 
 1. **Claude Code tells Boop.** Claude has *hooks*: points where it runs a small program of your
    choice. Ours writes one line to Boop and exits. It can't slow Claude down.
-2. **Boop writes a line in the diary.** It does not copy Claude's answer. It notes what kind of
+2. **Boop adds an event to the transcript.** It does not copy Claude's answer. It notes what kind of
    answer it was, such as "done, one sentence".
 3. **The screen updates,** before anything is decided. Nobody works now.
-4. **The line gets its facts:** a very long turn, three steps, two failed checks, and a comeback.
+4. **The event gets its facts:** a very long turn, three steps, two failed checks, and a comeback.
 5. **The rules decide.** The mood goes from calm to happy. The face is proud. Sixteen minutes is
    a big finish. Hold up a palm. Speak.
 6. **One Moment goes to the board.** The board waits until it is free, then plays it: the leap,
@@ -78,7 +79,7 @@ What Claude's hook sends:
 {"agent": "claude", "hook": "Stop", "session": "s1", "message": "All 48 search tests pass."}
 ```
 
-What the diary keeps:
+What the transcript keeps:
 
 ```json
 {"kind": "turn_end", "data": {"outcome": "done", "session": "s1"}}
@@ -96,7 +97,7 @@ claude finished turn 2 on "search": done, a very long turn, 3 tool calls, after 
 
 ### <a id="approval"></a>An agent needs your OK
 
-This path is short on purpose. It skips the snapshot, the questions and the Moment.
+This path is short on purpose. It skips the context, the policy and the Moment.
 
 ![Claude asks permission. The Mac marks it at once and tells the board, which turns amber and knocks. You press the button, the Mac opens the thread, and you answer in Claude.](media/diagrams/approval-flow.svg)
 
@@ -130,8 +131,8 @@ moments, it writes one line to Boop, and it exits.
 | `Stop` | The turn is done |
 | `StopFailure` | The turn failed, and why: a usage limit, an overload, a full context |
 | `Interrupt` | You stopped it |
-| `SubagentStart` | It sent out a helper |
-| `SubagentStop` | The helper is back |
+| `SubagentStart` | It started a subagent |
+| `SubagentStop` | The subagent is done |
 | `SessionEnd` | The session closed |
 
 </details>
@@ -148,10 +149,10 @@ moments, it writes one line to Boop, and it exits.
 | `PermissionRequest` | Kept as information only. Codex has not yet decided whether it needs you |
 | `Stop` | The turn is done |
 | `Interrupt` | You stopped it |
-| `PostCompact` | It shortened its context |
+| `PostCompact` | It compacted its context |
 | `SessionEnd` | The session closed |
 
-Codex has no hook for a turn that failed or for helpers, so Boop can't show those.
+Codex has no hook for a turn that failed or for subagents, so Boop can't show those.
 
 | Extra source | What it adds | At first |
 | --- | --- | --- |
@@ -178,7 +179,7 @@ glass once if you have not answered a minute later.
 
 ### <a id="cards-in"></a>What agents hand over
 
-Hooks say what an agent does. The `boop-cards` tools let it say what that means. They come with the
+Hooks say what an agent does. The `boop-cards` MCP tools let it say what that means. They come with the
 hooks when you connect an agent. Every call only reports, and returns at once.
 
 <details>
@@ -257,20 +258,20 @@ Seven choices shape everything else. Each one costs us something.
 succeed, and a broken Boop goes unnoticed. *The price:* you still answer in Claude or Codex. Boop can
 only take you there.
 
-**One diary, and everything reads it.** Mood, memory, XP and remarks all come from the same lines. So
-two parts of Boop can't disagree about what happened, and we can play a made-up day through it as a
-test. *The price:* everything new needs a strict shape first.
+**One transcript, and everything reads it.** Mood, memory, XP and remarks all come from the same
+events. So two parts of Boop can't disagree about what happened, and we can replay a made-up day as an
+eval. *The price:* everything new needs a strict schema first.
 
-**Rules decide, and a model only writes words.** The rules are free and instant, and they work
+**Rules are the policy, and an LLM only writes words.** The rules are free and instant, and they work
 with no key and no network. *The price:* somebody has to write them, and Boop surprises
-us less than a model would.
+us less than an LLM would.
 
-**Choices, never open questions.** Whoever decides can only pick from answers that make sense at that
-moment. So a bad pick is only odd, never out of bounds. It also means that another kind of model can take the seat
-and answer the same questions. *The price:* Boop can't do what nobody thought to offer.
+**A fixed action space, never open questions.** The policy can only pick from actions that make sense at
+that moment. So a bad pick is only odd, never out of bounds. It also means that we can swap in another
+decision model, and it answers the same questions. *The price:* Boop can't do what nobody thought to offer.
 
 **Code says what is true, and the character's files say what to do about it.** Personality is a matter
-of taste, and taste should be easy to read and change. *The price:* to know why Boop did something,
+of taste, so it lives in plain-text steering files that are easy to read and change. *The price:* to know why Boop did something,
 you look in two places.
 
 **The Mac thinks, and the board performs.** The board has its own queue and its own touch, so a slow
@@ -285,13 +286,13 @@ Ideas that we built and then dropped are in [`.archive/`](../.archive/), each wi
 
 ### <a id="questions"></a>The questions
 
-Boop never has an open question to answer. It has eight multiple-choice ones, and code offers
-only choices that make sense at that moment. The rules pick, and one more piece of code, the
-**limits**, has the last word: no voice on a call, and nothing over a request but an answer to
+Boop's action space is eight multiple-choice questions. Code offers only the choices that make sense
+at that moment (action masking). The rules pick, and the **guardrails** (`Limits` in the code) have the
+last word: no voice on a call, and nothing over a request but an answer to
 you.
 
-What fits a moment is mostly not in the code at all. It is in the character's files, written in
-plain words. "When you lock the Mac and Boop is cross, it snubs you" is one line in
+What fits a moment is mostly not in the code at all. It is in the character's steering files,
+written in plain words. "When you lock the Mac and Boop is cross, it snubs you" is one line in
 [`manners.md`](../characters/boop/steering/manners.md):
 
 ```
@@ -315,16 +316,16 @@ Boop's personality in one place where a person can read and change it.
 | Ask for a touch? | No, or one of the six invites |
 | Say something of its own? | Speak, a short sound, or quiet. Lively only |
 
-Each is one file in `app/BoopKit/Decision/Decisions/`. The slot can also hold a different kind of
-model, which would answer the same questions with the rules behind it. We have tried one
-(`JevDecision`), and only our automatic tests of Boop's choices use it.
+Each is one file in `app/BoopKit/Decision/Decisions/`. The policy can be swapped for another
+decision model, which answers the same questions with the rules as its fallback. We have tried one
+(`JevDecision`), and only our evals use it.
 
 </details>
 
 <details>
 <summary>What makes Boop stop and think</summary>
 
-| Wakes a decision | Does not |
+| Triggers the policy | Does not |
 | --- | --- |
 | You talk to Boop (always, even over a request) | A turn that starts with no words of yours |
 | A turn ends | A normal tool call |
@@ -348,22 +349,23 @@ company, playful, tired, tense and focused.
 
 Events push them up or down, and they fade at different speeds. Tension goes in minutes, and
 loneliness takes hours. They also leak into each other: pride makes Boop a little playful. When
-the rules have several good choices, such as three faces that all fit, the feelings tip the scale.
+the rules have several good choices, such as three faces that all fit, the feelings rank them.
 
-These strengths come from a **very small learned model**, a table of numbers that runs on the Mac.
-We don't tune the numbers by hand. We describe Boop's feelings in plain words, in
+These strengths come from a **very small trained model**, about 1,100 parameters with a softmax over the
+choices, and it runs on the Mac. We don't set the parameters by hand. We describe Boop's feelings in plain words, in
 [`feelings.md`](../characters/boop/steering/feelings.md): "The first poke is always friendly … Many
-wear on it. A stroke calms it." A large model then judges many made-up moments by that text,
-and the small one learns from its judgements. It never learns from anybody's real days.
+wear on it. A stroke calms it." An LLM judge then scores
+many synthetic moments by that text, and the small model is trained on those labels. This is a form of
+distillation. We measure it on a held-out set, and it never trains on anybody's real days.
 
-One number is ours to set, and training leaves it alone: **liveliness**, how readily Boop asks,
-moves and talks. It sits beside the learned ones, in
+One bias is ours to set, and training leaves it alone: **liveliness**, how readily Boop asks,
+moves and talks. It sits beside the trained parameters, in
 [`feelings.json`](../characters/boop/steering/feelings.json). Turn it up and Boop does something
 more often, turn it down and it sits still. It can lean at a moment too: it is lower while an
-agent works, late at night and when Boop is lonely. The limits hold either way: never more than
+agent works, late at night and when Boop is lonely. The guardrails hold either way: never more than
 two high fives a day.
 
-### <a id="tuning"></a>How we tune it
+### <a id="tuning"></a>How we tune and evaluate it
 
 Most of Boop's behaviour is a matter of taste, so we tune it against real days. When its owner
 asks, a coding agent reads a day of what Boop really did and looks for what felt off: a joke told
@@ -371,16 +373,17 @@ twice, a cheer that was too big. It tries small fixes in the character's files, 
 before and after. The owner accepts or rejects, and nothing changes before that. The day stays on
 the Mac and on the owner's private page.
 
-To keep one fix from breaking something else, more than a hundred small stories are played on every
-change, such as "the tests fail three times". Everything Boop does in them is recorded, so any
-difference shows. The detail is in
+To keep one fix from breaking something else, we run a regression suite on every change: more than a
+hundred eval scenarios, such as "the tests fail three times". Everything Boop does in them is recorded,
+so any difference shows. The detail is in
 [EVALS.md](../internal/EVALS.md#6-the-recording-has-anything-changed).
 
 ## <a id="writer"></a>Where its own words come from
 
 In Lively, Boop keeps one quiet conversation a day open with your Claude Code or Codex. In Claude
 Code that conversation has no tools at all. In Codex it is read-only and can't change anything. It
-gets two things: who Boop is, from the soul you picked, and a short account of the moment.
+gets two things. The system prompt says who Boop is, from the soul you picked. Then each message gives
+the context of one moment:
 
 ```
 JUST HAPPENED
@@ -391,7 +394,7 @@ NOW: a turn of 27 minutes just finished.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 ```
 
-It answers with one small object:
+It answers in JSON:
 
 ```json
 {"say": "search hated DATES? and claude still fixed it. knew it all along",
@@ -401,7 +404,7 @@ It answers with one small object:
 The face is a suggestion for the moment the line is said. The mood and the move stay the rules'.
 
 An empty line means silence, and that is a fine answer. A line that takes longer than 12 seconds
-is dropped, because by then the moment is over.
+times out and is dropped, because by then the moment is over.
 
 The writer does one more job: it reads what *you* said to Boop. Key words are a rough tool, and
 the writer can tell that "you little monster" was a joke.
@@ -416,22 +419,22 @@ Exactly what it is told is in [What leaves your Mac](product.md#privacy).
 - **Trouble.** If the tool is signed out or its plan runs out, the writer rests for ten minutes,
   and Boop uses its recordings.
 - **Finding a recording.** The writer sees a few recordings that are true at that moment, and picks
-  one that means its line. If it picks none, Boop looks on the Mac for one close in meaning. If none
+  one that means its line. If it picks none, Boop searches on the Mac by sentence embedding for one close in meaning. If none
   is close, it makes a sound.
 
 </details>
 
 ## <a id="memory"></a>How it remembers
 
-The diary is kept for two weeks. So anything Boop should know for longer has to be taken out of
-it. Small **readers** go through the diary, and each keeps one thing: today's XP, how close you
+The transcript is kept for two weeks. So anything Boop should know for longer has to move to
+**long-term memory**. Small **readers** go through the transcript, and each keeps one thing: today's XP, how close you
 are, your usual hours. The dream keeps the one that needs judgement.
 
-![By day, notes gather. At night, Boop asks your agent tool one question: write the memory again. Code checks the answer. In the morning the new page is used.](media/diagrams/dream.svg)
+![By day, notes gather. At night, one LLM call writes the long-term memory again. Code validates the output. In the morning the new memory is used.](media/diagrams/dream.svg)
 
-The dream is one question to your own Claude Code or Codex: here is the memory, here are the
-day's notes, please write the page again. The model judges what is worth keeping. **Code keeps it
-safe.** It holds on to every note you pinned, refuses private subjects such as health or money,
+The dream is one LLM call, through your own Claude Code or Codex. The prompt holds the memory and
+the day's notes, and asks for the page to be written again. The LLM judges what is worth keeping. **Code validates
+the output.** It holds on to every note you pinned, refuses private subjects such as health or money,
 and refuses an answer that would empty the page.
 
 The result is a plain text file, `MEMORY.md`. Boop's writer reads it, and so do your coding
@@ -447,7 +450,7 @@ Almost everything is in `~/Library/Application Support/Boop`. An ElevenLabs key 
 
 | File | Holds | Kept |
 | --- | --- | --- |
-| `transcript/<day>.jsonl` | The diary | 14 days |
+| `transcript/<day>.jsonl` | The transcript: every event | 14 days |
 | `MEMORY.md` | The notes about you, and a line for each of the last days | Until rewritten or forgotten |
 | `memory/<day>.md` | Notes that wait for a dream | Up to a week |
 | `IDENTITY.md`, `MOOD.md` | Who this Boop is, and how it has felt | Always, 7 days |
@@ -510,7 +513,7 @@ Three of Boop's parts know nothing about it, so others can use them.
 | Part | Its one job | Where |
 | --- | --- | --- |
 | **AgentHooks** | Tells you what every coding agent is doing | [its own repository](https://github.com/Mellow-Machines-Lab/AgentHooks), here in `agent-hooks/` |
-| **MellowHarness** | The general engine for the diary and the multiple-choice decisions | [its own repository](https://github.com/Mellow-Machines-Lab/MellowHarness), here in `mellowharness/` |
+| **MellowHarness** | The generic agent harness: the transcript, and the multiple-choice decisions | [its own repository](https://github.com/Mellow-Machines-Lab/MellowHarness), here in `mellowharness/` |
 | **LinkKit** | Links a Mac app to a small gadget | `linkkit/` |
 | **The engine** | Boop's rules, memory and Mac app | `app/`, `firmware/` |
 | **The character pack** | Who Boop is: art, voice, lines, manners, souls | `characters/boop/` |
@@ -532,9 +535,9 @@ These hold the design together.
 - **Boop only reports.** It never approves, denies or blocks. Its hooks always succeed, and if
   Boop is broken your agent does not notice.
 - **The screen never waits for a decision.** An agent that needs you is shown by plain rules.
-- **The rules always answer.** A model may add words. It may be late, wrong or missing, and Boop
+- **The rules always answer.** An LLM may add words. It may be late, wrong or missing, and Boop
   is still whole.
-- **Everything goes through the diary.** Boop reacts to nothing that is not written there.
+- **Everything goes through the transcript.** Boop reacts to nothing that is not written there.
 - **A recorded line is never untrue.**
 - **Your hands are never recorded.** That you type or scroll reaches the board and goes nowhere
   else.
@@ -555,7 +558,7 @@ These hold the design together.
   `Skits`, what an idle check-in holds up in `IdleBeat`, what is noticed in `NoticingRules`, and
   what may never happen in `Limits`.
 - A noticing is decided from labels and counts, never from a source's name.
-- The feelings net is trained, never edited by hand. [Its README](../internal/tools/net/README.md)
+- The feelings model is trained, never edited by hand. [Its README](../internal/tools/net/README.md)
   says how.
 - The part that decides when to talk (the *speaking head*) reads the transcript alone. No timer is
   behind it.

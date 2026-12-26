@@ -174,7 +174,7 @@ answer takes a while, it wonders, then drums its fingers, then sinks into a bore
 the answer comes, it nods.
 
 If the agent starts to *do* something, the turn becomes **work**. It edits a file, runs a real
-command or sends out a helper, and Boop's desk comes out. We made this distinction because the
+command or starts a subagent, and Boop's desk comes out. We made this distinction because the
 two deserve different reactions. A quick question should get a nod. An hour of refactoring should
 get a party.
 
@@ -202,14 +202,14 @@ after five minutes alone it falls asleep.
 | Chat: wondering, waiting, bored | Quiet for up to 10 seconds, up to 30, then longer |
 | Work: typing | The agent edits, plans, or uses another tool |
 | Work: looking | It reads, searches, or browses the web |
-| Work: running | It runs a command, tests, a build, or a helper |
+| Work: running | It runs a command, tests, a build, or a subagent |
 | Work: waiting | The agent's current step has been quiet for 20 seconds |
 | Asleep | You are away, the Mac is locked, or nothing has happened for the doze time |
 | Listening | You hold Boop's button, or the app's microphone button |
 | No Mac | The board has heard nothing from the app for 30 seconds |
 
 - **A turn becomes work** at its first edit, its first command that does more than look, or its
-  first helper. Reads, searches, planning and commands such as `ls` and `grep` stay chat. After
+  first subagent. Reads, searches, planning and commands such as `ls` and `grep` stay chat. After
   one minute, any turn that has used a tool counts as work.
 - **With several agents** there is still one Doing. If any of them works, Boop works.
 - **Tests, builds and pushes** get more: the monitor and the top line say what runs, then
@@ -483,7 +483,7 @@ seconds. Boop keeps its own judgement: an agent may offer it a line to say, and 
 | --- | --- | --- |
 | The plan | The agent keeps a to-do list | 2 minutes with no change |
 | The changes | 10 lines or 2 files changed | 30 seconds with no change |
-| The helpers | Two or more are out | They are back |
+| The subagents | Two or more are out | They are back |
 
 </details>
 
@@ -749,7 +749,7 @@ can't say "the tests pass" when they don't.
 
 **Lively** gives Boop words of its own. It borrows the Claude Code or Codex you already have and
 asks it for one short line, in character, about what just happened. The rules still decide the
-mood, the face and whether Boop may speak at all. The model only writes the line. The face and
+mood, the face and whether Boop may speak at all. The LLM only writes the line. The face and
 the move come at once, and the words follow a few seconds later. If your agent tool doesn't answer,
 a recording fills in.
 
@@ -823,8 +823,8 @@ between them gets one word now and then, at most every 10 minutes, and fewer as 
 
 ### <a id="souls"></a>Seven personalities
 
-In Lively you also choose *who* Boop is. We call a personality a **soul**, and each is one
-readable text file: who this Boop is, how it sounds, where it stops, and a dozen worked examples.
+In Lively you also choose *who* Boop is. We call a personality a **soul**. It is the system
+prompt for Boop's words, one readable text file: who this Boop is, how it sounds, where it stops, and a dozen worked examples.
 Here is the same moment in all seven. A 27-minute turn just finished after two failed builds,
 because the search index could not handle dates.
 
@@ -883,8 +883,8 @@ Nobody sees your name, your projects or your words.
 
 ### <a id="memory-feel"></a>It remembers you
 
-During the day Boop collects small notes. While it sleeps, it **dreams**: it goes through the day
-and rewrites a short page about you, in three parts: *You*, *Your work*, and *You and Boop*. In
+During the day Boop collects small notes. While it sleeps, it **dreams**. This is memory consolidation: it goes through the day
+and rewrites its long-term memory, a short page about you, in three parts: *You*, *Your work*, and *You and Boop*. In
 the morning it knows you a little better. It tells you a line of the dream at the day's first
 hello.
 
@@ -930,7 +930,7 @@ desk. A show takes the whole stage. Only one large thing is up at a time.
 4. A finish's sign
 5. News from another agent
 6. An agent you picked
-7. A live picture: a plan, changed files, helpers
+7. A live picture: a plan, changed files, subagents
 8. Plain work
 
 Exact positions, sizes and times are in the [screen guide](design/screen-guide.md), which the firmware is
@@ -1141,7 +1141,7 @@ language, because you should understand them with no terminal in sight.
 | Edits | "editing Core.swift +12" | only a file name |
 | Runs tests | "running the tests" | the command line |
 | Pushes | "pushing" | the branch or the remote |
-| Sends a helper | "helper at work" | "subagent" |
+| Starts a subagent | "helper at work" | "subagent" |
 | Is quiet for a while | "thinking" | an empty line |
 | Fails | "tests failed", in clay | an exit code |
 
@@ -1344,7 +1344,7 @@ Boop has no account and no analytics. It never opens your files. It never sends 
 run, their output or your keystrokes. The app names, window titles, senders and subjects it could
 see on your Mac go nowhere either. What does leave goes to a few places.
 
-![Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.](media/diagrams/privacy.svg)
+![Inside the Mac: the transcript, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.](media/diagrams/privacy.svg)
 
 Setup has most of this on, and you can turn it off there or later. Three things go to tools you
 already use. When a session starts, your **coding agents** get a short brief: who Boop
@@ -1401,7 +1401,7 @@ picked, on your plan. That provider already has your prompts. The text holds:
 Boop does not keep the text of your prompts. It keeps only its reading (a fix, frustrated, in a
 sentence) and a short phrase that shows the tone, such as "still broken".
 
-**The dream** is one question: write the memory again. It uses the tool Boop thinks with, or in
+**The dream** is one LLM call that writes the memory again. It uses the tool Boop thinks with, or in
 Standard the first it finds. Claude Code runs its biggest model for it, and Codex the one you set for
 your own work. With no agent tool, nothing is asked and your notes stay as they are.
 
@@ -1440,7 +1440,7 @@ copies of `MEMORY.md`, and the words, hours and threads kept for each day. These
 - your usual: how long your turns and breaks are, when you start and stop
 - Boop's moods, closeness and XP
 - the logs, and any bug report you saved
-- the diary of events, for its two weeks
+- the transcript of events, for its two weeks
 
 Forgetting one note takes it out of `MEMORY.md`, but not out of its older copies. [Every file Boop
 keeps](architecture.md#memory) is in the architecture guide.

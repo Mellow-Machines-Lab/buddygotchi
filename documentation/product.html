@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from product.md by `make -C internal guides`: edit that. sources: 345796b22f1fd108 -->
+<!-- Made from product.md by `make -C internal guides`: edit that. sources: b78e13507a670296 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -480,7 +480,7 @@ does not react twice to the same thing.</p>
 answer takes a while, it wonders, then drums its fingers, then sinks into a bored puddle. When
 the answer comes, it nods.</p>
 <p>If the agent starts to <em>do</em> something, the turn becomes <strong>work</strong>. It edits a file, runs a real
-command or sends out a helper, and Boop's desk comes out. We made this distinction because the
+command or starts a subagent, and Boop's desk comes out. We made this distinction because the
 two deserve different reactions. A quick question should get a nod. An hour of refactoring should
 get a party.</p>
 <div class="shots">
@@ -526,7 +526,7 @@ after five minutes alone it falls asleep.</p>
 </tr>
 <tr>
 <td>Work: running</td>
-<td>It runs a command, tests, a build, or a helper</td>
+<td>It runs a command, tests, a build, or a subagent</td>
 </tr>
 <tr>
 <td>Work: waiting</td>
@@ -548,7 +548,7 @@ after five minutes alone it falls asleep.</p>
 </table></div>
 <ul>
 <li><strong>A turn becomes work</strong> at its first edit, its first command that does more than look, or its
-first helper. Reads, searches, planning and commands such as <code>ls</code> and <code>grep</code> stay chat. After
+first subagent. Reads, searches, planning and commands such as <code>ls</code> and <code>grep</code> stay chat. After
 one minute, any turn that has used a tool counts as work.</li>
 <li><strong>With several agents</strong> there is still one Doing. If any of them works, Boop works.</li>
 <li><strong>Tests, builds and pushes</strong> get more: the monitor and the top line say what runs, then
@@ -1019,7 +1019,7 @@ seconds. Boop keeps its own judgement: an agent may offer it a line to say, and 
 <td>30 seconds with no change</td>
 </tr>
 <tr>
-<td>The helpers</td>
+<td>The subagents</td>
 <td>Two or more are out</td>
 <td>They are back</td>
 </tr>
@@ -1532,7 +1532,7 @@ little voice. Each recording carries a label that says what must be true for it 
 can't say &quot;the tests pass&quot; when they don't.</p>
 <p><strong>Lively</strong> gives Boop words of its own. It borrows the Claude Code or Codex you already have and
 asks it for one short line, in character, about what just happened. The rules still decide the
-mood, the face and whether Boop may speak at all. The model only writes the line. The face and
+mood, the face and whether Boop may speak at all. The LLM only writes the line. The face and
 the move come at once, and the words follow a few seconds later. If your agent tool doesn't answer,
 a recording fills in.</p>
 <div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 184" role="img" aria-label="The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.">
@@ -1692,8 +1692,8 @@ between them gets one word now and then, at most every 10 minutes, and fewer as 
 </table></div>
 </details>
 <h3 id="souls">Seven personalities</h3>
-<p>In Lively you also choose <em>who</em> Boop is. We call a personality a <strong>soul</strong>, and each is one
-readable text file: who this Boop is, how it sounds, where it stops, and a dozen worked examples.
+<p>In Lively you also choose <em>who</em> Boop is. We call a personality a <strong>soul</strong>. It is the system
+prompt for Boop's words, one readable text file: who this Boop is, how it sounds, where it stops, and a dozen worked examples.
 Here is the same moment in all seven. A 27-minute turn just finished after two failed builds,
 because the search index could not handle dates.</p>
 <div class="table"><table>
@@ -1795,8 +1795,8 @@ Boops. You see roughly where each one is, what it is busy with, and how it does 
 and the weekly league. You can send one a wave, a heart, a boop or a cheer, and theirs reacts.
 Nobody sees your name, your projects or your words.</p>
 <h3 id="memory-feel">It remembers you</h3>
-<p>During the day Boop collects small notes. While it sleeps, it <strong>dreams</strong>: it goes through the day
-and rewrites a short page about you, in three parts: <em>You</em>, <em>Your work</em>, and <em>You and Boop</em>. In
+<p>During the day Boop collects small notes. While it sleeps, it <strong>dreams</strong>. This is memory consolidation: it goes through the day
+and rewrites its long-term memory, a short page about you, in three parts: <em>You</em>, <em>Your work</em>, and <em>You and Boop</em>. In
 the morning it knows you a little better. It tells you a line of the dream at the day's first
 hello.</p>
 <blockquote class="eg">
@@ -1834,7 +1834,7 @@ desk. A show takes the whole stage. Only one large thing is up at a time.</p>
 <li>A finish's sign</li>
 <li>News from another agent</li>
 <li>An agent you picked</li>
-<li>A live picture: a plan, changed files, helpers</li>
+<li>A live picture: a plan, changed files, subagents</li>
 <li>Plain work</li>
 </ol>
 <p>Exact positions, sizes and times are in the <a href="design/screen-guide.md">screen guide</a>, which the firmware is
@@ -2180,7 +2180,7 @@ language, because you should understand them with no terminal in sight.</p>
 <td>the branch or the remote</td>
 </tr>
 <tr>
-<td>Sends a helper</td>
+<td>Starts a subagent</td>
 <td>&quot;helper at work&quot;</td>
 <td>&quot;subagent&quot;</td>
 </tr>
@@ -2616,7 +2616,7 @@ camera. It checks only <em>whether</em> a camera is on.</p>
 <p>Boop has no account and no analytics. It never opens your files. It never sends the commands that
 run, their output or your keystrokes. The app names, window titles, senders and subjects it could
 see on your Mac go nowhere either. What does leave goes to a few places.</p>
-<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the diary, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the transcript, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
 <rect class="zone" x="8" y="30" width="300" height="318" rx="20"/>
 <text class="t" x="28" y="60">Your Mac</text>
 <rect class="n" x="24" y="78" width="268" height="58" rx="12"/>
@@ -2625,7 +2625,7 @@ see on your Mac go nowhere either. What does leave goes to a few places.</p>
 <rect class="n" x="24" y="146" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="174">keystrokes, app names, titles, senders</text>
 <rect class="n" x="24" y="204" width="268" height="46" rx="12"/>
-<text class="s" x="38" y="232">the diary, and all the rules</text>
+<text class="s" x="38" y="232">the transcript, and all the rules</text>
 <rect class="n" x="24" y="262" width="268" height="46" rx="12"/>
 <text class="s" x="38" y="290">the sound of your voice</text>
 <text class="t" x="420" y="22">On after setup, unless you say no</text>
@@ -2755,7 +2755,7 @@ and the last days' moods, with any words of yours they quote.</li>
 </ul>
 <p>Boop does not keep the text of your prompts. It keeps only its reading (a fix, frustrated, in a
 sentence) and a short phrase that shows the tone, such as &quot;still broken&quot;.</p>
-<p><strong>The dream</strong> is one question: write the memory again. It uses the tool Boop thinks with, or in
+<p><strong>The dream</strong> is one LLM call that writes the memory again. It uses the tool Boop thinks with, or in
 Standard the first it finds. Claude Code runs its biggest model for it, and Codex the one you set for
 your own work. With no agent tool, nothing is asked and your notes stay as they are.</p>
 </details>
@@ -2787,7 +2787,7 @@ copies of <code>MEMORY.md</code>, and the words, hours and threads kept for each
 <li>your usual: how long your turns and breaks are, when you start and stop</li>
 <li>Boop's moods, closeness and XP</li>
 <li>the logs, and any bug report you saved</li>
-<li>the diary of events, for its two weeks</li>
+<li>the transcript of events, for its two weeks</li>
 </ul>
 <p>Forgetting one note takes it out of <code>MEMORY.md</code>, but not out of its older copies. <a href="architecture.html#memory">Every file Boop
 keeps</a> is in the architecture guide.</p>

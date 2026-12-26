@@ -51,7 +51,7 @@ belong to one of them.
 | work mode | A turn from its first edit, helper or command that does more than look, or from one minute in once it has made a call | | `mode`: `work` |
 | call | One tool use | tool call | `call` |
 | check | A test or build run, which passes or fails | | |
-| helper | A subagent | subagent (in prose) | `subagent` |
+| helper | A subagent, in what Boop says and shows. In docs, "subagent" | | `subagent` |
 | to-do | An agent's plan, "3/7" | todo list | `todo` |
 | needs you | An agent waiting for your answer, approval or plan review | attn, alert | `attn` |
 | nudge | A ring or a recorded call for the front request. A ring and the lines that follow it are one round | | `attn` in a `do`'s args, `did.nudge` |
@@ -270,13 +270,13 @@ place and size.
 
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
-| transcript | Every event, one file a day (`Transcript`) | the log | |
+| transcript | Every event, one file a day (`Transcript`) | the log, diary | |
 | line | One event as a sentence | | |
 | message | One line of JSON on the wire: `hello`, `state`, `do`, `ev` | line | |
-| page | All that is true at one moment, for whoever decides or writes (`Page`, `PageFields`) | context, prompt, state | |
+| page | All that is true at one moment, for whoever decides or writes (`Page`, `PageFields`). In the guides, "context" | prompt, state | |
 | page template | The text file that says how a page reads, one for each reader (`page-template.md`) | | |
 | decision | One multiple-choice question about the page, its rule, and the field of the Moment's thought it sets (`Decision`) | head | `react.face` … |
-| decision model | What answers the decisions: the rules, or another in their place (`DecisionModel`) | brain (in new text) | `by` |
+| decision model | What answers the decisions: the rules, or another in their place (`DecisionModel`). In the guides, also "policy" | brain (in new text) | `by` |
 | the rules | The decision model every Boop has: on the Mac, at once, free (`RulesDecision`, `MoodRules`) | rules engine | `rules` |
 | row | One line of the transcript, with a strict shape for its kind (`TranscriptRow`) | | |
 | board message | What the Mac sends the board for a Moment, with a strict shape (`BoardMoment`) | | `do` |
@@ -288,7 +288,7 @@ place and size.
 | steering | The pack's text files that shape Boop's words, and what it does at the small moments | | |
 | manners | What Boop does at the small moments no brain is asked about, and how it takes a finish, one row for each case (`steering/manners.md`, `Manners`) | | |
 | what you said | The pack's table of what you may say to Boop and the reply each phrase gets (`steering/words.md`, `SaidWords`) | keywords, intents | |
-| learned feelings | The feelings' numbers, which a trainer learns from the pack's words (`steering/feelings.json`, `FeelingsNet`) | the model, the AI | `FeelingsNet` |
+| learned feelings | The feelings' numbers, which a trainer learns from the pack's words (`steering/feelings.json`, `FeelingsNet`). In the guides, "a small trained model" | the AI | `FeelingsNet` |
 | liveliness | How readily Boop asks, moves and talks, over what it learned: -1 to 1, 0 as learned, lower at work, late or lonely (`steering/feelings.json`) | energy, the Lively tier | `liveliness` |
 | tag | A fact that is true now, sent to the board | flag, label | `when` |
 | buddy | One board that runs one pack, with its own name and mood (`Buddy`) | body, creature | |
