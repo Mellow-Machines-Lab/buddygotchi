@@ -286,6 +286,12 @@
 - [noticing app first social take=noticing.app-first-social-1] just a quick scroll?
 - [noticing app first social take=noticing.app-first-social-2] five minutes, right?
 - [noticing app first social take=noticing.app-first-social-3] social time
+- [noticing app first agents] checking on the crew?
+- [noticing app first agents] who are we bossing around?
+- [noticing app first agents] say hi to the robots for me
+- [noticing app first browser] what are we looking up?
+- [noticing app first browser] ooh, the internet
+- [noticing app first browser] down a rabbit hole?
 - [noticing stretch long take=noticing.stretch-long-1] an hour straight. break with me?
 - [noticing stretch long take=noticing.stretch-long-2] that's an hour. stretch?
 - [noticing stretch long take=noticing.stretch-long-3] you haven't moved in an hour

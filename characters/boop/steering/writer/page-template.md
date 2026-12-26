@@ -1,4 +1,4 @@
-<!-- The page the writer (the LLM) reads before it writes Boop's line: the decision's page, with Boop's own lines in full, what it remembers, what you asked an agent and how it answered, and the line asked for. The format is explained in ../decision/page-template.md. A writer that keeps one conversation gets PERSONALITY, KNOWS, LATELY, MOODS and MOOD once, and again when they change, and only the rows it hasn't read. How it must answer is instructions.md. Read-only at runtime; the app bundles a copy. -->
+<!-- The page the writer (the LLM) reads before it writes Boop's line: the decision's page, with Boop's own lines in full, what it remembers, what you asked an agent and how it answered, and the line asked for. The format is explained in ../decision/page-template.md. A writer that keeps one conversation gets PERSONALITY, KNOWS, LATELY, MOODS and MOOD once, and again when they change, and only the rows it hasn't read. The groups RECENTLY names are the only events in its rows, and in what came since. How it must answer is instructions.md. Read-only at runtime; the app bundles a copy. -->
 PERSONALITY
 {personality.text}
 {personality.looks}
@@ -29,7 +29,7 @@ Waiting for the person: {true_now.waiting}.
 {true_now.limits}
 
 RECENTLY
-{recent.rows_with_boops_words}
+{recent.rows_with_boops_words: prompts, finishes, failures, waits, touch, talk, boop, day}
 
 AGENT TALK
 The person asked: {agent_talk.you_asked}

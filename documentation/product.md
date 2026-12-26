@@ -1245,8 +1245,9 @@ Boop watches a few things in small ways: the weather, your calendar, how many me
 kind of app in front, how long you have been at it. When one of them is news, it looks for a line
 that fits. If it has none, it stays quiet. So most of your day passes without a word.
 
-The weather needs a city, typed under **What Boop knows** or guessed when you join the world. A
-browser is always just a browser to Boop, so a feed or a film in one is never noticed.
+The weather needs a city, typed under **What Boop knows** or guessed when you join the world. The
+Claude, Codex and ChatGPT apps count as work. A browser is always just a browser to Boop, so a feed
+or a film in one is never noticed.
 
 <details>
 <summary>Every situation Boop remarks on</summary>

@@ -13,8 +13,7 @@ final class SignalSourcesTests: XCTestCase {
     // MARK: The app in front
 
     /// A few apps by bundle id for each category, families by prefix,
-    /// the category an app declares, and `other` for the rest, browsers
-    /// included.
+    /// the category an app declares, and `other` for the rest.
     func testTheCategoryTable() {
         let c = FrontAppSource.category
         let want: [String: [String]] = [
@@ -36,6 +35,8 @@ final class SignalSourcesTests: XCTestCase {
             "mail": ["com.apple.mail", "com.microsoft.Outlook", "com.mimestream.Mimestream"],
             "calendar": ["com.apple.iCal", "com.flexibits.fantastical2.mac", "com.cron.electron"],
             "learning": ["net.ankiweb.dtop"],
+            "agents": ["com.anthropic.claudefordesktop", "com.openai.codex", "com.openai.chat"],
+            "browser": ["com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "company.thebrowser.Browser"],
         ]
         XCTAssertEqual(Set(want.keys), Set(FrontAppSource.kinds.keys))
         for (category, bundles) in want {
@@ -48,9 +49,9 @@ final class SignalSourcesTests: XCTestCase {
         XCTAssertEqual(c("com.blackmagic-design.DaVinciResolve", "public.app-category.video"), "design")
         XCTAssertEqual(c("com.colliderli.iina", "public.app-category.video"), "video", "a player by the table")
         XCTAssertEqual(c("com.1password.1password", "public.app-category.developer-tools"), "other")
-        XCTAssertEqual(c("com.anthropic.claudefordesktop", "public.app-category.developer-tools"), "other")
-        XCTAssertEqual(c("com.apple.Safari", "public.app-category.productivity"), "other", "a browser, whatever the tab")
-        XCTAssertEqual(c("com.apple.Safari", "public.app-category.games"), "other", "the table first")
+        XCTAssertEqual(c("com.anthropic.claudefordesktop", "public.app-category.developer-tools"), "agents", "not code")
+        XCTAssertEqual(c("com.apple.Safari", "public.app-category.productivity"), "browser", "whatever the tab")
+        XCTAssertEqual(c("com.apple.Safari", "public.app-category.games"), "browser", "the table first")
         // Then what it declares.
         let declared: [String: String] = [
             "developer-tools": "code", "games": "game", "board-games": "game", "video": "other",
@@ -134,9 +135,9 @@ final class SignalSourcesTests: XCTestCase {
     /// was. All small. Focus takes your work's categories only.
     func testTheLabelsPerCategory() throws {
         let groups: [FrontAppSource.Group: Set<String>] = [
-            .work: ["code", "terminal", "writing", "design", "numbers"],
+            .work: ["code", "terminal", "writing", "design", "numbers", "agents"],
             .distraction: ["video", "social", "game"],
-            .neither: ["photos", "music", "chat", "meeting", "mail", "calendar", "learning"],
+            .neither: ["photos", "music", "chat", "meeting", "mail", "calendar", "learning", "browser"],
         ]
         XCTAssertEqual(groups.values.reduce(Set()) { $0.union($1) }, Set(FrontAppSource.kinds.keys))
         for (group, categories) in groups {

@@ -89,6 +89,67 @@ final class PageTemplateTests: XCTestCase, HeadlessRig {
         }
     }
 
+    // MARK: The events a template chooses
+
+    /// A template names the groups its rows are made of. A name that's no
+    /// group, or rows that name none, is an error in plain words.
+    func testATemplateNamesItsGroups() throws {
+        func problem(_ text: String) -> String? {
+            do { _ = try EventGroup.chosen(in: text, name: "t.md"); return nil } catch { return "\(error)" }
+        }
+        let (text, groups) = try EventGroup.chosen(in: "RECENTLY\n{recent.rows: prompts, day}", name: "t.md")
+        XCTAssertEqual(text, "RECENTLY\n{recent.rows}")
+        XCTAssertEqual(groups, [.prompts, .day])
+        XCTAssertEqual(problem("{recent.rows: prompts, finnishes}"), "t.md, in {recent.rows}: \"finnishes\" is no group. Did you mean finishes?")
+        XCTAssertEqual(problem("{recent.rows}"), "t.md: {recent.rows} names no groups, as in {recent.rows: prompts, finishes}")
+        XCTAssertNotNil(problem("{recent.rows: }"))
+        XCTAssertNotNil(problem("{recent.rows: unlisted}"))
+        XCTAssertNotNil(problem("{recent.rows: prompts"))
+        let templates = try Page.Templates(RuntimeTests.steering)
+        XCTAssertEqual(templates.groups[.writer], templates.groups[.decision], "one list for both")
+        XCTAssertEqual(templates.groups[.writer], Set(EventGroup.allCases).subtracting([.apps, .checks, .starts, .checkins, .unlisted]))
+    }
+
+    /// Every kind of event that has a line is in a group a template can name.
+    func testEveryLineHasAGroup() {
+        for kind in Array(TranscriptView.wakes.keys) + TranscriptView.quiet {
+            XCTAssertNotEqual(EventGroup(Event(at: 0, source: "test", kind: kind)), .unlisted, kind)
+        }
+        XCTAssertEqual(EventGroup(Event.did("x", for: nil, action: "react", by: "rule", at: 0)), .boop)
+    }
+
+    /// The pages lose the rows of the groups left out and nothing else, and
+    /// what just happened is there whatever its group.
+    func testOnlyTheChosenGroupsHaveRows() throws {
+        let log = Transcript.log()
+        var events: [Event] = []
+        for (i, kind) in (Array(TranscriptView.wakes.keys) + TranscriptView.quiet).sorted().enumerated() {
+            for name in ["tests", "push", "app"] {
+                let at = Int64(1000 + i)
+                events.append(log.append(Event(at: at, source: "test", kind: kind, data: ["specific_type": .string(name)]), now: at))
+            }
+        }
+        let about = log.append(Event(at: 2000, source: .claude, type: .act, phase: .end, specificType: "tests"), now: 2000)
+        func pages(_ groups: String) throws -> Page {
+            var steering = RuntimeTests.steering
+            for reader in Page.Reader.allCases {
+                steering.files[reader.file] = steering.files[reader.file]?.replacing(/_words: [a-z, ]+}/, with: "_words: \(groups)}")
+                    .replacing(/rows: [a-z, ]+}/, with: "rows: \(groups)}")
+            }
+            var pages = PageBuilder(facts: { _ in [:] }, seemed: { _ in nil }, mood: { _, _ in ("calm", 1) }, missesYou: { false }, standing: nil,
+                                    temperament: { nil })
+            pages.words = try PageBuilder.Words(steering: steering, pack: .active, time: utc, wall: { $0 }, line: { Line("row \($0)") })
+            return pages.page(for: about, log.view(now: 2000), wish: PageFields.Wish())
+        }
+        let some = try pages("prompts, finishes, talk")
+        let want = events.filter { [.prompts, .finishes, .talk].contains(EventGroup($0)) }
+        XCTAssertEqual(some.rows.map(\.seq), want.map(\.seq))
+        XCTAssertEqual(some.fields.recent.rows.count, min(want.count, PageBuilder.recentMost))
+        XCTAssertEqual(some.fields.justHappened.text, "row \(about.seq)", "a test run, in no chosen group")
+        let all = try pages(EventGroup.allCases.filter { $0 != .unlisted }.map(\.rawValue).joined(separator: ", "))
+        XCTAssertEqual(all.rows.map(\.seq), events.suffix(2 * Page.rowsMost).map(\.seq))
+    }
+
     /// Every field has a made-up value, and reads back as it was.
     func testTheExampleHasEveryField() throws {
         let fields = PageFields.example.fields

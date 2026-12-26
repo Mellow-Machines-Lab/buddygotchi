@@ -19,11 +19,15 @@ public struct Page: Sendable {
     /// The pack's templates, checked as they're read.
     public struct Templates: Sendable {
         var all: [Reader: PageTemplate<PageFields>] = [:]
+        /// The groups of events each reader's rows are made of.
+        var groups: [Reader: Set<EventGroup>] = [:]
 
         public init(_ steering: Steering) throws {
             for reader in Reader.allCases {
                 guard let text = steering.files[reader.file] else { throw ShapeProblem("\(reader.file).md is missing") }
-                all[reader] = try PageTemplate(text, name: "\(reader.file).md", hides: reader.hides)
+                let (page, chosen) = try EventGroup.chosen(in: text, name: "\(reader.file).md")
+                groups[reader] = chosen
+                all[reader] = try PageTemplate(page, name: "\(reader.file).md", hides: reader.hides)
             }
         }
     }

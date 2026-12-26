@@ -207,6 +207,8 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
             }
             // A break reminder rests for days, so it has more lines than takes.
             if row.take == nil, NoticingRules.Pattern(rawValue: row.tags[2])?.reminds == true { continue }
+            // Not recorded yet: the sign has them.
+            if row.take == nil, ["agents", "browser"].contains(row.tags.last) { continue }
             let take = try XCTUnwrap(row.take, row.text)
             XCTAssertTrue(take.hasPrefix("noticing."), take)
             // Two patterns may say the same words: a day's limit goes by the words.
@@ -387,6 +389,37 @@ final class NoticingsTests: XCTestCase, HeadlessRig {
         try start("chat", at: at + 30 * minute)
         try take("app", .end, at: at + 30 * minute + 1)
         XCTAssertEqual(check(at: at + 31 * minute), "nothing", "chat ended before the check-in")
+    }
+
+    /// A day of ten hours in the Claude app, the terminal and a browser, back
+    /// and forth all day with a check-in every 5 minutes: small talk stays
+    /// within its three, and an hour of focus is remarked on once.
+    func testADayWithAgentsStaysWithinTheLimits() throws {
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/everyday.md")
+        let pack = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
+        let log = Transcript.log(time: utc), start = dawn + 4 * 60 * minute
+        var watch = FrontAppSource.Watch(), open = OpenConditions(), played: [NoticingRules.Played] = [], last: Int?
+        for step in 0..<(10 * 60 * 4) {
+            let at = start + Int64(step) * 15 * second
+            let category = ["agents", "browser", "agents", "terminal"][step / (4 * 4) % 4]
+            for r in watch.reports(step == 0 ? FrontAppSource.other : category, MacNow(at: at, idleMs: 0, locked: false)) {
+                if let kept = open.take(r, at: at) { _ = log.append(kept.event(at: at), now: at) }
+            }
+            guard step % 20 == 19 else { continue }
+            let checkIn = log.append(checkInEvent(at: at), now: at)
+            let seen = NoticingRules.seen(at: checkIn, log: log.view(now: at), open: open.open, running: [:], time: utc)
+            var stands = now(at)
+            stands.open = open.open
+            stands.lastCheckIn = last
+            last = checkIn.seq
+            if case .plays(let n) = NoticingRules.due(seen, played: played, rows: pack, now: stands, roll: UInt64(step)) {
+                played.append(NoticingRules.Played(key: n.key, row: n.line.row, at: at, kind: n.small ? .small : .noticing))
+            }
+        }
+        let keys = played.map(\.key)
+        XCTAssertLessThanOrEqual(keys.filter { $0 == "app first" }.count, NoticingRules.smallPerDay, "\(keys)")
+        XCTAssertTrue(keys.contains("app first"), "\(keys)")
+        XCTAssertEqual(keys.filter { $0 != "app first" }, ["focus long"], "\(keys)")
     }
 
     /// Late beats first, as again does (`testThePatterns`): a film at 23:00,

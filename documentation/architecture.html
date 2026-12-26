@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from architecture.md by `make -C internal guides`: edit that. sources: 30a7ee6eb39334e4 -->
+<!-- Made from architecture.md by `make -C internal guides`: edit that. sources: 0be76b2dbfba8f1c -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -767,8 +767,10 @@ there is none it stays quiet. So that file,
 </tbody>
 </table></div>
 <p>The kinds of app are code, terminal, writing, design, numbers, video, social, game, photos, music,
-chat, meeting, mail, calendar and learning. A browser is always &quot;other&quot;, so a feed or a film in a
-browser is never noticed.</p>
+chat, meeting, mail, calendar, learning, agents and browser. The Claude, Codex and ChatGPT apps are
+&quot;agents&quot;, which count as your work. A browser is only ever &quot;browser&quot;, neither work nor a
+distraction, so a feed or a film in one is never noticed. Any other app is &quot;other&quot;, which reports
+nothing.</p>
 <p>The calendar source reads the calendars you pick in <strong>Settings → Mail and calendar</strong>. The weather
 needs a city, typed under <strong>What Boop knows</strong> or guessed when you join the world.</p>
 <p><strong>An agent's limit.</strong> Codex writes its count in its logs on this Mac. For Claude, Boop runs your
@@ -958,6 +960,13 @@ It took 27 min.
 NOW: a turn of 27 minutes just finished.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 </code></pre>
+<p>The message also has <strong>RECENTLY</strong>, the newest 40 rows of the day. The transcript keeps every event,
+and the message's template names the groups it wants:</p>
+<pre><code>{recent.rows_with_boops_words: prompts, finishes, failures, waits, touch, talk, boop, day}
+</code></pre>
+<p>Left out are <code>checks</code> (each build and test run), <code>starts</code> (a turn starting), <code>checkins</code> (&quot;still
+working&quot;) and <code>apps</code> (the app in front). A check that fails is in <code>failures</code>, so it stays. Only the
+template chooses. The rules, the memory and the dream read the whole transcript.</p>
 <p>It answers in JSON:</p>
 <pre><code class="language-json">{&quot;say&quot;: &quot;search hated DATES? and claude still fixed it. knew it all along&quot;,
  &quot;sign&quot;: &quot;docs search works! told you&quot;, &quot;face&quot;: &quot;proud&quot;}

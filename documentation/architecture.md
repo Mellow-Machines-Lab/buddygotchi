@@ -239,8 +239,10 @@ there is none it stays quiet. So that file,
 | | `claude_out`, `codex_out` | Nothing left, until it starts over | The same |
 
 The kinds of app are code, terminal, writing, design, numbers, video, social, game, photos, music,
-chat, meeting, mail, calendar and learning. A browser is always "other", so a feed or a film in a
-browser is never noticed.
+chat, meeting, mail, calendar, learning, agents and browser. The Claude, Codex and ChatGPT apps are
+"agents", which count as your work. A browser is only ever "browser", neither work nor a
+distraction, so a feed or a film in one is never noticed. Any other app is "other", which reports
+nothing.
 
 The calendar source reads the calendars you pick in **Settings → Mail and calendar**. The weather
 needs a city, typed under **What Boop knows** or guessed when you join the world.
@@ -401,6 +403,17 @@ It took 27 min.
 NOW: a turn of 27 minutes just finished.
 May speak: yes, out loud. Two short sentences at most, 70 characters in all.
 ```
+
+The message also has **RECENTLY**, the newest 40 rows of the day. The transcript keeps every event,
+and the message's template names the groups it wants:
+
+```
+{recent.rows_with_boops_words: prompts, finishes, failures, waits, touch, talk, boop, day}
+```
+
+Left out are `checks` (each build and test run), `starts` (a turn starting), `checkins` ("still
+working") and `apps` (the app in front). A check that fails is in `failures`, so it stays. Only the
+template chooses. The rules, the memory and the dream read the whole transcript.
 
 It answers in JSON:
 

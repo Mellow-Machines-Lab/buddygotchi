@@ -188,8 +188,8 @@ extension PageBuilder {
         return line
     }
 
-    /// The day's rows for the writer, oldest first: every line of the
-    /// transcript but `event`'s own, Boop's words in full, and what each
+    /// The day's rows for the writer, oldest first: the lines of the groups
+    /// its template chose (`EventGroup`) but `event`'s own, Boop's words in full, and what each
     /// turn was about under its last line. A thing Boop did that takes time
     /// has its row where it ended, so nobody is told of one that never
     /// came to be as if it had.
@@ -198,7 +198,8 @@ extension PageBuilder {
         let day = max(0, log.now - words.dawn(log.now))
         // Your hand came late to what an invite asked: that it was missed is taken back.
         var lateAt: Int64?
-        for e in log.recent(within: day).reversed() where e.seq != event.seq {
+        let groups = words.templates.groups[.writer] ?? []
+        for e in log.recent(within: day).reversed() where e.seq != event.seq && groups.contains(EventGroup(e)) {
             if e.type == .invite {
                 let end = Moment.Invite.End(rawValue: e.specificType)
                 if end == .missed, let at = lateAt, at - e.at < 60_000 { continue }
@@ -232,11 +233,12 @@ extension PageBuilder {
         return "It took \(ms / 60_000) min" + (fails > 1 ? ", and it is failure \(fails) in a row on this thread." : ".")
     }
 
-    /// The transcript's lines before `event`, oldest first, with what Boop
-    /// said left out.
+    /// The lines before `event` of the groups the decision's template chose
+    /// (`EventGroup`), oldest first, with what Boop said left out.
     func rows(before event: Event, _ words: Words, _ log: LogView) -> [String] {
         var rows: [String] = []
-        for e in log.recent(within: Self.recentMs).reversed() where e.seq < event.seq {
+        let groups = words.templates.groups[.decision] ?? []
+        for e in log.recent(within: Self.recentMs).reversed() where e.seq < event.seq && groups.contains(EventGroup(e)) {
             guard rows.count < Self.recentMost else { break }
             let at = "[\(words.clock(e.at))] "
             if e.kind == Event.did {
