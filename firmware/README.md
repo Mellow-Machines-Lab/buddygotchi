@@ -4,12 +4,12 @@ The board is Boop's body: it draws the face, plays the sounds and reports
 touches, over Bluetooth or USB. It's Boop's app on LinkKit's device library
 (`linkkit/device/`), built with PlatformIO for one board, the AMOLED.
 How it fits with the Mac is in
-[the wiki](../documentation/wiki.html#architecture).
+[the architecture](../documentation/architecture.md#architecture).
 
 ## Build and flash
 
 ```sh
-make -C internal fw          # build the firmware for the board (env amoled206)
+make -C internal boards      # build the firmware for the board (env amoled206)
 make flash                   # build and upload over USB, to the board plugged in
 make -C internal fw-test     # the firmware's unit tests on the Mac (env native)
 make -C internal sim         # every scenario in the simulator, against the goldens
@@ -30,7 +30,7 @@ in it stops and lists them; `BOOP_PORT=…` picks one.
 included, into the env's own build folder. Boop's draws the gel
 slime on the AMOLED. The firmware needs a face that draws natively: with
 any other, the board stops at the start and says so on USB. `make flash`
-builds with the chosen pack ([CHARACTER.md](../characters/CHARACTER.md) §2).
+builds with the character pack ([CHARACTER.md](../characters/CHARACTER.md) §2).
 
 Under the faces, `src/render/` is portable C++ with no display library,
 which the boards, the native simulator and the WebAssembly one all
@@ -64,7 +64,7 @@ reboots the board; `boopctl` leaves them alone.
 
 ### Updating from the app
 
-`make bundle` builds the firmware for each board the chosen pack has a
+`make bundle` builds the firmware for each board the pack has a
 face for into `Boop.app` (a board it has none for isn't offered an
 update), packed by
 `firmware/tools/package.py` with a manifest of the board, its chip and
@@ -93,14 +93,15 @@ linkkit/.build/debug/linkkit-flash --chip esp32s3 --flash-size 16MB \
 
 ## Display text
 
-The board, the simulator and the Mac mirror draw Latin text in Geist Mono
+The board and the simulator, which is also the Boop the Mac app shows, draw Latin text in Nunito, a rounded face like the Mac app's,
 and Chinese, Japanese and Korean (CJK) text from a bitmap subset of
 [GNU Unifont 16.0.04](assets/CJK-OFL.txt). The app sends precomposed
-UTF-8 (NFC). `src/render/font.h` measures text in Latin columns. A CJK
-glyph uses two, except for U+FF61–U+FF9F (halfwidth punctuation and
-kana), which use one. For example, `A中あ한ｶ!` fits nine columns.
-Use `render::glyphCount` for the width and `render::bytesOf` for the
-number of bytes that fit. Keep room for the terminating zero in a buffer.
+UTF-8 (NFC). `src/render/font.h` measures it two ways. In pixels, each Latin letter has
+its own width: use `render::stringWidth`, and `render::columnsIn` for what
+fits a room. In columns, a Latin letter is one and a CJK glyph two, except
+for U+FF61–U+FF9F (halfwidth punctuation and kana), which are one, so
+`A中あ한ｶ!` is nine: `render::glyphCount` counts them, and `render::bytesOf`
+gives their bytes. Keep room for the terminating zero in a buffer.
 
 The bitmap covers U+1100–U+11FF, U+2E80–U+9FFF, U+AC00–U+D7A3,
 U+F900–U+FAFF and U+FF01–U+FFEF. Characters outside the supported
@@ -119,7 +120,7 @@ python3 internal/tools/fontgen/cjk.py /path/to/unifont-16.0.04.hex.gz
 
 The script checks the archive's SHA-256 before writing the bitmap. Keep
 the ranges and their order in sync with `src/render/font.cpp` and the
-app's `StateSnapshot.isCJK`. Distribute the [font notice and license](assets/CJK-OFL.txt)
+app's `BoardState.isCJK`. Distribute the [font notice and license](assets/CJK-OFL.txt)
 with the bitmap.
 
 ## The board
@@ -133,9 +134,9 @@ board it's on. Its face is the gel slime, so it needs Boop's pack (above).
 
 | Part | What it is | How Boop uses it |
 | --- | --- | --- |
-| Chip | ESP32-S3, 8 MB PSRAM, 32 MB flash | Built as 16 MB flash (`default_16MB.csv`). The loop runs on core 1; core 0 sends each frame to the screen (`amoled206/display.cpp`) and draws the lower rows of the next one's body while the loop draws the upper (`amoled206/helper.cpp`, `render/helper.h`). The gel's material, 1 MB read a texel a pixel, is copied into PSRAM at start (`Hal::quickerCopy`): the cache fills from there faster than from flash |
+| Chip | ESP32-S3, 8 MB PSRAM, 32 MB flash | Built as 16 MB flash (`default_16MB.csv`). The loop runs on core 1; core 0 sends each frame to the screen (`amoled206/display.cpp`) and draws the lower rows of the next one's body while the loop draws the upper (`amoled206/helper.cpp`, `render/helper.h`). The gel's material, 1 MB read a texel a pixel, is copied into PSRAM at start (`Hal::quickerCopy`): the cache fills from there faster than from flash. Its lines are set to 64 bytes at start (`amoled206/cache.cpp`), twice what the core's build has, as drawing mostly waits for PSRAM |
 | Screen | 2.06" AMOLED, 410×502, CO5300 on quad SPI | Held sideways, USB-C on the left. Its corners are rounded, about 110 px in radius, and show nothing there (`kNativeCorner`, measured from a photo of the board): a native face keeps its lane clear of them (`render::Surface::inset`) |
-| Touch | FT3168 on I2C (SDA 15, SCL 14, INT 38) | Read only around a touch, since it naps when idle. A touch ends as soon as the chip reports the finger lifted (no point, or its lift-up event), not 50 ms after the last reading; `internal/tools/boopctl state`'s `touch.lifts` counts those reports. It reads in the panel's own pixels, x along its 410 side and y along its 502, as Waveshare's own example hands them to LVGL unturned; `amoled206/hal.cpp` turns them onto the canvas as the picture is turned. Not yet checked under a finger: held sideways, USB-C on the left, swipe down once, then run `internal/tools/boopctl state`: `touch.last` should go `from` a smaller y `to` a larger one with x about the same, and a swipe right should raise x. If not, the map in `hal.cpp` is the one to fix |
+| Touch | FT3168 on I2C (SDA 15, SCL 14, INT 38) | Read only around a touch, since it naps when idle. A touch ends as soon as the chip reports the finger lifted (no point, or its lift-up event), not 50 ms after the last reading; `internal/tools/boopctl state`'s `touch.lifts` counts those reports. It reads in the panel's own pixels, x along its 410 side and y along its 502, as Waveshare's own example hands them to LVGL unturned; `app/touch_map.h` turns them onto the canvas as the picture is turned. Not yet checked under a finger: held sideways, USB-C on the left, swipe down once, then run `internal/tools/boopctl state`: `touch.last` should go `from` a smaller y `to` a larger one with x about the same, and a swipe right should raise x. If not, `kTopOnPanelLeft` in `amoled206/config.h` is the one to fix |
 | Sound | ES8311 codec over I2S, NS4150B amp (enable on 46) | 16-bit mono at 22.05 kHz, the whole way from the mix (the recorded takes and effects are 8-bit, widened as they're mixed). The Mac's speech comes as LinkKit's `stream` on channel `voice` (`voice/stream.h`): IMA ADPCM blocks at 8–24 kHz into a ring of 256 blocks in PSRAM (about 100 KB, 10 s at 16 kHz), decoded, resampled through a 16-tap windowed-sinc filter and mixed in by the sound's task on core 0 at the board's volume, at 16 bits. It starts at 300 ms, sooner if all of it has come, later if the bytes come too slowly to keep up; it pauses on an underrun and goes on at 150 ms. A say and a stream: the newer plays. `dbg.state`'s `audio.stream` counts them |
 | microSD | SPI3 (SCK 2, MOSI 1, MISO 3, CS 17) | Boop's voice, every recorded take in one file. Use a FAT32 card |
 | USB | The S3's own USB-Serial/JTAG | `/dev/cu.usbmodem*`; flashing needs no BOOT press |
@@ -147,28 +148,19 @@ a recovery image in `FirmWare/` if you ever need the factory firmware back.
 
 ### The boards with no hardware
 
-Two more folders in `src/board/` are boards on a computer, which the
+One more folder in `src/board/` is a board on a computer, which the
 board's env doesn't build:
 
 - `hosted/`: the firmware's device on LinkKit, fed what a host sends on
   its USB, ticked as the firmware's loop ticks it, and its frames read,
   as RGBA for a page, with what it says kept until the page takes it.
-  The simulator ([simulator/README.md](../simulator/README.md)) and the
-  Mac's mirror run it, each behind a Hal of its own. `platformio.ini`'s
+  The simulator ([simulator/README.md](../simulator/README.md)) runs it,
+  behind a Hal of its own, and the Mac app shows the simulator. `platformio.ini`'s
   `[hosted]` lists it and the portable code it runs, once: the native
   env builds from that list, and `tools/wasm.sh` reads it to build a
   hosted board to WebAssembly with Emscripten (`brew install
   emscripten`), with a pack's faces, or only the one it gives a board
   (`--board`), and an entry's own sources and flags.
-- `mirror/`: the Mac's mirror of the board, the face the popover and
-  onboarding show: the hosted board with the page's clock and nothing
-  else (no touch, motion sensor, light, sound or card), on a frozen
-  clock the page settles and then runs, with the face a character pack
-  gives the AMOLED, built by `tools/mirror.sh` (on `tools/wasm.sh`)
-  into the pack's `mac/mirror/board.js`
-  ([characters/CHARACTER.md](../characters/CHARACTER.md) §9);
-  it's a build's output, not checked in: `make -C internal build` and
-  `app` build it when it's stale (`tools/mirror.sh --if-stale`).
 
 ## Bringing up a board
 
@@ -214,14 +206,14 @@ the touch `lift` and `times`). The gel does; a face that doesn't plays a
    `invite.shrugs`): the gel huffs, and its word is "again".
 4. The payoff at once, or with no touch the miss (it comes off the
    glass), and only then the `do`'s `ended`. With a `say` (a take's id the
-   card has) the payoff says that take, its words in the bubble, in its
+   card has) the payoff says that take, its words on the sign, in its
    own sound's place. It never rests, so nothing
    queued replaces it.
-5. After a miss the invite is held, for up to 30 minutes
+5. After a miss the invite is held, for up to 2 minutes
    (`Behaviour::kHeldMs`): Boop is back at its look, with the invite kept
-   out small over it, and a touch of its kind still pays off, late. The
-   next finished turn (`task_complete`, `reply_ready`) or sleep takes it
-   back; while Boop needs you, listens or lies face down it waits unseen.
+   out small over it, and a touch of its kind still pays off, late. A
+   new turn, the next finished one (`task_complete`, `reply_ready`) or
+   sleep takes it back; while Boop needs you, listens or lies face down it waits unseen.
 
 Needs you, face down, listening or a `now` reaction cut it before its
 answer. The board says how it ended before the `do`'s `ended`:
@@ -250,8 +242,8 @@ round the gel's dome: half a turn is its back, a whole one a spin.
 
 The front request's `attn.kind` selects its opening. Permission and
 untyped requests knock at 900 and 1200 ms and climb after 20 seconds.
-A question tilts with one softer tap at 900 ms. A plan shows a document
-and rests its chin without knocking. All ring at 1440 ms. Questions and
+A question tilts with one softer tap at 900 ms. A plan taps its chin, then
+looks along the ceiling, without knocking. All ring at 1440 ms. Questions and
 plans quietly repeat the pose at 20 seconds. The same scene clock drives
 these contacts across interruptions. A new request drops pending hits.
 
@@ -292,7 +284,7 @@ rule the face hasn't.
 
 - **Blank screen:** usually wrong panel settings or pins.
   Check inversion, colour order and the SPI pins first.
-- **Touch does nothing:** wrong pins, no calibration, or touch sharing the
+- **Touch does nothing:** wrong pins, or touch sharing the
   screen's bus.
 - **A tap or a stroke does nothing:** it started off the body, on the
   screen beside it (`render::Face::bodyAt`, a finger's width round the
@@ -320,7 +312,9 @@ rule the face hasn't.
   sends nothing more (`app/touch_gesture.h`'s `kBounceMs` and `kBouncePx`:
   the device, not the chip's driver, decides, since holding a lift that
   long there would hold back every tap). `touch.last.was` says `bounce`.
-  Two taps at one spot closer than that are one poke.
+  Two taps at one spot closer than that are one poke. A press never gave
+  more than four, so after three bounces (`kBounces`) it's a finger
+  jabbing: each jab counts, until it rests 600 ms (`kJabRestMs`).
 - **The Mac thinks Boop is face down:** lying face down, the board says
   so (`gesture facedown`) after its `hello` to every Mac that greets it
   anew (`Device::greeted`); face up, it says it's back up (`peekaboo`) to a

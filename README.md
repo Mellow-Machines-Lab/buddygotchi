@@ -43,9 +43,9 @@ with a screen is the body:
 ```mermaid
 flowchart LR
   A["Your agents<br/>Claude Code, Codex"] -->|hooks, report only| M["The Mac app<br/>rules, mood, memory"]
-  M -->|what to show and say| B["The board<br/>or a window on your screen"]
+  M -->|what to show and say| B["The board<br/>or your screen"]
   B -->|your touch and voice| M
-  T["Your own Claude Code or Codex"] -.->|words, optional| M
+  T["The AI<br/>your own Claude Code or Codex"] -->|its words and memory| M
 ```
 
 For example, Claude asks to run `git push`:
@@ -59,7 +59,7 @@ For example, Claude asks to run `git push`:
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="documentation/media/popover-dark.png">
-    <img src="documentation/media/popover-light.png" width="560" alt="Boop's menu-bar popover: every session and what it's doing, then a 'needs you' card naming who's waiting">
+    <img src="documentation/media/popover-light.png" width="560" alt="Boop's window on the Mac: an agent that needs you, in amber, and every other agent; beside it, Boop's own page with its level and today's XP">
   </picture>
 </p>
 
@@ -78,7 +78,7 @@ easily wounded, and always on your side. How a character is made is in
 | --- | --- |
 | 💻 **A Mac** | macOS 14 or later, with Command Line Tools 26 or later (`xcode-select --install`): Swift 6.2 and the macOS 26 SDK |
 | 🐍 **A newer Python** | For flashing the board, unless you already have PlatformIO's `pio`: `brew install python` ([why](firmware/README.md#build-and-flash)). PlatformIO installs itself |
-| 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop can live on your screen (No board?, below) |
+| 🟨 **A board** | The one below, and a USB cable that carries data. With none, Boop lives on your Mac (No board?, below) |
 | 🧰 **Emscripten and Node 22+** | `brew install emscripten node`. Emscripten builds the board's firmware for the Mac. Node runs the page's tests. |
 | 🤖 **Claude Code or Codex** | The agents Boop watches. One of them can also write Boop's words (Words of its own, below) |
 
@@ -104,25 +104,24 @@ git clone --recurse-submodules https://github.com/Mellow-Machines-Lab/buddygotch
    which takes a few minutes. A `pio` already on your `PATH` is used instead.
 2. **Run it.** From your own terminal, run `make bundle`, then
    `open .build/Boop.app`. The first build takes a few minutes.
-3. **Meet Boop.** It gets a name, finds its body on your desk (tap its screen
-   when it asks), shows you how to use it, and connects your agents. Then it
-   lives in the menu bar. Restart open agent sessions, so they pick up Boop's
-   hooks.
+3. **Meet Boop.** Setup is six short steps with everything already on: press
+   Next, and turn off what you don't want. On "Where should I live?", pick
+   My gadget, press Next, and tap Boop's screen when it asks. Then it lives in the menu bar.
+   Restart open agent sessions, so they pick up Boop's hooks.
 
 Then tap the screen to poke it. Press BOOT while an agent waits for you
 and it opens that agent on the Mac; with nobody waiting, BOOT pokes it
 too.
 
-**No board?** Skip step 1, and in step 3 choose "On your screen". Boop's body is then a small window the size of the real board, with
-the same faces, voice and touches. Click its screen to poke it, press the
-button on its side for BOOT, drag its case to carry it, and right-click it for
-more ([simulator/README.md](simulator/README.md), On your screen). You can
-switch to a board and back in Settings.
+**No board?** Skip step 1, and in step 3 just press Next. Boop then lives on
+your Mac: in the menu bar, and as one small Boop for each agent at the edge of
+your screen. It speaks from the Mac's speakers, from the start. Got a board later? Pick My gadget at the top of Settings.
 
 ### Words of its own
 
-Boop is whole with no key and no account. There is one big switch, which setup
-offers and Settings keeps:
+In **Lively**, an AI writes what Boop says. It is the way to use Boop, and
+setup picks it if you have Claude Code or Codex. It needs no new key or account.
+**Standard** is the fallback, with recorded lines:
 
 | | Standard | Lively |
 | --- | --- | --- |
@@ -137,9 +136,13 @@ offers and Settings keeps:
 opened. If it still says "nothing heard yet", start a fresh turn. Codex may
 ask you to review a changed hook in `/hooks`.
 
-- **Codex approvals are not shown.** Its permission event can come before its
-  automatic review, so Boop can't tell whether you are really needed. It does
-  show Codex's work, questions and finishes.
+- **Codex approvals are off until you turn them on.** Codex's permission event
+  can come before its automatic review, so Boop can't tell from it whether you
+  are really needed. In **Settings → Agents**, turn on **Codex approvals** and
+  allow Boop under Accessibility in System Settings. Boop then looks for
+  "Needs approval" in the Codex app's sidebar, so keep one Codex window open
+  with its sidebar showing. It never reads the chat or answers for you. A
+  hidden thread, two threads with one name, and the Codex CLI are not seen.
 - **Codex Desktop chats** that were already running when Boop opened show
   too, once Codex is connected. Boop reads recent
   turn IDs, times, status and tool types on your Mac, and skips message and
@@ -161,84 +164,27 @@ evals are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What leaves your Mac
 
-Your code, files, commands and tool output never leave through Boop. Neither
-do your keystrokes, or any app's name, window title, page address, mail
-subject, sender or meeting title.
+Boop never opens your files. It never sends the commands that run, their
+output, your keystrokes, or any app's name, window title, mail subject, sender
+or meeting title. It has no account and no analytics.
 
-This is everything that does leave, and what turns it on:
+What does leave is a short list:
 
-| Goes to | When | What |
-| --- | --- | --- |
-| **Your coding agent** (its provider) | As an agent's session starts | Who Boop is, its mood, and the notes in `MEMORY.md`, so the agent can offer Boop a line. In Lively, also the last three days as counts, with the project you were mostly on |
-| **Your own Claude Code or Codex**, for the dream | Once a sleep, if you have either tool and **Learns at night** is on. It is on until you switch it off, in setup or Settings | The memory, the day's notes, and the day's lines: what agents did, by project and outcome, what kind of thing each prompt asked for and how it sounded, with a word or two of it ("still broken"), and what you said to Boop |
-| **Your own Claude Code or Codex**, for Boop's words | Only in **Lively** | A short text at each moment worth words (below) |
-| **ElevenLabs** | Only in **Lively**, with your key | Each line Boop says out loud, as text. A line may name a project |
-| **The world of buddies** | Only if you join it, in setup or later. "In the world", under More in Settings, switches it off | Your buddy's name, colour, level and days in a row; your offset from UTC; one word for what it does (coding, testing, idle…); and counts: turns, tests passed, ships, lines changed, XP |
-| **Open-Meteo**, for the weather | Once the world has guessed your city, or you type one | A typed city's name once, to find it. Then coordinates every 15 minutes: the typed city's, or the guess's to about 10 km |
-| **The people who make Boop** | Only if you email a bug report yourself | The zip that Boop made and showed you |
+- **Your own coding agents** get a brief on Boop, with its notes about you.
+  In Lively, short pieces of your prompts and your agents' answers go there
+  too, so that Boop can write its own lines. Once a night, one question tidies
+  its memory.
+- **The world**, if you leave it on in setup, gets your Boop's name, level,
+  UTC offset and a few counts. **Open-Meteo** gets a rough place, for the weather.
+- **Only if you do it yourself:** ElevenLabs gets the lines to speak, with your
+  key, and we get a bug report that you email.
 
-### In Lively
-
-At a moment worth words, Boop sends a text to the agent tool you picked, on
-your plan. So it goes to the provider that already has your prompts. The
-session has no tools, no hooks and none of your MCP servers. The text holds:
-
-- **What happened,** in lines like `claude started turn 1 on "landing".`
-- **What the turn was about:** the first 160 characters of your prompt and up
-  to 300 of the agent's last message. At a turn worth words (a long one, a
-  third failure in a row), about 1,500 characters in all, with the agent's own
-  steps and recap.
-- **What you said to Boop** while you held its button, cut to 300 characters.
-- **Plain facts of your day:** that you're on a call, the kind of app in front,
-  how many messages came, that a meeting runs, the weather.
-- **Boop itself:** its personality, its mood, the notes in `MEMORY.md` and the
-  last days' moods, with any words of yours they quote.
-
-Anything shaped like a key or a password is taken out first, and code is left
-out. Boop keeps the text of your prompts in neither its transcript nor its
-memory. It keeps only its reading (a fix, frustrated, in a sentence) and up to
-three short phrases, such as "still broken".
-
-### The dream
-
-While Boop sleeps, it asks your agent tool one question: to write its memory
-again. It uses the tool Boop thinks with, or in Standard the first it finds, on
-your plan and on that tool's biggest model. It runs with no tools and no
-hooks, and never while a turn of yours runs. With no agent tool, nothing is
-asked, and the memory stays as it is.
-
-### The world, the weather and bug reports
-
-- **The world** tells your buddy apart by a random id and key, and nothing
-  about you. It sees no name of yours, project, code or words. Switch it off
-  and the server deletes your buddy, as soon as it can be reached. Otherwise it
-  forgets your buddy 30 days after the last time it was sent
-  ([internal/world/README.md](internal/world/README.md)).
-- **The weather** request names only Boop, with no account and no cookie.
-  Open-Meteo sees your IP address, as any site does. The guess is the city
-  the world's server sees your IP address in, and the server doesn't keep it.
-  Type your own under "What Boop knows about you"; empty, it's the guess again.
-- **A bug report** (Settings, or ⌘B in the popover) is a zip made on your Mac.
-  Boop shows it in Finder and opens an email for you to attach it to. It holds
-  what you wrote, Boop's logs, settings and memory, macOS's crash reports for
-  Boop, and three days of what Boop saw: project folder names, tool names,
-  short phrases from your prompts, and what you said to Boop. It holds no key,
-  no password and none of your files.
-
-### What stays, and how to forget it
-
-Boop's memory is in `~/Library/Application Support/Boop`: `MEMORY.md`, the
-day's notes, and two files of counts that nothing sends. `Boop --counts`
-prints a summary with no words, which you may choose to send.
-
-**Forget** clears You, Your work and Recently, with everything they came from:
-what you said, your hours, your threads and the notes. You and Boop stays, as
-do plain counts of your care and your time here. The transcript is not memory.
-It stays for two weeks.
+[What leaves your Mac](documentation/product.md#privacy) has every destination,
+exactly what it gets, how to stop it, and how to make Boop forget.
 
 ## Uninstall
 
-In Boop's Settings, under App, choose **Uninstall…**. Boop takes its
+In Boop's Settings, under More, choose **Uninstall**. Boop takes its
 hooks out of Claude Code and Codex (unless another installed app needs
 them), stops opening at login, moves
 `Boop.app` to the Trash and quits. Its memory stays in
@@ -266,9 +212,13 @@ useful on its own:
 
 ## Learn more
 
-- **[The wiki](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/wiki.html)**:
-  the whole project on one page: what Boop is for, how it behaves, the
-  screen's design rules, how it is built, and where it stands.
+- **[What to expect from Boop](documentation/product.md)**: how it behaves,
+  what you see, what it notices and what leaves your Mac
+  ([as a designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/product.html)).
+- **[How Boop is built](documentation/architecture.md)**: an event followed to
+  the screen, and the decisions behind it
+  ([as a designed page](https://htmlpreview.github.io/?https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/documentation/architecture.html)).
+- **[documentation/](documentation/README.md)**: every other reference.
 - **[characters/CHARACTER.md](characters/CHARACTER.md)**: what a
   character pack holds.
 - **[characters/DEMOS.md](characters/DEMOS.md)**: how to write and

@@ -1,0 +1,22 @@
+{
+  "name": "Tests first: the first green is news, the next ones are routine",
+  "area": "checks",
+  "case": "Claude writes each test first, so it's red, then makes it green, four times over. The first green gets a real Moment. The ones after it are a small face. One that took three tries is news again.",
+  "always": true,
+  "why": "MomentRule.size: a fix is medium the turn's first time, or after hardFrom failures",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "build the parser, tests first"},
+    {"event": "command", "at": "1m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "2m", "topic": "tests", "failed": false, "expect": {"intensity": "medium"}},
+    {"event": "command", "at": "4m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "5m", "topic": "tests", "failed": false, "expect": {"intensity": "small", "said": "none"}},
+    {"event": "command", "at": "7m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "8m", "topic": "tests", "failed": false, "expect": {"intensity": "small", "said": "none"}},
+    {"event": "command", "at": "10m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "11m", "topic": "tests", "failed": false, "expect": {"intensity": "small", "said": "none"}},
+    {"event": "command", "at": "14m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "15m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "16m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "18m", "topic": "tests", "failed": false, "expect": {"intensity": "medium"}}
+  ]
+}

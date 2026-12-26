@@ -5,32 +5,25 @@ import XCTest
 @testable import BoopKit
 
 final class CrewTests: XCTestCase {
-    func testWorkSoundsFollowTalkHushAndMuteEvenWithoutDeskChanges() throws {
+    func testWorkSoundsFollowTalkHushAndMute() {
         let rig = CoreRig()
-        func snapshot(_ talk: Talk = .normal) -> CrewSnapshot {
-            var desks = rig.core.crew(at: rig.now)
-            desks.workSoundsAllowed = rig.core.allowsWorkSounds(for: desks, talk: talk, at: rig.now)
-            return desks
+        func allowed(_ talk: Talk = .normal) -> Bool {
+            rig.core.allowsWorkSounds(for: rig.core.crew(at: rig.now), talk: talk, at: rig.now)
         }
-        XCTAssertFalse(snapshot().workSoundsAllowed)
+        XCTAssertFalse(allowed())
         rig.send(.turnStart)
-        let normal = snapshot()
-        XCTAssertTrue(normal.workSoundsAllowed)
-        XCTAssertFalse(snapshot(.quiet).workSoundsAllowed)
-        let data = try JSONEncoder().encode(normal)
-        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertEqual(json["workSoundsAllowed"] as? Bool, true)
+        XCTAssertTrue(allowed())
+        XCTAssertFalse(allowed(.quiet))
         rig.core.quiet(forMs: 500, at: rig.now)
-        XCTAssertEqual(snapshot().rows, normal.rows)
-        XCTAssertNotEqual(snapshot(), normal)
+        XCTAssertFalse(allowed())
         rig.wait(499)
-        XCTAssertFalse(snapshot().workSoundsAllowed)
+        XCTAssertFalse(allowed())
         rig.wait(1)
-        XCTAssertTrue(snapshot().workSoundsAllowed)
+        XCTAssertTrue(allowed())
         _ = rig.core.setVolume(0, at: rig.now)
-        XCTAssertFalse(snapshot().workSoundsAllowed)
+        XCTAssertFalse(allowed())
         _ = rig.core.setVolume(1, at: rig.now)
-        XCTAssertTrue(snapshot().workSoundsAllowed)
+        XCTAssertTrue(allowed())
     }
 
     func testWorkSoundsPauseForCallsListeningAttentionAndANapButNotAbsence() {
@@ -194,8 +187,7 @@ final class CrewTests: XCTestCase {
         XCTAssertEqual(asking.rows.prefix(2).map(\.id), [start.rows[9].id, start.rows[1].id])
         XCTAssertEqual(asking.rows.first?.request, rig.state.attn?.id)
         XCTAssertEqual(rig.state.attn?.more, 1)
-        XCTAssertEqual(rig.state.pips.map(\.kind).filter { "qp".contains($0) }.sorted(), ["p", "q"], "the requests' pips are among the six")
-        XCTAssertEqual(rig.state.pipIds, rig.state.pipIds.sorted(), "in the order Boop first saw them")
+        XCTAssertEqual(rig.state.pips.map(\.kind).filter { "qp".contains($0) }.sorted(), ["p", "q"], "the requests have a place")
         let request = asking.rows[1]
         rig.send(.activity, session: "s10", tool: "AskUserQuestion", failed: false)
         XCTAssertEqual(rig.core.crew(at: rig.now).rows.first, request)
@@ -246,6 +238,7 @@ final class CrewTests: XCTestCase {
 
     func testReplayAndStrayStopsNeverProduceFinishes() {
         let rig = CoreRig()
+        rig.coreAlone = true
         rig.core.replay(rig.event(.turnStart))
         rig.core.replay(rig.event(.turnEnd))
         rig.send(.turnEnd)

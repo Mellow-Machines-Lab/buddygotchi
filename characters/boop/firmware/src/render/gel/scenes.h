@@ -1,9 +1,9 @@
 #pragma once
-#include <cstring>
-#include <vector>
 #include "render/gel/acting.h"
 #include "render/gel/finish.h"
 #include "render/gel/router.h"
+#include <cstring>
+#include <vector>
 namespace render::gel {
 // The recipe table's rows (slime::kRecipes): each state's, which a state
 // the Mac no longer sends shares with the one that stands in for it
@@ -151,7 +151,6 @@ struct Scenes {
     AttnKind kind = AttnKind::kNone;
     bool known = false;
   } alertProp;
-  F listeningPulse = q(.5);
   // The tags on and how long the look has shown (Engine::setOccasion).
   uint32_t when = 0, lookMs = 0;
   // The bit the recipe playing carries for acting (a gesture's, a
@@ -171,10 +170,9 @@ struct Scenes {
   F recovery() const {
     return !std::strcmp(phase, "recover")   ? smooth((recipe.duration - ageMs) / 480)
            : !std::strcmp(phase, "sustain") ? F(0)
-                                             : F(1);
+                                            : F(1);
   }
   F entry() const { return smooth(ageMs / 240); }
-  F focus() const { return q(.5) + q(.5) * sin(clamp(ageMs / recipe.duration, 0, 1) * pi * 2 * recipe.focus); }
   // A prop's drawn opacity: its ramp.
   F visible(Prop prop, T time) const { return slots[prop].ramp.value(time); }
 

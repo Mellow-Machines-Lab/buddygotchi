@@ -57,7 +57,8 @@ const hosted::Board::Picture& picture() { return board ? board->hosted().picture
 
 extern "C" {
 
-// Before power-on: BOOP_SIM_ID (sim_hal.h), and BOOP_SIM_FROZEN for a board
+// Before power-on: BOOP_SIM_ID (sim_hal.h), BOOP_SIM_BARE for one that
+// draws Boop alone (Device::bare), and BOOP_SIM_FROZEN for a board
 // as the Mac's own simulator starts one (main.cpp): its clock at 0, moved
 // only by dbg.* lines, its boot ID 0, so a scenario plays on it the same
 // every run (`boopctl mirror` checks its shots against the Mac's).
@@ -75,10 +76,11 @@ EMSCRIPTEN_KEEPALIVE void sim_power(int on) {
   if (!on) return;
   parts.clear();
   const bool frozen = std::getenv("BOOP_SIM_FROZEN") != nullptr;
-  board = std::make_unique<Board>(said, frozen,
-                                  frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1);
+  board = std::make_unique<Board>(
+      said, frozen, frozen ? 0 : (uint32_t(emscripten_get_now() * 1000) ^ ++boots << 24) | 1, /*speaks=*/true);
   speaker = std::make_unique<PullSpeaker>(board->hal());
   board->hal().speaker = speaker.get();
+  board->hosted().device().bare(std::getenv("BOOP_SIM_BARE") != nullptr);
   board->setCard(card.bytes.empty() ? nullptr : &card, out);
 }
 
@@ -103,6 +105,11 @@ EMSCRIPTEN_KEEPALIVE int sim_height() { return picture().height; }
 // null for none.
 EMSCRIPTEN_KEEPALIVE int sim_usb(const char* text) { return board ? board->hosted().usb(text, std::strlen(text)) : 0; }
 EMSCRIPTEN_KEEPALIVE const char* sim_usb_out() { return said.take(); }
+
+// What its face is doing to pass the time (app::Device::passing), or null,
+// and whether Boop is all there is on its screen (Device::alone): for the Mac window, which shows Boop close up.
+EMSCRIPTEN_KEEPALIVE const char* sim_passing() { return board ? board->hosted().device().passing() : nullptr; }
+EMSCRIPTEN_KEEPALIVE int sim_alone() { return !board || board->hosted().device().alone(); }
 
 // The page's inputs (Board::input).
 EMSCRIPTEN_KEEPALIVE void sim_input(const char* line) {

@@ -11,7 +11,6 @@ final class EvalTests: XCTestCase {
 
     /// Boop's eval scenarios, which these tests read: Boop's pack's own.
     static func scenarios() throws -> URL {
-        try requirePack("boop")
         return CharacterPack.active.directory.appendingPathComponent("evals")
     }
 
@@ -72,12 +71,10 @@ final class EvalTests: XCTestCase {
         XCTAssertEqual(result.checks.count, 4)
         XCTAssertTrue(result.passed, result.checks.filter { !$0.passed }.map(\.summary).joined(separator: "\n"))
         XCTAssertEqual(result.checks[0].mood, "cross", "a failed check: cross")
-        // The third failed check in a row: the upset skit, which says its
-        // plain words or an upset sentence in a face that has no swear.
+        // The third failed check in a row: the upset skit's line.
         let said = try XCTUnwrap(result.checks[2].said)
-        let signs = RuntimeTests.steering.signs
-        XCTAssertTrue(Take.lines(for: "upset", signs: signs).contains { $0.text == said
-            && $0.kind != .swear && $0.moods.contains("determined") }, "determined's: \(said)")
+        XCTAssertTrue(Recording.saying(.failed).contains { $0.text == said
+            && $0.moods.contains("determined") }, "determined's: \(said)")
         XCTAssertEqual(result.checks[2].mood, "focused")
         XCTAssertEqual(result.checks[3].mood, "proud", "2 minutes after the last failure: no rule holds a mood")
         let last = try XCTUnwrap(states.all.last)
@@ -129,13 +126,13 @@ final class EvalTests: XCTestCase {
             .run(try Scenario(file: Self.fixtures.appendingPathComponent("27-agent-gives-up.json")))
         XCTAssertTrue(states.all.first?.contains("\nYou asked claude on \"landing\" for a fix, in a few words.") == true, states.all.first ?? "no pass")
         XCTAssertFalse(states.all.joined().contains("fix the login redirect"), "the prompt's words never reach the brain")
-        XCTAssertTrue(states.all.last?.contains(#"\#nclaude finished turn 1 on "landing": done, a long turn, no tool calls, giving up, saying it couldn't finish.\#n  Its words: "I'm stuck"."#) == true,
+        XCTAssertTrue(states.all.last?.contains(#"\#nclaude finished turn 1 on "landing": done, a long turn, 1 tool call, giving up, saying it couldn't finish.\#n  Its words: "I'm stuck"."#) == true,
                       states.all.last ?? "no pass")
         XCTAssertFalse(states.all.joined().contains("login working"), "nor the message's")
         for (json, why) in [(#"{"name":"n","case":"c","why":"w","steps":[{"event":"pokes","at":"0s","prompt":"hi","expect":{"react":"none"}}]}"#, "step 1: prompt is only"),
                             (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn failed","at":"0s","message":"hi","expect":{"react":"none"}}]}"#, "step 1: message is only"),
                             (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn finished","at":"0s","reading":{"kind":"done"},"expect":{"react":"none"}}]}"#, "step 1: a finish's reading is its message's"),
-                            (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn finished","at":"0s","message":"ok","reading":{"kind":"fix"},"expect":{"react":"none"}}]}"#, "kind is one of done, stuck")] {
+                            (#"{"name":"n","case":"c","why":"w","steps":[{"event":"turn finished","at":"0s","message":"ok","reading":{"kind":"fix"},"expect":{"react":"none"}}]}"#, "kind is one of done, partly, stuck")] {
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("bad-note-\(UUID().uuidString).json")
             try Data(json.utf8).write(to: file)
             defer { try? FileManager.default.removeItem(at: file) }
@@ -404,13 +401,18 @@ final class EvalTests: XCTestCase {
     /// first of each `expect` set). What it checks is everything but the brain:
     /// that each step wakes the brain as it says, that the moods it expects
     /// are offered, and the whole-run checks a run can fail without the brain.
+    /// And no event gets two Moments (`OneMomentTests`).
     func testEveryScenarioPassesWithTheExpectBrain() async throws {
         // Side by side: each run has a core, a view and a clock of its own.
         let steering = RuntimeTests.steering
         let failures = try await withThrowingTaskGroup(of: String?.self) { group in
             for scenario in try Scenario.load(directory: try Self.scenarios()) {
                 group.addTask {
-                    let result = try await Eval(brain: ExpectBrain(), steering: steering).run(scenario)
+                    var eval = Eval(brain: ExpectBrain(), steering: steering)
+                    let had = OneMomentTests.Had()
+                    eval.onMoment = { _, m in had.take(m) }
+                    let result = try await eval.run(scenario)
+                    if !had.twice.isEmpty { return "\(scenario.file): two Moments about events \(had.twice)" }
                     return result.passed ? nil : "\(scenario.file):\n" + (result.checks.filter { !$0.passed }.map(\.summary)
                         + result.runChecks.filter { !$0.passed }.map(\.summary)).joined(separator: "\n")
                 }

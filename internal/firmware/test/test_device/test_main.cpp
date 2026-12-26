@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <memory>
 #include <cstring>
 #include <string>
@@ -17,6 +18,7 @@
 #include <vector>
 
 #include "app/device.h"
+#include "app/touch_map.h"
 #include "linkkit/codec.h"
 #include "linkkit/kit.h"
 #include "linkkit/line_reader.h"
@@ -53,9 +55,6 @@ struct FakeHal : app::Hal {
   }
   bool lifted = false;  // the panel says the finger lifted, once
   bool touchLifted() override { return std::exchange(lifted, false); }
-  app::TouchCal cal;
-  void setTouchCal(const app::TouchCal& c) override { cal = c; }
-  app::TouchCal touchCal() override { return cal; }
   bool packOk = false;  // dbg.card's `end` swaps a voice file in
   bool copyEnd(uint32_t, uint32_t, const char*& why) override { return why = "no card", packOk; }
   voice::Stream* speech = nullptr;  // the board's ring for the Mac's speech; none in the simulator
@@ -200,103 +199,28 @@ static void test_ping_reports_version_and_link() {
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   r.usbLine("{\"t\":\"dbg.ping\"}");
   TEST_ASSERT_TRUE(has(r.usb.text, "\"link\":\"usb\""));
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"w\":320,\"h\":240"));  // the screen, for boopctl calibrate
 }
 
-static void test_touch_calibration_maps_raw_to_screen() {
-  // Raw y runs 250 → 3750 across the width, raw x 3800 → 300 down the height.
-  app::TouchCal c;
-  c.bx = int32_t(320.0 / 3500 * 65536), c.cx = int32_t(-250 * 320.0 / 3500 * 65536);
-  c.ay = int32_t(-240.0 / 3500 * 65536), c.cy = int32_t(3800 * 240.0 / 3500 * 65536);
-  int x, y;
-  c.map(3800, 250, x, y);
-  TEST_ASSERT_INT_WITHIN(1, 0, x);
-  TEST_ASSERT_INT_WITHIN(1, 0, y);
-  c.map(2050, 2000, x, y);
-  TEST_ASSERT_INT_WITHIN(1, 160, x);
-  TEST_ASSERT_INT_WITHIN(1, 120, y);
-  c.map(0, 4095, x, y);  // past the edge: clamped to the screen
-  TEST_ASSERT_EQUAL(319, x);
-  TEST_ASSERT_EQUAL(239, y);
-}
-
-// Pins the AMOLED's default map: a finger on the panel lands on the canvas
+// Pins the AMOLED's touch map: a finger on the panel lands on the canvas
 // pixel the face drew there. The gel draws canvas (x, y) at surface
 // (x · 502 / 320, y · 410 / 240), and the surface is turned onto the
 // 410 × 502 panel its top on the left: panel (sy, 501 - sx).
-static void test_the_default_touch_map_is_the_whole_panels() {
+static void test_the_touch_map_is_the_whole_panels() {
   for (const bool left : {true, false}) {
-    const app::TouchCal c = app::wholePanelTouchCal(410, 502, left);
-    TEST_ASSERT_TRUE(c.valid);
     const int points[][2] = {{0, 0}, {319, 239}, {160, 120}, {20, 200}, {300, 30}};
     for (const auto& p : points) {
       const int sx = p[0] * 502 / 320, sy = p[1] * 410 / 240;
       const int rx = left ? sy : 409 - sy, ry = left ? 501 - sx : sx;
       int x, y;
-      c.map(rx, ry, x, y);
+      app::canvasPixelAt(rx, ry, 410, 502, left, x, y);
       TEST_ASSERT_INT_WITHIN(1, p[0], x);
       TEST_ASSERT_INT_WITHIN(1, p[1], y);
     }
+    int x, y;
+    app::canvasPixelAt(5000, -5000, 410, 502, left, x, y);  // off the panel: kept on the canvas
+    TEST_ASSERT_EQUAL(left ? 319 : 0, x);
+    TEST_ASSERT_EQUAL(left ? 239 : 0, y);
   }
-}
-
-// A calibration is kept with the screen it was fitted on; one fitted on
-// another screen (the portrait build's) or another rotation is ignored.
-static void test_saved_touch_calibration_must_match_the_screen() {
-  app::TouchCal c;
-  c.ax = 11, c.bx = 22, c.cx = 33, c.ay = 44, c.by = 55, c.cy = 66, c.valid = true;
-  app::SavedTouchCal saved = app::saveTouchCal(c, 1);
-  TEST_ASSERT_EQUAL(320, saved.w);
-  TEST_ASSERT_EQUAL(240, saved.h);
-  app::TouchCal out;
-  TEST_ASSERT_TRUE(app::loadTouchCal(&saved, sizeof(saved), 1, out));
-  TEST_ASSERT_EQUAL(11, out.ax);
-  TEST_ASSERT_EQUAL(66, out.cy);
-  TEST_ASSERT_TRUE(out.valid);
-
-  app::TouchCal none;
-  TEST_ASSERT_FALSE(app::loadTouchCal(&saved, sizeof(saved), 3, none));  // kRotation flipped since
-  TEST_ASSERT_FALSE(none.valid);
-  app::SavedTouchCal portrait = saved;
-  portrait.w = 240, portrait.h = 320, portrait.rotation = 0;
-  TEST_ASSERT_FALSE(app::loadTouchCal(&portrait, sizeof(portrait), 1, none));
-  // The portrait build stored the bare map, with no screen: a different size.
-  TEST_ASSERT_FALSE(app::loadTouchCal(&c, sizeof(c), 1, none));
-  TEST_ASSERT_FALSE(app::loadTouchCal(&saved, 0, 1, none));
-  TEST_ASSERT_FALSE(app::loadTouchCal(nullptr, sizeof(saved), 1, none));
-  app::SavedTouchCal cleared = app::saveTouchCal(app::TouchCal{}, 1);
-  TEST_ASSERT_FALSE(app::loadTouchCal(&cleared, sizeof(cleared), 1, none));
-  TEST_ASSERT_FALSE(none.valid);
-}
-
-static void test_touchcal_sets_reads_and_clears() {
-  Rig r;
-  r.usbLine("{\"t\":\"dbg.touchcal\"}");
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"cal\":null"));
-  r.usbLine("{\"t\":\"dbg.touchcal\",\"set\":[-4494,0,15630336,0,5991,-1497965]}");
-  TEST_ASSERT_TRUE(r.hal.cal.valid);
-  TEST_ASSERT_EQUAL(-4494, r.hal.cal.ax);
-  TEST_ASSERT_EQUAL(-1497965, r.hal.cal.cy);
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"cal\":[-4494,0,15630336,0,5991,-1497965]"));
-  r.usbLine("{\"t\":\"dbg.touchcal\",\"clear\":true}");
-  TEST_ASSERT_FALSE(r.hal.cal.valid);
-}
-
-static void test_pattern_target_draws_a_cross() {
-  Rig r;
-  r.usbLine("{\"t\":\"dbg.pattern\",\"target\":[20,220]}");  // bottom left, as boopctl calibrate puts it
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(20, 220));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(29, 220));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(20, 211));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(20, 229));
-  TEST_ASSERT_EQUAL(render::kBlack, r.at(40, 200));
-  TEST_ASSERT_EQUAL(render::kBlack, r.at(160, 120));
-  r.usbLine("{\"t\":\"dbg.pattern\",\"target\":[300,20]}");  // top right
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(300, 20));
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(310, 20));
-  TEST_ASSERT_EQUAL(render::kBlack, r.at(20, 220));
-  r.usbLine("{\"t\":\"dbg.pattern\",\"target\":[2147483647,-9]}");  // off the screen: kept on it
-  TEST_ASSERT_EQUAL(render::kAmber, r.at(319, 0));
 }
 
 static void test_debug_is_ignored_over_ble() {
@@ -317,7 +241,6 @@ static int count(const std::string& s, const char* needle) {
 // pack it was built with, which the Mac checks, why it last restarted,
 // and fits in 512 bytes.
 static void test_hello_on_the_first_message_and_every_minute() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.hal.real = 1000;
   r.kit.connected();
@@ -580,6 +503,36 @@ static void test_the_nose_on_a_named_finish_is_a_tap() {
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
 }
 
+// A touch Boop felt in the Mac's window comes in the state, by its number:
+// the board reacts to each once, and tells nobody. One there before the
+// board first heard the Mac isn't new.
+static void test_a_touch_felt_in_another_window_plays_here_once() {
+  const auto felt = [](int n, const char* as) {
+    return "{\"t\":\"state\",\"touch\":{\"n\":" + std::to_string(n) + ",\"as\":\"" + as + "\"}}";
+  };
+  const auto shows = [](Rig& r) {
+    r.usb.text.clear();
+    r.usbLine("{\"t\":\"dbg.state\"}");
+    return r.usb.text;
+  };
+  Rig old;
+  old.usbLine(felt(7, "tap").c_str());
+  TEST_ASSERT_FALSE(has(shows(old), "\"poked\""));
+
+  Rig r;
+  r.usbLine("{\"t\":\"state\"}");
+  r.usb.text.clear();
+  r.usbLine(felt(1, "tap").c_str());
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
+  TEST_ASSERT_TRUE_MESSAGE(has(shows(r), "\"poked\""), r.usb.text.c_str());
+  r.usbLine("{\"t\":\"dbg.clock\",\"step\":8000}");
+  r.usbLine(felt(1, "tap").c_str());  // the keepalive says it again
+  TEST_ASSERT_FALSE(has(shows(r), "\"poked\""));
+  r.usbLine(felt(2, "stroke").c_str());
+  TEST_ASSERT_TRUE_MESSAGE(has(shows(r), "\"gesture\""), r.usb.text.c_str());
+  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"gesture\""));
+}
+
 // While a finish shows, a touch under 400 ms opens
 // its thread, whatever the classifier calls it, a quick stroke on the body
 // too; a slow stroke stays a stroke; away from a finish every one stays a
@@ -743,6 +696,25 @@ static void test_a_press_that_bounces_is_one_poke() {
     r.usbLine("{\"t\":\"dbg.state\"}");
     TEST_ASSERT_TRUE(has(r.usb.text, "\"was\":\"bounce\""));
   }
+  {  // The slowest it went: four taps' worth, let go 400 ms apart.
+    Rig r;
+    rig(r);
+    for (uint32_t from = 0; from <= 1200; from += 400) press(r, 160, 100, from, from + 120);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count(r.usb.text, tap), r.usb.text.c_str());
+  }
+  // A finger that jabs 0.2 to 0.38 s apart goes on past a press's bounces
+  // (TouchGesture::kBounces): from there each jab is a tap, those just past
+  // kBounceMs too, until it rests.
+  for (const uint32_t apart : {200u, 250u, 300u, 350u, 380u}) {
+    Rig r;
+    rig(r);
+    for (uint32_t i = 0; i < 10; ++i) press(r, 160, 100, i * apart, i * apart + 70);
+    TEST_ASSERT_GREATER_OR_EQUAL_INT_MESSAGE(7, count(r.usb.text, tap), r.usb.text.c_str());
+    const int jabs = count(r.usb.text, tap);
+    press(r, 160, 100, 6000, 6060);  // rested: a firm press again, one poke
+    press(r, 160, 100, 6200, 6260);
+    TEST_ASSERT_EQUAL_INT(jabs + 1, count(r.usb.text, tap));
+  }
   {  // On the nose: one boop, and nothing of the bounces.
     Rig r;
     rig(r);
@@ -806,7 +778,6 @@ static void test_a_touch_ends_while_the_clock_is_frozen() {
 // 400 ms, with listening on screen at once, and talk_off on release, with
 // no tap. Listening then waits for the reply.
 static void test_a_physical_hold_is_push_to_talk() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\"}");
   r.usbLine("{\"t\":\"dbg.clock\",\"run\":true}");
@@ -1148,13 +1119,13 @@ static void test_needs_you_shows_and_alerts_once() {
   r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":150000}");
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"attn\":{\"agent\":\"codex\",\"project\":\"site\",\"id\":5}}");
   TEST_ASSERT_EQUAL_STRING("150000", alertOf(r).c_str());
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"attn\":{\"agent\":\"codex\",\"project\":\"site\",\"name\":\"\",\"more\":0,\"id\":5}"));
+  TEST_ASSERT_TRUE(has(r.usb.text, "\"attn\":{\"agent\":\"codex\",\"project\":\"Site\",\"name\":\"\",\"more\":0,\"id\":5}"));
   // The thread's name, when the Mac sends one, is read and shown back; a
   // new name alone is the same needs-you, and doesn't alert again.
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"attn\":{\"agent\":\"codex\",\"project\":\"site\",\"name\":\"Fix the hero\",\"id\":5}}");
   TEST_ASSERT_EQUAL_STRING("150000", alertOf(r).c_str());
   r.usbLine("{\"t\":\"dbg.state\"}");
-  TEST_ASSERT_TRUE(has(r.usb.text, "\"project\":\"site\",\"name\":\"Fix the hero\""));
+  TEST_ASSERT_TRUE(has(r.usb.text, "\"project\":\"Site\",\"name\":\"Fix the hero\""));
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"approve\""));  // none said, none shown back
   // What it asks of you (`attn.kind`) is read and shown back, and an
   // unknown kind is none; the kind alone is the same needs-you.
@@ -1246,7 +1217,6 @@ static void test_no_app_after_30s_of_silence() {
 // An animation plays its loops, then ends; a newer one
 // replaces it.
 static void test_reaction_plays_then_ends_and_a_new_one_replaces_it() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   r.usbLine("{\"t\":\"do\",\"name\":\"wake_up\",\"play\":\"now\"}");
@@ -1332,7 +1302,6 @@ static void test_reset_forgets_the_mac_and_freezes_at_0() {
 // device doesn't have and the old syllable fields are still a `say`, but
 // play nothing.
 static void test_say_reaches_the_player() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":7}");
   r.usbLine("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"say\":{\"take\":\"phrase.setback.aw-nuts__sad\"}}}");
@@ -1384,7 +1353,6 @@ static void test_a_face_on_its_own_plays_and_ends() {
 // dbg.state reports as `expr` while it plays; an unknown one is ignored,
 // and the `say` plays as usual.
 static void test_a_reaction_carries_its_expression() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"dbg.clock\",\"freeze\":0}");
   r.usbLine("{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\"}");
@@ -1430,7 +1398,6 @@ static void test_a_reaction_carries_its_expression() {
 }
 
 static void test_a_say_on_its_own_plays() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"working\"}");
   r.usbLine("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"say\":{\"take\":\"word.success.done__happy\"}}}");
@@ -1458,7 +1425,6 @@ static void test_a_say_on_its_own_plays() {
 }
 
 static void test_mute_and_needs_you_keep_it_silent() {
-  NEEDS_VOICE_PACK();
   const char* states[] = {
       "{\"t\":\"state\",\"base\":\"idle\",\"vol\":0}",
       "{\"t\":\"state\",\"base\":\"idle\",\"attn\":{\"agent\":\"claude\",\"project\":\"x\"}}",
@@ -1493,7 +1459,6 @@ static void test_mute_and_needs_you_keep_it_silent() {
 // A `say` playing when something starts needing you is
 // hushed, and needs you's own sounds, all alerts, play in its place.
 static void test_needs_you_hushes_a_say_for_its_alert() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   r.usbLine("{\"t\":\"do\",\"name\":\"react\",\"play\":\"now\",\"args\":{\"say\":{\"take\":\"word.success.done__happy\"}}}");
@@ -1511,7 +1476,6 @@ static void test_needs_you_hushes_a_say_for_its_alert() {
 // is over, on the link it came in on, saying how: done, cut and why, or
 // skipped and why. Muting doesn't stop it. A reaction with no `id` gets none.
 static void test_a_reaction_with_an_id_is_answered_when_it_ends() {
-  NEEDS_VOICE_PACK();
   Rig r;
   // Idle's second variation, a long loop (`variant`).
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
@@ -1599,7 +1563,6 @@ static void test_messages_over_512_bytes_are_dropped() {
 // plays at it. However far out (past an int's range too), and a fraction
 // as its whole part; anything but a number reads as the default.
 static void test_volume_is_held_in_range() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":15}");
   r.usbLine("{\"t\":\"dbg.state\"}");
@@ -1819,7 +1782,6 @@ static void test_only_the_reply_ends_the_macs_listening() {
 // or "needs you" stops first never plays, and the `say` playing when it
 // arrives stops at once.
 static void test_a_finishs_say_starts_at_its_voice_window() {
-  NEEDS_VOICE_PACK();
   const uint32_t voice = testface::voiceMs(render::Mood::kHappy, render::SceneState::kTaskComplete, 0);
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":5}");
@@ -2019,7 +1981,6 @@ static void test_a_reminder_is_strictly_scoped_and_immediate() {
 }
 
 static void test_a_nudge_belongs_to_one_live_request() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine(kAsking);
   clockAt(r, 2200);
@@ -2056,7 +2017,6 @@ static void test_a_nudge_belongs_to_one_live_request() {
 }
 
 static void test_a_nudge_never_answers_the_mic_or_bypasses_silence() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine(kAsking);
   doLine(r, 1, "listening", "now");
@@ -2102,7 +2062,6 @@ static void test_a_nudge_never_answers_the_mic_or_bypasses_silence() {
 }
 
 static void test_a_nudge_only_accepts_one_take_and_a_positive_request_number() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine(kAsking);
   for (const char* id : {"null", "true", "\"7\"", "7.1", "0", "-1", "2147483648"}) {
@@ -2129,7 +2088,6 @@ static void test_a_nudge_only_accepts_one_take_and_a_positive_request_number() {
 // the clock steps. One whose face holds on rests half a second after its
 // bubble, then the face may be replaced.
 static void test_a_reaction_waits_for_the_say_before_it() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // a long loop for the face to hold
   r.usbLine("{\"t\":\"dbg.look\",\"variant\":2}");
@@ -2167,7 +2125,6 @@ static void test_a_reaction_waits_for_the_say_before_it() {
 // Mac left before LinkKit), so the next reaction takes over then, and not
 // at the bubble's last millisecond.
 static void test_the_next_reaction_waits_half_a_second_after_a_bubble() {
-  NEEDS_VOICE_PACK();
   TEST_ASSERT_EQUAL_UINT32(500, app::Device::kReactGapMs);
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // a long loop for the face to hold
@@ -2206,7 +2163,7 @@ static void test_a_reaction_holds_up_its_sign() {
   clockAt(r, 10000);
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 3, "react", "now", "{\"sign\":\"still broken after all that\"}");
-  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"still broken..\""));
+  TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"still broken\xE2\x80\xA6\""));
   doLine(r, 4, "react", "now", "{\"sign\":\"caf\xC3\xA9\\nna\xC3\xAFve \xC2\xB7 \xE2\x9C\x93\"}");
   TEST_ASSERT_TRUE(has(stateOf(r), "\"sign\":\"cafe naive \xC2\xB7 ?\""));
   // Not a string, or nothing but spaces: no sign, and nothing to play.
@@ -2236,7 +2193,6 @@ static void test_a_notice_plays_through() {
 // The brain's finish never rests: the next reaction waits
 // until it's over, and one that has waited longer than its ttl is late.
 static void test_a_finish_plays_until_it_ends() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 1, "task_complete", "next", "{\"outcome\":\"success\",\"variant\":1}");
@@ -2260,7 +2216,6 @@ static void test_a_finish_plays_until_it_ends() {
 // `say`, nor the half second after its bubble: it's skipped busy. Over the
 // face held after that it plays, and that reaction is done.
 static void test_a_rules_reaction_never_cuts_a_say() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // a long loop for the face to hold
   r.usbLine("{\"t\":\"dbg.look\",\"variant\":2}");
@@ -2350,7 +2305,6 @@ static void test_refused_reactions_say_why() {
 // the reactions waiting (they'd end it) with why `mic_on`; BOOT's also
 // cuts the one playing, as a tap does, and the Mac's replaces it.
 static void test_the_mic_drops_the_reactions_waiting() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 1, "react", "next", kGo);
@@ -2376,7 +2330,6 @@ static void test_the_mic_drops_the_reactions_waiting() {
 // alone: it starts once the press cuts the one playing and, a
 // reply, ends the listening, as the app's own queued reply did before.
 static void test_a_tools_press_drops_only_usbs_waiting_reactions() {
-  NEEDS_VOICE_PACK();
   Rig r;
   const char* react = "{\"t\":\"do\",\"id\":%d,\"name\":\"react\",\"play\":\"next\",\"args\":{\"say\":{\"take\":\"word.success.done__happy\"}}}";
   char line[160];
@@ -2403,7 +2356,6 @@ static void test_a_tools_press_drops_only_usbs_waiting_reactions() {
 // it `cut`, `tap`, once nothing of it plays; the next reaction waiting then
 // plays.
 static void test_a_tap_cuts_the_holders_animation() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");
   doLine(r, 1, "task_complete", "next", "{\"outcome\":\"success\",\"variant\":1}");
@@ -2423,7 +2375,6 @@ static void test_a_tap_cuts_the_holders_animation() {
 // id the device still holds from the launch before. That launch is gone:
 // its call is forgotten, unanswered, and the new one's end is its own.
 static void test_a_new_launchs_reaction_is_its_own() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\"}");  // the idle design's clock from 0
   clockAt(r, 1000);
@@ -3132,9 +3083,10 @@ static void test_the_pointer_and_the_newest_tags_are_read() {
 
 namespace {
 
-std::unique_ptr<render::Face> invitingFace(bool draws) {
+std::unique_ptr<render::Face> invitingFace(bool draws, bool lines) {
   auto f = std::make_unique<testface::WrappedFace>();
   f->invites = draws;
+  f->lines = lines;
   return f;
 }
 
@@ -3147,7 +3099,8 @@ struct InviteRig {
   app::Device dev;
   linkkit::Kit kit{hal, dev, true};
   uint32_t t = 0;
-  explicit InviteRig(bool draws = true, const char* mac = kIdle) : dev(hal, px.data(), invitingFace(draws)), state(mac) {
+  explicit InviteRig(bool draws = true, const char* mac = kIdle, bool lines = false)
+      : dev(hal, px.data(), invitingFace(draws, lines)), state(mac) {
     kit.setOut(linkkit::Link::kUsb, &usb);
     line("{\"t\":\"dbg.clock\",\"freeze\":0}");
     line(state);
@@ -3263,11 +3216,27 @@ static void test_an_invite_answered_pays_off_then_ends() {
   TEST_ASSERT_EQUAL_STRING("null", r.stage().c_str());
 }
 
+// A line goes up over the pose, not behind it, where it would be old by its
+// turn: the pose holds, and its touch still pays off. Any other reaction waits.
+static void test_a_line_goes_up_over_an_invite() {
+  InviteRig r(true, InviteRig::kIdle, true);
+  r.runTo(1000);
+  r.doLine(1, "next", kPalm);
+  r.run(kSaid + 500);
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.usb.text.clear();
+  r.doLine(2, "next", "{\"mood\":\"proud\",\"sign\":\"up top! that one took all day\",\"low\":true,\"loops\":1}");
+  r.run(100);
+  TEST_ASSERT_EQUAL(2, r.kit.queue().id);
+  TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
+  r.tap();
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "tap")), r.usb.text.c_str());
+}
+
 // An invite with a `say`: the payoff says that take as the touch lands,
 // its words in the bubble, and the `do` still ends as the payoff does. An
 // id the card hasn't got says nothing.
 static void test_an_invites_payoff_says_its_take() {
-  NEEDS_VOICE_PACK();
   const char* boom = "sentence.payoff.boom__happy";
   for (const bool known : {true, false}) {
     InviteRig r(true, "{\"t\":\"state\",\"base\":\"idle\",\"vol\":7}");
@@ -3291,8 +3260,8 @@ static void test_an_invites_payoff_says_its_take() {
 // No touch: missed as the wait runs out (its `ms`, from the pose), a shrug,
 // then `ended`, and the ask is held. While it's held (kHeldMs at most) a tap
 // pays off late, no `ev tap`; after that a tap is a poke again.
-// An ask held is taken back by the next finished turn, by sleep and by a
-// call; while something needs you it waits unseen, and is back after.
+// An ask held is taken back by a new turn, the next finished one, sleep and
+// a call; while something needs you it waits unseen, and is back after.
 static void test_an_invite_held_is_taken_back() {
   const uint32_t toHeld = kSaid + 4000 + render::InviteShow::kShrugMs + 1000;
   InviteRig r;
@@ -3330,14 +3299,17 @@ static void test_an_invite_held_is_taken_back() {
   n.tap();
   TEST_ASSERT_TRUE_MESSAGE(has(n.usb.text, inviteLine("late", "tap")), n.usb.text.c_str());
 
-  InviteRig z;
-  z.runTo(1000);
-  z.doLine(1, "next", kPalm);
-  z.run(toHeld);
-  z.state = "{\"t\":\"state\",\"base\":\"asleep\",\"vol\":0}";
-  z.line(z.state);
-  z.run(2000);
-  TEST_ASSERT_EQUAL_STRING("null", z.stage().c_str());
+  for (const char* next : {"{\"t\":\"state\",\"base\":\"asleep\",\"vol\":0}",
+                           "{\"t\":\"state\",\"base\":\"working\",\"vol\":0}"}) {
+    InviteRig z;
+    z.runTo(1000);
+    z.doLine(1, "next", kPalm);
+    z.run(toHeld);
+    z.state = next;
+    z.line(z.state);
+    z.run(2000);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("null", z.stage().c_str(), next);
+  }
 }
 
 static void test_an_invite_missed_may_come_late() {
@@ -3529,8 +3501,7 @@ static void test_an_invites_end_names_its_skit_whole() {
 }
 
 // A touch of the other kind is what it is today, and the wait goes on: a
-// stroke on a palm is a stroke; a tap on a lean is a poke; then a stroke
-// answers the lean, as `stroke`.
+// stroke on a palm is a stroke; then a tap answers it, as `tap`.
 static void test_a_touch_of_the_other_kind_passes_through() {
   InviteRig r;
   r.runTo(1000);
@@ -3541,19 +3512,9 @@ static void test_a_touch_of_the_other_kind_passes_through() {
   TEST_ASSERT_TRUE(has(r.usb.text, "{\"t\":\"ev\",\"kind\":\"gesture\",\"did\":\"stroke\"}\n"));
   TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"invite\""));
   TEST_ASSERT_EQUAL_STRING("pose", r.stage().c_str());
-
-  InviteRig q;
-  q.runTo(1000);
-  q.doLine(1, "next", skitWith("lean", "stroke", "purr"));
-  q.run(kSaid + 200);
-  q.usb.text.clear();
-  q.tap();
-  TEST_ASSERT_TRUE(has(q.usb.text, "\"kind\":\"tap\",\"did\":\"poked\""));
-  TEST_ASSERT_EQUAL_STRING("pose", q.stage().c_str());
-  q.usb.text.clear();
-  q.stroke();
-  TEST_ASSERT_TRUE_MESSAGE(has(q.usb.text, inviteLine("answered", "stroke")), q.usb.text.c_str());
-  TEST_ASSERT_FALSE(has(q.usb.text, "\"kind\":\"gesture\""));
+  r.usb.text.clear();
+  r.tap();
+  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "tap")), r.usb.text.c_str());
 }
 
 // A stroke let go fast answers a stroke's invite, in its wait and late: a
@@ -3600,17 +3561,19 @@ static void test_a_fast_stroke_answers_a_stroke() {
   TEST_ASSERT_TRUE_MESSAGE(has(slow.usb.text, inviteLine("answered", "stroke")), slow.usb.text.c_str());
 }
 
-// A tap on a back turned is a pat: it pets it as a stroke does, in its
-// wait and late, with no poke. A tap on a lean is still a poke (above).
-static void test_a_tap_pats_a_back() {
-  InviteRig r;
-  r.runTo(1000);
-  r.doLine(1, "next", skitWith("back", "stroke", "sigh"));
-  r.run(kSaid + 200);
-  r.usb.text.clear();
-  r.tap();
-  TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "stroke")), r.usb.text.c_str());
-  TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
+// A tap where it asks for a stroke, a lean or a back turned, is a pat: it
+// pets it as a stroke does, in its wait and late, with no poke.
+static void test_a_tap_pats_where_it_asks_for_a_stroke() {
+  for (const std::string& ask : {skitWith("lean", "stroke", "purr"), skitWith("back", "stroke", "sigh")}) {
+    InviteRig r;
+    r.runTo(1000);
+    r.doLine(1, "next", ask);
+    r.run(kSaid + 200);
+    r.usb.text.clear();
+    r.tap();
+    TEST_ASSERT_TRUE_MESSAGE(has(r.usb.text, inviteLine("answered", "stroke")), r.usb.text.c_str());
+    TEST_ASSERT_FALSE(has(r.usb.text, "\"kind\":\"tap\""));
+  }
 
   InviteRig q;
   q.runTo(1000);
@@ -3798,6 +3761,25 @@ constexpr const char* kTapped = "\"kind\":\"tap\"";
 
 }  // namespace
 
+// Pins a request that comes while a finger is still pulling the drawer
+// open: it shuts, and the finger, though it goes on up, pulls it no more.
+static void test_a_request_under_a_pull_shuts_the_drawer_for_good() {
+  DrawerRig b;
+  b.touch(160, 232, 160, 72, 800);
+  b.run(300);
+  TEST_ASSERT_GREATER_THAN_INT(100, b.open());
+  b.line("{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"attn\":{\"agent\":\"codex\","
+         "\"project\":\"api\",\"id\":7}}");
+  int before = b.open();
+  for (int i = 0; i < 40; ++i) {
+    b.run(20);
+    const int now = b.open();
+    TEST_ASSERT_LESS_OR_EQUAL_INT_MESSAGE(std::max(before, 0), now, "it opened again under the finger");
+    before = now;
+  }
+  TEST_ASSERT_EQUAL_INT(0, before);
+}
+
 // Pins BOOT on the open drawer: it only shuts it. The Mac hears it closed
 // and no tap, so it opens no thread.
 static void test_boot_only_shuts_the_open_drawer() {
@@ -3851,6 +3833,23 @@ static void test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px() {
   TEST_ASSERT_EQUAL_INT(0, d.count("\"did\":\"pick\""));
   d.run(app::Device::kDrawerMs);
   TEST_ASSERT_EQUAL_INT(0, d.open());
+}
+
+// Pins how a pull starts: once the finger has gone kDrawerPullPx the drawer
+// follows it from there, so its first step is the finger's own, never those
+// 22 px at once.
+static void test_a_pull_starts_with_no_jump() {
+  DrawerRig b;
+  b.hal.touching = true, b.hal.touchX = 160;
+  int before = 0;
+  for (int up = 0; up <= 100; up += 2) {
+    b.hal.touchY = 232 - up;
+    b.run(20);
+    const int now = b.open();
+    TEST_ASSERT_LESS_OR_EQUAL_INT_MESSAGE(2 * 1000 / testface::WrappedFace::kTravel + 1, now - before, "it jumped");
+    before = now;
+  }
+  TEST_ASSERT_GREATER_THAN_INT(400, before);
 }
 
 // Pins the bar (Face::barTop): a touch that starts there, under the desk,
@@ -3924,6 +3923,90 @@ static void test_the_bar_decides_swipe_pull_and_taps() {
     TEST_ASSERT_EQUAL_INT(0, b.count(kOpened));
     TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
   }
+}
+
+// Pins a swipe that starts on an agent in the row and comes back to it: it
+// was a swipe, so it opens nobody.
+static void test_a_swipe_that_comes_back_picks_nobody() {
+  DrawerRig b(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"w0w1i2\",\"pipi\":[31,32,33],"
+      "\"watch\":0}");
+  const int x = testface::StubFace::kItemW / 2;
+  const auto at = [&](int to, int ms) {
+    b.hal.touching = true, b.hal.touchX = to, b.hal.touchY = 230;
+    b.run(uint32_t(ms));
+  };
+  for (const int to : {x, x + 15, x + 30, x + 15, x}) at(to, 40);
+  b.hal.touching = false, b.hal.lifted = true;
+  b.run(200);
+  TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.count("\"did\":\"watch\""), b.usb.text.c_str());
+}
+
+// Pins what a finger is answered with before it lets go. What it presses
+// (Face::press) is told on the next frame: an agent in the row, "+N", the top
+// line, a card, and a row of the open list, lit as a picked one is; and none
+// of it once the finger goes across. A swipe off the body moves the front
+// agent's things wherever it is, not in the bar alone, and starts with no
+// jump; one on the body moves none.
+static void test_a_finger_is_answered_as_it_goes_down() {
+  constexpr const char* kCrew =
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"idle\":1,\"vol\":0,\"pips\":\"i0w1w2\",\"pipi\":[31,32,33],"
+      "\"crewn\":9,\"watch\":1,\"who\":\"claude\"}";
+  const auto down = [](DrawerRig& b, int x, int y) {
+    b.hal.touching = true, b.hal.touchX = x, b.hal.touchY = y;
+    b.run(20);
+  };
+  const auto up = [](DrawerRig& b) {
+    b.hal.touching = false, b.hal.lifted = true;
+    b.run(500);  // past a bounce
+  };
+  using render::Face;
+  const int item = testface::StubFace::kItemW;
+  DrawerRig b(kCrew);
+  const struct {
+    int x, y, what;
+  } presses[] = {{item / 2, 230, 0},
+                 {testface::StubFace::kMoreX + 20, 230, Face::kRowMore},
+                 {20, 10, Face::kRowHead},
+                 {20, 100, Face::kRowNone},
+                 {160, 100, Face::kRowNone}};
+  for (const auto& p : presses) {
+    down(b, p.x, p.y);
+    TEST_ASSERT_EQUAL_INT(p.what, b.face->pressed);
+    up(b);
+    TEST_ASSERT_EQUAL_INT(Face::kRowNone, b.face->pressed);
+    if (p.what == Face::kRowMore) b.touch(160, 10, 160, 10, 60), b.run(1000);  // shuts the list
+  }
+  for (const int y : {10, 100, 230}) {
+    down(b, 20, y);
+    int before = 0;
+    for (int x = 20; x <= 100; x += 4) {
+      down(b, x, y);
+      TEST_ASSERT_LESS_OR_EQUAL_INT(4, b.face->swiped - before);
+      before = b.face->swiped;
+    }
+    TEST_ASSERT_EQUAL_INT(80 - app::Device::kDrawerPullPx, before);
+    TEST_ASSERT_EQUAL_INT(Face::kRowNone, b.face->pressed);
+    up(b);
+    TEST_ASSERT_EQUAL_INT(0, b.face->swiped);
+  }
+  down(b, 100, 100), down(b, 200, 100);
+  TEST_ASSERT_EQUAL_INT(0, b.face->swiped);
+  up(b);
+
+  DrawerRig c(
+      "{\"t\":\"state\",\"base\":\"working\",\"busy\":2,\"vol\":0,\"card\":{\"a\":1,\"k\":\"s\",\"t\":\"fixing\",\"d\":"
+      "\"2 of 5\",\"at\":[1,2]}}");
+  c.run(1000);
+  down(c, 160, 175);
+  TEST_ASSERT_EQUAL_INT(Face::kPressCard, c.face->pressed);
+
+  DrawerRig d;
+  d.pullOpen();
+  down(d, 160, 85);
+  TEST_ASSERT_EQUAL_INT(1, d.face->drawn->picked);
+  down(d, 160, 125);  // now it scrolls or drags
+  TEST_ASSERT_EQUAL_INT(-1, d.face->drawn->picked);
 }
 
 // Pins "+N" and the top line (Face::rowAt). A tap on "+N" opens the list,
@@ -4065,7 +4148,7 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_EQUAL_STRING("qwidfa", std::string(s.pipKind, 6).c_str());
   TEST_ASSERT_EQUAL_INT(-1, s.pipSlot[2]);
   TEST_ASSERT_EQUAL_STRING("", s.pipName[0]);
-  TEST_ASSERT_EQUAL_STRING("site", s.pipName[1]);
+  TEST_ASSERT_EQUAL_STRING("Site", s.pipName[1]);
   TEST_ASSERT_TRUE_MESSAGE(std::strlen(s.pipName[2]) <= 12 && !std::strncmp(s.pipName[2], "Cafe", 4), s.pipName[2]);
   TEST_ASSERT_EQUAL_STRING("", s.pipName[4]);  // not a string
   TEST_ASSERT_EQUAL_STRING("", s.pipName[5]);  // past the names sent
@@ -4073,7 +4156,7 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_EQUAL_UINT32(26, s.pipId[5]);
   TEST_ASSERT_EQUAL_INT(11, s.total);
   TEST_ASSERT_EQUAL_INT(0, s.watch);
-  TEST_ASSERT_EQUAL_STRING("codex", s.who);
+  TEST_ASSERT_EQUAL_STRING("Codex", s.who);
   TEST_ASSERT_EQUAL_INT(-1, s.todayTurns);
   // The list's rows: the kind, the status from it, what each does now.
   b.pullOpen();
@@ -4100,7 +4183,7 @@ static void test_the_state_carries_every_agent() {
   TEST_ASSERT_TRUE(one.face->strip.shows());
   TEST_ASSERT_EQUAL_INT(1, one.face->strip.pipCount);
   TEST_ASSERT_EQUAL_INT(1, one.face->strip.total);  // never fewer than the pips
-  TEST_ASSERT_EQUAL_STRING("claude", one.face->strip.who);
+  TEST_ASSERT_EQUAL_STRING("Claude", one.face->strip.who);
   TEST_ASSERT_EQUAL_CHAR(0, one.face->strip.attnKind);
 
   DrawerRig older(
@@ -4149,19 +4232,31 @@ static void test_a_swipe_across_the_card_asks_for_the_next_and_a_tap_opens_it() 
   b.touch(160, 175, 180, 175, 100);  // a tap, a little rolled
   b.run(300);
   TEST_ASSERT_EQUAL_INT(1, b.count(ev("open").c_str()));
+  b.run(200);  // past a bounce
+  // Its x, or a swipe down it, puts it away; its x is where the finger began.
+  b.touch(280, 160, 280, 160, 80);
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(1, b.count(ev("close").c_str()));
+  b.touch(160, 160, 165, 205, 150);
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(2, b.count(ev("close").c_str()));
+  b.touch(280, 160, 200, 162, 150);  // across it, from its x: the next card
+  b.run(500);
+  TEST_ASSERT_EQUAL_INT(2, b.count(ev("next").c_str()));
+  TEST_ASSERT_EQUAL_INT(1, b.count(ev("open").c_str()));
   TEST_ASSERT_EQUAL_INT(0, b.count(kTapped));
   TEST_ASSERT_EQUAL_INT(0, b.count("\"kind\":\"gesture\""));
   b.touch(160, 80, 160, 80, 80);  // on Boop, above the card
   b.run(300);
   TEST_ASSERT_EQUAL_INT(1, b.count(kTapped));
-  TEST_ASSERT_EQUAL_INT(3, b.count("\"kind\":\"card\""));
+  TEST_ASSERT_EQUAL_INT(6, b.count("\"kind\":\"card\""));
 
   // The card gone from the state: its place is Boop's again.
   b.line(DrawerRig::kState);
   b.run(200);
   b.touch(160, 175, 160, 175, 80);
   b.run(300);
-  TEST_ASSERT_EQUAL_INT(3, b.count("\"kind\":\"card\""));
+  TEST_ASSERT_EQUAL_INT(6, b.count("\"kind\":\"card\""));
   TEST_ASSERT_EQUAL_INT(2, b.count(kTapped));
 
   // Under something that needs you, no card shows, so none is touched.
@@ -4309,7 +4404,7 @@ static void test_a_shows_picture_comes_as_a_blob() {
   r.usbLine("{\"t\":\"state\",\"base\":\"idle\",\"vol\":0,\"show\":{\"i\":1,\"h\":\"tests pass\",\"a\":0,\"g\":\"claude\"}}");
   render::CardShow c = r.dev.cardShow(r.kit.now());
   TEST_ASSERT_EQUAL('s', c.pic);
-  TEST_ASSERT_EQUAL_STRING("tests pass", c.headline);
+  TEST_ASSERT_EQUAL_STRING("Tests pass", c.headline);
   TEST_ASSERT_NULL(c.picture);
   // A row of 420 of colour 6, then 79380 of none: runs of 271 each.
   std::vector<uint8_t> bytes;
@@ -4362,17 +4457,122 @@ static void test_a_shows_picture_comes_as_a_blob() {
   TEST_ASSERT_EQUAL(0, r.dev.cardShow(r.kit.now()).pic);
 }
 
+// The Mac's messages for a Moment, as its own tests write them
+// (internal/app/Tests/examples/board-messages.jsonl, BoardMessageTests). The
+// board reads every field in them: with any one left out it hears something
+// else. A field the Mac adds or renames, and the board doesn't read, fails.
+namespace app {
+struct ReactionReader {
+  static ReactionIn read(Device& d, const linkkit::Do& c) { return d.parse(c, 0); }
+};
+}  // namespace app
+
+namespace {
+
+// Shows what the board reads of a finish's `variant`, which only its pick of a
+// design hears.
+struct PickingFace : testface::StubFace {
+  mutable int wanted = 0;
+  uint8_t pick(render::SceneState, render::Mood, int w, render::Outcome, linkkit::Rng&, int) const override {
+    return wanted = w, 0;
+  }
+  bool holdsUpFinish() const override { return true; }
+  bool drawsInvites() const override { return true; }
+};
+
+struct MessageRig {
+  FakeHal hal;
+  std::vector<uint8_t> px = std::vector<uint8_t>(size_t(render::kWidth) * render::kHeight);
+  PickingFace* face = new PickingFace();
+  app::Device dev{hal, px.data(), std::unique_ptr<render::Face>(face)};
+  linkkit::Kit kit{hal, dev, true};
+
+  // All the board hears of `args`, as text.
+  std::string heard(const char* name, JsonObjectConst args) {
+    const char* const* names = nullptr;
+    linkkit::Do c;
+    const int n = dev.does(names);
+    for (int i = 0; i < n; ++i)
+      if (!std::strcmp(names[i], name)) c.what = uint8_t(i), c.name = names[i];
+    TEST_ASSERT_EQUAL_STRING(name, c.name);
+    c.args = args;
+    face->wanted = 0;
+    const app::ReactionIn m = app::ReactionReader::read(dev, c);
+    const app::InviteIn& v = m.invite;
+    char out[900];
+    std::snprintf(
+        out, sizeof(out),
+        "face %d %d x%d outcome %d wanted %d row %d said %d %d %d attn %u sign '%s' low %d %d gold '%s' %d xp %d "
+        "greeting %d reason '%s' reply '%s' clip '%s' drawer %d who '%s' '%s' invite '%s' %d %d %d x%d '%s' %u xp %d "
+        "%d",
+        m.expr, int(m.mood), m.loops, int(m.outcome), face->wanted, m.inRow, m.said, m.take >= 0, m.then >= 0,
+        unsigned(m.attnId), m.sign, m.low, m.after, m.gold, int(m.goldMark), m.xp, m.greeting, m.reason, m.reply, m.clip,
+        m.showDrawer, m.whoAgent ? m.whoAgent : "", m.whoThread ? m.whoThread : "", v.skit, int(v.pose), int(v.touch),
+        int(v.payoff), v.times, v.label, unsigned(v.waitMs), v.xp, v.say >= 0);
+    return out;
+  }
+};
+
+// Leaves out each field of `o`, a part of `args`, in turn.
+int leaveOutEach(MessageRig& r, const char* name, JsonObject args, JsonObject o, const std::string& whole,
+                 const std::string& at) {
+  std::vector<std::string> keys;
+  for (JsonPair p : o) keys.push_back(p.key().c_str());
+  int fields = 0;
+  for (const std::string& k : keys) {
+    // Played at once, before a reaction is read (Device::onDo): the
+    // reminder's own tests have it.
+    if (k == "ring") continue;
+    const std::string path = at + k;
+    JsonDocument kept;
+    kept.set(o[k]);
+    if (o[k].is<JsonObject>()) fields += leaveOutEach(r, name, args, o[k].as<JsonObject>(), whole, path + ".");
+    o.remove(k);
+    const std::string without = r.heard(name, args);
+    TEST_ASSERT_TRUE_MESSAGE(without != whole, (std::string(name) + ": the board doesn't read " + path).c_str());
+    o[k] = kept;
+    ++fields;
+  }
+  return fields;
+}
+
+}  // namespace
+
+static void test_the_board_reads_every_field_the_mac_sends() {
+  std::string here = __FILE__;  // staged under <repo>/.character-build/
+  std::ifstream file(here.substr(0, here.rfind("/.character-build/")) +
+                     "/internal/app/Tests/examples/board-messages.jsonl");
+  TEST_ASSERT_TRUE_MESSAGE(file.good(), "no board-messages.jsonl");
+  MessageRig r;
+  int messages = 0, fields = 0;
+  for (std::string line; std::getline(file, line); ++messages) {
+    JsonDocument doc;
+    TEST_ASSERT_FALSE_MESSAGE(deserializeJson(doc, line), line.c_str());
+    const std::string name = doc["sent"]["name"].as<const char*>();
+    JsonObject args = doc["sent"]["args"];
+    const std::string whole = r.heard(name.c_str(), args);
+    TEST_ASSERT_EQUAL_STRING(whole.c_str(), r.heard(name.c_str(), args).c_str());
+    fields += leaveOutEach(r, name.c_str(), args, args, whole, "");
+  }
+  TEST_ASSERT_GREATER_THAN(5, messages);
+  TEST_ASSERT_GREATER_THAN(30, fields);
+}
+
 int main() {
   UNITY_BEGIN();
-  if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
+  if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_the_face_plays_its_designs_sounds);
   RUN_TEST(test_a_call_comes_forward_over_the_work);
   RUN_TEST(test_a_work_act_comes_in_the_state);
   RUN_TEST(test_a_failures_sign_goes_when_the_check_passes);
   RUN_TEST(test_the_pointer_and_the_newest_tags_are_read);
   RUN_TEST(test_boot_only_shuts_the_open_drawer);
+  RUN_TEST(test_a_request_under_a_pull_shuts_the_drawer_for_good);
   RUN_TEST(test_a_drawer_pick_is_a_tap_and_a_pull_goes_22_px);
+  RUN_TEST(test_a_pull_starts_with_no_jump);
   RUN_TEST(test_the_bar_decides_swipe_pull_and_taps);
+  RUN_TEST(test_a_swipe_that_comes_back_picks_nobody);
+  RUN_TEST(test_a_finger_is_answered_as_it_goes_down);
   RUN_TEST(test_more_opens_the_list_and_the_top_line_the_thread);
   RUN_TEST(test_a_tap_on_an_agent_with_no_number_sends_nothing);
   RUN_TEST(test_needs_you_leaves_the_row_its_taps);
@@ -4410,11 +4610,7 @@ int main() {
   RUN_TEST(test_a_native_face_has_a_canvas_only_for_the_pattern);
   RUN_TEST(test_ping_reports_version_and_link);
   RUN_TEST(test_debug_is_ignored_over_ble);
-  RUN_TEST(test_touch_calibration_maps_raw_to_screen);
-  RUN_TEST(test_the_default_touch_map_is_the_whole_panels);
-  RUN_TEST(test_saved_touch_calibration_must_match_the_screen);
-  RUN_TEST(test_touchcal_sets_reads_and_clears);
-  RUN_TEST(test_pattern_target_draws_a_cross);
+  RUN_TEST(test_the_touch_map_is_the_whole_panels);
   RUN_TEST(test_hello_on_the_first_message_and_every_minute);
   RUN_TEST(test_hello_again_when_the_voice_file_changes);
   RUN_TEST(test_usb_hello_when_the_mac_first_speaks);
@@ -4430,6 +4626,7 @@ int main() {
   RUN_TEST(test_a_lift_the_panel_reports_taps_at_once);
   RUN_TEST(test_a_tap_on_a_named_finish_carries_its_id);
   RUN_TEST(test_the_nose_on_a_named_finish_is_a_tap);
+  RUN_TEST(test_a_touch_felt_in_another_window_plays_here_once);
   RUN_TEST(test_a_brief_touch_on_a_finish_is_a_tap);
   RUN_TEST(test_a_reaction_carries_its_expression);
   RUN_TEST(test_a_touch_ends_while_the_clock_is_frozen);
@@ -4480,6 +4677,7 @@ int main() {
   RUN_TEST(test_a_shows_picture_comes_as_a_blob);
   RUN_TEST(test_hello_says_the_face_draws_invites);
   RUN_TEST(test_an_invite_answered_pays_off_then_ends);
+  RUN_TEST(test_a_line_goes_up_over_an_invite);
   RUN_TEST(test_an_invites_payoff_says_its_take);
   RUN_TEST(test_an_invite_missed_may_come_late);
   RUN_TEST(test_an_invite_held_is_taken_back);
@@ -4489,12 +4687,13 @@ int main() {
   RUN_TEST(test_an_invite_ends_once);
   RUN_TEST(test_an_invites_end_names_its_skit_whole);
   RUN_TEST(test_a_fast_stroke_answers_a_stroke);
-  RUN_TEST(test_a_tap_pats_a_back);
+  RUN_TEST(test_a_tap_pats_where_it_asks_for_a_stroke);
   RUN_TEST(test_a_touch_of_the_other_kind_passes_through);
   RUN_TEST(test_an_invite_may_take_two_strokes);
   RUN_TEST(test_the_nose_takes_a_tap_and_arms_up_a_lift);
   RUN_TEST(test_an_invite_it_cannot_play_is_ignored);
   RUN_TEST(test_an_invites_wait_is_held_in_range);
   RUN_TEST(test_the_macs_speech_plays_as_it_comes);
+  RUN_TEST(test_the_board_reads_every_field_the_mac_sends);
   return UNITY_END();
 }

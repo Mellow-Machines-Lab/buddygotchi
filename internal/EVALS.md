@@ -62,12 +62,12 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `turn started` | A `turn` start (`UserPromptSubmit`) |
 | `command` | A `tool` start of a `Bash` call with the step's `topic`, then its end at the same moment: `failed` as given (default false), with `error: exit_code` when it failed. `program` gives it a program (`git push`), and `half` plays only its `start` or `end`, for a command that runs a while: only then is it a work act, and a push's end is a pass of its own |
 | `turn finished` | A `turn` end, `done` (`Stop`) |
-| `turn failed` | A `turn` end, `failed` (`StopFailure`), with the step's `error` (default `api_error`) |
+| `turn failed` | A `turn` end, `failed` (`StopFailure`), with the step's `error` (default `other`; one from outside, `api_error` or `rate_limit`, only cuts the turn off) |
 | `poke` | One poke from the device, a pass: steps a second apart make pokes in a row |
 | `hush` | The app's Hush button: Boop is quiet for half an hour (`Core.quietForMs`); no line and no pass |
 | `press` | BOOT, the board having handed you an agent: the core opens the next one in line (no pass; check it with `expect.opens`) |
-| `gesture` | A touch on the board, its `kind`, one of the touches (`Touch`: `stroke`, `hold`, a finger kept still, `shake`, `pickup`, `swipe`, a quick stroke, `facedown`), which it already reacted to: a line, as a poke. `dismiss` is a finger held on the needs-you screen: the request that shows stops showing (`Core.dismiss`, named by its number, as the board does), though its agent still waits |
-| `signal` | A source's report: the step's `name` (one the catalog knows: `app`, `mail`, `rain`…), `phase` (`start` or `end` for a condition, none for a one-off) and `facts` (`{"category": "video"}`), as `{"dev":"signal"}` takes them. No pass: a noticing plays at a check-in or, news only right away, at once; small talk is said or kept by the rules' feelings (`RulesBrain.speaks`), as in the app (`195-small-talk`). An `alert` (`calendar_alert`, `mail_alert`) is answered at once in the asked lane, with no card in an eval |
+| `gesture` | A touch on the board, its `kind`, one of the touches (`Touch`: `stroke`, `hold`, a finger kept still, `shake`, `pickup`, `swipe`, a quick stroke, `facedown`) or the board's own name for one (`tickle`, `nose`, `ruffle`), which it already reacted to: a line, as a poke. `dismiss` is a finger held on the needs-you screen: the request that shows stops showing (`Core.dismiss`, named by its number, as the board does), though its agent still waits |
+| `signal` | A source's report: the step's `name` (one the catalog knows: `app`, `mail`, `rain`…), `phase` (`start` or `end` for a condition, none for a one-off) and `facts` (`{"category": "video"}`), as `{"dev":"signal"}` takes them. No pass: a noticing plays at a check-in or, news only right away, at once; small talk is said or kept by the rules' feelings (`RulesDecision.speaks`), as in the app (`195-small-talk`). An `alert` (`calendar_alert`, `mail_alert`) is answered at once in the asked lane, with no card in an eval |
 | `to-do list` | The agent writes its to-do list, the step's `todos` (`3/7`: done, of all): a `TodoWrite` call's start with the counts, then its end |
 | `edit` | An edit that removes the step's `count` lines (100 unless it says) and adds none, as the hooks count them: a turn's finish says `, 1,200 lines gone` once its edits removed 500 or more net |
 | `helper started`, `helper returned` | The agent sends a helper off (`SubagentStart`), and it comes back (`SubagentStop`), the step's `helper` (`h1` unless it says) |
@@ -81,7 +81,7 @@ a request waits however long a step's `at` jumps, up to a silent day.
 | `needs you` | Claude asks to run a command: a `Bash` call's start, then its `PermissionRequest`. While it waits nothing wakes the brain but what you say |
 | `answered` | The call you allowed finishes (`PostToolUse`): "needs you" clears, `You answered claude on "landing".` |
 | `world` | Another buddy's gesture from the world, the step's `kind` (`boop` unless it says; `wave`, `heart`, `cheer`), `count` of them together, from Europe or Africa: a `world` event, `Someone in Europe or Africa booped Boop.`, which the rules answer with no pass (`MomentRule.world`) |
-| `wait` | Nothing; only time passes: a check-in may come, the working one while a turn works, an idle check-in every 15 to 30 minutes for two hours after the last activity, twice that gap with no session open. A mood's fade runs meanwhile |
+| `wait` | Nothing; only time passes: a check-in may come, the working one while a turn works, an idle check-in every 15 to 30 minutes for two hours after the last activity (all day with `here`), none while the Mac is locked. A mood's fade runs meanwhile |
 
 Every event is Claude's, in project `landing`, in session `s1` or the
 step's `session`, with the step's `workspace` if it has one.
@@ -100,7 +100,7 @@ long list that checks little:
 | `react` | the brain's pick for the `react.face` question: `none` or an emotion |
 | `move` | The move the Moment played. At an event the rule's pick (`MomentRule.move`): a finish (`success`, `failure` or `reply`), `wake up`, or `notice`, when your prompt says its name. To what you said the reply, the brain's `react.reply` pick (`huh` below the floor, and for the shrug a question gets); with the expect brain, the first reply listed is its answer. At your lock or unlock the wave: `wave` for the slight one, `bye` or `hello` for a real one. Or `none` when it played none or Boop didn't react |
 | `intensity` | The Moment's size, the rule's pick (`MomentRule.size`; `small` to `big`: how long the emotion held and how big what it said), or `none` when Boop didn't react |
-| `sign` | The sign the Moment held up: for a prompt's reading the brain's `react.sign` pick, from the pack's `signs.md`; for what you said, the brain's `react.sign` pick among the reply's lines in the pack's `replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
+| `sign` | The sign the Moment held up: for a prompt's reading the brain's `react.sign` pick, from the pack's `sign-lines/everyday.md`; for what you said, the brain's `react.sign` pick among the reply's lines in the pack's `sign-lines/replies.md` (your words played back included) or, for `status`, the agents' facts (`StatusReply`). `some` for any, `none` for none, or words any of which it says, in any case (`still broken` passes `still broken :(`) |
 | `said` | A take Boop said, by its text as the bubble shows it (`Tsk...`): the step passes when any of the `say`'s takes is one listed; `some` when it said anything, `none` when it said nothing. When it speaks is never the brain's: a skit (`Skits`), a reply's own words, a lock's wave; which take is Voice's pick. A scenario that names a text no take has doesn't load |
 | `mood` | Boop's mood after the pass |
 | `action` | The action picked at a decision point (`react.action`, `Actions`): `high five`, `pet`, `back turned`, `nose`, `pick me up`, `grumpy`, `none` for asking nothing, or `unasked` when the pass was no decision point. Only in a scenario with `"invites": true`, whose board plays every ask; with none, no pass asks it. The rules answer `none` only while you are in the middle of work (`Actions.busy`) |
@@ -108,9 +108,9 @@ long list that checks little:
 
 A step fails if its pass was dropped (late, or an error), or if any
 expectation doesn't hold. A step with `expect` that wakes no pass stops
-the whole eval as broken. The evals ask the rules brain (`RulesBrain`), as
-the app does: no key and no network. The mind (`LiveMind`) is no part of
-them: its checks are `LiveMindTests`.
+the whole eval as broken. The evals ask the rules brain (`RulesDecision`), as
+the app does: no key and no network. The writer (`LineWriter`) is no part of
+them: its checks are `LineWriterTests`.
 
 **The whole-run checks.** A scenario's `checks` are judged over every
 pass of a run, checked or not, for how lively Boop stays: an animated
@@ -126,7 +126,7 @@ and to be tightened once Boop meets it (`Eval.judge`):
 | `reactions` | The run plays a number of Moments outside this range |
 | `min_variety` | The run plays fewer different Moments (emotion, animation and take) than this |
 | `words_said` | The share of the Moments played that said something falls outside this range |
-| `signs_seen` | None of the signs it names (`"quiet day...|still here, u?"`) was held up at any pass: for what the brain does now and then, not at a given step |
+| `signs_seen` | None of the signs it names (`"quiet day...|i ate a pixel"`) was held up at any pass: for what the brain does now and then, not at a given step |
 | `moods_seen` | A mood it names (`"lonely"`, or several, each required, `"lonely|sad"`) was never the mood at any pass: one that came and faded between two steps still counts |
 
 **Always and gaps.** An `always` scenario is a must that's Boop's character,
@@ -144,14 +144,18 @@ take the gap out.
 make eval                                    # the same, building boopdev first
 .build/debug/boopdev eval --list             # every scenario's case and runs
 .build/debug/boopdev eval --scripted         # every scenario with the expect brain: everything but the brain
+.build/debug/boopdev eval --brain jev        # the same scenarios, with Jev in the rules' place: costs a little
 .build/debug/boopdev prompts                 # the state and questions of every pass, as JSON
 ```
 
 With the rules brain the action at a decision point is the feelings'
-pick (`Feelings.ask`), which at a plain moment is the table's first
+pick (`FeelingsNet.ask`), from what the moment offers
 (`Actions.offered`). `boopdev feel DIR` replays a kept day through the
 feelings, free, to see how a change to their numbers moves the asks and
 the whims, and how many small talk lines it would say a day.
+
+The feelings run on the numbers learned from the pack's words
+([tools/net/README.md](tools/net/README.md)).
 
 **The expect brain, and a demo for every scenario.** A demo is an eval
 with its brain's answers written in. The expect brain (`ExpectBrain`)
@@ -164,7 +168,16 @@ each step wakes the brain as it says, that the moods it expects are
 offered, and the whole-run check a run can fail without the brain
 (`max_quiet_working`).
 
-**Which to run.** Both runs are free, and neither needs a key.
+**Jev.** `--brain jev` puts Jev (`JevDecision`) in the rules' place, with
+theirs behind it, as the runtime would (`PageBrain`). It needs
+`BOOP_JEV_KEY` and the network, and spends the owner's money: about 260
+requests and 4 cents for them all, with a limit of 2,000 requests a run
+(`JevMeter`). Run it only when the owner asks. It ends with how many passes
+Jev decided something at, how long it took and what went wrong. Its scenes
+aren't all met, and its answers change a little from run to run: it's a
+measure, not a check.
+
+**Which to run.** The first two runs are free, and neither needs a key.
 
 - Every change: `boopdev eval --scripted`.
 - A change to the rules, the feelings or steering: `boopdev eval`, or
@@ -213,9 +226,10 @@ file-name order:
 ```json
 {
   "name": "Pokes make Boop curious, then miffed, then fed up",
+  "area": "touch",
   "case": "The person pokes Boop once, again a second later, and a third time a second after that. A poke is no skit: Boop says nothing. The first poke makes Boop curious or glad: a curious or happy face, and its mood stays calm or turns happy. The second, two in a row, leaves it a little miffed: an annoyed face, and its mood turns cross. The third, three in a row, makes it fed up: a grumpy face, and it stays cross, a level up, which the app counts. Four minutes later, when the agent starts a new turn, it has cooled by itself, a level or to calm, and doesn't react to the start with anything but a calm or annoyed face.",
   "always": true,
-  "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. MoodMap: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
+  "why": "PERSONALITY's Examples and react.face: one poke gets a cheeky grin (the temperament's Example: mischievous), two in a row an annoyed huff, three or more a grumpy face. MoodRules: 2 pokes in a row move calm to cross; how cross is the app's count, and it fades a level at a time. The first two pokes' reactions don't hold back the third. Taps play the device's own animations, so no reaction plays one. The mood question offers staying and every other mood but lonely",
   "steps": [
     {"event": "session started", "at": "0s"},
     {"event": "poke", "at": "0s", "expect": {"react": "curious|happy|excited|mischievous|amused", "move": "none", "offered": "calm|happy|focused|proud|cross|sad", "mood": "calm|happy", "said": "none"}},
@@ -229,6 +243,7 @@ file-name order:
 | Field | Meaning |
 | --- | --- |
 | `name` | What it checks, in a line |
+| `area` | The part of Boop's life it is about: `finishes`, `checks`, `agents`, `talk`, `touch`, `asks`, `comings`, `quiet`, `days` or `moods` |
 | `judge`, `reasonable`, `unreasonable` | A feel scenario's brief, in place of `case` and `why`: what matters, a range of fine answers, and what would be wrong (§4). Its steps check no choice of the brain's |
 | `case` | A must's situation and what Boop should do in it, in plain words and no harness terms, so the steps can be rewritten to fit it when the harness changes |
 | `why` | A must's reason: the spec or steering file that says so |
@@ -246,13 +261,14 @@ file-name order:
 | `checks` | Whole-run checks (§1), any of `max_quiet_working` and `no_mood_bounce_within` (times, like `6m`), `max_same_in_a_row` and `min_variety` (counts), `mood_changes` and `reactions` (ranges, like `1-3`), `words_said` (a range of shares, like `0.5-`), `moods_seen` (moods, like `lonely`) and `signs_seen` (signs, any one of them) |
 | `talk` | `normal` (the default) or `quiet`: how much it says, chosen in Settings |
 | `closeness` | Closeness for the whole scenario, 0 to 100 (`Closeness`): under 40 is low, where lonely may begin. Without it Boop keeps none, and is never lonely |
+| `here` | `true`: your hands are on the Mac all through it, but while you're away or it's locked, so idle check-ins go on and Boop doesn't doze (`Core.lastInputAt`). Without it nothing says when you last touched the Mac |
 | `steps[].event` | One of the steps in §1 |
 | `steps[].at` | Virtual time since the start, in `h`, `m` and `s`: `0s`, `2m30s`, `1h5m` |
 | `steps[].topic`, `failed` | A command's topic and whether it failed |
 | `steps[].error` | A failed turn's error class |
 | `steps[].prompt` | What the person asked, on a `turn started`. The brain never sees it: it reaches NOW as its reading, counted (its length, whether it says the buddy's name, a tone its words plainly show) and labelled with the step's `reading` |
-| `steps[].reading` | The prompt's reading, given by the step: its `kind` (`fix`, `feature`, `cleanup`, `refactor`, `tests`, `deploy`, `docs`, `question`, `carry_on`, `other`), its `tone` (`calm`, `frustrated`, `rushed`, `polite`, `playful`, `shouting`, `careful`) and its `phrases`, kept only if they're in the prompt. On a `turn finished`, the same for its `message`, from the message's lists: its `kind` (`done`, `stuck`, `question`, `answer`, `other`) and `tone` (`calm`, `upbeat`, `apologetic`, `fawning`). `--labeler apple` reads both for real instead |
-| `steps[].message` | The agent's last message, on a `turn finished`. The brain never sees it: it reaches NOW as its reading, in the finish's line (`…, 1 tool call, fawning.`), counted (a stock line, an apology, a plain claim of done or stuck, a question at its end) and labelled with the step's `reading`, with its phrases under `Its words:`. A failed turn has none, as with Claude's `StopFailure` |
+| `steps[].reading` | The prompt's reading, given by the step: its `kind` (`fix`, `feature`, `cleanup`, `refactor`, `tests`, `deploy`, `docs`, `question`, `carry_on`, `other`), its `tone` (`calm`, `frustrated`, `rushed`, `polite`, `playful`, `shouting`, `careful`) and its `phrases`, kept only if they're in the prompt. On a `turn finished`, the same for its `message`, from the message's lists: its `kind` (`done`, `partly`, `stuck`, `question`, `answer`, `other`) and `tone` (`calm`, `upbeat`, `apologetic`, `fawning`). |
+| `steps[].message` | The agent's last message, on a `turn finished`. The brain never sees it: it reaches NOW as its reading, in the finish's line (`…, 1 tool call, fawning.`), counted (a stock line, an apology, what it claims of the turn, done, partly or stuck, and a question at its end) and labelled with the step's `reading`, with its phrases under `Its words:`. A failed turn has none, as with Claude's `StopFailure` |
 | `steps[].workspace` | The thread's workspace, when it has one |
 | `steps[].session` | Claude's session, `s1` unless it says: another session is another thread, working at the same time |
 | `steps[].agent` | Whose step it is: `claude` (the default) or `codex`, whose hooks it then sends (a failed turn is Claude's alone: Codex has no hook for it) |
@@ -278,23 +294,28 @@ the file and step.
 
 ## 4. The scenarios
 
-`boopdev eval --list` prints them all. They come in three groups. A pack
-may keep strict scenarios of its own, in its words: a scenario with no
-brief is a must.
+Read them on one page: `python3 internal/tools/behaviour.py --page FILE`
+makes it, with what happens, what Boop must do and what it does, side by
+side. `boopdev eval --list` prints them in the terminal.
 
-- **Code checks** (`92`, `93`, `115`–`117`, `160`, `164`, `166`, `168`, `187`, `188`):
-  `scripted`, the code's rules, which need no the brain: the screen, your lock's wave (a real one, a slight one, good night and the nap asleep at once), one reaction at a long unlock, a boop and a cheer from the world, a wish
-  dealt as the idle beat with no agents open.
-- **Must** (`03`, `17`, `24`, `27`, `36`, `40`, `43`, `122`, `126`,
-  `127`, `129`, `136`, `139`, `143`, `150`, `155`, `180`, `181`): would be plain wrong, so
-  exact checks stay. A failed turn is never celebrated, and neither is an agent
-  giving up. No wrong face (when Boop swears is a rule's, `SkitTests`). Talked to, Boop
-  answers, and rightly about agents. Quiet holds, the setting's and half an hour's after a hush. The moments
-  the owner loves stay. Never lonely after a night, while agents work or while you two are close.
-- **Feel** (everything else): each has a brief, `judge`, `reasonable` and
-  `unreasonable`. It checks no choice of the brain's, and a step's `brain` answers
-  stand in for the brain where it isn't asked. What the code decides stays exact:
-  the screen, what's offered, a dream told, the quiet while working.
+Each has an `area`, the part of Boop's life it is about (`AREAS` in
+`internal/tools/behaviour.py`), and is one of three kinds, which its fields say:
+
+| Kind | Has | Checks |
+| --- | --- | --- |
+| Must | `case` and `why` | What would be plain wrong, exactly: a failed turn celebrated, a lonely Boop while an agent works |
+| Taste | `judge`, `reasonable`, `unreasonable` | No choice of the brain's: a judge reads the run (§5). A step's `brain` answers stand in where the brain isn't asked. What the code decides stays exact: the screen, what's offered, a dream told, the quiet while working |
+| Rule | `case`, `why` and `scripted` | The code's rules, with no brain: the screen, a lock's wave, the world |
+
+To add one:
+
+1. `python3 internal/tools/behaviour.py --new "A push at night" --area checks`
+   starts the file.
+2. Write its `case` in plain words first, then the steps (§3), and an
+   `expect` only on what must hold. Say in `why` who says so.
+3. `boopdev eval --only NUMBER --timeline` until it does what the case says.
+4. `make -C internal behaviour RECORD=1`, and commit the file and the
+   recording together. Nothing runs while a TODO or a missing area is left.
 
 ## 5. The judge
 
@@ -314,3 +335,30 @@ blocks.
 Test the judge before you trust it: `judge/test/runs.jsonl` is made-up runs,
 some plainly wrong (Boop celebrating a failed turn), and `expected.json` says
 which. If it passes a bad one, fix that first.
+
+## 6. The recording: has anything changed?
+
+A scenario checks what must hold. It says nothing of the rest: another
+sign, a bigger cheer or a new word passes. So everything Boop does in every
+scenario is recorded, in `characters/boop/tests/behaviour.txt`: each
+moment's face, move, words, size and lasting mood, and each Moment as the
+board gets it. The rules brain does the same at the same steps every time,
+so any difference comes from the change.
+
+```sh
+make -C internal behaviour              # play all, compare, and run every scenario's own checks
+make -C internal behaviour RECORD=1     # keep what Boop does now
+python3 internal/tools/behaviour.py --steering DIR     # other steering files, after a build
+python3 internal/tools/behaviour.py --only pokes       # the files with this in their name
+```
+
+- **When.** With every change to the rules, the feelings, the steering, the
+  signs, the takes' labels or the core. `make -C internal check` runs it.
+- **It differs.** Read every line. One you didn't mean is a regression: fix
+  it. When all are meant, record again and commit the recording with the
+  change, so its diff says what the change does to Boop.
+- **A new habit** gets a scenario of its own (§3), and then the recording
+  holds it.
+- **Not in it:** what the writer says (Lively's words are a model's, new
+  each time), the drawing (the simulator's goldens hold that) and
+  anything no scenario plays.

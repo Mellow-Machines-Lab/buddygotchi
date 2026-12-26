@@ -105,7 +105,7 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(of(.turn, .end, facts: ["thread": wt, "outcome": "done", "length_ms": 600_000]),
                        "claude finished a long turn on buddygotchi.")
         XCTAssertEqual(of(.lastMessage, facts: ["thread": wt, "outcome": "done", "message": ["kind": "stuck"]]),
-                       "claude gave up on buddygotchi.")
+                       "claude stopped there on buddygotchi.")
         XCTAssertEqual(of(.lastMessage, facts: ["thread": branch, "outcome": "done", "message": ["kind": "question"]]),
                        "codex has a question for you on fix-nav.")
         XCTAssertEqual(of(.prompt, data: ["kind": "fix", "tone": "frustrated", "length": "sentence"], facts: ["thread": wt]),
@@ -369,29 +369,32 @@ final class ReasonsTests: XCTestCase {
     /// The board's own captions and the Mac's are the same words, which is how
     /// the board knows a reason sent later for one it showed. Every touch with a
     /// caption is in firmware's table, under the board's own name for it, or
-    /// it's deliberately only the Mac's. The kinds the Mac folds into these
-    /// (a ruffle, a nose boop…) keep the board's own captions.
+    /// it's deliberately only the Mac's. So are the ways (a ruffle, a nose
+    /// boop…) the Mac folds into these.
     func testTheBoardSaysATouchInTheMacsWords() throws {
         let header = try String(contentsOf: CharacterPackTests.repo.appendingPathComponent("firmware/src/app/touch_reason.h"), encoding: .utf8)
         let macOnly: Set<Touch> = [.facedown]  // the board goes dim at once: the Mac says it if the brain answers
-        let boards: [Touch: String] = [.hold: "lean", .shake: "dizzy"]
+        let boards: [Touch: String] = [.hold: "lean", .shake: "dizzy", .thump: "startle"]
         for touch in Touch.allCases {
             guard let fact = touch.narration?.fact, !macOnly.contains(touch) else { continue }
             let wire = boards[touch] ?? touch.rawValue
             XCTAssertEqual(Touch.read(wire)?.touch, touch)
             XCTAssertTrue(header.contains("{\"\(wire)\", \"\(fact)\"}"), "\(touch): firmware's table says otherwise")
         }
+        for way in [Touch.Way.nose, .tickle, .ruffle] {
+            XCTAssertTrue(header.contains("{\"\(way.rawValue)\", \"\(way.narration.fact)\"}"), "\(way)")
+        }
         XCTAssertTrue(header.contains("kTouchReasons"))
     }
 
     /// Pins the fold (`Touch.read`): the board's twelve gestures and the
-    /// app's read as the Mac's seven touches, a put-down and a peekaboo as
+    /// app's read as the Mac's eight touches, a put-down and a peekaboo as
     /// the ends of a pick-up and of face down.
-    func testTheBoardsGesturesFoldIntoSevenTouches() {
-        XCTAssertEqual(Touch.allCases, [.poke, .stroke, .hold, .shake, .pickup, .swipe, .facedown])
+    func testTheBoardsGesturesFoldIntoEightTouches() {
+        XCTAssertEqual(Touch.allCases, [.poke, .stroke, .hold, .shake, .thump, .pickup, .swipe, .facedown])
         let fold: [String: (Touch, Bool)] = [
             "stroke": (.stroke, false), "ruffle": (.stroke, false), "lean": (.hold, false), "nose": (.poke, false), "tickle": (.poke, false),
-            "dizzy": (.shake, false), "startle": (.shake, false), "pickup": (.pickup, false), "putdown": (.pickup, true),
+            "dizzy": (.shake, false), "startle": (.thump, false), "pickup": (.pickup, false), "putdown": (.pickup, true),
             "swipe": (.swipe, false), "facedown": (.facedown, false), "peekaboo": (.facedown, true),
         ]
         for (wire, want) in fold {
@@ -407,8 +410,10 @@ final class ReasonsTests: XCTestCase {
         rig.send(.sessionStart)
         rig.poke()
         rig.wait(1000)
-        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("nose", at: rig.now)))).map(\.line), ["You poked \(CharacterPack.active.name), the 2nd in a row."])
-        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("ruffle", at: rig.now)))).map(\.line), ["You stroked \(CharacterPack.active.name)."])
+        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("nose", at: rig.now)))).map(\.line), ["You booped \(CharacterPack.active.name) on the nose, the 2nd in a row."])
+        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("ruffle", at: rig.now)))).map(\.line), ["You stroked \(CharacterPack.active.name) the wrong way, and it bristled."])
+        // A tickle starts a run of its own.
+        XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("tickle", at: rig.now)))).first?.facts[Touch.Way.ticklesFact], 1)
         XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("lean", at: rig.now)))).first?.facts["gesture"], "hold")
         XCTAssertEqual(events(rig.note(Fx(rig.pipeline.gesture("putdown", at: rig.now)))), [])
     }
@@ -416,7 +421,6 @@ final class ReasonsTests: XCTestCase {
     /// Every pastime and transition the gel has has words for the popover.
     func testThePopoverHasWordsForAllThatPassesTheTime() throws {
         let pack = CharacterPack.active
-        guard pack.id == "boop" else { return }
         let source = try String(contentsOf: CharacterPackTests.repo.appendingPathComponent("characters/boop/firmware/src/render/gel/pastimes.cpp"), encoding: .utf8)
         let row = try NSRegularExpression(pattern: #"\{Pastime::k\w+, Body::k\w+, "([^"]+)""#)
         let names = row.matches(in: source, range: NSRange(source.startIndex..., in: source)).map { String(source[Range($0.range(at: 1), in: source)!]) }

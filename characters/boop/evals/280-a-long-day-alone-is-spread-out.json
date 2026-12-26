@@ -1,0 +1,20 @@
+{
+  "name": "Ignored all day, Boop still holds something up in the evening",
+  "area": "days",
+  "case": "One short turn at nine in the morning, then the person works at the Mac till nine at night and never touches Boop. It holds up a small sign now and then all day, well apart, and the last of them comes in the evening.",
+  "why": "IdleBeat: beats an hour and a quarter apart, eight a Boop day at most. Its whims, which fill the time between, don't play in an eval.",
+  "start": "2026-11-04T09:00",
+  "here": true,
+  "checks": {
+    "reactions": "8-14",
+    "words_said": "0-0.4"
+  },
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "fix the header"},
+    {"event": "edit", "at": "10s"},
+    {"event": "turn finished", "at": "1m"},
+    {"event": "wait", "at": "4h"},
+    {"event": "wait", "at": "8h"},
+    {"event": "wait", "at": "12h"}
+  ]
+}

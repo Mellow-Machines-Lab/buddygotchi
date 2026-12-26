@@ -51,14 +51,14 @@ struct Model {
   char agent[12] = "";
   // Both show on the needs-you screen, three lines of 16.
   char project[48] = "";
-  char name[48] = "";  // the thread's name; "" when the Mac sends none
+  char name[48] = "";            // the thread's name; "" when the Mac sends none
   char buddy[kBuddyBytes] = "";  // what you call it, when that isn't the pack's name (`buddy`)
   int more = 0;
-  uint32_t attnId = 0;  // the needs-you shown's number; 0 when the Mac sends none
+  uint32_t attnId = 0;                                  // the needs-you shown's number; 0 when the Mac sends none
   render::AttnKind attnKind = render::AttnKind::kNone;  // what it asks of you (`attn.kind`)
-  int busy = 0;     // sessions working
-  int idle = 0;     // sessions idle, waiting for your next prompt
-  int helpers = 0;  // helpers working, over every session
+  int busy = 0;                                         // sessions working
+  int idle = 0;                                         // sessions idle, waiting for your next prompt
+  int helpers = 0;                                      // helpers working, over every session
   // The to-do list of the longest turn working that has one (`todo`),
   // done of total; 0 of 0 for none.
   int todoDone = 0, todoTotal = 0;
@@ -68,14 +68,14 @@ struct Model {
   // where it is among the cards (`at`).
   struct CardIn {
     bool on = false, result = false, over = false;
-    int slot = render::CardShow::kNoSlot, index = 1, count = 1;
+    int slot = render::CardShow::kNoSlot, index = 1, count = 1, step = 0, of = 0;
     char text[render::CardShow::kTextBytes] = "";
     char small[render::CardShow::kSmallBytes] = "";
     char agent[render::CardShow::kAgentBytes] = "";
     bool same(const CardIn& o) const {
-      return on == o.on && result == o.result && over == o.over && slot == o.slot &&
-             index == o.index && count == o.count && !std::strcmp(text, o.text) && !std::strcmp(small, o.small) &&
-             !std::strcmp(agent, o.agent);
+      return on == o.on && result == o.result && over == o.over && slot == o.slot && index == o.index &&
+             count == o.count && step == o.step && of == o.of && !std::strcmp(text, o.text) &&
+             !std::strcmp(small, o.small) && !std::strcmp(agent, o.agent);
     }
   } card;
   // A live picture of the watched agent's work (`pic`), in place of a
@@ -181,12 +181,15 @@ struct PlayedOut {
 };
 
 // A reaction's sign (`sign`): at most kSignGlyphs glyphs of the board's
-// fonts, cut with ".." past them (render::foldText), in kSignBytes.
+// fonts, cut with "…" past them (render::foldText), in kSignBytes.
 constexpr int kSignGlyphs = 18;
+// Why it plays, on a line of its own in smaller letters.
+constexpr int kReasonGlyphs = 27;
+constexpr size_t kReasonBytes = 3 * kReasonGlyphs + 1;
 constexpr size_t kSignBytes = 2 * kSignGlyphs + 1;
 // A low sign's (`low`, render/gel/low_sign.h): the Mac sends at most this many,
 // bytes of NFC UTF-8. A face that holds none cuts it as any other sign.
-constexpr int kLowGlyphs = 40;
+constexpr int kLowGlyphs = 50;
 // A card's main thing and its small line (`card.t`, `card.d`), in glyphs:
 // the Mac's limits (Card.textMost, detailMost).
 constexpr int kCardGlyphs = 24, kCardSmallGlyphs = 28;
@@ -240,8 +243,8 @@ struct ReactionIn {
   // else.
   bool said = false;
   bool empty = false;
-  int take = -1;  // the `say`: its first take's handle (voice/player.h), -1 for none
-  int then = -1;  // and its second's, -1 for none
+  int take = -1;        // the `say`: its first take's handle (voice/player.h), -1 for none
+  int then = -1;        // and its second's, -1 for none
   uint32_t attnId = 0;  // a spoken nudge belongs only to this request, never a reply to the mic
   // The expression: this mood's version of the look while the reaction
   // plays. Only a known mood sets it.
@@ -269,6 +272,10 @@ struct ReactionIn {
   char sign[kSignTextBytes] = "";
   // Held low (`low`): in the lane, the face clear, once its words end.
   bool low = false;
+  // On a finish: under the turn's name on its card, not in its place.
+  bool after = false;
+  // On another agent's finish (`row`): the row marks it, no card goes up.
+  bool inRow = false;
   // A celebration's words held low in gold (`gold`: "level 13!"), the rim
   // glowing gold, beside or without the sign: "" for none. A face that
   // holds nothing low shows them as its sign when it has none.
@@ -283,7 +290,7 @@ struct ReactionIn {
   bool greeting = false;
   // Why it plays, in a few words (`reason`: "away 12 h", "stroked"): the
   // lane shows it while it plays and no `say` fills the lane. "" for none.
-  char reason[kSignBytes] = "";
+  char reason[kReasonBytes] = "";
   // With an expression, the Mac's reply to what you said (`reply`): the
   // face plays its pack's clip for it as the expression starts. "" for none.
   char reply[kReplyBytes] = "";
@@ -311,7 +318,7 @@ class Behaviour {
   static constexpr uint32_t kAloneSleepMs = 5 * 60 * 1000;
   static constexpr uint32_t kBubbleReadMs = 1200;  // the text stays up after the take
   static constexpr uint32_t kPressEaseMs = 60;     // a press draws at once this long
-  static constexpr int kPressPx = 2;                // a press dips the face this far
+  static constexpr int kPressPx = 2;               // a press dips the face this far
   static constexpr uint32_t kBacklightEaseMs = 150;
   static constexpr int kMaxLoops = 6;  // a reaction's `loops`
   // Push-to-talk: `listening` shows for at most kListenMs
@@ -332,11 +339,14 @@ class Behaviour {
   // A low sign, twice as long a line, as long again.
   static constexpr uint32_t kLowSignMinMs = 5000;
   // The finished turn the brain's reaction names (its `who`) stays named,
-  // and marked on the face, this long after the reaction plays out, time
-  // to read its name, and a tap still opens its thread, unless another
-  // animation, another reaction or a needs-you comes first. One taken down
-  // early by anything but a needs-you leaves in kDoneLeaveMs.
-  static constexpr uint32_t kFinishLingerMs = 5000;
+  // and marked on the face, this long after the reaction plays out and at
+  // least until its card has been up kLowSignMinMs, and a tap still opens
+  // its thread, unless another animation, another reaction or a needs-you
+  // comes first. One taken down early by anything but a needs-you leaves in
+  // kDoneLeaveMs.
+  static constexpr uint32_t kFinishLingerMs = 800;
+  // Its card is up at most this long, however long the reaction goes on.
+  static constexpr uint32_t kFinishCardMs = 6000;
   // A face that holds up the name lifts it as the reaction's words end, at
   // once with none, and this long in at the latest, even if the cheer or
   // the words go on.
@@ -366,9 +376,8 @@ class Behaviour {
   // Which variation (from 0) of animation `a` to play in `mood`: `wanted`
   // (from 1, 0 for none) when it's one of those for the reaction's outcome,
   // else one of those at random, never the one shown last. A finish's
-  // `loops` and `turn` may size it (the face's).
-  uint8_t pick(render::SceneState a, render::Mood mood, int wanted, render::Outcome o, Rng& rng, int loops = 1,
-               int turn = render::kNoTurn) const;
+  // `loops` may size it (the face's).
+  uint8_t pick(render::SceneState a, render::Mood mood, int wanted, render::Outcome o, Rng& rng, int loops = 1) const;
 
   // Inputs, already recognised as gestures.
   void pressDown(uint32_t t);  // visible feedback at once
@@ -383,7 +392,8 @@ class Behaviour {
   // The board's own reaction to a gesture: gesture's variation for it,
   // unless the face is held, or the brain's finish names whose turn it was
   // (the tap that opens it would find it gone): only BOOT's hand-off, which
-  // hands it over, takes that down.
+  // hands it over, takes that down. While an agent needs you only the body
+  // feels it (Face::felt).
   void gesture(render::Gesture g, uint32_t t);
   // Laid face down: do not disturb. Every reaction but listening is
   // refused ("facedown") and the screen dims; needs you still shows.
@@ -437,12 +447,17 @@ class Behaviour {
   // showing what it last showed, so how often frames are drawn doesn't
   // change one. While it shows, what it shows changes at once.
   render::Strip strip(uint32_t t) const;
+  void bare(bool on) { bare_ = on; }
+  bool bare() const { return bare_; }
   // The card to hold at t: the Mac's, while nothing above Doing has the
   // screen (needs you, listening, a Moment or its sign, face down, no Mac).
   render::CardShow cardShow(uint32_t t) const;
   // The `say`'s text in the bubble, or null: from the `say`'s start, which
   // can wait for its animation's voice window, to its bubble's end.
   const char* bubble(uint32_t t) const;
+  // The same, as the screen draws it: null while the line's own sign is up,
+  // which is what the take was said for.
+  const char* words(uint32_t t) const;
   // The caption under the bubble at t, or null: the reaction's reason, the
   // app's narration of why, for as long as its sign would show, under the
   // same rules (none with no app, nor while something needs you unless
@@ -452,6 +467,9 @@ class Behaviour {
   // A `do` that is only a reason: nothing plays and nothing already up is
   // taken down (a falling asleep's, a mood's that moved). It waits for no one.
   static bool noteOnly(const ReactionIn& in);
+  // Whether a reaction is a line and no more: a face, words held low and
+  // maybe a take under them. It goes over an invite, which holds its pose.
+  static bool isLine(const ReactionIn& in);
   void note(const char* text, uint32_t t);
   // A touch the board answered itself says why itself, on a face that does
   // (Face::captionsTouches), as the Mac hasn't heard of it yet. A reason in
@@ -464,18 +482,20 @@ class Behaviour {
   // or a shrug, and only then is its reaction played out. After a miss the
   // ask is held: Boop goes back to what it was doing and keeps it out,
   // small, and a touch of its kind still pays off, late. It's held for
-  // kHeldMs at most, and taken back sooner by the next finished turn, a new
-  // invite, a call or sleep; while something needs you, it listens or it
-  // lies face down the held ask waits unseen.
+  // kHeldMs at most, so it never hangs over what comes after, and taken
+  // back sooner by the next turn, a new invite, a call or sleep; while
+  // something needs you, it listens or it lies face down the held ask waits
+  // unseen.
   // Needs you, face down and listening cut it, and so does a newer reaction
   // (dropInvite), before its answer; a payoff or a shrug they only stop.
-  static constexpr uint32_t kHeldMs = 30 * 60000;
+  static constexpr uint32_t kHeldMs = 2 * 60000;
   // A touch, a tap, a stroke or a lift, at t: true when it's the invite's,
   // which answers it (or, after a miss, pays off late): it plays nothing
-  // else and goes to the Mac as no touch. A tap on a back turned is a pat,
-  // and pets it as a stroke does. One that takes more touches than one
-  // (`times`) shrugs each but the last off: its pose plays again from its
-  // start, and its wait starts again. Its end waits in takeInviteEnd.
+  // else and goes to the Mac as no touch. A tap where it asks for a stroke
+  // is a pat, and pets it as a stroke does. One that takes more touches
+  // than one (`times`) shrugs each but the last off: its pose plays again
+  // from its start, and its wait starts again. Its end waits in
+  // takeInviteEnd.
   bool inviteTouch(render::InviteTouch touch, uint32_t t, bool injected);
   // A newer reaction is about to play: the invite before its answer is
   // cut, its end before the kit ends its reaction; an ask held after a
@@ -484,6 +504,8 @@ class Behaviour {
   // Whether the reaction `key` has an invite still to play out: it never
   // rests, as its pose and payoff are its point.
   bool invites(uint32_t key) const;
+  // The reaction whose pose waits for your touch now, 0 for none.
+  uint32_t posing() const;
   // The invite as the face draws it at t (render::InviteShow), and how it
   // stands, by name, for dbg.state: "ahead" (its reaction still plays),
   // "pose", "payoff", "shrug", "held" (after a miss) or "late"; null for
@@ -574,7 +596,7 @@ class Behaviour {
     uint32_t key = 0;
     int loops = 1;
     render::Outcome requestedOutcome = render::Outcome::kNone;
-    uint32_t id = 0;  // the Mac's, which a tap on the finish names
+    uint32_t id = 0;                                   // the Mac's, which a tap on the finish names
     render::Outcome outcome = render::Outcome::kNone;  // what its design is for: a finish's result
   };
   // The finished turn a brain reaction names (its `who`): a finish
@@ -589,14 +611,16 @@ class Behaviour {
     uint32_t id = 0, key = 0, at = 0;
     bool ending = false, named = true;
     uint32_t endAt = 0, endMs = 0;
-    int xp = 0;  // what its turn earned, for its sign
-    bool whole = false;  // it plays as an animation, not a face alone
+    int xp = 0;           // what its turn earned, for its sign
+    bool whole = false;   // it plays as an animation, not a face alone
     bool signUp = false;  // the face's sign is up, since signAt (kFinishSignByMs)
     uint32_t signAt = 0;
     // Its reaction holds up a low sign of its own (the pack's aside): that
-    // stands in for the name's, and once it's over the finish goes in
+    // stands in for the name's. Once it's over the finish goes in
     // kDoneLeaveMs.
     bool ownSign = false;
+    char note[kSignTextBytes] = "";  // under the name on its card (`after`)
+    bool inRow = false;              // the row marks it, with no card
   };
   // A `say`: its one or two takes, the bubble with their text, and the
   // mouth following their loudness. It plays over whatever face is showing,
@@ -615,9 +639,9 @@ class Behaviour {
     char text[kSignTextBytes] = "";
     uint32_t at = 0, ms = 0;
     uint32_t key = 0;
-    bool reply = false;  // a reply's to what you said: it shows over needs you
-    bool low = false;    // held low, in the lane
-    int xp = 0;          // a low one's XP, "+5 XP" on it
+    bool reply = false;                               // a reply's to what you said: it shows over needs you
+    bool low = false;                                 // held low, in the lane
+    int xp = 0;                                       // a low one's XP, "+5 XP" on it
     render::GoldMark mark = render::GoldMark::kStar;  // a gold one's mark
     // One that came while the work act of this kind said it failed: it
     // goes once that act passes.
@@ -673,7 +697,7 @@ class Behaviour {
   const Done* finishOn(uint32_t t) const;
   // Something else takes the finished turn's place: it leaves.
   void takeDown(uint32_t t);
-  bool listening(uint32_t t) const;  // `listening` is playing
+  bool listening(uint32_t t) const;    // `listening` is playing
   uint8_t blTarget(uint32_t t) const;  // the level the state asks for at t
   bool sayOn(uint32_t t) const;        // the `say` plays, or its bubble shows
   bool sayDue(uint32_t t) const;       // the `say` plays, or waits to
@@ -697,7 +721,9 @@ class Behaviour {
   void touchAlone(uint32_t t);  // a touch wakes it, and starts kAloneSleepMs over
   void liftFinishSign(uint32_t t);
   const Done* stripFinish(uint32_t t) const;  // the finish the strip names
-  render::Strip stripAt(uint32_t t) const { return sleepsOn(t) ? render::Strip{} : stripOf(model_, noApp(t), stripFinish(t)); }
+  render::Strip stripAt(uint32_t t) const {
+    return sleepsOn(t) ? render::Strip{} : stripOf(model_, noApp(t), stripFinish(t));
+  }
   // At every change: the strip kept while it shows, and its fade turned
   // when it comes or goes.
   void followLane(uint32_t t);
@@ -708,6 +734,7 @@ class Behaviour {
   Model model_;
   uint32_t lastState_ = 0;
   bool faceDown_ = false;
+  bool bare_ = false;  // Device::bare
   // When the look (or needs you) last changed: the face's variations may
   // wait for it to have shown a while (`after`).
   uint32_t lookAt_ = 0;
@@ -720,7 +747,7 @@ class Behaviour {
   // stale_ once kAloneSleepMs has passed since.
   uint32_t aloneFrom_ = 0;
   bool aloneAsleep_ = false;
-  bool heard_ = false;  // a state has come, so a later one is the Mac's return
+  bool heard_ = false;       // a state has come, so a later one is the Mac's return
   bool blOverride_ = false;  // dbg.light, until the next state
   uint8_t blSet_ = 255;
   // The level the state asked for at the last change, like src_ for the

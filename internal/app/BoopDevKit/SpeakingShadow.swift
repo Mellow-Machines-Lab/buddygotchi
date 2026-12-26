@@ -5,11 +5,11 @@ import MellowHarness
 /// Replays a kept transcript through the feelings brain's speaking head
 /// (`Feelings.Speaking`) beside the rules that decide today: at each moment
 /// that could get words, what the timers would answer and what the head
-/// answers. Each side counts its own answers as said, and the mind as
+/// answers. Each side counts its own answers as said, and the writer as
 /// never choosing silence, so it shows the most either would say. It
 /// reads a copy: the transcript it's given is never written. What it
 /// can't know of the day (a request that waited, a call, a hush, the
-/// words the rules left to the mind at a lock or a boop from the world)
+/// words the rules left to the writer at a lock or a boop from the world)
 /// it leaves out on both sides.
 public enum SpeakingShadow {
     public typealias Speaking = Feelings.Speaking
@@ -89,7 +89,7 @@ public enum SpeakingShadow {
         return home.sync {
             harness.resume()
             let log = harness.log
-            let brain = RulesBrain(seed: 7, facts: { harness.line($0)?.facts },
+            let brain = RulesDecision(seed: 7, facts: { harness.line($0)?.facts },
                                    mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) })
             var report = Report()
             var rules = Rules()
@@ -108,8 +108,8 @@ public enum SpeakingShadow {
                 if moods {
                     var stands = Feelings.Standing()
                     stands.minuteOfDay = LocalTime.minutes(of: time.clock(e.at))
-                    let alone = Feelings.feel(brain.tokens(before), now: e.at, standing: stands)
-                    feels = Feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
+                    let alone = CharacterPack.active.feelings.feel(brain.tokens(before), now: e.at, standing: stands)
+                    feels = CharacterPack.active.feelings.anchored(alone, mood: set, level: MoodOutput.level(mood, before, before: e))
                 }
                 let head = Speaking.answer(kind, said: said, now: e.at, feels: feels, upset: upset).choice
                 report.rows.append(Row(at: e.at, kind: kind, rules: rules.answer(kind, at: e.at, upset: upset), head: head,

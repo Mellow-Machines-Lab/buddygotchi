@@ -38,6 +38,10 @@ final class CrewRoutingTests: XCTestCase {
         let step = rig.pipeline.card(right, process: process, at: rig.now)
         XCTAssertEqual(step.recorded.first?.data["session"]?.string, second)
         XCTAssertFalse(step.recorded.contains { $0.data["short_name"] != nil })
+        // The Mac's stack calls it by that name, and only it.
+        let topics = rig.core.sessionList(at: rig.now).map(\.topic)
+        XCTAssertEqual(topics.compactMap { $0 }, ["Freight"])
+        XCTAssertEqual(topics.count, 2)
     }
 
     func testCodexDesktopWithoutThreadMetadataStillRoutesWhenAlone() throws {
@@ -143,8 +147,6 @@ final class CrewRoutingTests: XCTestCase {
         func name() -> String? { runtime.home.sync { runtime.core.sessionList(at: options.clock()).first?.name } }
         runtime.home.sync {
             runtime.crewTitleReader = CrewTitles(codexHome: root.path, home: root.path)
-            // The Mac window listens: only then does the runtime keep a roster to read titles for.
-            runtime.onCrew = { _ in }
             runtime.hook(HookLine(agent: "codex", hook: "UserPromptSubmit", session: thread, cwd: "/tmp/boop-title",
                                   name: "Shipping", app: HostApp.codex, ts: options.wallClock()), received: options.clock())
             runtime.tick()
@@ -154,5 +156,47 @@ final class CrewRoutingTests: XCTestCase {
         try Data("{\"id\":\"\(thread)\",\"thread_name\":\"Tax report\"}\n".utf8).write(to: index, options: .atomic)
         eventually("rename without another hook") { name() == "Tax report" }
         XCTAssertEqual(before, runtime.home.sync { runtime.lastCrew?.rows.first?.id })
+    }
+
+    /// A click on an agent on the Mac brings it to the front, and the
+    /// marker with it, on the board as in the window.
+    func testAClickOnTheMacBringsAnAgentToTheFront() throws {
+        let root = URL(fileURLWithPath: "/tmp/boop-follow-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Runtime.setUp(stateDir: root, name: "Pip")
+        let transport = FakeTransport()
+        let steering = try Steering(directory: CharacterPack.active.directory.appendingPathComponent("steering"))
+        var options = Runtime.Options(stateDir: root, socketPath: root.appendingPathComponent("boop.sock").path,
+                                      link: transport, steering: steering)
+        options.brain = { nil }
+        let runtime = try Runtime(options)
+        let seen = Seen()
+        runtime.onChange = { seen.status = $0 }
+        try runtime.start()
+        defer { runtime.stop() }
+        runtime.home.sync {
+            for id in ["a", "b"] {
+                runtime.hook(HookLine(agent: "claude", hook: "UserPromptSubmit", session: id, cwd: "/tmp/\(id)", ts: options.wallClock()),
+                             received: options.clock())
+            }
+            runtime.status()
+        }
+        /// The number of the agent in front.
+        func front() -> Int? { runtime.home.sync { runtime.core.watched(at: options.clock()).flatMap { runtime.core.rows[$0] } } }
+        eventually("two agents, one in front") { seen.status?.sessions.count == 2 && seen.status?.followed != nil }
+        let other = try XCTUnwrap(seen.status?.sessions.first { $0.key != seen.status?.followed?.key })
+        runtime.follow(try XCTUnwrap(other.thread))
+        eventually("the other in front") { front() == other.number && seen.status?.followed?.key == other.key }
+        runtime.follow(ThreadRef(agent: "claude", session: "gone"))
+        XCTAssertEqual(front(), other.number, "one that has gone changes nothing")
+    }
+
+    private final class Seen: @unchecked Sendable {
+        private let lock = NSLock()
+        private var last: Runtime.Status?
+        var status: Runtime.Status? {
+            get { lock.withLock { last } }
+            set { lock.withLock { last = newValue } }
+        }
     }
 }

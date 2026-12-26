@@ -16,7 +16,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "characters"))
 from boopctl_lib import cli, common  # noqa: E402
 import charactergen  # noqa: E402
 from fake_board import FakeBoard  # noqa: E402
-from pack import needs_voice  # noqa: E402
 
 COMMANDS = ["ping", "board", "state", "factory", "shot", "send", "play", "takes", "card", "sim", "mirror", "run", "perf", "latency", "soak", "e2e",
             "cam", "dash", "audio-test", "day"]
@@ -52,7 +51,6 @@ class CLITests(unittest.TestCase):
                 self.assertEqual(done.exception.code, 0)
                 self.assertIn("usage: boopctl", out.getvalue())
 
-    @needs_voice
     def test_the_hand_driven_commands_parse(self):
         parse = cli.build_parser().parse_args
         self.assertEqual(parse(["play", "cheer", "--take", "word.celebrate.yay__happy"]).take, "word.celebrate.yay__happy")
@@ -183,7 +181,6 @@ class PlayTests(unittest.TestCase):
         with self.assertRaisesRegex(cli.DeviceError, "task_complete --outcome failure"):
             self.play("cheer", "--outcome", "failure")
 
-    @needs_voice
     def test_play_sends_a_take(self):  # `say` is {"take": id}
         self.assertEqual(self.play("cheer", "--take", "phrase.pride.naturally-naturally__happy")[0], 0)
         self.assertEqual(self.args()[0]["say"], {"take": "phrase.pride.naturally-naturally__happy"})
@@ -354,6 +351,18 @@ class PerfScenesTests(unittest.TestCase):
         samples = [{"at": i, "mac": i == 3} for i in range(10)]
         self.assertEqual([x["at"] for x in cli.clean_seconds(samples)], [1, 2, 7, 8, 9])  # and the reset's first
 
+    def test_frames_are_read_and_summed_up(self) -> None:
+        self.assertEqual(cli.frame_times(b"gel_frames 201/195 305/300 x/2\n"), [(201, 195), (305, 300)])
+        self.assertEqual(cli.frame_times(b"gel_profile fps_milli=1"), [])
+        self.assertEqual(cli.frame_summary([(201, 195), (305, 300)])["frame_ms"][2], 30.5)
+
+    def test_every_play_fits_a_message(self) -> None:
+        # Longer than linkkit's kMaxLine, the board drops it whole.
+        for name, state, steps, _ in cli.PERF_PLAYS:
+            for message in (state, *(m for _, m in steps)):
+                line = json.dumps({**message, "vol": 0}, separators=(",", ":"))
+                self.assertLessEqual(len(line), 512, name)
+
     def test_every_play_is_sent_muted_and_named_once(self):
         names = [play[0] for play in cli.PERF_PLAYS]
         self.assertEqual(len(names), len(set(names)))
@@ -391,7 +400,6 @@ class SoakCutShortTests(unittest.TestCase):
     minutes it ran and the heap so far, fails, and leaves --out holding
     every sample it took (VERIFICATION.md L2)."""
 
-    @needs_voice
     def test_a_soak_cut_short_keeps_what_it_saw(self):
         class Clock:
             now = 0.0
@@ -585,10 +593,9 @@ class PerfTests(unittest.TestCase):
         self.assertFalse(self.perf(20, 52000, draw_us=41000)["ok"])  # its draw alone is over 40 ms
 
 
-@needs_voice
 class TakesTests(unittest.TestCase):
     """The takes boopctl plays are the board's, from the voice file on its
-    card (the chosen character pack's voice/voice.bin)."""
+    card (the character pack's voice/voice.bin)."""
 
     def test_the_takes_are_the_boards(self):
         takes = cli.takes()
@@ -635,7 +642,6 @@ class SoakTests(unittest.TestCase):
     """The soak's requests, and how it holds the board to one `ended` for
     each reaction (linkkit/SPEC.md §3–4)."""
 
-    @needs_voice
     def test_reactions_are_waited_requests_with_loops(self):
         import random
         rng = random.Random(1)

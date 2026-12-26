@@ -51,6 +51,24 @@ final class PicturesTests: XCTestCase {
         XCTAssertEqual(again.map(\.name), ["README.md"], "a new turn starts clean")
     }
 
+    /// Put away on the board, no more pictures come up that turn, however
+    /// much it changes; the next turn's do.
+    func testAPicturePutAwayStaysAwayForItsTurn() {
+        let rig = CoreRig()
+        rig.send(.turnStart)
+        edit(rig, "1", file: "Nav.css", added: 12)
+        XCTAssertNotNil(rig.state.pic)
+        rig.pipeline.closeCard(at: rig.now)
+        XCTAssertNil(rig.state.pic)
+        rig.wait(2000)
+        edit(rig, "2", file: "Nav.tsx", added: 30)
+        XCTAssertNil(rig.state.pic)
+        rig.send(.turnEnd)
+        rig.send(.turnStart)
+        edit(rig, "3", file: "Nav.css", added: 12)
+        XCTAssertNotNil(rig.state.pic)
+    }
+
     /// The changes are worth a picture only past a bar (`minChangeLines`
     /// 10, or two files), and only the project's files count: a one-line
     /// edit, or a note in /tmp, holds nothing up.
@@ -121,11 +139,11 @@ final class PicturesTests: XCTestCase {
         sends(rig, "3", job: "Rewrite the network guide for beginners", id: "a3")
         rig.send(.subagentStart, subagent: "a3")
         XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Review the diff", done: false),
-                                                         .init(job: "Rewrite the network..", done: false)]))
+                                                         .init(job: "Rewrite the network…", done: false)]))
         rig.send(.subagentEnd, subagent: "a1")
-        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Rewrite the network..", done: false),
+        XCTAssertEqual(rig.state.pic?.picture, .helpers([.init(job: "Rewrite the network…", done: false),
                                                          .init(job: "Review the diff", done: true)]))
-        XCTAssertTrue(rig.state.jsonLine.contains(#""Rewrite the network..",0,"Review the diff",1]"#), rig.state.jsonLine)
+        XCTAssertTrue(rig.state.jsonLine.contains(#""Rewrite the network…",0,"Review the diff",1]"#), rig.state.jsonLine)
         XCTAssertEqual(rig.state.pic?.agent, "landing", "the bar names the work, not the agent")
     }
 

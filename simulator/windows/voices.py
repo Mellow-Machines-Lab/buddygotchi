@@ -1,4 +1,4 @@
-"""Choose local alert recordings with the same title rotation as NotificationVoice.swift."""
+"""Choose the local recording for each alert, and whether it calls you by a title."""
 
 import random
 
@@ -46,10 +46,10 @@ class Voices:
         self._last = {}
         self._addressed = False
 
-    def pick(self, kind: str, title: str, swearing: bool, explicit: bool) -> dict:
+    def pick(self, kind: str, title: str, swearing: bool) -> dict:
         if not isinstance(kind, str) or kind not in _LINES:
             return {}
-        if kind == "mail" and swearing is True and explicit is True and _EXPLICIT in self._available:
+        if kind == "mail" and swearing is True and _EXPLICIT in self._available:
             return {"voice": _EXPLICIT, "explicit": True}
         first, second, named = [f"notice.{kind}.{line}" for line in _LINES[kind]]
         # One in three over time. A title blocks the next coin flip across all kinds.

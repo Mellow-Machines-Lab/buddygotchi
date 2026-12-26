@@ -1,0 +1,21 @@
+{
+  "name": "A break gets one welcome",
+  "area": "comings",
+  "case": "After more than an hour at the Mac the person locks it for a break of half an hour. When they come back Boop says hello. A few minutes later, with an agent at work again, it doesn't welcome them a second time.",
+  "why": "sign-lines has no [noticing break ended]: the hello is the welcome.",
+  "start": "2026-11-04T14:00",
+  "here": true,
+  "checks": {"words_said": "0-0.3"},
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "signal", "at": "1m", "name": "stretch", "phase": "start"},
+    {"event": "lock", "at": "1h20m"},
+    {"event": "signal", "at": "1h20m1s", "name": "stretch", "phase": "end"},
+    {"event": "signal", "at": "1h20m1s", "name": "break", "phase": "start"},
+    {"event": "turn started", "at": "1h48m30s", "prompt": "fix the footer"},
+    {"event": "edit", "at": "1h48m40s"},
+    {"event": "unlock", "at": "1h50m", "expect": {"intensity": "small"}},
+    {"event": "signal", "at": "1h52m", "name": "break", "phase": "end"},
+    {"event": "wait", "at": "1h57m"}
+  ]
+}

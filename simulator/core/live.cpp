@@ -66,7 +66,8 @@ int live(Port& port) {
   std::signal(SIGINT, [](int) { stopped = 1; });
 
   // Each power-on differs, as a board's does.
-  Board board(port, /*frozenClock=*/false, (us(Clock::now().time_since_epoch()) ^ uint32_t(::getpid()) << 16) | 1);
+  Board board(port, /*frozenClock=*/false, (us(Clock::now().time_since_epoch()) ^ uint32_t(::getpid()) << 16) | 1,
+              /*speaks=*/true);
   FileCard card;
   board.setCard(&card);  // the voice file, as on the board's card
   LiveSpeaker speaker(board.hal());

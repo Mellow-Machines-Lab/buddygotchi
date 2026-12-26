@@ -1,0 +1,531 @@
+goodnite	bye
+i'm going out for dinner	bye
+i should sleep	bye
+have a great weekend	bye
+i'm closing my laptop	bye
+goodbye	bye
+sleep well little guy	bye
+going to a meeting	bye
+i'm done for the day	bye
+goodnight boop i'm going to sleep	bye
+you know what i think i'm going to take the afternoon off and go for a run	bye
+time to go home	bye
+have a good evening	bye
+bye boop	bye
+bonne nuit	bye
+good job today, see you tomorrow	bye
+adiós	bye
+tschüss	bye
+ok bye	bye
+au revoir	bye
+talk to you later	bye
+i'm leaving now	bye
+i'm going to get coffee	bye
+brb	bye
+this is so frustrating	comfort
+i'm nervous	comfort
+i hate css	comfort
+my girlfriend broke up with me	comfort
+i'm lonely	comfort
+this is confusing	comfort
+i've been debugging for 3 hours	comfort
+no luck	comfort
+this isn't funny	comfort
+my eyes hurt	comfort
+i'm not happy	comfort
+i'm tired, good night	comfort
+npm is the worst	comfort
+my grandmother passed away	comfort
+typescript is driving me crazy	comfort
+i didn't get much sleep	comfort
+i'm tired	comfort
+what a week	comfort
+what the hell	comfort
+he lost my respect	comfort
+that's not funny	comfort
+my laptop died	comfort
+so i was talking to my manager today and he said that maybe we should cut the whole feature which kind of sucks because i worked on it for two months	comfort
+the agent deleted my file	comfort
+wtf	comfort
+i didn't pass	comfort
+i miss my dog	comfort
+im tierd	comfort
+i'm so tired	comfort
+the quality is not good	comfort
+i'm worried	comfort
+im sad today	comfort
+claude keeps breaking things	comfort
+i feel alone	comfort
+nothing works	comfort
+i'm bored	comfort
+it's still broken	comfort
+i lost my dad last year	comfort
+the patient died in the show	comfort
+we won't make the deadline	comfort
+i never passed	comfort
+i've been stuck on this for hours	comfort
+damn it	comfort
+ci is red again	comfort
+my grandpa is really sick	comfort
+i'm nervous about the demo	comfort
+what can you do	hehe
+how many days until christmas	dunno
+how old are you	hehe
+what's the weather	dunno
+where do you live?	hehe
+when were you born	hehe
+what are you looking at?	dunno
+why are you waving	dunno
+why are you so quiet	dunno
+where is my phone	dunno
+what should i work on	dunno
+why does this keep happening	dunno
+why is this not working	dunno
+when is christmas	dunno
+does she like me	dunno
+i wonder what's for lunch	dunno
+what time is it	dunno
+can you fly?	dunno
+what do you do?	hehe
+who's your favorite agent	hehe
+are you an ai	hehe
+what can you do?	hehe
+is god real	dunno
+do you know what time it is?	dunno
+lmao	hehe
+you look like a potato	hehe
+lol sorry	hehe
+tickle tickle	hehe
+lol	hehe
+this api is a joke	comfort
+haha stop it	hehe
+you're a blob	hehe
+boo!	hehe
+😂	hehe
+shut up lol	hehe
+rofl	hehe
+hahaha you're funny	hehe
+i told claude a joke and it refactored it	hehe
+i have a joke for you	hehe
+you're silly	hehe
+haha	hehe
+tell me something funny	hehe
+boo	hehe
+i'm gonna eat you	hehe
+marry me	hehe
+i was joking	hehe
+is claude cuter than you?	hehe
+knock knock	hehe
+who are you?	hello
+ça va?	hello
+good to be back	hello
+how's your day	hello
+hi	hello
+こんにちは	hello
+this is my friend anna	hello
+i'm back	hello
+hllo	hello
+¿cómo estás?	hello
+say hi to anna	hello
+hola boop	hello
+good afternoon	hello
+boop	hello
+meet my wife	hello
+sup	hello
+evening!	hello
+buenos días	hello
+yo boop	hello
+hiiii boop	hello
+it's nice to be back	hello
+good morning sunshine	hello
+nice to meet you	hello
+whatever	listen
+asdfgh	huh
+mic check	huh
+nothing	huh
+blah blah blah	huh
+hmm	huh
+interesting	listen
+asdfghjkl	huh
+maybe	listen
+1 2 3	listen
+i guess	huh
+collateral damage	huh
+omg	huh
+not really	huh
+test	huh
+aaaaaah	huh
+just checking	huh
+um	huh
+test test	huh
+.	huh
+testing	huh
+asdf jkl	huh
+uh	huh
+look	huh
+let me focus	hush
+安静	hush
+静かにして	hush
+silencio	hush
+cállate	hush
+stop talking please	hush
+let me think	hush
+sei still	hush
+leave me alone	hush
+plz be quite	hush
+you're too loud	hush
+i'm trying to concentrate	hush
+shhhh	hush
+hush	hush
+no more talking please	hush
+stop chatting	hush
+too loud	hush
+no talking	hush
+tais-toi	hush
+who told you to hush	hush
+can you keep it down	hush
+be quite	hush
+quiet	hush
+two hours later it finished	listen
+even though it rained we had fun	listen
+i'm using the new api	listen
+i see your point	listen
+i'm not sure	listen
+and then he said that we should	listen
+i'll look at it later today	listen
+the meeting got moved	listen
+i use claude every day	listen
+i won't do it	listen
+the dog won't go away	listen
+it's a single line change	listen
+look at me	listen
+i'm not so sure about this	listen
+i'm having a party tonight	listen
+i'm working	listen
+i'll cook dinner tonight	listen
+i'm listening to a podcast	listen
+the milk smells funny	listen
+it's raining	listen
+the dumbbells are heavy	listen
+no i'm not leaving	listen
+i'm waiting for the bus	listen
+i have twenty tickets left	listen
+are you happy?	mood
+are you mad at me	mood
+why are you angry	mood
+why are you sad?	mood
+are you mad at me?	mood
+are you mad?	mood
+are you sad?	mood
+roll over	no
+are you claude?	no
+just say yes	no
+sing for me	no
+spin around	no
+kill it	no
+are you spying on me?	no
+tell it to stop	no
+can you help me?	no
+dance!	no
+say yes	no
+tell claude to run the tests	no
+are you scared of the dark	no
+can you run the tests for me	no
+what's wrong?	mood
+write me a poem	no
+stop the agent	no
+sing	no
+open youtube	no
+let him do it	no
+ask claude to write the docs	no
+dance	no
+set a timer for 10 minutes	no
+open the pr	no
+i'm gonna replace you	ouch
+thanks for nothing	ouch
+i'm going to throw you away	ouch
+you're so dumb	ouch
+why are you so annoying	ouch
+i'm not sorry	ouch
+you are an idiot	ouch
+you're a stupid blob	ouch
+you're boring	ouch
+u suck	ouch
+shut it	ouch
+what's wrong with you?	ouch
+haha you're stupid	hehe
+you're so slow	ouch
+you're not cute	ouch
+your useless	ouch
+you're the worst	ouch
+you're a bad robot	ouch
+ur annoying	ouch
+shup up	ouch
+you never listen	ouch
+i'm going to unplug you	ouch
+you suck	ouch
+stop being annoying	ouch
+how's it going?	status
+how is it going with the api	status
+is claude done yet	status
+did it work	status
+could you please let me know when claude is finished	status
+is anyone working	status
+good morning, any news?	status
+did it fail?	status
+is it broken?	status
+are we there yet	status
+what's going on?	status
+what does it need	status
+did it finish	status
+what are you doing	status
+what's going on	status
+um so can you like check if the tests are passing or whatever	status
+status report	status
+is there anything that i need to look at right now	status
+who's working?	status
+let me know when it's done	status
+is it done	status
+hows it going	status
+are the tests failing	status
+what is it	status
+what are you up to	status
+is it stuck	status
+who needs me	status
+hi boop, is claude done yet?	status
+what went wrong?	status
+are they working	status
+what's claude doing	status
+is my agent ok?	status
+do you need me	status
+waht are you doing	status
+am i needed?	status
+how far along is it	status
+what did claude do	status
+did anything break?	status
+how did it go	status
+eta?	status
+are we done	status
+did claude finish	status
+is claude done?	status
+did the tests pass	status
+are the tests done	status
+ty	thanks
+i'm proud of you	thanks
+i'm going on holiday tomorrow	thanks
+i love having you on my desk	thanks
+the meeting went well	thanks
+you're awesome	thanks
+te quiero	thanks
+we shipped it!	thanks
+i love you	thanks
+i passed my exam	thanks
+my pr got approved	thanks
+ur cute	thanks
+hey you're cute	thanks
+today is my birthday	thanks
+i missed you	thanks
+not bad	thanks
+i just had the best meeting with the client they loved the prototype	thanks
+big demo today	thanks
+danke schön	thanks
+it's not your fault	thanks
+well done	thanks
+i fixed it	thanks
+i like your face	thanks
+we won	thanks
+it's done, it's finally done	thanks
+i'm not sad anymore	thanks
+woohoo	thanks
+claude is my friend	thanks
+it works!!!	thanks
+you're so soft	thanks
+i'm happy today	thanks
+wish me luck	thanks
+good job today	thanks
+the launch went well	thanks
+i want to thank my team	thanks
+you're not useless	thanks
+sorry, are you ok?	thanks
+grazie	thanks
+hugs	thanks
+cheers mate	thanks
+thx	thanks
+i got engaged	thanks
+you're the best	thanks
+you're so cute	thanks
+gracias	thanks
+damn you're cute	thanks
+thank you boop you're the best	thanks
+my bad	thanks
+thank you	thanks
+<3	thanks
+got it	yes
+yes!!!	yes
+do you ever sleep?	yes
+exactly	yes
+wanna play?	yes
+am i pretty?	yes
+let's gooo	yes
+let's do it later	yes
+you can talk now	yes
+are you ok	mood
+let's refactor this	yes
+makes sense	yes
+yes?	yes
+do you have feelings?	yes
+am i a good programmer?	yes
+did you sleep well?	yes
+one sec	yes
+never mind	listen
+go ahead	yes
+do you sleep?	yes
+do you understand me?	yes
+can you talk?	yes
+can you jump?	yes
+do you like music?	yes
+are you there	yes
+which one failed?	status
+who's done?	status
+what should i look at?	status
+any updates?	status
+ugh, this is so frustrating	comfort
+it works though	thanks
+we're halfway through the list	listen
+that was a tough one	listen
+can you just sit with me	comfort
+do you know what's on my screen?	dunno
+tell me a joke	hehe
+i hate claude	comfort
+good job claude	thanks
+i approved it	thanks
+don't be quiet	yes
+hey, how's it going?	hello
+hi, the meeting moved to friday	hello
+which ones are done?	status
+what did i miss?	status
+hey boop, how are you?	hello
+hey, did the tests pass?	status
+who finished last?	status
+did the push go through	status
+did the run finish	status
+did it finish?	status
+is it green yet?	status
+has it frozen?	status
+how's it looking	status
+any progress?	status
+catch me up	status
+who's working right now	status
+how many steps are left	status
+is it going to rain?	dunno
+turn down the volume	hush
+can you be a bit quieter	hush
+not so loud	hush
+you talk too much	hush
+calm down a little please	listen
+i'm trying to work here	hush
+search for flights to rome	no
+i need you to fix it	no
+take care of it for me	no
+hit enter for me	no
+are you okay?	mood
+you alright?	mood
+i'm not okay	comfort
+i just feel kind of useless	comfort
+i'm so stressed about friday	comfort
+goddammit	comfort
+what the hell is this error	comfort
+claude gave up on me	comfort
+sorry, that was mean	thanks
+sorry, i was rude to you	thanks
+sorry, my dad died	comfort
+love you, idiot	thanks
+aren't you a cutie	thanks
+that's so kind of you	thanks
+it's finally working!	thanks
+happy friday!	thanks
+want to hear a joke?	yes
+are we ok?	yes
+are you listening all the time?	no
+are you a frog?	no
+do you want to be my friend?	yes
+can you do a trick?	no
+what do you eat?	hehe
+what are you made of?	hehe
+what are you thinking about?	hehe
+tell me a story	hehe
+how was your day?	hello
+hola pequeño	hello
+alright i'm out of here	bye
+it's live!!	thanks
+3.1 is out	thanks
+i'm done for today	bye
+do you record me?	no
+i got rejected	comfort
+i want to quit	comfort
+will it rain tomorrow?	dunno
+calm down buddy	listen
+calm down, be quiet please	hush
+take it easy	listen
+not a word for a while	hush
+闭嘴	hush
+うるさい	hush
+haha you little weirdo	hehe
+you nerd, i love it	hehe
+you're weird but i like it	hehe
+i mean it nicely	thanks
+what the hell is wrong with you	ouch
+ugly blob	ouch
+is it my fault?	no
+was that my fault?	no
+are you proud of us?	mood
+can i tell you something?	yes
+can i ask you a question	yes
+the kids go home at three	listen
+i just want to go home	comfort
+i'm nervous about my interview tomorrow	thanks
+damn it i spilled my drink	comfort
+我好累	comfort
+你好累吗	no
+are you tired?	no
+do you love claude more than me?	no
+say sorry to him	no
+which one is still working	status
+how long will this take?	status
+anything new?	status
+nice, what's it about	dunno
+how do you feel today?	hello
+i miss my family	comfort
+argh another merge conflict	comfort
+sing a song	no
+you little rascal	hehe
+ugh, was that me?	no
+am i doing ok?	yes
+fair enough	listen
+which one was that	status
+wait, which one is that	status
+did i miss anything	status
+any failures so far	status
+what's everybody up to	status
+anything i should look at	status
+which ones are still going?	status
+don't bother me for a bit	hush
+don't interrupt me	hush
+leave me be for a bit	hush
+hang on, phone's ringing	hush
+stop yelling	hush
+shut up	hush
+will you shut up	hush
+phew	thanks
+codex is on fire today	thanks
+we're on fire today	thanks
+prod is on fire	comfort
+that post is so good	thanks
+yikes	comfort
+sigh	comfort
+the demo was a disaster	comfort
+lunch	bye
+coffee time	bye
+we launch on thursday and i'm terrified	comfort
+i'm so screwed	comfort
+i haven't slept much this week	comfort

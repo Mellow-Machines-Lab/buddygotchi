@@ -12,10 +12,16 @@ extension Runtime {
     /// so a tap on a finish still playing still opens its thread.
     func connection(_ up: Bool) {
         let now = options.clock()
+        rig.touch = nil  // a board that comes back plays none of the old ones
+        if up { rig.onTheMac = rig.transport?.name == DeviceChooser.macName }
         rig.link.connection(up, now: now)
         showBlobs.forget()
-        pipeline.link(up: up, at: now)
-        if !up { run(core.linkDown(at: now)) }
+        // No board came or went with the Mac's own.
+        if !rig.onTheMac { pipeline.link(up: up, at: now) }
+        if !up {
+            run(core.linkDown(at: now))
+            rig.onTheMac = false
+        }
         changed()
     }
 
@@ -46,13 +52,34 @@ extension Runtime {
         changed()
     }
 
+    /// Your mouse on Boop in the Mac's own window, as that Boop said what
+    /// it felt: a tap, a gesture, or the touch an invite asked for. It has
+    /// reacted already, and counts as a touch on the board does, once; a
+    /// board on the link reacts too (`touch` in its `state`), since the two
+    /// are one Boop.
+    public func touchedInWindow(_ line: String) {
+        home.async { [weak self] in
+            guard let self, case .event(let ev) = Wire.decode(line), ["tap", "gesture", "invite"].contains(ev.kind) else { return }
+            if rig.link.connected, let latest = rig.latest, let as_ = ev.kind == "gesture" ? ev.did : ev.kind, as_ != Core.dismissGesture {
+                rig.touches += 1
+                rig.touch = ["n": .int(rig.touches), "as": .string(as_)]
+                if ev.kind == "invite" { rig.touch?["touch"] = ev.data["touch"] }
+                show(latest)
+            }
+            deviceEvent(ev, inWindow: true)
+            changed()
+        }
+    }
+
     /// A tap, or BOOT's push-to-talk, on the board, or how an ask or an
-    /// invite ended.
-    func deviceEvent(_ ev: DeviceEvent) {
+    /// invite ended. `inWindow`: a touch on the Mac's own window instead,
+    /// which says nothing of the board: not which one is yours, nor where
+    /// it sits.
+    func deviceEvent(_ ev: DeviceEvent, inWindow: Bool = false) {
         let now = options.clock()
         // A demo played for a camera waits for your own finger: a tap, a
         // gesture, an answer, or the touch an invite asked for.
-        if let felt = demoFelt {
+        if let felt = demoFelt, !inWindow {
             let yours = switch ev.kind {
             case "tap", "gesture": true
             case "invite": ev.did.flatMap(Moment.Invite.End.init(rawValue:))?.isYours == true
@@ -63,15 +90,15 @@ extension Runtime {
         switch ev.kind {
         case "tap":
             let finish = BoopDevice.finish(tapped: ev), button = BoopDevice.button(tapped: ev)
-            onBoardTap?(button)
-            options.log("device: tap" + (ev.did.map { " (\($0))" } ?? "") + (finish.map { " on do \($0)" } ?? "")
+            if !inWindow { onBoardTap?(button) }
+            options.log((inWindow ? "window" : "device") + ": tap" + (ev.did.map { " (\($0))" } ?? "") + (finish.map { " on do \($0)" } ?? "")
                 + (BoopDevice.was(tapped: ev).map { " was \($0)" } ?? ""))
-            remember()
             let opens = finish.flatMap { rig.reactions.opens(finish: $0) }
-            // Onboarding hears every tap and BOOT press, which it was, and
-            // whether it was on a finish, after the core takes it (onTap
-            // is called on `home`, after this returns).
-            home.async { [weak self] in self?.onTap?(button, opens != nil) }
+            if inWindow { return run(pipeline.poke(at: now, finish: opens)) }
+            remember()
+            // Onboarding hears every tap and BOOT press, after the core takes
+            // it (onTap is called on `home`, after this returns).
+            home.async { [weak self] in self?.onTap?() }
             // BOOT: the core decides whether it hands you the next agent;
             // the board has played its guess (its hand-off, or a poke).
             if button { return run(pipeline.press(at: now, finish: opens)) }
@@ -83,19 +110,18 @@ extension Runtime {
             // dipped, and the tap opens that thread.
             run(pipeline.poke(at: now, finish: opens))
         case "gesture":
-            options.log("device: gesture \(ev.did ?? "?")")
+            options.log((inWindow ? "window" : "device") + ": gesture \(ev.did ?? "?")")
+            if let kind = ev.did, !inWindow { onBoardGesture?(kind) }
             // Waiting to be shown where it sits: a touch on its face is that.
-            if let kind = ev.did, places(gesture: kind) { return placeHere(at: now) }
+            if let kind = ev.did, !inWindow, places(gesture: kind) { return placeHere(at: now) }
             // A tap on its nose or its belly is a tap to onboarding too:
             // the middle of the screen is where most people tap it first.
-            if ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?(false, false) } }
+            if !inWindow, ev.did.flatMap(Touch.read)?.touch == .poke { home.async { [weak self] in self?.onTap?() } }
             if let kind = ev.did { run(pipeline.gesture(kind, request: BoopDevice.request(held: ev), at: now)) }
         case "drawer":
             // The agents' drawer, the board's own: open (from the row it
             // has scrolled to), shut, or a row picked in it, by its number.
             options.log("device: drawer \(ev.did ?? "?")" + (BoopDevice.row(picked: ev).map { " \($0)" } ?? ""))
-            // Onboarding's tour hears it open, and a row picked.
-            if let did = ev.did, did != "closed" { home.async { [weak self] in self?.onDrawer?(did) } }
             switch ev.did {
             case "open", "closed":
                 run(pipeline.drawer(open: ev.did == "open", from: BoopDevice.rows(from: ev), at: now))
@@ -104,12 +130,13 @@ extension Runtime {
             }
         case "card":
             // The card Boop holds: swiped to the next or the one before,
-            // or tapped, which opens it on the Mac.
+            // tapped, which opens it on the Mac, or put away.
             options.log("device: card \(ev.did ?? "?")")
             switch ev.did {
             case "next": run(pipeline.swipeCard(by: 1, at: now))
             case "prev": run(pipeline.swipeCard(by: -1, at: now))
             case "open": run(pipeline.tapCard(at: now))
+            case "close": run(pipeline.closeCard(at: now))
             default: break
             }
         case "agent":
@@ -125,8 +152,6 @@ extension Runtime {
             case "watch": if let id { run(pipeline.watchAgent(id: id, at: now)) }
             case "open":
                 guard let id else { break }
-                // Onboarding's tour hears a thread opened from the board.
-                if core.rows.values.contains(id) { home.async { [weak self] in self?.onDrawer?("pick") } }
                 run(pipeline.pick(row: id, at: now))
             default: break
             }
@@ -144,7 +169,7 @@ extension Runtime {
             }
             options.log("device: invite \(skit) \(end.rawValue)")
             run(step)
-            if let e = harness.log.events.last(where: { $0.type == .invite }), e.at == now { mindInviteEnded(e) }
+            if let e = harness.log.events.last(where: { $0.type == .invite }), e.at == now { writerInviteEnded(e) }
         case "talk_on", "talk_off":
             options.log("device: \(ev.kind)")
             // The device already shows `listening`.
@@ -154,63 +179,19 @@ extension Runtime {
         }
     }
 
-    /// On a call every Moment is small (`MomentRule.small`): played once,
-    /// and a finish not sized by its turn, so nothing dances while your
-    /// camera is on.
-    func calmed(_ reaction: Moment) -> Moment {
-        guard core.along.onCall else { return reaction }
-        var m = reaction
-        if let loops = m.loops { m.loops = min(loops, MomentOutput.sizes[MomentRule.small].loops) }
-        if m.turn != nil { m.turn = 0 }
-        return m
-    }
-
     /// A snapshot for `rig`'s device.
-    func show(_ snapshot: StateSnapshot) {
+    func show(_ snapshot: BoardState) {
         rig.latest = snapshot
         let now = options.clock()
-        let fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow, link: rig.link,
+        var snapshot = snapshot
+        // The app's own window shows no agent's picture (`BoardState.withoutCards`).
+        if rig.onTheMac { snapshot.show = nil }
+        var fields = showBlobs.fields(snapshot.fields, show: snapshot.show == nil ? nil : core.boardShow(at: now), link: rig.link,
                                       now: now) { [core] up in
             up.show.scene.map { SceneArt.script($0, turn: up.id, pack: core.config.pack) } ?? ShowPicture.bytes(up.show)
         }
+        if let touch = rig.touch { fields["touch"] = .object(touch) }
         rig.link.update(state: fields, now: now)
-    }
-
-    /// A rule's reaction: sent at once, after the
-    /// `state` of the same input. It plays only if nothing plays on the
-    /// device, or what plays is resting (`if_free`): a brain reaction's
-    /// `say` playing would be cut, and a late rule reaction is worse than none, so the device
-    /// skips it then. One holding up a sign waits its turn instead
-    /// (`BoopDevice.play`), past an invite in flight too (`Reactions.ttl`).
-    /// A waiting request admits only its own ring or voice. The board
-    /// checks the ID again. Push-to-talk's `listening` plays at
-    /// once (`BoopDevice.play`), and drops the reactions waiting there.
-    func playRule(_ reaction: Moment, _ ended: @escaping (DeviceLink.Outcome) -> Void = { _ in }) {
-        let reaction = calmed(reaction), now = options.clock()
-        doSent()
-        // A line said on the Mac with it (the mind's, or growth's), never waited on.
-        if let words = reaction.aloud, let speaker = liveSpeaker {
-            let feeling = reaction.mood ?? "", volume = core.config.volume
-            Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
-        }
-        rig.link.do(reaction.name, args: reaction.args, play: BoopDevice.play(reaction),
-                    ttl: rig.reactions.ttl(BoopDevice.reactionTTL, now: now, most: reaction.waitsMs), by: .rule, now: now) { [weak self] outcome in
-            self?.doEnded()
-            ended(outcome)
-        }
-    }
-
-    /// A Moment's `do` is out, or has ended: the board is busy for the
-    /// core's shows while any is (`Core.boardBusy`). A word of the work
-    /// stream isn't one: it covers no show. On `home`.
-    func doSent() {
-        openDos += 1
-        core.boardBusy = true
-    }
-
-    func doEnded() {
-        openDos = max(0, openDos - 1)
-        core.boardBusy = openDos > 0
     }
 
     /// A word of the work stream that comes forward: it waits in the
@@ -220,36 +201,6 @@ extension Runtime {
         rig.link.do(WorkStream.action, args: args, play: .next, ttl: BoopDevice.callTTL, by: .rule, now: options.clock()) { _ in }
     }
 
-    /// A reaction from the brain, sent at once to wait in the device's
-    /// queue (`next`, for up to its `BoopDevice.ttl`, or past an invite in
-    /// flight: `Reactions.ttl`), or to play at once when it answers a
-    /// touch and no finish or invite is in flight
-    /// (`BoopDevice.play(brain:finishing:)`), and its handle, ended once it's
-    /// known how it went (read Boop's way by `Reactions`): at once when it
-    /// can't be sent. On `home`.
-    func queue(_ reaction: Moment, _ pending: Pending) {
-        let reaction = calmed(reaction)
-        let now = options.clock(), reactions = rig.reactions, ttl = reactions.ttl(BoopDevice.ttl(reaction), now: now)
-        let play = BoopDevice.play(brain: reaction, finishing: reactions.holdsTouch)
-        var sent: Int?
-        doSent()
-        // Full voice's line, said on the Mac as the Moment is sent, never
-        // waited on: the link says how a `do` ended, never when it starts.
-        if let words = reaction.aloud, let speaker = liveSpeaker {
-            let feeling = reaction.mood ?? "", volume = core.config.volume
-            Task.detached { await speaker.speak(words, feeling: feeling, volume: volume) }
-        }
-        let id = rig.link.do(reaction.name, args: reaction.args, play: play, ttl: ttl, by: .brain, now: now) { [weak self] outcome in
-            self?.doEnded()
-            if let sent { reactions.ended(sent) }
-            if let end = reactions.read(outcome, pending) { pending.finish(end) }
-        }
-        sent = id
-        if let id, reaction.behindFinish || BoopDevice.finishes.contains(reaction.name) { reactions.sent(finishing: id) }
-        if let id, let thread = reaction.who?.opens { reactions.sent(id, opens: thread, ttl: ttl, now: now) }
-        if let id, let invite = reaction.invite { reactions.sent(id, inviting: invite, ttl: ttl, now: now) }
-    }
-
     /// Drops the device links and looks for the devices again now.
     public func reconnectDevice() {
         rig.link.transport?.reconnect()
@@ -257,16 +208,16 @@ extension Runtime {
 }
 
 
-// The Mac's speech on the board's speaker (`BoardSpeech`).
+// The Mac's speech on the board's speaker (`BoardSound`).
 extension Runtime {
-    /// Where `LiveSpeaker` sends a line's sound: the board on the link, when
+    /// Where `SoundPlayer` sends a line's sound: the board on the link, when
     /// it plays speech, asked and sent on `home`.
-    func boardVoice() -> LiveSpeaker.Board {
+    func boardVoice() -> SoundPlayer.Board {
         let home = self.home
-        return LiveSpeaker.Board(
+        return SoundPlayer.Board(
             ready: { [weak self] in
                 await withCheckedContinuation { done in
-                    home.async { done.resume(returning: self.map { BoardSpeech.takes($0.rig.link) } ?? false) }
+                    home.async { done.resume(returning: self.map { BoardSound.takes($0.rig.link) } ?? false) }
                 }
             },
             send: { [weak self] samples in
@@ -278,7 +229,7 @@ extension Runtime {
 
     /// Sends a line's sound to the board: true once it's going. On `home`.
     func speakOnBoard(_ samples: [Int16], fast: Bool = false) -> Bool {
-        guard BoardSpeech.send(samples, on: rig.link, fast: fast, now: options.clock()) != nil else { return false }
+        guard BoardSound.send(samples, on: rig.link, fast: fast, now: options.clock()) != nil else { return false }
         pumpStream()
         return true
     }
@@ -306,10 +257,10 @@ extension Runtime {
     /// "audio_test"}`). The board's report is boop.log's `audio:` line.
     func audioTest(seconds: Double, who: String = "dev") {
         let seconds = max(0.5, min(seconds, 8))
-        guard BoardSpeech.takes(rig.link) else {
+        guard BoardSound.takes(rig.link) else {
             return options.log("\(who): audio test: no board on the link that plays speech")
         }
-        let sent = speakOnBoard(BoardSpeech.testTone(seconds: seconds), fast: true)
+        let sent = speakOnBoard(BoardSound.testTone(seconds: seconds), fast: true)
         options.log("\(who): audio test: \(String(format: "%.1f", seconds)) s of test sound " + (sent ? "going to the board" : "not sent"))
     }
 }

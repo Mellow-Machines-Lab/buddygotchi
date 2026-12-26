@@ -1,0 +1,34 @@
+{
+  "name": "A day at the Mac with no agent: small signs of life, few words",
+  "area": "days",
+  "case": "The person comes to the Mac on a Sunday and works at it for six hours. No agent runs. Boop stays gently alive all the way: a small thing of its own now and then, mostly silent. Wrong: nothing for hours, or a comment every few minutes.",
+  "why": "The idle check-ins go on for `TranscriptView.idleWindowMs` after your last key or mouse (`here`), not only after an agent's last event, and Boop doesn't doze while your hands are on the Mac (`Core.dozedOff`). Its whims, the feelings' own, don't play in an eval, so it does more in the app.",
+  "start": "2026-11-08T08:00",
+  "here": true,
+  "checks": {
+    "reactions": "4-12",
+    "words_said": "0-0.4"
+  },
+  "steps": [
+    {
+      "event": "away",
+      "at": "0s"
+    },
+    {
+      "event": "back",
+      "at": "2h"
+    },
+    {
+      "event": "wait",
+      "at": "4h"
+    },
+    {
+      "event": "wait",
+      "at": "6h"
+    },
+    {
+      "event": "wait",
+      "at": "8h"
+    }
+  ]
+}

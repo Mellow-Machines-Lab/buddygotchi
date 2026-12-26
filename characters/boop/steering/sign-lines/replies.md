@@ -1,0 +1,138 @@
+<!-- Boop's replies' signs: what it holds up replying to what you said on push-to-talk (MomentOutput's replies, react.reply's answers). It holds up its bye lines too at your lock of the Mac, when it really waves (MomentRule.wave). Each line's first tag is the reply it's for (yes, no, hello, bye, thanks, ouch, comfort, hehe, hush, and the three a huh plays as: huh, dunno at a question, listen at something you told it; status holds up what the agents are doing instead). Any more are the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9), the moment's: working (an agent works), waiting (something waits on you), low (Boop is cross, sad or lonely, so a chirpy line would not fit); or those of what you said: the tags of its row in words.md (loved, sorry, news, code, and about with what of Boop you asked: food, age…). {words} is a phrase of what you said, at most 12 characters ("hello" from "Hello!"), that alone would get this same reply: such a line is offered once for each. For each reply, only the lines with the most of these tags that fit are offered, a low one counting twice and the calendar's among the plain ones (a night line is one of several, not the only one), never the one shown last while another fits; the brain (react.sign) picks the one that best answers what you said, of those for the reply it makes, and with no brain's pick the app picks one at random, never your words. At most 18 characters once filled, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
+- [yes] yep!
+- [yes] uh-huh
+- [yes] mhm!
+- [yes] yes yes!
+- [yes low] mhm.
+- [yes put_off] ok. later
+- [yes put_off] take ur time
+- [yes put_off low] ok.
+- [no] nope
+- [no] nuh-uh
+- [no] nah
+- [no trick] make me
+- [no trick] no way
+- [no request] can't, i'm goo
+- [no request] nope, no hands
+- [no agent request] ask them!
+- [no agent request] that's ur job
+- [dunno] no idea!
+- [dunno] beats me
+- [dunno] who knows?
+- [listen] mm-hm
+- [listen] oh?
+- [listen] go on
+- [listen] i'm listening
+- [listen small] mm-hm
+- [listen small] ok
+- [listen low] mm.
+- [huh] huh?
+- [huh] come again?
+- [huh] '{words}'?
+- [hello] hi hi!
+- [hello] oh, hi!
+- [hello] right here!
+- [hello greet] hi hi!
+- [hello greet] oh, hi!
+- [hello greet] {words} 2 u!
+- [hello greet morning] morning!
+- [hello asked] good, u?
+- [hello asked] all good! u?
+- [hello asked low] meh. u?
+- [hello who] i'm boop!
+- [hello who low] i'm boop.
+- [hello low] oh. hi.
+- [hello low] hey...
+- [bye] bye bye
+- [bye] see ya!
+- [bye] off u go!
+- [bye] bye, u
+- [bye] i'll be here
+- [bye] come back, ok?
+- [bye] miss u already
+- [bye] till next boop
+- [bye sleep] nite nite
+- [bye night] nite nite
+- [bye night] dream of goo
+- [bye sleep] sleep tight!
+- [bye night] {turns} turns today
+- [bye working] i got this
+- [bye working] i'll watch them
+- [bye waiting] psst, one waits
+- [bye waiting working] psst, one waits
+- [bye low] bye...
+- [bye low] oh. ok. bye
+- [thanks] aww
+- [thanks] <3
+- [thanks thanked] anytime!
+- [thanks thanked] no prob!
+- [thanks thanked] u bet!
+- [thanks praise] i know ;)
+- [thanks praise] hehe thx
+- [thanks praise] we rock
+- [thanks praise title] {words}? me?!
+- [thanks praise title] hehe thx
+- [thanks loved] love u too
+- [thanks loved] <3 <3
+- [thanks sorry] it's ok <3
+- [thanks sorry] all good!
+- [thanks sorry low] it's ok
+- [thanks sorry low] we're good
+- [thanks luck] good luck!
+- [thanks luck] go go go!
+- [thanks luck] you got this!
+- [thanks luck low] good luck
+- [thanks luck low] go on then
+- [thanks news] yay!!
+- [thanks news] woohoo!
+- [thanks news] go you!
+- [thanks news low] ok, nice
+- [thanks news low] good for you
+- [thanks holiday] to u too!
+- [thanks holiday] u too!!
+- [thanks low] ok...
+- [thanks low] that helps
+- [ouch] :(
+- [ouch] rude.
+- [comfort] i'm here
+- [comfort] there there
+- [comfort sad] *hug*
+- [comfort sad] i'm here
+- [comfort sad] oh no... <3
+- [comfort worn] rest a bit?
+- [comfort worn] poor you <3
+- [comfort worn night] bedtime?
+- [comfort code] ugh. rude code
+- [comfort code] grr. same
+- [comfort code working] u got this
+- [comfort code working] we'll fix it
+- [hehe] hehe
+- [hehe] lol
+- [hehe] {words} lol
+- [hehe low] heh.
+- [hehe about made] all goo
+- [hehe about made] goo. just goo
+- [hehe about food] ur bugs. yum
+- [hehe about food] bugs, mostly
+- [hehe about age] old as goo
+- [hehe about age] forever goo
+- [hehe about skills] i watch. i judge
+- [hehe about skills] i wiggle. a lot
+- [hehe about home] this desk, duh
+- [hehe about home] right here, duh
+- [hehe about kind] i'm a boop
+- [hehe about family] just u and me
+- [hehe about favorite] u, obviously
+- [hehe about favorite] u. don't tell
+- [hehe about thoughts] goo thoughts
+- [hehe about thoughts] snacks, mostly
+- [hehe about joke] knock knock. goo
+- [hehe about story] once upon a goo
+- [hehe about story] goo meets goo. end
+- [hush] ok, shh
+- [hush] *zips lips*
+- [hush] ok... sorry
+- [hush silent] *zips lips*
+- [hush silent] ok, shh
+- [hush silent ouch] ok. :(
+- [hush silent ouch] ok, rude

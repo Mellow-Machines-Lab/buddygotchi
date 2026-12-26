@@ -51,7 +51,6 @@ std::vector<uint8_t> samples(const voice::Clip& c) {
 // The Mac's take table (the pack's mac/takes.tsv) was written with it: the same takes by
 // the same ids, which the board finds in the voice file's sorted index.
 void test_the_voice_file_finds_takes_by_id() {
-  NEEDS_VOICE_PACK();
   TEST_ASSERT_TRUE(voice::fileOpen());
   TEST_ASSERT_EQUAL(651 + 3015 + 8 * 22 * 3, voice::takeCount());
   int borrowed = voice::takeIndex("sentence.globe.lifted.it001__surprised");
@@ -87,7 +86,6 @@ void test_the_voice_file_finds_takes_by_id() {
 // A take plays whole: two output samples for each of its own, so its
 // length in ms is the recording's (638 ms for "Done", 7042 samples).
 void test_a_take_plays_whole_at_its_pitch() {
-  NEEDS_VOICE_PACK();
   voice::Say l = say("word.success.done__happy");
   TEST_ASSERT_EQUAL_UINT32(7042, l.a.len);
   TEST_ASSERT_EQUAL_UINT32(2 * 7042, voice::saySamples(l));
@@ -116,7 +114,6 @@ void test_a_take_plays_whole_at_its_pitch() {
 // given away, is loaded afresh: looking up the second can't take it from
 // under the first (a lead sound said again, then a new word).
 void test_a_say_keeps_its_first_take_while_the_second_loads() {
-  NEEDS_VOICE_PACK();
   voice::closeFile();
   TEST_ASSERT_TRUE(voicefile::open());
   TEST_ASSERT_TRUE(voice::takeIndex("word.success.done__happy") >= 0);
@@ -132,7 +129,6 @@ void test_a_say_keeps_its_first_take_while_the_second_loads() {
 // A `say` of two takes plays the first, 180 ms of
 // silence, then the second, and says both words; its mouth follows each.
 void test_a_say_of_two_takes() {
-  NEEDS_VOICE_PACK();
   voice::Say l = say("nonverbal.frustration.tsk__sad", 10, "borrowed.basta__sad");
   TEST_ASSERT_TRUE(l.then >= 0);
   TEST_ASSERT_EQUAL_UINT32(2 * (l.a.len + voice::kGapSamples + l.b.len), voice::saySamples(l));
@@ -171,7 +167,6 @@ void test_an_unknown_take_plays_nothing() {
 // from where it was over 4 ms instead of stepping to silence in one
 // sample, which clicks.
 void test_a_cut_fades_instead_of_clicking() {
-  NEEDS_VOICE_PACK();
   for (int how = 0; how < 2; ++how) {
     voice::Player p;
     p.start(say("phrase.setback.aw-nuts__sad", 10));
@@ -189,7 +184,6 @@ void test_a_cut_fades_instead_of_clicking() {
 }
 
 void test_volume_scales_and_zero_mutes() {
-  NEEDS_VOICE_PACK();
   voice::Player p;
   p.start(say("phrase.setback.aw-nuts__sad", 10));
   int loud = peak(renderAll(p));
@@ -205,7 +199,6 @@ void test_volume_scales_and_zero_mutes() {
 // The mouth follows the take's loud frames, one per 20 ms (220 samples at
 // 11.025 kHz), and is shut before, after and with no take.
 void test_the_mouth_follows_the_take() {
-  NEEDS_VOICE_PACK();
   int go = voice::takeIndex("word.success.done__happy");
   int open = 0;
   for (uint32_t ms = 0; ms < voice::takeMs(go); ++ms) open += voice::mouthOpen(go, ms);
@@ -219,7 +212,6 @@ void test_the_mouth_follows_the_take() {
 // A card that fails mid-`say` drops the rest of the `say`,
 // fading out, and isn't asked again for every sample.
 void test_a_card_failing_mid_say_ends_it() {
-  NEEDS_VOICE_PACK();
   struct Failing : voice::Source {
     int reads = 0, after = -1, failed = 0;  // after: how many more reads work once armed
     bool read(uint32_t at, void* buf, uint32_t n) override {
@@ -243,7 +235,6 @@ void test_a_card_failing_mid_say_ends_it() {
 // ids are read as the file opens, so a lookup reads the card once, for the
 // take's record and mouth, not a dozen times over a binary search.
 void test_a_lookup_reads_the_card_once() {
-  NEEDS_VOICE_PACK();
   struct Counting : voice::Source {
     int reads = 0;
     bool read(uint32_t at, void* buf, uint32_t n) override {
@@ -263,7 +254,7 @@ void test_a_lookup_reads_the_card_once() {
 
 int main() {
   UNITY_BEGIN();
-  if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
+  if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_the_voice_file_finds_takes_by_id);
   RUN_TEST(test_a_take_plays_whole_at_its_pitch);
   RUN_TEST(test_a_say_keeps_its_first_take_while_the_second_loads);

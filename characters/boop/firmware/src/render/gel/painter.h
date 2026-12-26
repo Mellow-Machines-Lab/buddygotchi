@@ -1,9 +1,9 @@
 #pragma once
-#include <cstddef>
 #include "render/rig/layers.h"
 #include "render/rig/rig.h"
 #include "render/stream.h"
 #include "render/surface.h"
+#include <cstddef>
 namespace render {
 struct CardShow;  // render/face.h
 }
@@ -11,7 +11,7 @@ namespace render::gel {
 // Q12 raster controls, fed by the deterministic engine.
 struct PaintControls {
   int lean = 0, squash = 0, dent = 0, blink = 0, gaze = 0;
-  int ripple = 0, lift = 0, roll = 0, forward = 0, grabX = 0, grabY = 0, dy = 0;
+  int ripple = 0, lift = 0, roll = 0, forward = 0, grabX = 0, grabY = 0, dy = 0, dyMore16 = 0;
   int slide = 0;  // a gag's slide, and the rig's x: the whole dome, sideways
   // The rig's reach and melt (applyRig), Q12: one side stretched out, its
   // right for more than 0, and the other pinched in; and how far it has
@@ -20,11 +20,6 @@ struct PaintControls {
   // A rig clip's eyes (applyRig): their size about their middles, Q12, and
   // how far up they look, in face units (how far across is in gaze).
   int eyeSize = 4096, gazeUp = 0;
-  // Pressed under the agents' drawer (render/gel/drawer.h): the rows the
-  // body fills at rest (restBodyTop, restBodyBottom) mapped onto
-  // [squeezeTop, squeezeBottom), in px, and spread wider by `widen` (Q12);
-  // a squeezeBottom of 0 is none.
-  int squeezeTop = 0, squeezeBottom = 0, widen = 4096;
   // A finish's (render/gel/finish.h): the whole body scaled (Q12) about
   // (anchorX, anchorY) and moved by (offsetX, offsetY), in sixteenths of a
   // pixel, its face and anchors with it.
@@ -126,23 +121,24 @@ constexpr int kRigGaze = 205, kRigMouthOpen = 300, kRigMouthWide = 900, kMouthWi
 // body unit, never into the floor: the whole dome rises), x (canvas px,
 // the whole dome sideways, off the screen if far enough), reach and melt,
 // the lids, shut as far as the more shut eye, and the eyes' size and
-// where they look; the glass and its patch; and the turn. The mouth is paint's, the
-// hands render/gel/hands.h's. At rest, none moves.
+// where they look; the glass and its patch; and the turn. The mouth is paint's,
+// the hands render/gel/hands.h's. At rest, none moves.
 void applyRig(PaintControls& c, const rig::Channels& rig);
 class Engine;
 // The body, the face art, the Zs beside it
 // (render/gel/layers.h) as the layer stack shows them at t (whole in the
 // engine's tags and state with none), then the props, their paws where the
-// pastime playing puts them, with the rig's channels on the engine's controls; a lane that
-// shows `keepLane` is kept
-// from this surface's last frame. Its anchors into `anchors`.
-// Pressed under the agents' drawer (`squeeze`, render/gel/drawer.h), it
-// draws flattened, and with its eyes squeezed shut it draws the body alone.
+// pastime playing puts them, with the rig's channels on the engine's controls;
+// a lane that shows `keepLane` is kept from this surface's last frame. Its
+// anchors into `anchors`. Over the agents' drawer (`peek`, render/gel/drawer.h)
+// it draws small and high, and once the sheet has the desk, the body and its
+// face alone. `going` is the card that has just left, fading (CardShow::shows).
 struct DrawerPose;
 void paint(Surface&, const Engine&, bool mouthOpen = false, int dy = 0, uint32_t keepLane = 0,
            rig::Anchors* anchors = nullptr, const rig::Channels& rig = rig::kRest, const rig::Layers* layers = nullptr,
-           uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* squeeze = nullptr,
-           const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr);
+           uint32_t t = 0, const PastimeShow* pastimes = nullptr, const DrawerPose* peek = nullptr,
+           const Stream* stream = nullptr, uint32_t now = 0, const CardShow* held = nullptr,
+           const CardShow* going = nullptr);
 // `mouth`: shut (0), else the open mouth's size, Q12.
 void paintArt(Surface&, const Engine&, const PaintControls&, int mouth, rig::Anchors* anchors = nullptr);
 // The same art from a face alone, with no engine (a sprite's,
@@ -169,9 +165,13 @@ struct Paws;
 // The monitor shows what the work is (an icon each) and a failure or a
 // timeout as it lands, by the work stream at `now`: none, by the look alone.
 // While Boop holds an agent's card (`held`), the monitor's frame lights in
-// that agent's lane colour: the card is the work's.
+// that agent's lane colour: the card is the work's. `shows` of all of it
+// shows, 0 to 255, and `desk` of the desk.
+// The row the desk's lower edge is on, once it's whole: the body behind it
+// shows no further down. Else the surface's last.
+int deskFoot(const Surface& surface, const Engine& e);
 void paintProps(Surface&, const Engine&, const Paws* paws = nullptr, const Stream* stream = nullptr, uint32_t now = 0,
-                const CardShow* held = nullptr);
+                const CardShow* held = nullptr, int shows = 255, int desk = 255);
 // A paw types: before each of its key contacts in the recipe playing it
 // lifts and comes back down over kTapMs, kTapLift thousandths of the
 // surface's height at the top, landing on the contact (whose sound and

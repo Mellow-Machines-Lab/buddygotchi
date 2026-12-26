@@ -1,0 +1,12 @@
+{
+  "name": "Comfort fits what is wrong",
+  "area": "talk",
+  "case": "A loss gets a sad face and a kind word, never \"slowly\". A broken build gets Boop on your side, annoyed at the work, and nerves get comfort from a Boop that stays itself.",
+  "why": "words.md's comfort tags; person_worn and person_fed_up in recordings.jsonl",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "i'm so nervous about my talk", "expect": {"move": "comfort", "react": "affectionate|calm", "mood": "calm|happy"}},
+    {"event": "said", "at": "10m", "words": "ugh, claude gave up on me", "expect": {"move": "comfort", "react": "determined|annoyed", "sign": "ugh. rude code|grr. same|u got this|we'll fix it"}},
+    {"event": "said", "at": "40m", "words": "my dog died", "expect": {"move": "comfort", "react": "sad", "mood": "sad"}}
+  ]
+}

@@ -2,7 +2,7 @@ import Foundation
 import LinkKit
 
 /// The show's picture on its way to the board (linkkit/SPEC.md §3): the
-/// core names the show up (`StateSnapshot.ShowField`'s id); its picture is
+/// core names the show up (`BoardState.ShowField`'s id); its picture is
 /// drawn once (`ShowPicture`), sent as a blob, and once the board says it
 /// has it the `state`'s `show` names the blob (`b`), so the board draws it.
 /// One that hasn't arrived after `retryMs` is sent again, at most `tries`

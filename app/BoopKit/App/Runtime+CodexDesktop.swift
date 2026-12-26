@@ -8,6 +8,7 @@ extension Runtime {
         home.async { [weak self] in
             self?.desktopHooks = hooks
             self?.updateDesktopRecovery()
+            self?.updateCodexApprovals()
         }
     }
 

@@ -3,7 +3,8 @@
 // the skit's clip, flop. The gel plays a Moment's clip as reply-<clip>,
 // else by its own name: the flop of relief, as it starts. It holds its
 // breath, lets go flat against the glass with both palms on it, slides
-// down and peels off, the low sign under it all along.
+// down and peels off. It has let go of the sign for it, so the words are
+// under it.
 {"t": "dbg.reset"}
 {"clock": 0}
 {"t": "state", "base": "idle", "mood": "calm", "vol": 0, "when": ["day"]}

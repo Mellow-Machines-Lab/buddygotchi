@@ -9,21 +9,22 @@ final class LiveLinesTests: XCTestCase {
     /// The agent's line at a finish shows after it and is never said, even
     /// at a long win: the finish keeps its recorded take.
     @MainActor func testTheAgentsLineOnlyShows() throws {
-        try requirePack("boop")
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "third try. it stuck.", feeling: "happy")]
         let rig = InviteRig()
         rig.card = card
         rig.run(AsidesTests.finish, AsidesTests().win(minutes: 20))
-        XCTAssertTrue(rig.sent.allSatisfy { $0.aloud == nil })
+        XCTAssertTrue(rig.sent.allSatisfy { { if case .line = $0.voice { false } else { true } }($0) })
         XCTAssertFalse(rig.sent.first?.say?.takes.isEmpty ?? true)
         XCTAssertEqual(rig.sent.last?.sign, "third try. it stuck.")
     }
 
+    /// The pack's voice card.
+    static func card() throws -> VoiceCard { try VoiceCard.load(steering: CharacterPack.active.directory.appendingPathComponent("steering")) }
+
     /// The request is the bank's own recipe, with the feeling as its tag.
     func testTheSpeechRequest() throws {
-        let speaker = LiveSpeaker(key: { "k" })
-        let r = try XCTUnwrap(speaker.request("third try. it stuck.", feeling: "happy", key: "k"))
+        let r = try XCTUnwrap(ElevenLabsSpeech.request(SpokenLine(words: "third try. it stuck.", feeling: "happy"), as: Self.card(), key: "k"))
         XCTAssertEqual(r.url?.absoluteString, "https://api.elevenlabs.io/v1/text-to-speech/N2lVS1w4EtoT3dr4eOWO?output_format=mp3_44100_128")
         XCTAssertEqual(r.value(forHTTPHeaderField: "xi-api-key"), "k")
         let body = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(r.httpBody)) as? [String: Any])
@@ -55,7 +56,7 @@ final class LiveLinesTests: XCTestCase {
             var reads = 0, key: String? = "k", at = Date(timeIntervalSince1970: 0), troubles: [String?] = []
         }
         let box = Box()
-        let speaker = LiveSpeaker(key: { box.reads += 1; return box.key }, trouble: { box.troubles.append($0) }, now: { box.at })
+        let speaker = LiveSpeaker(card: .example, key: { box.reads += 1; return box.key }, trouble: { box.troubles.append($0) }, now: { box.at })
         XCTAssertTrue(speaker.ready)
         XCTAssertTrue(speaker.ready)
         XCTAssertEqual(box.reads, 1)
@@ -68,12 +69,13 @@ final class LiveLinesTests: XCTestCase {
 
     func testWhyTheSpeechServiceSaidNo() {
         let quota = Data(#"{"detail":{"type":"invalid_request","code":"quota_exceeded","status":"quota_exceeded"}}"#.utf8)
-        XCTAssertEqual(LiveSpeaker.Refusal(status: 401, body: quota), .outOfCredits)
+        XCTAssertEqual(ElevenLabsSpeech.refusal(status: 401, body: quota), .outOfCredits)
         let bad = Data(#"{"detail":{"status":"invalid_api_key"}}"#.utf8)
-        XCTAssertEqual(LiveSpeaker.Refusal(status: 401, body: bad), .badKey)
-        XCTAssertEqual(LiveSpeaker.Refusal(status: 500, body: Data()), .other(500))
-        XCTAssertNotNil(LiveSpeaker.Refusal.outOfCredits.words)
-        XCTAssertNil(LiveSpeaker.Refusal.other(500).words, "a passing failure isn't shown")
+        XCTAssertEqual(ElevenLabsSpeech.refusal(status: 401, body: bad), .badKey)
+        XCTAssertEqual(ElevenLabsSpeech.refusal(status: 402, body: Data()), .outOfCredits)
+        XCTAssertEqual(ElevenLabsSpeech.refusal(status: 500, body: Data()), .other(500))
+        XCTAssertNotNil(SpeechRefusal.outOfCredits.words)
+        XCTAssertNil(SpeechRefusal.other(500).words, "a passing failure isn't shown")
     }
 
     /// A day as the page says it reads aloud: one turn is "1 turn", and a

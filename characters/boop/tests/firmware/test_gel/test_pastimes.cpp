@@ -321,7 +321,8 @@ void test_a_tagged_pastime_plays_only_while_its_tag_is_on() {
   TEST_ASSERT_TRUE(plain.has(Pastime::kYawn) && plain.has(Pastime::kSneeze) && plain.rows.size() == 2);
   for (const char* tag : {"night", "morning", "party", "friday", "winter", "halloween", "valentines"}) {
     const Dealt tagged = deal(SceneState::kIdle, tagBit(tag) | tierBit(1), 0, five);
-    TEST_ASSERT_TRUE_MESSAGE(tagged.has(Pastime::kYawn) && tagged.has(Pastime::kSneeze) && tagged.rows.size() == 2, tag);
+    TEST_ASSERT_TRUE_MESSAGE(tagged.has(Pastime::kYawn) && tagged.has(Pastime::kSneeze) && tagged.rows.size() == 2,
+                             tag);
   }
   TEST_ASSERT_EQUAL_INT(0, deal(SceneState::kIdle, day, 0, 120000).all);
   TEST_ASSERT_EQUAL_INT(0, deal(SceneState::kIdle, tagBit("night"), 0, 120000).all);
@@ -400,7 +401,7 @@ void test_the_paws_type_on_the_keys() {
 // every act the Mac may name is one of them; looking, running and waiting
 // each loop their own clip (the rig's looks.json acts) whatever the tier,
 // and typing the tier's; the pose comes over kPoseMs with no jump, leant
-// in to the monitor as it looks, sat back as something runs, slumped as it
+// in to the monitor as it looks, sat back as something runs, sunk a little as it
 // waits; the paws leave their typing for the pose's, and of a look's
 // pastimes only the stretch is dealt off typing.
 void test_each_activity_is_a_pose() {
@@ -451,7 +452,7 @@ void test_each_activity_is_a_pose() {
   TEST_ASSERT_LESS_OR_EQUAL_INT(40, jump);
   TEST_ASSERT_TRUE(looking[Channel::kLean] <= -350 && looking[Channel::kX] <= -30 && looking[Channel::kGazeX] < -300);
   TEST_ASSERT_TRUE(running[Channel::kLean] >= 180 && running[Channel::kX] >= 25 && running[Channel::kSquash] <= -20);
-  TEST_ASSERT_TRUE(waiting[Channel::kSquash] >= 140 && waiting[Channel::kGazeY] < -300);
+  TEST_ASSERT_TRUE(waiting[Channel::kSquash] >= 30 && waiting[Channel::kGazeY] < -300);
   // A held pose keeps the oval (the screen guide's Boop's shape): its
   // squash within -200 (tall) and 190 (flat), its melt at most 40.
   for (const rig::Channels& held : {looking, running, waiting, typing}) {
@@ -487,7 +488,6 @@ void test_each_activity_is_a_pose() {
   });
   TEST_ASSERT_TRUE(stretches > 10);
 }
-
 
 // Life at the desk: typing at tier3 for an hour, it deals the look up at
 // you, the stretch and the sneeze, and the yawn only tired (at night, or

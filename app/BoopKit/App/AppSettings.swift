@@ -1,11 +1,12 @@
 import Darwin
+import AgentHooks
 import Foundation
 
 /// The app's own settings, in `settings.json` next to the memory files. Name
 /// lives in `IDENTITY.md`; the API key lives in the Keychain.
 public struct AppSettings: Codable, Equatable, Sendable {
     /// Standard, or Lively with a tool to think with (`Tier`).
-    public var tier: Tier { mind == nil ? .standard : .lively }
+    public var tier: Tier { writer == nil ? .standard : .lively }
     /// When Boop was last renamed in Settings, in ms since 1970: a rename
     /// waits a week after it (`BuddyName.nextRename`). Nil for never.
     public var renamed: Int64?
@@ -15,6 +16,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// it's tapped over Bluetooth: from then on Boop takes only it, until
     /// Settings forgets it.
     public var board: String?
+    /// Boop looks for its gadget, a board, over Bluetooth. Setup turns it
+    /// off until you press Connect, there or in Settings, so macOS asks
+    /// about Bluetooth only then. Older settings have none: it looks.
+    public var seeksBoard = true
     /// The onboarding act a quit left off at, after Boop was named; none
     /// once it's finished (`Onboarding.resume`).
     public var onboarding: Onboarding.Act?
@@ -22,30 +27,82 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// app's own, rather than its board: chosen in onboarding or Settings, and
     /// kept from launch to launch. Off, the board, unless chosen.
     public var simulator = false
+    /// Whether the simulator is offered as Boop's body, in Settings and
+    /// when the board can't be found. It's finished, and hidden for now: to
+    /// show it to everyone, `simulatorForEveryone` goes on. Set here
+    /// (`"offersSimulator": true` in settings.json), it's this Boop's alone.
+    public var offersSimulator: Bool?
+    public static let simulatorForEveryone = false
+    /// Where your agents show on the Mac.
+    public var stack = Stack()
+    /// Boop may look at Codex Desktop's sidebar for "Needs approval"
+    /// (`CodexApprovalSidebar`): off until you turn it on, and off again
+    /// once Codex is disconnected.
+    public var codexApprovalAlerts = false
+
+    /// The stack: your agents' small Boops down one side of the screen.
+    /// Off, the menu bar alone tells of them.
+    public struct Stack: Codable, Equatable, Sendable {
+        public var on = true
+        /// On the left side, not the right.
+        public var left = false
+        /// Where its middle is down the screen, from 0 at the top to 1.
+        public var height = 0.45 { didSet { height = max(0, min(1, height)) } }
+
+        public init() {}
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            on = (try? c.decode(Bool.self, forKey: .on)) ?? on
+            left = (try? c.decode(Bool.self, forKey: .left)) ?? left
+            height = max(0, min(1, (try? c.decode(Double.self, forKey: .height)) ?? height))
+        }
+
+        enum CodingKeys: String, CodingKey { case on, left, height }
+    }
     /// Where Boop sits beside your screen, shown once in Settings: where it
     /// turns when something needs you, and where your pointer is from it.
     /// Not set, it doesn't turn or follow.
     public var anchor: Anchor?
-    /// Onboarding's world screen was answered: nothing goes to the world
+    /// Onboarding's world switch was answered: nothing goes to the world
     /// before it.
     public var worldShown = false
-    /// You said "Not now" to the world, or switched it off: nothing goes to
+    /// You turned the world off in onboarding, or switched it off: nothing goes to
     /// it, and a buddy that had joined leaves it.
     public var worldOff = false
     /// Whether the world may hear from this Mac.
     public var worldOn: Bool { worldShown && !worldOff }
-    /// Onboarding's world screen, answered.
+    /// Onboarding's world switch, answered.
     public mutating func answerWorld(join: Bool) { (worldShown, worldOff) = (true, !join) }
     /// The buddy's colour, 0 to 7 (`BuddyColor`): 0 is its own blue.
     public var color = 0 { didSet { color = max(0, min(BuddyColor.all.count - 1, color)) } }
-    /// The agent tool Boop thinks with (`LiveMind`), on your own plan. Not
+    /// The agent tool Boop thinks with (`LineWriter`), on your own plan. Not
     /// set, none: Boop keeps to its recorded words.
-    public var mind: MindTool?
+    public var writer: WriterTool?
     /// The soul Boop talks in (`Soul`), by its id. Not set, the pack's own.
     public var soul: String?
     /// A dream may ask your own agent tool, once a sleep, to write the
     /// memory. Off, it asks nothing, and the day's notes wait.
     public var dreams = true
+    /// Lively speaks with your ElevenLabs key when there is one. Off, the
+    /// recorded voice does, and the key stays where it is.
+    public var liveVoice = true
+    /// Whether Boop looks at how much is left of Codex's limit, and of
+    /// Claude's. Nil, not chosen: Codex's, which it reads on this Mac, and
+    /// Claude's once Boop may run your Claude Code anyway (`writer`).
+    public var codexLimits: Bool?, claudeLimits: Bool?
+    public func readsLimits(_ agent: Agent) -> Bool {
+        switch agent {
+        case .codex: codexLimits ?? true
+        case .claude: claudeLimits ?? (writer == .claude)
+        }
+    }
+    public mutating func setReadsLimits(_ agent: Agent, _ on: Bool) {
+        switch agent {
+        case .codex: codexLimits = on
+        case .claude: claudeLimits = on
+        }
+    }
     /// Your city as you typed it, for the weather (`WeatherReader`). None,
     /// the guess (`weatherGuess`) stands.
     public var weatherCity: String? {
@@ -84,6 +141,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         public var kinds = Set(AgendaEntry.Kind.allCases)
         /// Say a short line after the ding.
         public var spoken = true
+        /// Whether anything is picked to tell of.
+        public var picked: Bool { mail || !calendars.isEmpty || !reminders.isEmpty }
 
         public init() {}
 
@@ -134,21 +193,28 @@ public struct AppSettings: Codable, Equatable, Sendable {
         renamed = try? c.decodeIfPresent(Int64.self, forKey: .renamed)
         volume = max(0, min(10, try c.decodeIfPresent(Int.self, forKey: .volume) ?? volume))
         board = try? c.decodeIfPresent(String.self, forKey: .board)
+        seeksBoard = (try? c.decodeIfPresent(Bool.self, forKey: .seeksBoard)) ?? true
         onboarding = try? c.decodeIfPresent(Onboarding.Act.self, forKey: .onboarding)
         simulator = (try? c.decodeIfPresent(Bool.self, forKey: .simulator)) ?? false
+        offersSimulator = try? c.decodeIfPresent(Bool.self, forKey: .offersSimulator)
+        stack = (try? c.decodeIfPresent(Stack.self, forKey: .stack)) ?? Stack()
+        codexApprovalAlerts = (try? c.decodeIfPresent(Bool.self, forKey: .codexApprovalAlerts)) ?? false
         anchor = try? c.decodeIfPresent(Anchor.self, forKey: .anchor)
         worldShown = (try? c.decodeIfPresent(Bool.self, forKey: .worldShown)) ?? false
         worldOff = (try? c.decodeIfPresent(Bool.self, forKey: .worldOff)) ?? false
         color = max(0, min(BuddyColor.all.count - 1, (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? 0))
-        mind = try? c.decodeIfPresent(MindTool.self, forKey: .mind)
+        writer = try? c.decodeIfPresent(WriterTool.self, forKey: .writer)
         soul = try? c.decodeIfPresent(String.self, forKey: .soul)
         dreams = (try? c.decodeIfPresent(Bool.self, forKey: .dreams)) ?? true
+        liveVoice = (try? c.decodeIfPresent(Bool.self, forKey: .liveVoice)) ?? true
         // The personality Lively once had a picker of its own for is a
         // soul now (`Soul.temperament`): one chosen then, with no soul
         // chosen, is kept as the soul of its name.
         if soul == nil, (try? c.decode(Tier.self, forKey: .tier)) == .lively, let old = try? c.decodeIfPresent(Temperament.self, forKey: .temperament), old != .cheeky {
             soul = old.rawValue
         }
+        codexLimits = try? c.decodeIfPresent(Bool.self, forKey: .codexLimits)
+        claudeLimits = try? c.decodeIfPresent(Bool.self, forKey: .claudeLimits)
         weatherCity = try? c.decodeIfPresent(String.self, forKey: .weatherCity)
         weatherPlace = try? c.decodeIfPresent(WeatherSource.Place.self, forKey: .weatherPlace)
         weatherNotFound = try? c.decodeIfPresent(String.self, forKey: .weatherNotFound)
@@ -157,9 +223,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case temperament, mind, soul, dreams
-        case renamed, volume, board, onboarding, anchor, simulator, worldShown, worldOff, color, tier
-        case weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
+        case writer = "mind"
+        case temperament, soul, dreams, liveVoice, codexApprovalAlerts
+        case renamed, volume, board, seeksBoard, onboarding, anchor, stack, simulator, offersSimulator, worldShown, worldOff, color, tier
+        case codexLimits, claudeLimits, weatherCity, weatherPlace, weatherNotFound, weatherGuess, alerts
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -167,15 +234,22 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(renamed, forKey: .renamed)
         try c.encode(volume, forKey: .volume)
         try c.encodeIfPresent(board, forKey: .board)
+        if !seeksBoard { try c.encode(false, forKey: .seeksBoard) }
         try c.encodeIfPresent(onboarding, forKey: .onboarding)
         try c.encodeIfPresent(anchor, forKey: .anchor)
+        if stack != Stack() { try c.encode(stack, forKey: .stack) }
+        if codexApprovalAlerts { try c.encode(true, forKey: .codexApprovalAlerts) }
         if simulator { try c.encode(simulator, forKey: .simulator) }
+        try c.encodeIfPresent(offersSimulator, forKey: .offersSimulator)
         if worldShown { try c.encode(worldShown, forKey: .worldShown) }
         if worldOff { try c.encode(worldOff, forKey: .worldOff) }
         if color != 0 { try c.encode(color, forKey: .color) }
-        try c.encodeIfPresent(mind, forKey: .mind)
+        try c.encodeIfPresent(writer, forKey: .writer)
         try c.encodeIfPresent(soul, forKey: .soul)
         if !dreams { try c.encode(dreams, forKey: .dreams) }
+        if !liveVoice { try c.encode(liveVoice, forKey: .liveVoice) }
+        try c.encodeIfPresent(codexLimits, forKey: .codexLimits)
+        try c.encodeIfPresent(claudeLimits, forKey: .claudeLimits)
         try c.encodeIfPresent(weatherCity, forKey: .weatherCity)
         try c.encodeIfPresent(weatherPlace, forKey: .weatherPlace)
         try c.encodeIfPresent(weatherNotFound, forKey: .weatherNotFound)

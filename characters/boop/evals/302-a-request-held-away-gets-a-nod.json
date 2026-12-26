@@ -1,0 +1,11 @@
+{
+  "name": "A request held away gets the nod that \"not now\" gets",
+  "area": "agents",
+  "case": "Claude asks for a yes, and the person holds a finger on the request. Boop gives the small, silent nod it gives a spoken \"not now\", with the same kind of sign, and no surprised face.",
+  "why": "RulesDecision.Words.heldOff: the hold reads as words.md's [yes silent put_off], so the reply's own sign-lines answer it",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "api"},
+    {"event": "needs you", "at": "2m", "session": "s1", "workspace": "api"},
+    {"event": "gesture", "at": "2m10s", "kind": "dismiss", "expect": {"move": "yes", "react": "calm|pleased", "said": "none", "sign": "ok|later|take ur time", "needs": "none"}}
+  ]
+}

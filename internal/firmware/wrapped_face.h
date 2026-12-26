@@ -23,6 +23,7 @@ struct WrappedFace : render::Face {
   bool drawers = true;          // it has a drawer
   bool native = false;          // it draws natively, and draws nothing
   bool invites = false;         // it draws invites (render::InviteShow)
+  bool lines = false;           // it holds a low sign, as the gel does
 
   const char* name() const override { return f->name(); }
   bool drawsNative() const override { return native || f->drawsNative(); }
@@ -56,10 +57,13 @@ struct WrappedFace : render::Face {
   }
   int barTop() const override { return f->barTop(); }
   int rowAt(const render::Strip& s, int x, int y) const override { return f->rowAt(s, x, y); }
-  void swipe(int dx) override { f->swipe(dx); }
+  int swiped = 0, pressed = kRowNone;  // as the last frame was told
+  void swipe(int dx) override { f->swipe(swiped = dx); }
+  void press(int what) override { f->press(pressed = what); }
   void finger(bool down, int x, int y) override { f->finger(down, x, y); }
   void letGo(int vx, int vy) override { f->letGo(vx, vy); }
   bool drawsInvites() const override { return invites || f->drawsInvites(); }
+  bool holdsUpFinish() const override { return lines; }
 
   bool hasDrawer() const override { return drawers; }
   // The device's drawer, as it last set it, and the strip it last drew.
@@ -71,6 +75,9 @@ struct WrappedFace : render::Face {
   bool carded = false;
   void card(const render::CardShow& c) override { carded = c.on; }
   bool cardAt(int, int y) const override { return carded && y >= kCardTop && y < kCardBottom; }
+  // Its x: the first of it, from kCardCloseX across.
+  static constexpr int kCardCloseX = 260;
+  bool cardCloseAt(int x, int y) const override { return cardAt(x, y) && x >= kCardCloseX && y < kCardTop + 20; }
   int drawerTravel() const override { return kTravel; }
   int drawerRow(const render::Drawer& d, int x, int y) const override {
     (void)x;  // where its rows are open, however open it is: the device decides when they count
@@ -84,8 +91,8 @@ struct WrappedFace : render::Face {
   bool listCloseAt(const render::Drawer&, int x, int y) const override { return y < kRowsTop && x >= kCloseX; }
 
   uint8_t pick(render::SceneState anim, render::Mood mood, int wanted, render::Outcome outcome, linkkit::Rng& rng,
-               int loops, int turn) const override {
-    return f->pick(anim, mood, wanted, outcome, rng, loops, turn);
+               int loops) const override {
+    return f->pick(anim, mood, wanted, outcome, rng, loops);
   }
   void started(render::SceneState anim, render::Mood mood, uint8_t variant, render::Outcome outcome) override {
     f->started(anim, mood, variant, outcome);
@@ -109,8 +116,8 @@ struct WrappedFace : render::Face {
   bool blinking(uint32_t t) const override { return f->blinking(t); }
   render::SceneShow show(uint32_t t, bool mouthOpen, int dy) const override { return f->show(t, mouthOpen, dy); }
   bool draw(render::Canvas& canvas, render::Surface* native, const render::SceneShow& show, uint32_t t,
-            const char* bubble, const char* caption, const render::SignShow& sign, const render::DoneShow& done, const render::Strip& strip,
-            bool dirty) override {
+            const char* bubble, const char* caption, const render::SignShow& sign, const render::DoneShow& done,
+            const render::Strip& strip, bool dirty) override {
     this->strip = strip;
     if (this->native) return true;
     return f->draw(canvas, native, show, t, bubble, caption, sign, done, strip, dirty);

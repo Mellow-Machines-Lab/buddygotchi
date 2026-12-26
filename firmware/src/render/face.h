@@ -106,6 +106,15 @@ struct CardShow {
   size_t sceneBytes = 0;
   int32_t sceneId = 0;
   uint32_t sceneMs = 0;
+  // Which blob the device's room holds whole now, 0 for none, whatever shows
+  // (the picture and the scene point into it): one that's leaving is only
+  // drawn while its bytes are still there.
+  int32_t roomId = 0;
+  // How much of it shows, 255 but while it's leaving: the face's to say.
+  int shows = 255;
+  // Its head, whose it is and its title, is gone before the rest: the top
+  // line has the place.
+  bool headless = false;
   const char* next = "";
 };
 // The finished turn the brain's reaction is about (its `who`), while the
@@ -124,6 +133,13 @@ struct DoneShow {
   // (holdsUpFinish): -1 until the words end, or until a long cheer's
   // Behaviour::kFinishSignByMs.
   int32_t signMs = -1;
+  // How long until it has gone, while it's up.
+  int32_t signLeftMs = -1;
+  // What goes under the name on it, small: a remark, or the agent's own line.
+  const char* note = "";
+  // Another agent's finish the row marks, with no card; a face whose row
+  // doesn't show that agent holds the card up all the same.
+  bool inRow = false;
   // The XP its turn earned (`xp`), shown on its sign as "+5 XP"; 0 for none.
   int xp = 0;
   // Whether it plays whole, as an animation: false for a face for a
@@ -131,18 +147,6 @@ struct DoneShow {
   bool whole = false;
   bool shows() const { return agent != nullptr; }
 };
-// How far a sign sits below its place `ms` after it went up, the same on
-// every face: sliding up from `rise` px below, easing out, then lifting
-// `bob` px now and then, a parabola.
-constexpr uint32_t kSignRiseMs = 220, kSignBobEveryMs = 1400, kSignBobMs = 350;
-inline int signLift(uint32_t ms, int rise, int bob) {
-  if (ms < kSignRiseMs) {
-    const int left = int(kSignRiseMs - ms);
-    return rise * left * left / int(kSignRiseMs * kSignRiseMs);
-  }
-  const int n = int((ms - kSignRiseMs) % kSignBobEveryMs);
-  return n < int(kSignBobMs) ? -4 * bob * n * (int(kSignBobMs) - n) / int(kSignBobMs * kSignBobMs) : 0;
-}
 // An invite (the `do`'s `invite`, app/behaviour.h): after a skit, Boop turns
 // to you, comes up to the glass and holds a pose, the place to touch
 // glowing, and waits for one touch; it pays off, or Boop shrugs and turns
@@ -322,10 +326,13 @@ class Face {
   virtual void color(int index) { (void)index; }
   // The card to hold (CardShow), set before each frame, and whether the
   // canvas's (x, y) is on it as last drawn: a touch that starts there is the
-  // card's (a swipe to the next, a tap to open it). A face that holds no
+  // card's (a swipe to the next, a tap to open it, a swipe down or a tap on
+  // its x to put it away). A face that holds no
   // card draws none and has none to touch.
   virtual void card(const CardShow& show) { (void)show; }
   virtual bool cardAt(int x, int y) const { return (void)x, (void)y, false; }
+  // Whether it's on the card's x, which puts it away.
+  virtual bool cardCloseAt(int x, int y) const { return (void)x, (void)y, false; }
   // Whether the canvas's (x, y) is on the body as last drawn, hands and all,
   // or within kBodyMarginPx of its rim, a finger's width: a touch that starts
   // there is Boop's (a poke, a stroke), and one that starts anywhere else
@@ -338,10 +345,15 @@ class Face {
   // to swipe or tap between, never the body's however near its rim. A face
   // that doesn't say has the lane's top.
   virtual int barTop() const { return kLaneTop; }
-  // A swipe between agents under way in the bar, `dx` canvas px across from
-  // where it began (0 for none), set before each frame: a face may move
-  // what it shows of the agent the screen follows with the finger.
+  // A swipe between agents under way, off the body, `dx` canvas px across
+  // from where it became one (0 for none), set before each frame: a face may
+  // move what it shows of the agent the screen follows with the finger.
   virtual void swipe(int dx) { (void)dx; }
+  // What a finger is pressing, set before each frame too: what rowAt says,
+  // or kPressCard for the card it holds. It answers at once, before the tap
+  // is one, and stops as soon as the finger is doing something else.
+  static constexpr int kPressCard = -4;
+  virtual void press(int what) { (void)what; }
   // A finger on the screen (down, at x, y on the 320 × 240 canvas) or
   // let go: a face may follow it, as the gel's dome leans into a stroke.
   virtual void finger(bool down, int x, int y) { (void)down, (void)x, (void)y; }
@@ -361,7 +373,7 @@ class Face {
   // (`invites`): with none, the board plays a `do`'s invite not at all.
   virtual bool drawsInvites() const { return false; }
   // What it's doing to pass the time at t, by its name in the pack's
-  // mac/passing.tsv, for the popover alone; null for nothing.
+  // mac/passing.tsv; null for nothing.
   virtual const char* passing(uint32_t t) const { return (void)t, nullptr; }
   // The board's steady tilt, in milli-g across the screen (app::Tilt), on
   // every reading of a board with a motion sensor: a face may slosh that way.
@@ -369,9 +381,6 @@ class Face {
   // Whether it holds up the finished turn's name itself (DoneShow::signMs):
   // from then on the strip doesn't repeat it.
   virtual bool holdsUpFinish() const { return false; }
-  // How far below its usual place the nose is now, on the canvas: a face
-  // that draws the body smaller, where it stands, has it lower.
-  virtual int noseDrop() const { return 0; }
   // The agents' drawer (render/drawer.h): whether this face has one, the
   // device's, set before each frame as the stream is, how far a finger
   // pulls it from shut to open (canvas px), the session open under a
@@ -398,11 +407,14 @@ class Face {
 
   // A reaction's variation: pick chooses without changing anything (a
   // refused reaction leaves no trace); started is told what played. A
-  // finish also says how long it's held (`loops`) and the tier its turn
-  // reached (`turn`), which a face may size it by.
-  virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng, int loops = 1,
-                       int turn = kNoTurn) const = 0;
+  // finish also says how long it's held (`loops`), which a face may size it
+  // by.
+  virtual uint8_t pick(SceneState anim, Mood mood, int wanted, Outcome outcome, linkkit::Rng& rng,
+                       int loops = 1) const = 0;
   virtual void started(SceneState anim, Mood mood, uint8_t variant, Outcome outcome) = 0;
+  // The board was moved while an agent needs you, whose screen stays: the
+  // body alone may give a little, with no face, caption or sound.
+  virtual void felt(Gesture g) { (void)g; }
   // How many times variation `variant` of `anim` plays when it's asked to
   // play `loops` times: a design sized by them plays once.
   virtual int plays(SceneState anim, uint8_t variant, int loops) const { return (void)anim, (void)variant, loops; }
@@ -428,7 +440,8 @@ class Face {
   // face's own clock changed since the last frame. Returns false when the
   // pixels have not changed.
   virtual bool draw(Canvas& canvas, Surface* native, const SceneShow& show, uint32_t t, const char* bubble,
-                    const char* caption, const SignShow& sign, const DoneShow& done, const Strip& strip, bool dirty) = 0;
+                    const char* caption, const SignShow& sign, const DoneShow& done, const Strip& strip,
+                    bool dirty) = 0;
   // The sounds due at t, each with its own duck, and whether the last
   // ones should stop first; `shown` is false while the test pattern hides
   // the face.

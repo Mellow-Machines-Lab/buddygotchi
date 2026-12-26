@@ -1,5 +1,6 @@
 {
   "name": "A long turn and the quiet after it go through their tiers",
+  "area": "agents",
   "case": "Claude works on one turn for sixteen minutes, then sits idle for fifteen. The board hears how long in its tags, the last tier reached: tier1 from a minute of work, tier2 from 5 and tier3 from 15; then, once the turn is over, the same ladder again from when it came to rest.",
   "why": "Core.when: the working stretch's tier (Occasions.tiers, from Core.stretch's start) and, with none working, the time since the last turn ended, the last tier reached in state.when (characters/CHARACTER.md §9)",
   "scripted": true,

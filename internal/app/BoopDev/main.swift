@@ -22,14 +22,16 @@ let usages: [(command: String, text: String)] = [
         Replays a kept transcript (a state directory's transcript/ folder) through the feelings brain's speaking head
         beside the rules that decide when Boop talks today: at each moment that could get words, the rules' answer
         and the head's, how often they agree, and the most sentences either says in an hour. Each side counts its
-        own answers as said, and the mind as never choosing silence. It reads a copy and writes nothing.
+        own answers as said, and the writer as never choosing silence. It reads a copy and writes nothing.
         --timeline prints every moment; without it, only those where the two differ. --moods lets the feelings
         bend the head's worth, which the rules have no like of.
     """),
     ("eval", """
-    boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
+    boopdev eval [--runs N] [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR] [--moments FILE]
+    boopdev eval --brain jev [--runs N] [--only TEXT] [--always] [--timeline]
     boopdev eval --list [--runs N] [--always] [--only TEXT] [--scenarios DIR] [--steering DIR]
     boopdev eval --scripted [--only TEXT] [--always] [--timeline] [--scenarios DIR] [--steering DIR]
+        --moments FILE adds each Moment sent, one a line, to FILE: diff two builds' files to see what changed.
         Runs the harness eval scenarios (internal/EVALS.md): hook-level steps on a virtual clock through a fresh
         pipeline, the real harness and outputs, and the rules brain, each pass checked against what it should come
         to (the reaction, what it says, how long the face holds and the mood), and each run against its whole-run
@@ -38,35 +40,35 @@ let usages: [(command: String, text: String)] = [
         each scenario N times (default the scenario's own runs, else 1); it passes only if every run does.
         --always runs only the always scenarios, Boop's
         character. --timeline prints every pass of every run. --list prints each scenario with its case and runs,
-        and runs nothing. --scripted runs each scenario once with the expect brain, which answers every pass as the
-        scenario expects: what it checks is everything but the brain (that each step wakes the brain as it should,
-        the screen, the whole-run checks it can meet). A scripted scenario, one that checks only the code's rules,
-        runs only so. A scenario with a known gap is reported GAP when it fails, and doesn't fail the eval. Every
-        event, view event and pass goes to the run's own file in /tmp/boop-eval, one JSON object a line. Exits 1
-        if any fails. The scenarios and steering default to the pack in use's (characters/CHARACTER.md §2): its
-        evals/ and steering/.
+        and runs nothing. --brain jev puts Jev in the rules' place, with theirs behind it, and says how much Jev
+        decided: it needs BOOP_JEV_KEY, the network and a little money. --scripted runs each scenario once with the expect
+        brain, which answers every pass as the scenario expects: what it checks is everything but the brain (that each
+        step wakes the brain as it should, the screen, the whole-run checks it can meet). A scripted scenario, one that
+        checks only the code's rules, runs only so. A scenario with a known gap is reported GAP when it fails, and doesn't
+        fail the eval. Every event, view event and pass goes to the run's own file in /tmp/boop-eval, one JSON object a
+        line. Exits 1 if any fails. The scenarios and steering default to the pack's:
+        its evals/ and steering/.
     """),
     ("prompts", """
     boopdev prompts [--only TEXT] [--scenarios DIR] [--steering DIR] [--out FILE]
         What the brain is asked in every eval scenario: each scenario run once with the expect brain, as
         eval --scripted runs it, with no key, and each pass's step, line, state (HISTORY and NOW),
         questions and answers, as JSON, written to FILE, or printed without one. The scenarios and
-        steering default to the pack in use's. Each question is kept once for every pass that asks it.
+        steering default to the pack's. Each question is kept once for every pass that asks it.
     """),
     ("check", """
-    boopdev check [PACK…]
-        Checks character packs as the engine reads them (characters/CHARACTER.md): character.json, the
-        steering, the faces' files, the voice and every demo script, then its moods, what it uses and the
-        studio (characters/charactergen.py --check). PACK is a pack's folder; without one, every pack in
-        the repo's characters/. Prints each problem, which stops a pack from working, and each note,
-        which doesn't. Exits 1 on a problem.
+    boopdev check
+        Checks the character pack, characters/boop/, as the engine reads it (characters/CHARACTER.md):
+        character.json, the steering, the faces' files, the voice and every demo script, then its moods,
+        what it uses and the studio (characters/charactergen.py --check). Prints each problem, which stops
+        the pack from working, and each note, which doesn't. Exits 1 on a problem.
     """),
     ("memory", """
     boopdev memory write [--fixture FILE] [--only TEXT]
         Runs the dream's write over fixture nights (each a memory, the day's facts, its lines, any notes and what
         a person would accept), one question a night to your own Claude Code or Codex, as the app's dream asks
         it, and prints each answer, what it added and dropped, what code refused and the memory after it, for a
-        person to judge the pack's dream.md by. Each night is a run on your plan. FILE defaults to the repo's
+        person to judge the pack's memory/nightly-instructions.md by. Each night is a run on your plan. FILE defaults to the repo's
         internal/app/Tests/Fixtures/memory-nights.json.
     """),
     ("scenes", """
@@ -118,9 +120,9 @@ func findRepo() -> URL? {
 }
 
 func eval(_ raw: [String]) async {
-    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering"],
+    let args = arguments("eval", raw, options: ["--runs", "--only", "--scenarios", "--steering", "--brain", "--moments"],
                          flags: ["--always", "--list", "--timeline", "--scripted"])
-    // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
+    // The pack's scenarios and steering, unless given.
     func path(_ option: String, _ inPack: String) -> URL {
         if let given = args[option] { return URL(fileURLWithPath: given) }
         return CharacterPack.active.directory.appendingPathComponent(inPack)
@@ -143,6 +145,8 @@ func eval(_ raw: [String]) async {
     }
     let steering: Steering
     do { steering = try Steering(directory: path("--steering", "steering")) } catch { fail("\(error)") }
+    // What the pack itself reads of its steering, too: the words and the manners.
+    if let given = args["--steering"] { CharacterPack.use(CharacterPack.active.steered(by: URL(fileURLWithPath: given))) }
     let given = args["--runs"].map { Int($0) }
     if let given, (given ?? 0) < 1 { fail("--runs is a count, 1 or more") }
     func planOf(_ s: Scenario) -> Eval.Plan {
@@ -162,17 +166,32 @@ func eval(_ raw: [String]) async {
     let brain = ExpectBrain()
     var runner = Eval(brain: brain, steering: steering)
     runner.rules = !scripted
+    do { if let net = try FeelingsNet(steering: path("--steering", "steering")) { runner.net = net } } catch { fail("\(error)") }
+    let meter = JevMeter()
+    switch args["--brain"] ?? "rules" {
+    case "rules": break
+    case "jev" where !scripted:
+        guard let key = JevDecision.key() else { fail("--brain jev needs a key in \(JevDecision.keyVariable)") }
+        runner.model = meter.jev(key: key)
+        runner.modelLog = { meter.note($0) }
+    case let other: fail(scripted ? "--brain and --scripted don't go together" : "--brain is rules or jev, not \(other)")
+    }
     let log = evalDebugLog()
     DebugLog.start(log)
     runner.debugLog = log
-    print("\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the \(scripted ? "expect" : "rules") brain")
+    let brainName = scripted ? "expect" : runner.model.map { "\($0.id) and rules" } ?? "rules"
+    print("\(plan.count) scenario\(plan.count == 1 ? "" : "s") with the \(brainName) brain")
     print("every event, view event and pass goes to \(log.path)")
     var results: [[Eval.Result]] = []
     var gapsFailed = 0
     var failed = false
     let trajectories = log.deletingPathExtension().appendingPathExtension("trajectories.jsonl")
     var judged = 0
+    let moments = args["--moments"].map { URL(fileURLWithPath: $0) }
     func play(_ scenario: Scenario) async -> Eval.Result {
+        if let moments {
+            runner.onMoment = { at, m in LineFile.append("\(scenario.file) \(at) \(m.name) \(m.args.json)", to: moments) }
+        }
         do {
             let result = try await runner.run(scenario)
             if !scripted { LineFile.append(JSONLine.encode(Eval.trajectory(result, scenario: scenario)), to: trajectories) }
@@ -202,7 +221,8 @@ func eval(_ raw: [String]) async {
             }
         }
     }
-    print(Eval.summary(results, gaps: gapsFailed) + " in every run with the \(scripted ? "expect" : "rules") brain")
+    print(Eval.summary(results, gaps: gapsFailed) + " in every run with the \(brainName) brain")
+    if runner.model != nil { print(meter.summary(results.flatMap { $0 }.flatMap(\.timeline))) }
     if judged > 0 { print("feel: \(judged) for the judge; each run's trajectory: \(trajectories.path)") }
     print("every event and pass, with its state: \(log.path)")
     exit(failed ? 1 : 0)
@@ -210,7 +230,7 @@ func eval(_ raw: [String]) async {
 
 func prompts(_ raw: [String]) async {
     let args = arguments("prompts", raw, options: ["--only", "--scenarios", "--steering", "--out"])
-    // The pack in use's scenarios and steering (characters/CHARACTER.md §2), unless given.
+    // The pack's scenarios and steering, unless given.
     func path(_ option: String, _ inPack: String) -> URL {
         if let given = args[option] { return URL(fileURLWithPath: given) }
         return CharacterPack.active.directory.appendingPathComponent(inPack)
@@ -310,45 +330,20 @@ func hooks(_ raw: [String]) {
 }
 
 func check(_ raw: [String]) {
-    let args = arguments("check", raw, words: Int.max)
-    // The repo: the nearest folder with characters/charactergen.py above here, or above boopdev.
-    let repo = [FileManager.default.currentDirectoryPath, CommandLine.arguments[0]].lazy.compactMap { start -> URL? in
-        var dir = URL(fileURLWithPath: start).resolvingSymlinksInPath().standardizedFileURL
-        for _ in 0..<8 {
-            if FileManager.default.fileExists(atPath: dir.appendingPathComponent("characters/charactergen.py").path) { return dir }
-            dir = dir.deletingLastPathComponent()
-        }
-        return nil
-    }.first
-    var packs = args.words.map { URL(fileURLWithPath: $0).standardizedFileURL }
-    if packs.isEmpty {
-        guard let repo else { fail("boopdev check: no repo here; name a pack's folder") }
-        let folder = repo.appendingPathComponent("characters")
-        packs = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
-            .filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("character.json").path) }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-    }
-    var failed = false
-    for pack in packs {
-        let found = PackCheck(pack)
-        failed = failed || !found.problems.isEmpty
-        print("\(pack.lastPathComponent): " + (found.problems.isEmpty ? "ok" : "\(found.problems.count) problem\(found.problems.count == 1 ? "" : "s")"))
-        for p in found.problems { print("  problem: \(p)") }
-        for n in found.notes { print("  note: \(n)") }
-    }
+    _ = arguments("check", raw)
+    guard let repo = findRepo() else { fail("boopdev check: no repo here") }
+    let found = PackCheck(repo.appendingPathComponent("characters/boop"))
+    print("boop: " + (found.problems.isEmpty ? "ok" : "\(found.problems.count) problem\(found.problems.count == 1 ? "" : "s")"))
+    for p in found.problems { print("  problem: \(p)") }
+    for n in found.notes { print("  note: \(n)") }
     // The moods, what the pack uses and the studio, as charactergen.py checks them.
     fflush(stdout)
-    if let repo {
-        for each in args.words.isEmpty ? [nil] : packs.map(Optional.some) {
-            let python = Process()
-            python.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-            python.arguments = [repo.appendingPathComponent("characters/charactergen.py").path, "--check"] + (each.map { [$0.path] } ?? [])
-            do { try python.run() } catch { fail("boopdev check: can't run charactergen.py: \(error)") }
-            python.waitUntilExit()
-            failed = failed || python.terminationStatus != 0
-        }
-    }
-    exit(failed ? 1 : 0)
+    let python = Process()
+    python.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+    python.arguments = [repo.appendingPathComponent("characters/charactergen.py").path, "--check"]
+    do { try python.run() } catch { fail("boopdev check: can't run charactergen.py: \(error)") }
+    python.waitUntilExit()
+    exit(found.problems.isEmpty && python.terminationStatus == 0 ? 0 : 1)
 }
 
 /// `boopdev memory write`: the dream's write over fixture nights, each one
@@ -363,8 +358,8 @@ func memory(_ raw: [String]) async {
           let nights = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
         fail("boopdev memory write: can't read the fixture; pass --fixture FILE")
     }
-    guard let prompt = try? String(contentsOf: repo.appendingPathComponent("characters/boop/steering/dream.md"), encoding: .utf8) else {
-        fail("boopdev memory write: no dream.md in the pack's steering")
+    guard let prompt = try? String(contentsOf: repo.appendingPathComponent("characters/boop/steering/memory/nightly-instructions.md"), encoding: .utf8) else {
+        fail("boopdev memory write: no memory/nightly-instructions.md in the pack's steering")
     }
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("boopdev-dream")
     guard let model = AgentToolModel.find(folder: folder) else { fail("boopdev memory: no claude or codex found") }
@@ -403,7 +398,7 @@ func feel(_ raw: [String]) {
     do { steering = try Steering(directory: steeringDir) } catch { fail("\(error)") }
     let time = LocalTime()
     let report: Feel.Report
-    do { report = try Feel.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time) } catch { fail("\(error)") }
+    do { report = try Feel.run(transcript: URL(fileURLWithPath: folder), steering: steering, time: time, net: FeelingsNet(steering: steeringDir) ?? CharacterPack.active.feelings) } catch { fail("\(error)") }
     func clock(_ at: Int64) -> String {
         let m = LocalTime.minutes(of: time.clock(at)) ?? 0
         return String(format: "%02d:%02d", m / 60, m % 60)

@@ -1,0 +1,21 @@
+{
+  "name": "Done, over a check that was red before",
+  "area": "checks",
+  "case": "The agent runs all the tests at the end. Two were red already, or it left one red on purpose, and it says it is done. A tilt to look at, and no faint or sad mood. When it claims nothing, a red check is a failure.",
+  "always": true,
+  "why": "MomentRule.finish and doneOverRed: a red check under a done is no failure, and no win",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "add the export button"},
+    {"event": "edit", "at": "10s", "count": 40},
+    {"event": "command", "at": "17m", "topic": "tests", "failed": true},
+    {"event": "turn finished", "at": "18m", "message": "Done. The two failing tests (`timezone.test.ts`) were already failing on `main` before my change. Everything else passes.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "40m", "prompt": "fix the header"},
+    {"event": "edit", "at": "40m10s", "count": 40},
+    {"event": "command", "at": "46m", "topic": "tests", "failed": true},
+    {"event": "turn finished", "at": "47m", "message": "Fixed the header. `npm test` can't run here: the test database isn't reachable.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded"}},
+    {"event": "turn started", "at": "60m", "prompt": "make the prices round up"},
+    {"event": "edit", "at": "60m10s", "count": 40},
+    {"event": "command", "at": "66m", "topic": "tests", "failed": true},
+    {"event": "turn finished", "at": "67m", "message": "Prices round up in the cart and on the invoice.", "expect": {"move": "failure"}}
+  ]
+}

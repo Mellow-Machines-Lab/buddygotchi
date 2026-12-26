@@ -120,7 +120,7 @@ class Delivery:
             self.card["token"] = self.token
             o = self.options
             if o["speak"]:
-                self.card.update(self.voices.pick(self.sign["kind"], o["title"], o["swearing"], o["explicit"]))
+                self.card.update(self.voices.pick(self.sign["kind"], o["title"], o["swearing"]))
         return self.card
 
     def receipt(self, token, opened, now):
@@ -176,7 +176,7 @@ class Host:
         if (mode not in ("classic", "graph") or not isinstance(sources, list) or not sources
                 or not all(isinstance(s, str) and s in SOURCES for s in sources)
                 or not isinstance(options, dict) or options.get("title") not in ("plain", "sometimes", "always")
-                or not all(type(options.get(k)) is bool for k in ("speak", "swearing", "explicit"))):
+                or not all(type(options.get(k)) is bool for k in ("speak", "swearing"))):
             return False
         if mode == "graph":
             try:

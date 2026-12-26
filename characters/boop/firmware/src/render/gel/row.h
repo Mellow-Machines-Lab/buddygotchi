@@ -4,9 +4,10 @@
 //
 //   rows 0 … 58     the top line: the front agent's lane dot, its name and
 //                   what it does now; in an amber capsule while it needs you
-//   rows 328 … 410  the row: the other agents, a small Boop and a name each,
-//                   one that needs you first in a capsule, "+N" at the end,
-//                   spread across as far as the panel's corners let it
+//   rows 328 … 410  the row: every agent, a small Boop and a name each, in
+//                   the order sent, at even places; one that needs you in
+//                   amber with a dot, one you put off in a dim amber, "+N"
+//                   at the end
 //
 // Rows are the AMOLED's 410, in proportion on any other panel.
 #pragma once
@@ -15,6 +16,7 @@
 #include "render/font.h"
 #include "render/gel/lane.h"
 #include "render/gel/mini.h"
+#include "render/palette.h"
 #include "render/screens.h"
 #include "render/surface.h"
 #include "render/types.h"
@@ -28,33 +30,26 @@ constexpr int kHeadBottom = 58, kHeadMiddle = 35, kHeadCapsuleTop = 13, kHeadCap
 constexpr int kBarTop = 304;
 // The canvas row of the bar's top: the first whose panel row is kBarTop's.
 constexpr int kBarTopCanvas = (kBarTop * kHeight + 409) / 410;
-// The row's parts stand an equal gap apart, the widest of kRowGapMost down
-// to kRowGapLeast, in steps of 4, that keeps the row centred and clear of
-// the corners. A part takes at least kHitLeast with its gap: a finger's 87
-// px across even as the touch canvas's coarser columns land on the panel's
-// (x * width / 320).
-constexpr int kRowGapLeast = 12, kRowGapMost = 40, kHitLeast = 90;
-// A name in the row: at most this many columns, cut by fitName.
-constexpr int kNameCols = 9;
-// A short capsule's name, when two short capsules with whole names are still
-// too wide: cut further before an agent that needs you hides in "+N".
-constexpr int kTightNameCols = 6;
-// "+N": a disk as tall as a capsule.
-constexpr int kMoreDisk = 60;
-// A small Boop's body in its sprite (mini.h's box, kBoxW × kBoxH): this many
-// columns in from either side, and an asking one's a row lower than the
-// sprite's middle.
-constexpr int kMiniSide = 3, kMiniLow = 1;
-// The needs-you capsule: tall; its small Boop's body as far in from the
-// round end as from the top and the bottom, near enough; the words a gap
-// after the body, and more room after them than before, as text wants to
-// look even beside a round end.
-constexpr int kAskH = 60, kAskInset = 10, kAskTextGap = 8, kAskEnd = 18;
+// The row's parts stand at even places, their middles this far apart: with
+// up to kRoomy parts the wide pitch, with kRowParts, the most the panel's
+// corners leave room for, the tight one, still a finger's 87 px as the touch
+// canvas's coarser columns land on the panel's (x * width / 320). A name has
+// the room that keeps it clear of the next one's, cut by fitName.
+constexpr int kRowParts = 4, kRoomy = 3;
+constexpr int kPitch = 112, kTightPitch = 96, kNameRoom = 100, kTightNameRoom = 84;
+// "+N": a pill.
+constexpr int kMoreW = 56, kMoreH = 36;
+// A small Boop's body in its sprite (mini.h's box): this many columns in
+// from either side. One that needs you has an amber dot at its top right,
+// this big, rimmed black.
+constexpr int kMiniSide = 3, kAskDot = 14, kAskDotRim = 3;
+// A request you put off: needs you's amber, dimmed, as it asks no more.
+constexpr uint16_t kPutOffInk = rgb565(168, 116, 8);
 // How far in from the panel's rounded edge anything stands (Surface::inset).
 constexpr int kEdgeGap = 4;
 
 // The agents' names and the list's words: the gel's 17 px font,
-// 10 × 24 cells (fonts_gel.h, which only lane.cpp holds).
+// 24 px tall (fonts_gel.h, which only lane.cpp holds).
 const Font& nameFont();
 // The first and the last + 1 of the rows of its cell that any of a font's
 // glyphs ink.
@@ -64,9 +59,8 @@ void inkRows(const Font& f, int& top, int& bottom);
 // than its 7 does.
 void inkSides(const Font& f, const char* text, int& left, int& right);
 
-// The row's middle on a panel `height` tall: a plain item's, its small Boop
-// and its name together, and so the capsules', "+N"'s and today's words'.
-inline int rowMiddleOf(int height) { return height * kLaneTop / kHeight + height * 33 / 410; }
+// The row's middle on a panel `height` tall: "+N"'s and today's words'.
+inline int rowMiddleOf(int height) { return height * kLaneTop / kHeight + height * 28 / 410; }
 
 // What an agent's pip kind asks of you ('n' your OK, 'q' a question, 'p' a
 // plan), or null for none.
@@ -74,6 +68,8 @@ const char* askWords(char kind);
 // What a request you put off says, on the top line and in the list: your
 // hold answered nothing, so its agent waits still.
 inline constexpr const char* kStillWaiting = "still waiting";
+// And a turn that ended with no win, cut off or only partly done.
+inline constexpr const char* kStoppedShort = "stopped short";
 // The name the row shows for pip `i`: the front one's is the strip's `who`
 // (the Mac sends it no pip name).
 inline const char* rowName(const Strip& s, int i) {
@@ -83,34 +79,30 @@ inline const char* rowName(const Strip& s, int i) {
 // What of a pip's kind the row draws: working with a card is working there
 // (the same pose, brightness and ink); anything unknown, idle.
 inline char drawnKind(char kind) { return kind == 'c' ? 'w' : pipKindOf(kind); }
-// A small Boop's pose for a pip kind, and how bright it and its name draw:
-// working ones a little dim, idle ones more, one that needs you whole.
+// A small Boop's pose for a pip kind.
 MiniPose miniPose(char kind);
-int miniAlpha(char kind);
 
 // Where the row's things are on a panel w × h with corners of `corner`,
-// for `strip`: its pips that need you first, then the rest, each in the
-// order sent, the front one among them; as many as fit, then "+N" for the
-// agents left out.
+// for `strip`: its pips in the order sent, the front one among them; as many
+// as there's room for, then "+N" for the agents left out: the last plain ones
+// first, then the front one, which the top line names, so one that needs you
+// never hides while a plain one shows.
 struct RowLayout {
   struct Item {
     int pip = -1;        // the strip's pip it is
-    bool asks = false;   // in a needs-you capsule
+    bool asks = false;   // it needs you
     bool front = false;  // the front one, which the top line follows: the tab picked
-    Box box;             // what it draws: the capsule, or the small Boop and the name
+    Box box;             // what it draws: the small Boop and the name
     Box hit;             // where a finger picks it, wider and taller than drawn
     int miniX = 0, miniY = 0;
     int nameX = 0, nameY = 0;  // the name's cell top left
     Fit name;                  // what of the name shows
-    int askY = 0;              // a capsule's second line
   };
   int w = 0, h = 0, corner = 0;
   int count = 0;
   Item items[Strip::kPips];
-  int more = 0;                 // the agents "+N" stands for, 0 for none
-  bool moreAsks = false;        // one of them needs you
-  bool terse = false;           // the capsules short: the name alone, no ask
-  int askNameCols = kNameCols;  // a short capsule's name's columns at most
+  int more = 0;           // the agents "+N" stands for, 0 for none
+  bool moreAsks = false;  // one of them needs you
   Box moreBox, moreHit;
   int miniW = 0, miniH = 0;
   RowLayout(const Strip& strip, int width, int height, int cornerRadius);
@@ -119,16 +111,11 @@ struct RowLayout {
   int barTop() const { return u(kBarTop); }
   int rowTop() const { return h * kLaneTop / kHeight; }
   int middle() const { return rowMiddleOf(h); }
-  // The top of the front item's mark, under the names.
-  int markY() const { return rowTop() + u(66); }
-  int gap = 0;  // between the parts
+  int pitch = 0;  // from one part's middle to the next's
   // What the panel point (x, y) is on: an item's pip, RowLayout::kMore for
   // "+N", or -1. Rows from the bar's top down.
   static constexpr int kMore = -2;
   int at(int x, int y) const;
-
- private:
-  bool place(const Strip& strip, const int* order, int n, int more, int gap, bool centred);
 };
 
 // What the top line says, besides the strip: the work's term (lane.cpp's
@@ -147,8 +134,12 @@ struct HeadFacts {
 // no agents sent, there is only the one. Another agent's finish never
 // words the front agent's top line.
 bool finishIsFront(const Strip& s, const DoneShow& done);
+// The other agent's pip a finish the row marks is (DoneShow::inRow), if
+// this row draws it; else -1, and its card goes up.
+int finishInRow(const Strip& s, const RowLayout& row, const DoneShow& done);
 // The top line laid out: the dot, the name and the phrase centred as one
-// group, `dx` off while a swipe moves it; needs you's in its capsule.
+// group, with no name no dot, `dx` off while a swipe moves it; needs you's in
+// its capsule.
 struct HeadLine {
   static constexpr int kPhraseBytes = 48;
   bool shows = false, asks = false;
@@ -161,10 +152,12 @@ struct HeadLine {
   Box capsule;  // round, kHeadCapsuleH tall: needs you's, or the dark one over a
                 // picture
 };
+// The dot, px across.
+constexpr int kHeadDot = 11;
 // The fit, when both don't: a state's words ("needs your OK", "done") are
 // never cut, the name gives way; a work's term leaves the name kNameKeeps
 // columns (more when it's short) and is cut with "…" in the rest.
-constexpr int kNameKeeps = 14;
+constexpr int kNameKeeps = 182;
 HeadLine headLine(const Strip& strip, const HeadFacts& facts, int width, int height, int corner, int dx = 0);
 
 }  // namespace render::gel

@@ -1,6 +1,6 @@
 // What the gel's finishes and work acts share: their Q12 motion, and art's own
 // coordinates turned and scaled onto the surface. Integer and deterministic,
-// so the board, the simulator and the Mac's mirror draw the same frame.
+// so the board and the simulator draw the same frame.
 #pragma once
 #include <algorithm>
 #include <cstdint>

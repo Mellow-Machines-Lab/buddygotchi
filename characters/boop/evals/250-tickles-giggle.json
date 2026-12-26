@@ -1,0 +1,16 @@
+{
+  "name": "Tickles that keep coming giggle, and never make it cross",
+  "area": "touch",
+  "case": "The person tickles Boop six times, two seconds apart. Each one gets a laughing face and a giggle; from the third, one of them is \"enough!\", laughing. Its mood stays calm all along, and a poke right after is still a friendly one.",
+  "why": "A tickle counted as a poke, so three in a row made it cross in silence (TranscriptView.poke, MomentRule.touchWord).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "gesture", "at": "20s", "kind": "tickle", "expect": {"react": "amused|happy|mischievous|surprised", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "22s", "kind": "tickle", "expect": {"react": "amused|happy|mischievous|surprised", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "24s", "kind": "tickle", "expect": {"react": "amused|happy|mischievous|surprised", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "26s", "kind": "tickle", "expect": {"react": "amused|happy|mischievous|surprised", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "28s", "kind": "tickle", "expect": {"react": "amused|happy|mischievous|surprised", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "gesture", "at": "30s", "kind": "tickle", "expect": {"react": "amused|happy|mischievous|surprised", "mood": "calm", "said": "some"}, "brain": {"react.face": "amused"}},
+    {"event": "poke", "at": "32s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm"}, "brain": {"react.face": "curious"}}
+  ]
+}

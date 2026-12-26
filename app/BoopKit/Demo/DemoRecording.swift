@@ -25,8 +25,7 @@ public struct DemoRecording: Codable, Sendable, Equatable {
         public var film: [String: String]?
     }
 
-    public static let version = 1
-    public var version = DemoRecording.version
+    public var version = 1
     /// The character pack it was played with, and what the creature is called.
     public var character: String
     public var name: String
@@ -54,7 +53,7 @@ public final class DemoRecorder: @unchecked Sendable {
     /// `clock` is a steady one, in ms, that nothing moves: a demo's
     /// `advance` jumps the runtime's, and a recording plays in real time.
     public init(clock: @escaping @Sendable () -> Int64 = { Int64(DispatchTime.now().uptimeNanoseconds / 1_000_000) },
-                takes: [Take] = Take.all) {
+                takes: [Recording] = Recording.all) {
         self.clock = clock
         started = clock()
         texts = Dictionary(takes.map { ($0.id, $0.text) }, uniquingKeysWith: { a, _ in a })

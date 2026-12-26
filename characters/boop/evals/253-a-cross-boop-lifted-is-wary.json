@@ -1,0 +1,11 @@
+{
+  "name": "A cross Boop picked up is wary, not thrilled",
+  "area": "touch",
+  "case": "Pokes make Boop angry, then the person picks it up: it asks for soft hands, and no line is glad of the ride.",
+  "why": "\"Whee, a trip!\" from a Boop still cross (RecordingSearch.quiet).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "pokes", "at": "20s", "count": 6, "brain": {"mood": "cross"}},
+    {"event": "gesture", "at": "50s", "kind": "pickup", "expect": {"mood": "cross", "said": "Soft hands, please|Gently does it|Careful, I'm jelly|Easy on the jelly!|I wasn't ready!|My balance is wobbly"}, "brain": {"react.face": "surprised"}}
+  ]
+}

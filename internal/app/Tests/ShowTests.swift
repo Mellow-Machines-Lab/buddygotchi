@@ -64,10 +64,10 @@ final class ShowTests: XCTestCase {
         XCTAssertNil(Show.make(["headline": "x"]).show, "a picture is needed")
         let rig = CoreRig()
         rig.pipeline.show(show, process: nil, at: rig.now)
-        XCTAssertNil(rig.core.boardShow, "nobody's: dropped")
+        XCTAssertFalse(rig.core.hasBoardShow, "nobody's: dropped")
         rig.send(.turnStart)
         rig.pipeline.show(show, process: nil, at: rig.now)
-        XCTAssertEqual(rig.core.boardShow?.show.headline, "search is 2.1x faster")
+        XCTAssertEqual(rig.core.boardShows.first?.show.headline, "search is 2.1x faster")
         let recorded = rig.pipeline.transcript.events.last { $0.type == .card }
         XCTAssertEqual(recorded?["text"]?.string, "search is 2.1x faster")
         XCTAssertFalse(recorded?.jsonLine.contains("<svg") ?? true, "the picture stays out of the log")

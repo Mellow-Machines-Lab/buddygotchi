@@ -14,30 +14,30 @@ cheap ESP32 board with a screen is the body.
 
 ## Where to read
 
-Five docs are the core. Read these, in this order, as far as the task needs:
+Two guides explain Boop, and each fact is in one of them.
+**[product.md](documentation/product.md)** is what to expect from Boop, seen
+from the outside. **[architecture.md](documentation/architecture.md)** is how
+it is built, and why. Read the chapter to understand a thing, and its
+reference, beside the code, before you change it.
+[documentation/README.md](documentation/README.md) is the same list for people.
 
-| To know | Read |
-| --- | --- |
-| What Boop is and how to run it | [README.md](README.md) |
-| The rules for working here | this file |
-| The whole project on one page: the vision, how Boop behaves (Doing, Mood, Moment), the UI guidelines, the architecture, the rules, the status and what's next | [documentation/wiki.html](documentation/wiki.html) |
-| The words to use | [documentation/words.md](documentation/words.md) |
-| How everything is checked, every make target and tool | [internal/VERIFICATION.md](internal/VERIFICATION.md) |
+| Topic | The chapter | The reference, for a change |
+| --- | --- | --- |
+| What Boop is, and a day with it | [product.md](documentation/product.md#what) | [README.md](README.md): how to run it |
+| How Boop behaves: Doing, Mood, Moment, the three speeds, words, agents, XP | [product.md](documentation/product.md#behaviour) | [CHARACTER.md](characters/CHARACTER.md): a mood, a line, a soul, a take, a face, a clip |
+| What you see: the board, the Mac app, setup | [product.md](documentation/product.md#ui) | [screen-guide.md](documentation/design/screen-guide.md): what the board shows, and where. `characters/boop/design/slime-blob/`: how the gel moves |
+| What Boop notices, its alerts, integrations and permissions | [product.md](documentation/product.md#signals) | [CHARACTER.md](characters/CHARACTER.md): the noticings' lines |
+| What leaves the Mac, and forgetting | [product.md](documentation/product.md#privacy) | |
+| How it is built: an event followed to the screen, the decisions, the rules | [architecture.md](documentation/architecture.md) | [app/README.md](app/README.md): which file does what in the Mac app, and its tests. The firmware, the simulator, the world: that folder's `README.md`. The link: [linkkit/SPEC.md](linkkit/SPEC.md) |
+| What goes in: hooks, the card tools, signals | [architecture.md](documentation/architecture.md#inputs) | [app/README.md](app/README.md) |
+| The words to use | [words.md](documentation/words.md) | |
+| Where it stands, and what is next | [status.md](documentation/status.md) | |
+| How everything is checked, every make target and tool | [VERIFICATION.md](internal/VERIFICATION.md) | [EVALS.md](internal/EVALS.md): the brain's choices. [TESTPASS.md](internal/TESTPASS.md): the test pass |
+| Your Mac's setup, the packages' repositories | [CONTRIBUTING.md](CONTRIBUTING.md) | |
 
-Everything else is a reference beside the code it describes. Read the one your
-change touches:
-
-| You change | Read |
-| --- | --- |
-| A mood, a line, a soul, a take, a face, a clip | [characters/CHARACTER.md](characters/CHARACTER.md) |
-| What the board shows, and where | [documentation/design/screen-guide.md](documentation/design/screen-guide.md) |
-| How the gel moves | `characters/boop/design/slime-blob/` |
-| The firmware, the simulator, the link, the world | that folder's `README.md`; for the link, [linkkit/SPEC.md](linkkit/SPEC.md) |
-| The brain's choices | [internal/EVALS.md](internal/EVALS.md) |
-| Your Mac's setup, or the packages' repositories | [CONTRIBUTING.md](CONTRIBUTING.md) |
-
-There is no `plan/` folder: what's built is in the wiki's parts 3 to 5, and
-what's next is its part 7.
+`documentation/product.html` and `architecture.html` are the guides as designed
+pages. They are made from the Markdown (`make -C internal guides`), so never
+read or edit them.
 
 ## Repo layout
 
@@ -51,7 +51,7 @@ what's next is its part 7.
 | `simulator/` | The board with no board, for development, tests and demos |
 | `internal/` | Everything that doesn't ship: tests, evals, `boopdev`, tools (`boopctl`), skills ([README](internal/README.md)) |
 | `internal/world/` | The world's server: Hono on Vercel, Postgres, PGlite in its tests (`npm test` there; [README](internal/world/README.md)) |
-| `documentation/`, `landing/` | The wiki, the screen guide, the words and media; the landing page, a repository of its own that this one ignores |
+| `documentation/`, `landing/` | The two guides, the screen guide, the words and media; the landing page, a repository of its own that this one ignores |
 
 What ships never depends on `internal/`, and `make -C internal build` fails
 if a Swift target imports one it doesn't declare. The packages depend on
@@ -70,18 +70,19 @@ the owner's. For agents:
 git submodule update --init                           # first, in every new worktree
 make -C internal build                                # everything Swift
 make -C internal quick                                # while you work: the Swift and firmware tests, 2.5 to 3.5 min
+make -C internal behaviour                            # everything Boop does in the eval scenarios, against its recording
 make -C internal check                                # the tests that need no board or camera; not the board's build
 make -C internal boards                               # the board's firmware, as CI builds it
 make -C internal test                                 # the Swift tests
 .build/debug/Boop --headless --state-dir DIR --debug  # the whole runtime with no UI or Bluetooth
-.build/debug/Boop --snapshots DIR                     # the popover and onboarding as PNGs, then exits
-make -C internal body                                 # Boop's body on the screen, in its real window, worked as a hand would
+.build/debug/Boop --snapshots DIR                     # the Mac's window, stack and onboarding as PNGs, then exits
+make -C internal body                                 # the stack and Boop's body on the screen, in their real windows, worked as a hand would
 .build/debug/Boop --counts --state-dir DIR            # the daily counts' summary, numbers only, then exits
 make -C internal demos                                # records each new or changed demo script
 ```
 
 The evals run on the rules brain, with no key and no network
-([internal/EVALS.md](internal/EVALS.md) §2). The mind's live test
+([internal/EVALS.md](internal/EVALS.md) §2). The writer's live test
 (`BOOP_MIND_LIVE`) spends the owner's plan: run it only when asked.
 
 A demo's recording is made when the demo is wanted (`make -C internal
@@ -101,8 +102,8 @@ no check fails on a stale one, and `simulator/tools/demos.py check` lists them.
 - Call PlatformIO through `firmware/tools/pio.sh` (the make targets do).
 - The build's scripts run on `/usr/bin/python3` (3.9): keep them to it. The
   tools use `internal/tools/.venv`, which `boopctl` makes.
-- The mirror and the page of Boop's body on the screen are built with
-  Emscripten (`brew install emscripten`) when they're stale. With none, a
+- The Boop the Mac app shows, on the screen and in its own windows, is
+  built with Emscripten (`brew install emscripten`) when it's stale. With none, a
   debug build warns and goes on, with no face in the popover and no body
   on the screen; `make bundle` and `make -C internal mirror` fail.
 - Other sessions share the board: USB work takes its lock, `boopctl board`
@@ -159,44 +160,57 @@ on-disk keys keep their names. The table of words is
 [documentation/words.md](documentation/words.md): read it before you name
 something new or write text a person reads, and add a row only for a new
 concept. The model the words name is in
-[the wiki](documentation/wiki.html#model):
+[how Boop behaves](documentation/product.md#model):
 Boop shows three layers, **Doing**, **Mood** and **Moment**, and says
 things on three channels, **voice**, **sign** and **narration**.
 
 ## Architecture rules
 
-[The wiki](documentation/wiki.html#rules) has these in full, with the reasons
-and the code's names. Read it before you change the core, the brain, the mind,
-the hooks or the link.
+[architecture.md](documentation/architecture.md#rules) has these in full, with the reasons
+and the code's names. Read it before you change the core, the page, a decision,
+the writer, the hooks or the link.
 
-- Decisions and effects are separate: core and brain decide, outputs act.
-- Everything goes through the transcript.
+- Decisions and effects are separate: core and the decisions decide, outputs
+  act.
+- Everything goes through the transcript, and each kind of row has a strict
+  shape.
+- Whoever decides or writes reads one page, filled from a template beside
+  the souls. A decision is one file in `app/BoopKit/Decision/Decisions/`.
 - The packages stay apart, and the harness is generic.
 - Only Voice knows what Boop can say, only the memory store touches the
   memory files, and only LinkKit knows Bluetooth or USB.
-- The rules are the brain, and always answer: no hosted model takes their
-  place. The brain is never on the screen's path, and answers multiple
-  choice only.
-- The mind only writes words and reads yours, on the person's own agent
+- The rules decide by default, and always answer. Another decision model may
+  answer the same questions, hosted or not, and the rules' answer stands
+  when it is late or wrong. None is ever on the screen's path, and each
+  answers multiple choice only.
+- The writer only writes words and reads yours, on the person's own agent
   tool. It never picks the mood, an action or whether Boop may speak.
 - No code, commands, tool output, file contents or agent transcripts go to
-  the brain: only readings, and your words to Boop. An agent's card never
-  goes to it. The mind also gets the turn digest, scrubbed and with no code.
+  a decision model: only readings, and your words to Boop. An agent's card
+  never goes to it. The writer also gets the turn digest, scrubbed and with
+  no code.
+- One event gets one Moment: the rules fill its reflex, the decisions its
+  thought. Never send a second one to add words to the first.
+- Only `MomentPlayer` plays a Moment and its sound. A recorded line is never
+  untrue: its label says what must hold.
 - What Boop notices of you at the Mac is that you type, scroll or listen,
   never what. None of it goes to the world or the daily counts.
 - The world gets only `World.State`'s fields (`WorldTests` pins them), and
-  nothing before onboarding's world screen.
+  nothing before "Let's go!" on setup's last step.
 - The steering files are read-only at runtime.
 - Codex's pre-routing permission hook is not human attention: only a
   verified human-facing source may set `requiresUserInput`. Codex Desktop
   recovery is display-only: it never makes transcript entries, approvals,
-  finishes or XP.
+  finishes or XP. An approval seen in Codex's sidebar (opt-in, through
+  Accessibility) is display-only too: no click, no chat text, no inferred
+  answer, nothing to the transcript or a model.
 - The four client paths share AgentHooks, the adapter and TurnMode. After a
   change there, run `internal/app/tools/check-clients.sh`.
 - The device renders, reports and decides when a Moment plays, never what
   Boop does.
-- The Mac's face is the board's firmware: the mirror is built from it, not
-  checked in (`firmware/tools/mirror.sh`, which the builds run).
+- The Mac's face is the board's firmware, one build of it for every window
+  (`app/tools/simulator.sh`, which the builds run; not checked in). With
+  Boop on the screen, the popover shows that very Boop, never a second one.
 
 ## The UI's words
 
@@ -215,25 +229,28 @@ behavior change small.
   a command in this file that no longer runs as written, or a rule here
   that is no longer true.
 - At a feature's end, grep the docs for what changed and update them
-  together: `documentation/wiki.html` (its status table too),
-  `documentation/words.md`, `documentation/design/screen-guide.md`,
-  `characters/CHARACTER.md`, `internal/VERIFICATION.md`, `internal/EVALS.md`,
-  and the README of the package or folder you changed.
+  together: the guide's chapter and its reference (the table above),
+  `documentation/status.md`, `documentation/words.md`, and the README of the
+  package or folder you changed. Then run `make -C internal guides`.
 - Every feature added, changed or removed updates its cases in
   [internal/TESTPASS.md](internal/TESTPASS.md) in that same commit: a
   feature with no case there isn't finished.
 - Say each fact once, in the code where it can. Comments explain, they
-  don't cite docs that might move. One fact is said twice on purpose: what
-  leaves the Mac, in the README and in the wiki. Change both.
+  don't cite docs that might move. What a person meets goes in `product.md`,
+  what happens inside goes in `architecture.md`, and never in both. The README's
+  "What leaves your Mac" is a summary of `product.md`'s: keep it true.
 - Write docs to be read fast: short sentences, the point first, a table for
   rules, a small diagram for a flow, and one worked example with real values.
   Replace old text, don't add beside it.
-- Tests read some docs: `characters/CHARACTER.md` §9's state table, and the
-  wiki's links. Code cites `CHARACTER.md`'s section numbers and the screen
-  guide's headings, so keep them.
+- Tests read the docs (`internal/tools/tests/test_docs.py`): every link leads
+  somewhere, every code name in backticks is still in the code, and the
+  guides' pages are fresh. Others read `characters/CHARACTER.md` §9's state table and
+  `internal/VERIFICATION.md`'s tool list. Code cites `CHARACTER.md`'s section
+  numbers, and the guides' and the screen guide's headings, so keep them.
 - Removed code takes its docs with it.
-- A plan lives in the wiki's part 7 until it is built, then moves into the
-  part that describes it. The wiki links to a reference and never copies it.
+- A plan lives in `documentation/status.md` until it is built, then moves into
+  the guide that describes it. There is no `plan/` folder. A page links to a
+  reference and never copies it.
 
 ## Checking your work
 
@@ -248,3 +265,13 @@ only when the owner asks for a test pass (the `test-pass` skill). For a
 change or a pull request, run at most the few cases its §5 picks for
 what changed. The `nightly` skill is that run with fixes: test, fix and
 test again on a branch of its own, also only when the owner asks.
+
+The `tune` skill is for behaviour: it reads a day of the owner's real use,
+tries small fixes in the steering files, and gives the owner a page to
+accept or reject each one. It changes nothing before that answer. Run it
+only when the owner asks.
+
+A change to what Boop does runs `make -C internal behaviour`. Read every
+line that differs: one you didn't mean is a regression. When all are
+meant, record it (`RECORD=1`) in the same commit
+([internal/EVALS.md](internal/EVALS.md) §6).

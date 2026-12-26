@@ -1,0 +1,14 @@
+{
+  "name": "A fond tease is fun",
+  "area": "talk",
+  "case": "\"You little weirdo\" and \"lol you're so dumb\" are how people talk to a pet they like: it giggles and stays in its mood. Only a plain insult hurts, and \"I meant it nicely\" mends that.",
+  "why": "words.md: the [hehe] row of <tease> words stands above the [ouch] rows",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "haha you little weirdo", "expect": {"move": "hehe", "mood": "calm|happy"}},
+    {"event": "said", "at": "2m", "words": "you're weird but I like it", "expect": {"move": "hehe", "mood": "calm|happy"}},
+    {"event": "said", "at": "3m", "words": "lol you're so dumb", "expect": {"move": "hehe", "mood": "calm|happy"}},
+    {"event": "said", "at": "4m", "words": "you are so stupid", "expect": {"move": "ouch", "react": "wounded|sad|grumpy|annoyed"}},
+    {"event": "said", "at": "5m", "words": "I mean it nicely", "expect": {"move": "thanks", "mood": "calm"}}
+  ]
+}

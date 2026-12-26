@@ -1,24 +1,22 @@
-#include "render/gel/painter.h"
 #include "render/gel/engine.h"
 #include "render/gel/hands.h"
-#include "render/gel/pastimes.h"
-#include "render/gel/raster.h"
-#include "render/gel/subpixel.h"
 #include "render/gel/lane.h"
 #include "render/gel/light.h"
+#include "render/gel/painter.h"
+#include "render/gel/pastimes.h"
+#include "render/gel/raster.h"
 #include "render/gel/router.h"
+#include "render/gel/subpixel.h"
 #include "render/palette.h"
 #include "render/tags.h"
 namespace render::gel {
 namespace {
 // A hand's radius on the keys, px: a pad about as wide as two keys.
-constexpr int kDeskHandPx = 13;
+constexpr int kDeskHandPx = 14;
 // What the desk's monitor shows (paintProps).
 enum class MonitorIcon : uint8_t { kPencil, kGlass, kPrompt, kFlask, kHourglass, kCross, kClock, kTick };
 // A word forward that hit: a failure or a timeout, not your no.
-bool fails(const Stream::Call& c) {
-  return c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo;
-}
+bool fails(const Stream::Call& c) { return c.live && callMove(c.style) == CallMove::kHit && c.style != CallStyle::kNo; }
 MonitorIcon monitorIcon(const Stream* stream, uint32_t now, Activity activity) {
   if (stream && fails(stream->call) && now - stream->call.at < Stream::kCallMs)
     return stream->call.style == CallStyle::kTimeout ? MonitorIcon::kClock : MonitorIcon::kCross;
@@ -61,16 +59,23 @@ int briskLift(int phase, int side) {
 }
 
 int typeLift(uint32_t ms, int side, bool brisk) {
-  // Each paw taps every other kTypeMs (kBriskMs, brisk), the right's between the left's.
-  const int every = brisk ? kBriskMs : kTypeMs, most = brisk ? kBriskLift : kTypeLift, tap = brisk ? kBriskTapMs : kTapMs;
+  // Each paw taps every other kTypeMs (kBriskMs, brisk), the right's between
+  // the left's.
+  const int every = brisk ? kBriskMs : kTypeMs, most = brisk ? kBriskLift : kTypeLift,
+            tap = brisk ? kBriskTapMs : kTapMs;
   const int period = 2 * every, p = int((ms + (side > 0 ? every : 0)) % period), d = (period - p) % period;
   return d < tap ? most * 4 * d * (tap - d) / (tap * tap) : 0;
 }
 
+int deskFoot(const Surface& s, const Engine& e) {
+  return s.height * 749 / 1000 - sceneLift(s.height) + s.height * 21 / 1000;
+}
+
 void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Stream* stream, uint32_t streamNow,
-                const CardShow* held) {
-  if (!surface.pixels) return;
+                const CardShow* held, int shows, int deskShows) {
+  if (!surface.pixels || shows <= 0) return;
   Raster r{surface};
+  r.fade = shows;
   auto& s = e.scenes;
   auto state = s.route.state;
   int w = surface.width, h = surface.height;
@@ -88,19 +93,20 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
   const uint16_t dark = rgb565(20, 55, 72), green = rgb565(140, 223, 203), light = rgb565(184, 233, 245),
                  blue = rgb565(100, 184, 207);
   F contact = s.envelope(e.timeMs(), kKey);
-  if (s.desk.x > q(.001)) {
-    r.alpha = (s.desk.x * 255).integer();
-    desk(150, 749, 700, 21, 10, rgb565(25, 59, 77));
-    lightDesk(surface, x(150), y(749) - scene, x(850), y(749) - scene + y(21), r.alpha);
+  const int deskAlpha = (s.desk.x * deskShows).integer();
+  if (s.desk.x > q(.001) && deskAlpha > 0) {
+    r.alpha = deskAlpha;
+    desk(62, 749, 876, 21, 10, rgb565(25, 59, 77));
+    lightDesk(surface, x(62), y(749) - scene, x(938), y(749) - scene + y(21), r.alpha * shows / 255);
     // The frame lights in the agent's colour while Boop holds its card, and
     // in the watched one's with several agents, so you know whose it is.
     const int slot = held && held->slot >= 0 ? held->slot : watchedSlot();
     const bool lit = slot >= 0 && slot < Stream::kSlots;
-    desk(100, 600, 184, 116, 12, lit ? kLaneInk[slot] : blue);
-    desk(104, 604, 176, 108, 10, dark);
-    desk(114, 611, 156, 89, 8, rgb565(7, 24, 32));
-    desk(178, 715, 26, 32, 8, dark);
-    desk(140, 739, 98, 10, 5, blue);
+    desk(82, 584, 212, 134, 13, lit ? kLaneInk[slot] : blue);
+    desk(86, 588, 204, 126, 11, dark);
+    desk(97, 596, 182, 105, 9, rgb565(7, 24, 32));
+    desk(173, 715, 30, 32, 8, dark);
+    desk(131, 739, 114, 10, 5, blue);
     // The monitor says what the work is, in one icon that fills it: a
     // pencil writing as it types, a magnifying glass drifting as it looks,
     // a prompt as something runs, a flask filling as the tests run, an
@@ -112,10 +118,10 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
     const uint32_t ms = uint32_t(F(e.timeMs()).integer());
     const MonitorIcon icon = monitorIcon(stream, streamNow, activityOf(deskState));
     if (icon == MonitorIcon::kCross || icon == MonitorIcon::kClock)
-      desk(114, 611, 156, 89, 8, rgb565(70, 18, 20));
+      desk(97, 596, 182, 105, 9, rgb565(70, 18, 20));
     else if (icon == MonitorIcon::kTick)
-      desk(114, 611, 156, 89, 8, rgb565(16, 52, 28));
-    const int cx = x(192), cy = y(656) - scene;
+      desk(97, 596, 182, 105, 9, rgb565(16, 52, 28));
+    const int cx = x(188), cy = y(649) - scene;
     const uint16_t clay = rgb565(kClayRgb), sage = rgb565(kSageRgb);
     auto seg = [&](int ax, int ay, int bx, int by, int width, uint16_t ink) {
       r.line({cx + ax, cy + ay}, {cx + bx, cy + by}, width, ink);
@@ -190,7 +196,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
   }
   // The keyboard and the paws: out with the desk, or alone while it types
   // along with you (Paws::keys).
-  const int deskAlpha = (s.desk.x * 255).integer(), alongAlpha = paws ? paws->keys : 0;
+  const int alongAlpha = paws ? paws->keys : 0;
   if (std::max(deskAlpha, alongAlpha) > 0) {
     const uint32_t ms = uint32_t(F(e.timeMs()).integer());
     // They go as it melts, which would leave them lying across its face.
@@ -207,7 +213,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
       const int stroke = (depth * reach).integer();
       return (briskLift(paws ? paws->phase : 0, side) * brisk + stroke * (1000 - brisk)) / 1000;
     };
-    desk(387, 713, 258, 30, 8, rgb565(49, 88, 107));
+    desk(355, 710, 290, 34, 9, rgb565(49, 88, 107));
     for (int row = 0; row < 2; ++row)
       for (int key = 0; key < 9; ++key) {
         bool pressed = contact > q(.35) && key == (s.hasLast && s.last.side < 0 ? 2 : 6);
@@ -220,7 +226,7 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
         // Typing with you: the keys under a paw light as it comes down.
         if (brisk > 500 && (key == 1 || key == 2 || key == 6 || key == 7))
           pressed = pressed || lift(key < 4 ? -1 : 1) < kBriskLift / 3;
-        desk(397 + key * 26, 718 + row * 10, 19, 6, 2, pressed ? light : rgb565(144, 170, 176));
+        desk(366 + key * 30, 716 + row * 12, 22, 7, 2, pressed ? light : rgb565(144, 170, 176));
       }
     for (int side : {-1, 1}) {
       const int i = side > 0;
@@ -237,28 +243,8 @@ void paintProps(Surface& surface, const Engine& e, const Paws* paws, const Strea
       int yy = 711 + (s.hasLast && s.last.side == side ? (contact * 9).integer() : 0) - lift - flail;
       // Its hand, a pad flat on the keys, unless the hand's elsewhere.
       if (handsPlan().has(side, HandsAt::kDesk))
-        paintHand(r, onKeys(x(500 + side * (78 + flail / 3) + dx), y(yy) - scene, kDeskHandPx));
+        paintHand(r, onKeys(x(500 + side * (90 + flail / 3) + dx), y(yy) - scene, kDeskHandPx));
     }
   }
-  // Each prop's alpha is its ramped visibility; one fading out still draws
-  // the content it last showed.
-  const T now = e.timeMs();
-  r.alpha = 255;
-  if (F listening = s.visible(Scenes::kListeningProp, now); listening > F(0)) {
-    r.alpha = (listening * 255).integer();
-    // The mic and its label in a row over the head, centred together, the
-    // label in the large font to read at arm's length, as the cards' do,
-    // and clear of the dome's top. The ring breathes in sixteenths of a
-    // pixel, two pixels wide, its outer edge 15.5 to 21.5 px out. Half the
-    // scene's lift up, so the crown, lifted, stays clear of it.
-    constexpr int kMic = 372, kLabel = 555;
-    const int up = scene / 2;
-    circle16(r, x(kMic) * 16 + 8, (y(144) - up) * 16 + 8, 15 * 16 - 8 + (s.listeningPulse * 96).integer(), 2 * 16,
-             blue);
-    r.round(x(kMic - 8), y(119) - up, x(16), y(31), x(8), light);
-    r.line({x(kMic), y(153) - up}, {x(kMic), y(164) - up}, 2, blue);
-    r.text("LISTENING", x(kLabel), y(144) - up, light, kLarge);
-  }
-  r.alpha = 255;
 }
 }  // namespace render::gel

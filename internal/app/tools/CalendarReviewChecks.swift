@@ -15,10 +15,10 @@ enum CalendarReader {
     static func eligible(_ list: ListStub) -> Bool { list.calendarIdentifier != "Excluded" }
 }
 
-@MainActor final class EKEventStore {
+final class EKEventStore {
     typealias Reply = @Sendable (Bool, Error?) -> Void
-    static var status = [EKEntityType: EKAuthorizationStatus]()
-    static var pending: (EKEntityType, Reply)?
+    nonisolated(unsafe) static var status = [EKEntityType: EKAuthorizationStatus]()
+    nonisolated(unsafe) static var pending: (EKEntityType, Reply)?
 
     static func authorizationStatus(for type: EKEntityType) -> EKAuthorizationStatus {
         status[type] ?? .notDetermined
@@ -52,6 +52,10 @@ enum CalendarReader {
     @MainActor static func main() async {
         let review = CalendarReview.shared
         let agenda = AgendaController.shared
+        func settle(_ what: String, until done: () -> Bool) async {
+            for _ in 0..<400 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
+            precondition(done(), what)
+        }
         func answer(_ type: EKEntityType, _ granted: Bool) async {
             guard let (asked, reply) = EKEventStore.pending, asked == type else {
                 preconditionFailure("Expected one permission request for the selected service")
@@ -63,26 +67,38 @@ enum CalendarReader {
             precondition(!review.requestingAccess)
         }
 
-        review.enter()
+        /// Presses Connect, and waits until macOS has been asked, if it is to be.
+        func connect(_ type: EKEntityType) async -> Task<Bool, Never> {
+            let taking = Task { await review.takeAll(type) }
+            for _ in 0..<20 { await Task.yield() }
+            return taking
+        }
+
+        review.refresh()
+        await settle("The lists are read") { review.sections.count == 2 }
         precondition(EKEventStore.pending == nil && agenda.writes == 0)
         agenda.mail.asking = true
-        review.ask(.event, selectAll: true)
-        precondition(review.requestingAccess && EKEventStore.pending == nil)
+        let early = await connect(.event).value
+        precondition(!early && EKEventStore.pending == nil)
         agenda.mail.asking = false
-        review.ask(.event, selectAll: true)
-        review.ask(.reminder, selectAll: true)
-        review.leave()
-        precondition(review.requestingAccess && review.sections.isEmpty)
+        let events = await connect(.event)
+        let second = await connect(.reminder).value
+        precondition(!second && review.requestingAccess)
         await answer(.event, true)
-        precondition(review.sections.isEmpty && agenda.saved == [.event: ["Calendar"]])
-        review.enter()
-        precondition(review.sections.first?.ids == ["Calendar"] && EKEventStore.pending == nil)
-        review.ask(.reminder, selectAll: true)
+        let granted = await events.value
+        precondition(granted && agenda.saved == [.event: ["Calendar"]], "A grant takes every list")
+        precondition(EKEventStore.pending == nil)
+        let reminders = await connect(.reminder)
         await answer(.reminder, false)
-        EKEventStore.status[.reminder] = .notDetermined
-        review.ask(.reminder, selectAll: false)
-        await answer(.reminder, true)
-        precondition(agenda.writes == 1 && agenda.selected(.reminder).isEmpty)
-        print("PASS. No prompt on open, independent services, late grant, denial and individual selection.")
+        let refused = await reminders.value
+        precondition(!refused && agenda.writes == 1)
+        // Said no before: macOS doesn't ask again. Allowed since, in System
+        // Settings: every list is taken with no question.
+        let still = await connect(.reminder).value
+        precondition(!still && EKEventStore.pending == nil && agenda.writes == 1)
+        EKEventStore.status[.reminder] = .fullAccess
+        let allowed = await connect(.reminder).value
+        precondition(allowed && EKEventStore.pending == nil && agenda.selected(.reminder) == ["Reminders"])
+        print("PASS. No prompt on open, independent services, late grant, denial and a yes in System Settings.")
     }
 }

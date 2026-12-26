@@ -1,0 +1,18 @@
+{
+  "name": "A win that tells how the bug was is still a win",
+  "area": "finishes",
+  "case": "Claude ends two long turns well. The first message tells how the bug was, in words like broken and failing. The second says it couldn't try it on a real phone, but the work is done and the tests pass. Both are wins. Then it says the page is still blank: that is no win.",
+  "always": true,
+  "why": "MessageText: a bug told in the past, and a test on a device it hasn't got, aren't news of what isn't done",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "fix the export"},
+    {"event": "edit", "at": "10s"},
+    {"event": "turn finished", "at": "8m", "message": "The export works again. It was failing because the date was broken in Safari, so the file never got written.", "expect": {"move": "success", "react": "!sad|faint|wounded|angry"}},
+    {"event": "turn started", "at": "20m", "prompt": "make the menu work on touch"},
+    {"event": "edit", "at": "20m10s"},
+    {"event": "turn finished", "at": "27m", "message": "The menu opens on touch now and the tests pass. I couldn't try it on a real phone.", "expect": {"move": "success", "react": "!sad|faint|wounded|angry"}},
+    {"event": "turn started", "at": "40m", "prompt": "add the usage page"},
+    {"event": "edit", "at": "40m10s"},
+    {"event": "turn finished", "at": "47m", "message": "I added the usage page, but the chart is still blank.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded|angry"}}
+  ]
+}

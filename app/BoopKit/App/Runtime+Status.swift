@@ -8,10 +8,14 @@ extension Runtime {
         /// Boop's name, from `IDENTITY.md`.
         public var name: String
         /// What the device shows, and Boop's mood.
-        public var snapshot: StateSnapshot
+        public var snapshot: BoardState
         /// Every session, for the popover's list.
         public var sessions: [SessionSummary]
+        /// The last turns that ended, newest first, for when none is open.
+        public var earlier: [SessionSummary] = []
         public var connected: Bool
+        /// You're at the Mac, not away or locked.
+        public var here = true
         /// What the device said of itself in its `hello`.
         public var device: DeviceInfo?
         /// Why the link can't look for the device (Bluetooth off): the
@@ -36,13 +40,12 @@ extension Runtime {
         public var growth: Growth?
         /// Today's XP by what earned it.
         public var todayBy: [Growth.Source: GrowthStore.Earned] = [:]
-        /// How close Boop feels to you, in words, never a number ("Mochi
-        /// feels close to you."), and what that does to work's XP ("Your
-        /// work earns 1.7 times the XP today."); nil with no XP shown.
-        public var closeness: String?, earns: String?
-        /// What closeness added to today's XP, and by how much it
-        /// multiplies now ("×1.7"): the Boop tab's "Closeness bonus" row.
-        public var bonusXP = 0, bonusTimes = ""
+        /// How close Boop feels to you, in words ("Close to you"), and what
+        /// that does to work's XP ("×1.7 XP"); nil with no XP shown.
+        public var closeness: String?
+        public var closeEarns: String?
+        /// What closeness added to today's XP: the Boop tab's "Being close".
+        public var bonusXP = 0
         /// The Boop day of the Mac's lonely notice, while Boop is at its
         /// loneliest: the menu bar's icon blinks once for a new one, and
         /// the Mood card leads with it. Never a macOS notification.
@@ -76,6 +79,8 @@ extension Runtime {
         public var doingReason: Narration?
         /// What Boop celebrates today.
         public var celebrating: [Narration.Celebrating] = []
+        /// The agents running low on their plan's limit, or out of it.
+        public var limits: [LimitsSource.Standing] = []
 
         /// A day's line, as the popover shows it.
         /// One day's ring: its XP, whether it's today, and its short name,
@@ -117,10 +122,6 @@ extension Runtime {
         public var uncleanExit = false
         /// Settings as they stand, with what this run overrides.
         public var settings = AppSettings()
-        /// Whether Boop swears now (`Runtime.swears`).
-        public var swears = false
-        /// What Boop calls you now and then (`Soul.calls`).
-        public var calls: AddressTitle?
         /// Whether Boop waits for the tap that shows where it sits.
         public var placing = false
         /// The display Boop was shown it sits by is gone or moved: it wants
@@ -128,13 +129,13 @@ extension Runtime {
         public var anchorGone = false
         /// The agent tools found on this Mac, and what's wrong with the one
         /// Boop thinks with in a person's words, if anything is.
-        public var mindTools: [MindTool] = []
-        /// What each of those last said of itself (`Runtime.checkMindTools`);
+        public var writerTools: [WriterTool] = []
+        /// What each of those last said of itself (`Runtime.checkWriterTools`);
         /// one not in it hasn't said.
-        public var mindReady: [MindTool: MindReadiness] = [:]
-        public var mindTrouble: String?
+        public var writerReady: [WriterTool: WriterReadiness] = [:]
+        public var writerTrouble: String?
         /// That trouble is that you're signed out of it: the popover offers to sign in.
-        public var mindSignedOut = false
+        public var writerSignedOut = false
         /// The pack's souls (`Soul`), and the one Boop talks in: the
         /// pack's own for none chosen, or one the pack no longer has.
         public var souls: [Soul.Choice] = []
@@ -143,7 +144,18 @@ extension Runtime {
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
 
-        public init(name: String, snapshot: StateSnapshot, sessions: [SessionSummary], connected: Bool,
+        /// The number of the agent Boop follows now, on every body
+        /// (`Core.watched`).
+        public var follows: Int?
+
+        /// That agent, for its marker: none while it's the only one, or
+        /// once it rests, when Boop shows nobody's work.
+        public var followed: SessionSummary? {
+            guard sessions.count > 1, let follows else { return nil }
+            return sessions.first { $0.number == follows && ($0.needsYou || !$0.isResting()) }
+        }
+
+        public init(name: String, snapshot: BoardState, sessions: [SessionSummary], connected: Bool,
                     device: DeviceInfo?, linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
                     brain: String, listening: Bool = false,
                     micTrouble: String? = nil, growth: Growth? = nil) {
@@ -191,20 +203,22 @@ extension Runtime {
         let now = options.clock()
         updateCrew(at: now)
         var status = Status(name: name, snapshot: latest ?? core.snapshot(at: now), sessions: core.sessionList(at: now),
-                            connected: link.connected, device: link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
+                            connected: link.connected && !rig.onTheMac, device: rig.onTheMac ? nil : link.hello.map(DeviceInfo.init), linkTrouble: linkTrouble,
                             deviceTrouble: link.trouble.map(Self.words), brain: harness.brain?.id ?? "none",
                             listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
+        if status.sessions.isEmpty { status.earlier = core.earlier }
+        status.follows = core.watched(at: now).flatMap { core.rows[$0] }
+        status.here = !core.awayFromMac && !core.screenLocked
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)
         status.speechTrouble = speechTrouble
         status.todayBy = growth.todayBy(on: today)
         status.daysInARow = growth.daysInARow(on: today)
         if let close = core.closeness() {
-            status.closeness = close.sentence(name: name)
-            status.earns = close.earnsLine
+            status.closeness = close.line
+            status.closeEarns = close.earns
             status.bonusXP = growth.bonus(on: today)
-            status.bonusTimes = Closeness.times(close.multiplier)
             // Said once a Boop day, and never at night.
             if closeness.noticeDue(day: today, at: now), !core.calendar(at: now).contains("night") { closeness.noticedOn(today) }
             status.lonelyNotice = close.stage == .veryLonely && closeness.noticed == today ? today : nil
@@ -215,6 +229,7 @@ extension Runtime {
         status.recently = written.recently.map { Status.DayLine(day: $0.day, line: $0.text, today: today) }
         status.moodReason = MoodOutput.reason(mood, harness.log.view(now: now), line: { [harness] in harness.line($0) })
         status.moodLevel = MoodOutput.level(mood, harness.log.view(now: now))
+        status.limits = core.limits.filter { $0.stage != nil }
         status.moodEased = MoodOutput.easedByYou(mood, harness.log.view(now: now))
         status.doingReason = core.doingReason(at: now)
         let config = core.config
@@ -224,17 +239,15 @@ extension Runtime {
         status.quietUntil = core.quietUntil(at: now).map { Date(timeIntervalSince1970: (Double(wall + $0 - now) / 1000).rounded()) }
         status.uncleanExit = uncleanExit
         status.settings = settings
-        status.settings.mind = mindTool
+        status.settings.writer = writerTool
         status.talk = talk
-        status.swears = swears
-        status.calls = soul.calls
         status.placing = placing != nil
         status.anchorGone = anchorGone
         status.souls = rig.steering.souls.map(\.choice)
-        status.mindTools = mindToolsFound
-        status.mindReady = mindReady
-        status.mindTrouble = liveMind.flatMap { $0.status.words($0.tool) }
-        status.mindSignedOut = liveMind?.status == .trouble(.signedOut)
+        status.writerTools = writerToolsFound
+        status.writerReady = writerReady
+        status.writerTrouble = lineWriter.flatMap { $0.tool.flatMap($0.status.words) }
+        status.writerSignedOut = lineWriter?.status == .trouble(.signedOut)
         status.nextRename = BuddyName.nextRename(after: settings.renamed, at: wall).map { Date(timeIntervalSince1970: Double($0) / 1000) }
         status.misfit = link.misfit.flatMap { $0.id.isEmpty ? nil : $0.id }
         grew = false

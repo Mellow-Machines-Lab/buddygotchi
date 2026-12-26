@@ -21,7 +21,6 @@ final class SwearTests: XCTestCase {
     /// Off, a failed turn whose checks piled up plays no swear take: the
     /// upset skit's plain words. On, a swear.
     func testOffNoSwearTakePlays() throws {
-        try requireVoice()
         for swears in [false, true] {
             var queued: [Moment] = []
             // NOW is a failed turn, after two failed checks.
@@ -29,13 +28,8 @@ final class SwearTests: XCTestCase {
                                      line: { _ in Line("", facts: ["outcome": "failed", "length_ms": 0, "checks_failed": 2]) })
             let failed = Event(at: 0, source: .claude, type: .turn, phase: .end, specificType: "StopFailure")
             _ = react.run(["react.face": a("grumpy")], now: failed, log: Self.log)
-            let kind = queued.last?.say?.takes.last?.kind
-            if swears {
-                XCTAssertEqual(kind, .swear)
-            } else {
-                XCTAssertNotNil(kind, "it still says how it feels")
-                XCTAssertNotEqual(kind, .swear)
-            }
+            let said = try XCTUnwrap(queued.last?.say?.takes.last, "it still says how it feels")
+            XCTAssertEqual(said.says(.swears), swears, said.text)
         }
     }
 }

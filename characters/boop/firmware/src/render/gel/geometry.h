@@ -65,8 +65,10 @@ struct Projector {
       // (kReachIn), and all of it a little toward the reach (kReachShift).
       const int at = product(4 * h, 4096 - h), side = c.reach > 0 ? 1 : -1, k = std::abs(c.reach);
       const int t = std::clamp(side * p.x * 4096 / kDomeRadius, -4096, 4096);
-      if (t > 0) p.x += side * product(product(k, kReachOut), product(product(product(t, t), t), at));
-      else p.x -= product(product(k, kReachIn), product(p.x, at));
+      if (t > 0)
+        p.x += side * product(product(k, kReachOut), product(product(product(t, t), t), at));
+      else
+        p.x -= product(product(k, kReachIn), product(p.x, at));
       p.x += product(product(c.reach, kReachShift), at);
     }
     p.x += c.slide + leanSlide;
@@ -79,17 +81,14 @@ struct Projector {
     int height = surface.height * 95 / 100, focal = height * 4586;
     int perspective = focal * 16 / depth;
     int px = surface.width * 8 + product(p.x, perspective),
-        py = height * 8 - product(vy, perspective) + (c.dy - sceneLift(surface.height)) * 16;
+        py = height * 8 - product(vy, perspective) + (c.dy - sceneLift(surface.height)) * 16 + c.dyMore16;
     if (c.scale != 4096) {
       px = c.anchorX + int(int64_t(px - c.anchorX) * c.scale / 4096);
       py = c.anchorY + int(int64_t(py - c.anchorY) * c.scale / 4096);
     }
     px += c.offsetX, py += c.offsetY;
-    if (c.squeezeBottom) {  // pressed flat under the drawer, on the screen
-      const int top = restBodyTop(surface.height) * 16, bottom = restBodyBottom(surface.height) * 16;
-      py = c.squeezeTop * 16 + int(int64_t(py - top) * (c.squeezeBottom - c.squeezeTop) * 16 / (bottom - top));
-      px = surface.width * 8 + product(px - surface.width * 8, c.widen);
-    } else if (c.melt) {  // melted down onto the desk: its base stays, the rest sinks and spreads
+    if (c.melt) {  // melted down onto the desk: its base stays, the rest sinks
+                   // and spreads
       const int top = restBodyTop(surface.height) * 16, bottom = restBodyBottom(surface.height) * 16;
       const int height = bottom - top, left = height - product(height, product(c.melt, kMeltDrop));
       py = bottom + int(int64_t(py - bottom) * left / height);
@@ -107,7 +106,8 @@ struct Projector {
     // Undo the face texture's 1.24 scale and .92 UV mapping.
     int bx = product(x, 5521), by = product(y, 5521), bz = root(uint32_t(std::max(0, 16777216 - bx * bx - by * by)));
     if (c.nod) {
-      const int noddedY = product(by, nodCos) - product(bz, nodSin), noddedZ = product(bz, nodCos) + product(by, nodSin);
+      const int noddedY = product(by, nodCos) - product(bz, nodSin),
+                noddedZ = product(bz, nodCos) + product(by, nodSin);
       by = noddedY, bz = std::max(0, noddedZ);
     }
     if (c.turn) {

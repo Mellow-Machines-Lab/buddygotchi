@@ -60,6 +60,23 @@ public struct LocalTime: Sendable {
         return p.count == 3 ? dayNumber(p[0], p[1], p[2]) : nil
     }
 
+    /// `text` with each day in it (`2026-12-17`) told from `today` too:
+    /// "2026-12-17 (2 days ago)". A small model gets the sum wrong, and
+    /// speaks of what is over as if it were to come.
+    static func dated(_ text: String, today: String) -> String {
+        guard let now = dayNumber(today) else { return text }
+        return text.replacing(/\b\d{4}-\d{2}-\d{2}\b/) { found in
+            guard isDay(String(found.output)), let day = dayNumber(String(found.output)) else { return String(found.output) }
+            let off = switch day - now {
+            case 0: "today"
+            case 1: "tomorrow"
+            case -1: "yesterday"
+            case let n: n > 0 ? "in \(n) days" : "\(-n) days ago"
+            }
+            return "\(found.output) (\(off))"
+        }
+    }
+
     /// Minutes since midnight of a `HH:mm`.
     public static func minutes(of clock: String) -> Int? {
         let p = clock.split(separator: ":").compactMap { Int($0) }
@@ -151,6 +168,9 @@ public struct LocalTime: Sendable {
     /// The weekday Boop's day `day` (`yyyy-MM-dd`) falls on: `Monday`.
     public func weekday(of day: String) -> String { Self.weekday(of: day) ?? "" }
 
+    /// The weekday at `ms` by the calendar, which turns at midnight.
+    public func weekday(at ms: Int64) -> String { Self.weekdays[calendar.component(.weekday, from: date(ms)) - 1] }
+
     /// `14:05`.
     public func clock(_ ms: Int64) -> String {
         let c = calendar.dateComponents([.hour, .minute], from: date(ms))
@@ -182,6 +202,20 @@ public struct SplitMix64: Sendable {
         let span = UInt64(range.upperBound - range.lowerBound + 1)
         return range.lowerBound + Int(next() % span)
     }
+
+    /// Which of `weights` a `roll` picks, each as likely as it weighs; nil for none.
+    static func pick(_ weights: [Int], roll: UInt64) -> Int? {
+        guard case let all = weights.reduce(0, +), all > 0 else { return nil }
+        var left = Int(roll % UInt64(all))
+        for (i, weight) in weights.enumerated() {
+            if left < weight { return i }
+            left -= weight
+        }
+        return nil
+    }
+
+    /// From 0 up to 1.
+    mutating func fraction() -> Double { Double(next() >> 11) / Double(1 << 53) }
 
     public mutating func chance(_ percent: Int) -> Bool { int(in: 0...99) < percent }
 }

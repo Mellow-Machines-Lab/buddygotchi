@@ -3,8 +3,8 @@ import Foundation
 /// One recorded take the board can play: a word, a sound, a
 /// phrase or a swear, performed in one of Boop's moods, and played in
 /// that mood's face and any the pack lends it to. The list is
-/// `Take.all`, which voicegen writes from the voice bank.
-public struct Take: Equatable, Sendable {
+/// `Recording.all`, which voicegen writes from the voice bank.
+public struct Recording: Equatable, Sendable {
     /// How a take says its meaning, from the plainest up: Voice takes the
     /// nearest kind to the one asked for when there's none of it.
     public enum Kind: String, CaseIterable, Sendable {
@@ -26,7 +26,7 @@ public struct Take: Equatable, Sendable {
     /// words of several replies or skits is in the table once for each,
     /// under its id.
     public let id: String
-    /// What it says, as the bubble shows it and HISTORY reads it.
+    /// What it says. The bubble and HISTORY have it as it reads (`shown`).
     public let text: String
     public let part: Part
     /// Its part's reply or skit, such as `yes` or `win`.
@@ -40,7 +40,7 @@ public struct Take: Equatable, Sendable {
     public let ms: Int
 }
 
-extension Take {
+extension Recording {
     /// The version of the voice file these takes are in, as the board
     /// reports it: the character pack's `mac/takes.tsv`'s
     /// (characters/CHARACTER.md §8), or "" for a pack with no voice.
@@ -48,23 +48,23 @@ extension Take {
 
     /// Every take the board has, in the bank's order; none for a pack with
     /// no voice.
-    public static var all: [Take] { table().takes }
+    public static var all: [Recording] { table().takes }
 
     /// Every take of `pack`'s voice.
-    public static func all(in pack: CharacterPack) -> [Take] { table(pack).takes }
+    public static func all(in pack: CharacterPack) -> [Recording] { table(pack).takes }
 
     /// A pack's take table, each read the first time it's used.
-    private static func table(_ pack: CharacterPack = .active) -> (version: String, takes: [Take]) {
+    private static func table(_ pack: CharacterPack = .active) -> (version: String, takes: [Recording]) {
         tables.get(pack.directory) { directory in
             let file = directory.appendingPathComponent("mac/takes.tsv")
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { return ("", []) }
             let lines = text.split(separator: "\n").filter { !$0.hasPrefix("#") }
             guard let version = lines.first else { return ("", []) }
-            return (String(version), lines.dropFirst().compactMap(Take.init(parsing:)))
+            return (String(version), lines.dropFirst().compactMap(Recording.init(parsing:)))
         }
     }
 
-    private static let tables = PackCache<(version: String, takes: [Take])>()
+    private static let tables = PackCache<(version: String, takes: [Recording])>()
 
     /// A take from its line in the table: id, text, part, meaning, kind,
     /// moods (space separated), a column kept empty (a finish, once; no

@@ -14,9 +14,8 @@ signs) is not on the page: `charactergen.py --check` prints it as
 
 ## Open it
 
-The page reads `packs.js`, which `characters/charactergen.py` writes on
-every run but `--which` (`make -C internal build` stages, which writes
-it). Git ignores it. From the repository root:
+The page reads `pack.js`, which `characters/charactergen.py` writes on
+every run (`make -C internal build` stages, which writes it). Git ignores it. From the repository root:
 
 ```sh
 python3 characters/charactergen.py --check
@@ -32,7 +31,7 @@ page opens, but the board can't run there.
 
 ## What's on the page
 
-The chosen pack's board on the stage, as big as the column allows, and
+The pack's board on the stage, as big as the column allows, and
 under it what plays now and why. Above everything, **Mood**: the face
 every move and Moment plays in, which also sets its timing. Then three
 views:

@@ -53,7 +53,7 @@ var packageTargets: [Target] = [
     // Everything that isn't the app shell: Adapters, Core, Harness, Brains,
     // Outputs, Voice, Memory, DeviceLink (Boop's vocabulary on LinkKit),
     // the hook installer (Install) and the Runtime that wires them together
-    // (App) (documentation/wiki.html).
+    // (App) (app/README.md).
     .target(
         name: "BoopKit",
         dependencies: ["CBoopVersion", mellowharness, agentHooks, linkKit],
@@ -74,7 +74,7 @@ var packageTargets: [Target] = [
     // a bare binary has no use for.
     // The character pack is bundled as `make -C internal build` stages it
     // (characters/charactergen.py --stage, characters/CHARACTER.md §2):
-    // the chosen pack, from .character-build/packs.
+    // .character-build/pack.
     .executableTarget(
         name: "Boop",
         dependencies: ["BoopKit", agentHooks, mellowharness, linkKit],
@@ -83,9 +83,10 @@ var packageTargets: [Target] = [
             + ["app/Boop/Info.plist", "app/Boop/AppIcon.icns", "app/Boop/Boop.entitlements"],
         sources: ["app/Boop/main.swift", "app/Boop/MenuBarApp.swift", "app/Boop/PresenceSignals.swift", "app/Boop/AlongReader.swift",
                   "app/Boop/FrontAppReader.swift", "app/Boop/BadgesReader.swift",
-                  "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/AgendaController.swift",
+                  "app/Boop/Talk.swift", "app/Boop/BoardWindow.swift", "app/Boop/BoardPage.swift", "app/Boop/BodyPlace.swift", "app/Boop/AgendaController.swift", "app/Boop/AlertCard.swift", "app/Boop/ClosesAway.swift",
+                  "app/Boop/MenuBarItem.swift", "app/Boop/StackWindow.swift",
                   "app/Boop/CalendarReader.swift", "app/Boop/MeetingsReader.swift", "app/Boop/MailSignal.swift", "app/Boop/Views", "internal/app/Boop"],
-        resources: [.copy(".character-build/packs")],
+        resources: [.copy(".character-build/pack")],
         linkerSettings: [.linkedFramework("WebKit"), .linkedFramework("EventKit"), .unsafeFlags([
             "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
             "-Xlinker", Context.packageDirectory + "/app/Boop/Info.plist",
@@ -127,7 +128,7 @@ packageTargets += [
         name: "BoopTests",
         dependencies: ["BoopKit", "BoopDevKit", "XCTest", agentHooks, mellowharness, linkKit],
         path: "internal/app/Tests",
-        exclude: ["Fixtures"],
+        exclude: ["Fixtures", "examples"],
         swiftSettings: [.define("BOOP_SHIM_RUNNER")]
     ),
     .target(

@@ -1,22 +1,9 @@
-# Continuous actor and animation authoring
+# The gel slime: how it moves
 
-Updated 2026-11-25. The slime's one engine is the C++ in
-`character/firmware/src/render/gel/` (below, `gel/`): the board runs
-it, and so do the simulator and the Mac's mirror of the board, the
-firmware built to WebAssembly (characters/CHARACTER.md §9). Every activity
-scene family is implemented; idle, sleep and a finish have their comedy
-(Comedy, below), a successful finish comes in three sizes (Finishes), the
-board's touches have a take each (Gestures), the
-face deals its pastimes, tagged ones too, from one table (Pastimes,
-Tagged pastimes), and one face flows into the next
-(The mood beat: its arts morph or cross-fade, never closing). Q1
-representative art review was approved on 2026-10-02. Each rule below
-names the code that keeps it; [VALIDATION.md](VALIDATION.md) names the
-test that pins it. The scenarios in `tests/scenarios-gel/` shoot every
-scene, but while the pictures are redesigned only one or two shots a
-scenario are pinned to a golden, on purpose; a new small set is pinned
-when the redesign settles. Contact-synchronized sound is implemented, but for
-the keys, which make none; timbres remain sketches.
+Updated 2026-12-24. The rules of the slime's motion and drawing, each with
+the code that keeps it. `gel/` below is
+`characters/boop/firmware/src/render/gel/`. [README.md](README.md) says what
+the slime is, and What checks it, at the end, which test holds each rule.
 
 ## Keep the object; change its targets
 
@@ -50,7 +37,7 @@ below), and catches up.
 | `gel/engine.h` `dragStart`, `dragMove`, `dragEnd` | Local pull and rebound | Keep the bounded spring state |
 | `gel/scenes.cpp`, slimegen's `scenes.mjs` | Each state's scene, its recipes and props | Edit the recipe in `scenes.mjs`; the engine plays it |
 
-## Proposed layer ownership
+## Layer ownership
 
 One monotonic presentation clock drives all layers and sound cue IDs:
 
@@ -87,7 +74,7 @@ frame advances at most 45 ms, and a repeated time doesn't advance it. The
 board times every Moment itself: the engine holds each one (below),
 and the board clears it when it ends.
 
-## Phase 1 channel bounds
+## Channel bounds
 
 The accepted V1 springs (`gel/motion.cpp`) are the body's four modes, lean,
 squash, ripple and dent, at frequency 11, 13, 18 and 16 and damping 4.6,
@@ -165,14 +152,8 @@ spring comes to rest after a clip (`test_the_motion_layer_comes_to_rest`).
 The face lag is the owner's open question, alive or loose: judge it on the
 board with `face` off and on.
 
-**What changed from V1, and why.** V1 drew each clip exactly as keyed and
-the face fixed on the body, so a clip's stop was a stop and its author had
-to key every wobble. In V2 the drawn channels trail the keys by tens of ms
-and pass a stop a little before settling; a fast authored shake on a body
-channel (faster than about 5 a second) is softened, so a hit's shake is
-the glass's, laid on after the layer. The face moving on the body by
-itself is new, on purpose. The 60 gel goldens pinned then were accepted
-again once with it.
+A fast authored shake on a body channel, faster than about 5 a second, is
+softened, so a hit's shake is the glass's, laid on after the layer.
 
 **Prepare is the author's.** Every big move starts with a small opposite
 one: a crouch before a hop, a lean back before a lean in, a dip before the
@@ -191,8 +172,7 @@ where it starts, which idle plays as its acting deals it (the mood's move
 and the expression's own bits, `Acting::takes`): the face plays the clip
 (`GelFace::advanceTo`), and every face plays its lasting mood's
 (slimegen's `kIdleMoves`), but a meme face, which plays its own move
-(Meme faces, below). They replace the faces' three mood gestures
-each, the spring kicks motion V2 gives every pose by itself.
+(Meme faces, below).
 
 | Mood | Its move | Why it reads so |
 | --- | --- | --- |
@@ -205,17 +185,6 @@ each, the spring kicks motion V2 gives every pose by itself.
 | lonely | `idle-lonely`: it looks around for someone, one way and the other, finds nobody, sinks | Looking for you, and you're not there |
 
 ## Representative activity scenes
-
-The first owner review covered working, terminal, needs-you,
-task-complete success/failure and the quiet rest alias. Q1 approved that
-representative art on 2026-10-02, allowing the rest of the matrix to be
-implemented: four moods in six cases each (success
-and failure separately), 24 cases in 20 mood/state cells, now happy,
-grumpy, sad and wounded, the Studio's
-**Representative activities** review set
-(`character/studio/review-sets.json`). Sleeping is a justified
-shared alias, not three newly authored sleep animations; its one addition
-is a snore (Comedy, below).
 
 Priority is explicit no-app, listening, needs-you, the Moment held,
 then the latest Doing and activity (`gel/router.cpp`). An activity applies only
@@ -301,9 +270,8 @@ AMOLED's corners are rounded, about 110 px in radius, and show nothing
 there, so the lane keeps clear of them: the top line and the row stand
 in from the sides as far as the corners reach on their rows
 (`Surface::inset`), the row putting agents into "+N" before it crowds a
-corner, and the bubble stands off the panel's foot and in from the
-curve, its own corners cut away like the panel's, which holds the
-longest take in the sign's font. While something needs you, the top line
+corner, and the sign Boop holds stands clear of them over the lane, and
+holds the longest take in the sign's font. While something needs you, the top line
 says who asks and what, in a dark amber capsule (`gel/row.h`'s
 `headLine`); another agent that asks waits first in the row, in an amber
 capsule of its own.
@@ -361,17 +329,7 @@ additive offsets; cap the combined result, not each layer in isolation.
 Make suppression explicit so angry+typing+drag cannot exceed the body's
 safe envelope or produce competing repeated impacts.
 
-## Full activity scene matrix
-
-The engine implements all 22 factual states in the eight scene families of
-[STATES.md](STATES.md), 17 of them with takes of their own: 24 faces × 22
-states, 528 cells (the Mac's 18 and the six meme faces) from one set of
-takes for each state, including 48 quiet aliases for asleep/no-app, and task-complete with success and failure. Every active cell has
-all its takes: three, a successful finish's four, a gesture's ten (each
-asked for, as the board does), and idle's (its mood's move, and excited's
-zoomies); quiet aliases keep the mood and use the
-shared sleeping face without acting, and without contacts but a snore's
-breaths. The two face alternates are outside this canonical matrix.
+## Dealing the takes
 
 The scene selects a shuffle bag keyed by mood, state and factual
 outcome/context. Desk modes and listening select again only
@@ -384,22 +342,8 @@ deals all of them (Comedy, below). Each round is exhausted before the next
 and no entry repeats across a refill. Changing targets never replaces the
 body or its springs.
 
-For the other canonical moods, the traits are the expression's own
-`traits` in `expressions.json`, numbers once derived from the three mood
-gestures each had before motion V2, and kept as they were when those were
-folded into the idle moves. They were derived so: let `D` be the
-gestures' mean duration in seconds, `E` the mean absolute cue velocity,
-and `L` the sum of signed lean/forward cue velocities divided by the total
-cue count (a denominator of one for none):
-
-| Trait | Formula and bound |
-| --- | --- |
-| Delay, milliseconds | `clamp((D − 3) × 120, −160, 160)` |
-| Contact spacing | `clamp(D / 3.2, 0.88, 1.18)` |
-| Contact strength | `clamp(0.6 + E × 0.32, 0.68, 1.12)` |
-| Lean | `clamp(L × 0.045, −0.022, 0.022)` |
-
-The reviewed moods (happy, grumpy, sad) keep the explicit table above.
+Every other mood's traits are its expression's own `traits` in
+`expressions.json`: delay, contact spacing, contact strength and lean.
 
 ### One set of takes for each state
 
@@ -414,23 +358,10 @@ mood's. Waiting, listening, the rests, idle, needs you, a touch, a
 gesture and notice are the same in every mood. Proud's lifted success
 alone shows its gift. The desk's contacts then take the bounded jitter.
 
-Before, slimegen baked each of the 25 profiles' 24 rows apart, 1,850
-recipes, and three moods' desks were exceptions: happy kept the plain
-lean, grumpy's terminal had a compact cluster of its own and grumpy's
-working no traits, and sad kept every other contact with a lean of
-−0.016. They now take their traits as every mood does: happy leans 0.014
-more at the desk, grumpy types a little earlier and closer together on
-every desk, and sad types every key, 160 ms late and 1.18 apart. A
-success's hiccups and a wake's settles take the spacing and the gain too.
-
 The five activities the desk shows as another's have no row of their own
 (`scenes.mjs`'s `standsIn`): tool_use and planning play working's,
 searching analyzing's, testing and delegating terminal's. The Mac sends
 tool_use for typing; it no longer sends the other four.
-
-Until motion V2 a mood's gesture also echoed as a small recovery pose at
-the desk; it went with the gestures, and the desk's recovery is now the
-scene's lean easing back alone.
 
 Waiting has no contacts and uses lean targets
 [0.006, 0.014, −0.010]. Its focus cycles are [1, 2, 3] per recipe. Listening
@@ -541,25 +472,20 @@ of sleep only breaths, each fewer than half of its contacts.
 ## Finishes
 
 A successful finish comes in three sizes (`gel/finish.h`), so the more
-work, the bigger the party: the tier its turn reached (the `do`'s `turn`,
-characters/CHARACTER.md §9, the tiers the tags count: `tier1` a minute,
-`tier2` 5 minutes) chooses it as the board picks the
-variation (`GelFace::pick`), so the Mac never names a design, and the
-brain decides only whether to celebrate and in which face. A turn short
-of `tier1` is small, to `tier2` medium, and from `tier2` big, however
-long it's held. A finish with no turn (onboarding's) is sized by how long it's held (`loops`) instead: once
-small, twice medium, three times or more big. A
-success in a sad face (sad, wounded) is
-small whatever else: tearful but valid. A failure never plays one: its
-row keeps its card and its three takes, unless the finish names whose
-turn it was, when its low sign takes the card's place (A finished turn,
-below).
+work, the bigger the party. The Mac picks the size from the pack's rows
+(`steering/manners.md`, `[finish …]`) and sends it as how long it's held
+(`loops`): once small, twice medium, three times or more big. The board
+picks the design from that (`GelFace::pick`), so the Mac never names one.
+A sad or cross Boop's win is small because a row says so. A failure never
+plays one: its row keeps its card and its three takes, unless the finish
+names whose turn it was, when its low sign takes the card's place (A
+finished turn, below).
 
 | Size | Finish | What it does |
 | --- | --- | --- |
 | Small | Little Win | The row's own takes (and hiccups for a fourth): a hop at its reveal, a little trophy popping up over its head, a ring of sparkles |
 | Medium | Confetti | Little Win's hop and trophy, a second hop, and confetti cannons from both bottom corners, twice |
-| Big | Gold Rush | It steps back to 0.84 of its size, the gold floods out from behind it with turning rays, it leaps, the trophy lands on its head, confetti from both corners, and the gold drains away |
+| Big | Gold Rush | It steps back to 0.84 of its size, the gold floods out from behind it with turning rays, it leaps, the trophy lands on its head, confetti from both corners, and the gold drains away. The gold fades to dark at its foot, above the card |
 
 **Variations.** A success's variations are Little Win's four takes, then
 one for each finish above small (`finishVariant`): the confetti 5 and Gold
@@ -570,12 +496,12 @@ reveal, where its `say` starts as a card's does, and its landings.
 **Its body.** A finish moves, scales and squashes the whole body, its face
 and its anchors with it (PaintControls' `scale` about where it stands, its
 `offset`, and its squash and lean), as a pure function of how far into it
-it is, so the board, the simulator and the mirror draw the same frame.
+it is, so the board and the simulator draw the same frame.
 Every finish moves under 16 px and a tenth of its size a frame, and is back at
 rest by its end. Gold Rush, which covers the screen, puts the desk away
 while it plays. Its flood and rays are drawn behind the body, so the frame is erased
 whole before them, not band by band with the body (`drawsBehind`), less
-the rows the flood covers whole once it reaches every corner
+the rows the flood covers whole, where it is wider than the screen
 (`finishCovers`, `Surface::forget`); the trophy, confetti and sparkles
 over it, all above the lane.
 
@@ -596,22 +522,27 @@ lands, once each, never ducked.
 
 The brain's Moment to a finished turn, a finish or only a face, names
 whose turn it was (the `do`'s `who`), and the board marks it on screen
-for as long as the Moment plays and 5 s after (`Behaviour::done`,
-`kFinishLingerMs`), so a face or a word reads as being about that turn
+for as long as the Moment plays and 0.8 s after (`Behaviour::done`,
+`kFinishLingerMs`), and until its card has been up 5 s, so a face or a word reads as being about that turn
 (`gel/done.h`):
 
 - **Boop holds up the low sign** (`gel/low_sign.h`) once the Moment's words
   have ended, at once with none, and 3 s in at the latest. It's the thread's
-  name (else the agent's), in the outcome's colour (sage for
-  a success, clay for a failure, a warm white for a reply or a face with no
-  finish of its own),
-  in the lane's rows, in the row's place, the whole face clear above it:
-  a name that fits in the sign's font, else in the bubble's, on one line or
-  two, up to 50 characters. It rises from the panel's foot over 0.28 s,
-  stays through the Moment and 5 s after, and falls away over the last
-  0.4 s. Under it, the lane's words give
-  way: past the 3 s, the bubble doesn't show, though the voice goes on; a
-  newer Moment's words take the lane back as the sign falls.
+  name (else the agent's), in navy on a cream board, after a mark in the outcome's
+  colour (a green tick, a clay cross, grey dots for a reply or a face with no
+  finish of its own). Both hands are on its top corners, its top is 24 px under the
+  middle of the mouth, and it never draws in the lane, so the row stays:
+  a name that fits in the sign's font, else in the large one, on one line or
+  two, up to 50 characters. It rises from behind the lane's top row over 0.28 s,
+  stays 5 to 6 s (`kLowSignMinMs`, `kFinishCardMs`), and falls away over the
+  last 0.4 s. A remark that comes with the finish is a small second line on
+  the same board (`LowSign::note`). Past the 3 s the words being said don't
+  show, though the voice goes on; a newer Moment's words take the sign.
+  When a move has both hands (the flop), the sign drops and its words are the caption.
+
+- **Another agent's win** holds nothing up (the `do`'s `row`): its small Boop
+  in the row shows "+7 XP" in its name's place. When it isn't in the row, the
+  low sign names it after all.
 
 Another Moment that names no turn takes them down: they leave in 0.4 s,
 and the top line and a tap stop naming the turn at once. A needs-you takes
@@ -724,7 +655,7 @@ as the contacts, at the state's volume, and none at 0 or face down.
 
 The brain's Moment when you name it in your prompt: it heard its name and
 looks up at you. It plays the pack's rig clip for it,
-`character/rig/clips/notice.json`: its eyes snap open wide and up and it perks up tall,
+`characters/boop/rig/clips/notice.json`: its eyes snap open wide and up and it perks up tall,
 winds up, hops off the ground with its eyes squeezed happy, lands flat with
 a squish and wobbles, looking at you. The face plays the clip on its
 mixer as the moment starts, the painter lays its channels over the
@@ -742,7 +673,7 @@ it.
 
 The brain's answer to what you said on push-to-talk: a face (a `react`
 with a mood) that names its reply (`reply`). As the face starts, the gel
-plays the pack's rig clip for the reply, `character/rig/clips/reply-<name>.json`,
+plays the pack's rig clip for the reply, `characters/boop/rig/clips/reply-<name>.json`,
 over it, once, on its mixer as it plays the notice's: a nod for yes, a
 shake of the head for no, a shrug for dunno, a head tilt with one eye
 narrowed for huh, a little hop and a sway for hello, a slow sway for bye,
@@ -881,8 +812,8 @@ The same two hands are every hand Boop has. Each frame `paintFrame` says
 who holds each (`HandsPlan`), and only that part draws it, in its place:
 the rig's (its hand channels): a move's (the palm, the knock, the flop)
 or speaking's, cupped at its ear on the Mac's side (`cupped`); else a
-sign's or a card's, gripping its sides (`gripping`); the low sign's, by
-its top corners (`holdingUp`); the desk's, a pad flat on the keys,
+sign's or a card's, gripping its sides (`gripping`); the low sign's, on
+its top corners (`HandsAt::kSign`); the desk's, a pad flat on the keys,
 typing (`onKeys`); and under the
 list, one hung over its edge (`hung`). A move with one hand out leaves
 the other where it was: the knock's first fist knocks while the other
@@ -956,7 +887,7 @@ keep the gel's face language: solid dark eyes with no whites, one small
 mouth; the lids and where the eyes look do the acting. They're the pack's
 `board_faces` (character.json): the board draws each by its name on the
 wire. The Mac shows one only at the rare moment a rule names it for
-(`RulesBrain.meme`), as a Moment's emotion; `state`, the invite's back or
+(`RulesDecision.meme`), as a Moment's emotion; `state`, the invite's back or
 a scenario may name one too.
 
 | Face | Its art | Its move (`face-<face>`) |
@@ -1011,7 +942,7 @@ typing, searching as looking, testing and delegating as running).
 | Activity | Body (the rig's clip, `looks.json`'s `acts`) | Eyes | Hands (`paintProps`) | Monitor |
 | --- | --- | --- | --- | --- |
 | typing | Upright over the keys, the tier's base (below), a small dip at each key | On the keys | Typing | Three lines of text typed out, then cleared |
-| looking | `work-looking`: leant well in to the monitor at its left (lean −400 to −440, x −48 px, lift 6), its oval as at rest (squash 0 to −30) | Scanning a line left to right, stepping down, four lines in 2.8 s; lids a little lower | Off the keys, still on the desk, to the monitor's side (`kLookingPaws`) | A page of four lines, the one being read lit, stepping down |
+| looking | `work-looking`: leant well in to the monitor at its left (lean −400 to −440, x −32 px, lift 6), its oval as at rest (squash 0 to −30) | Scanning a line left to right, stepping down, four lines in 2.8 s; lids a little lower | Off the keys, still on the desk, to the monitor's side (`kLookingPaws`) | A page of four lines, the one being read lit, stepping down |
 | running | `work-running`: sat back and up, away from the monitor (lean 380 to 420, x 42 px, squash −30 to −110), bobbing on the spot twice in 2 s | Fixed on the monitor | Lifted off the keys and held together in front (`kRunningPaws`) | One bar filling over 2.4 s, and again |
 | waiting | `work-waiting`: slumped a little (squash 150 to 180, melt 20 to 40), swaying side to side (lean ±200) over 6 s | Up and out at you, half-lidded, a slow blink | Flat on the keys, still (`kWaitingPaws`) | Three dots, each brighter in its turn |
 
@@ -1388,7 +1319,7 @@ busy the agents.
 Build a persistent desk and computer once. Typing, looking, running and
 waiting (The four activities, above) are activity submodes,
 not swaps to unrelated sets. Keep desk positions and parent transforms
-stable, change the body's pose, the hands and the monitor's one shape. Every state ([STATES.md](STATES.md)) still has its own
+stable, change the body's pose, the hands and the monitor's one shape. Every state ([README.md](README.md), States) still has its own
 meaning, variations and audio policy.
 
 An action recipe has phases `enter → act → recover → sustain`. Start
@@ -1612,8 +1543,68 @@ board's own firmware built to WebAssembly (characters/CHARACTER.md §9),
 which `boopctl mirror` checks draws every gel scenario as the native
 simulator does, pixel for pixel. Facegen does not convert the gel.
 
-The first full-panel run on the board missed the provisional frame-rate
-target, so the renderer briefly used a lower internal resolution; it has
-since returned to native panel pixels with a smaller mesh and tracked
-clearing. Appearance, speaker quality and physical audio latency remain
-separate reviews.
+## What checks it
+
+Nothing here needs a device, a key or a paid API:
+
+```sh
+node characters/boop/tools/slimegen/slimegen.mjs --check
+make -C internal fw-test
+internal/tools/boopctl sim
+make -C internal mirror
+```
+
+**The design's data.** `slimegen.mjs` checks the design before it bakes it (`check.mjs`), and
+`--check` fails unless every generated file is the one checked in:
+`slime.h`, `slime_art.h` and `slime_mesh.h`. It
+fails, naming what's wrong, when:
+
+- a face the pack's `character.json` names has no expression of its own
+  or no sound profile, or the first expressions aren't those faces; a
+  lasting mood rests in a face there isn't, or a face is of no lasting
+  mood;
+- an expression is of no face, has no scene traits of its own (but a
+  reviewed mood's), or names a bit there isn't; a lasting mood has no
+  idle move (`rig/clips/idle-<mood>.json`); or a gesture or a notice take borrows an expression
+  there isn't;
+- two pastimes' bodies share an id, or one has neither a bit of its own
+  nor a recipe;
+- a sound sketch renders differently from one seed, doesn't start from
+  silence, isn't finite, is louder than 0.8, longer than 3 s, or isn't
+  silent at no gain;
+- a greeting or acknowledgement recipe names an unknown cue, mismatches
+  its sketch duration, exceeds 240 ms or declares an unsupported take count,
+  or the fourteen baked takes contain silence, duplicates or exceed 28 kB
+  in total;
+- the gestures or the notices are out of `render::Gesture`'s order, a
+  family a gesture's face gives way to has no mood.
+
+**The engine.** `test_gel` (`characters/boop/tests/firmware/test_gel/`)
+holds every frame it draws to the bounds in `frames.h` (Continuity of what is
+drawn, above). Each test's name says its rule. By file:
+
+| File | Holds |
+| --- | --- |
+| `test_cells.cpp` | Every mood in every state and take; ten minutes at work; contacts interrupted; asleep's stillness |
+| `test_finish.cpp` | A finish's size, length, end and what it covers |
+| `test_face.cpp` | The face's spring and windows, and a quick chain of faces |
+| `test_motion.cpp` | The V1 numbers; every setter keeping every spring; the same seed playing the same |
+| `test_lively.cpp` | The V2 numbers, each rule's switch, hands, and the seven idle moves |
+| `test_requests.cpp` | What shows when; each request's knock and ding once; cues sparse and quiet |
+| `test_hand.cpp` | A finger, where a touch is Boop's, tilt, and what ends a lean |
+| `test_pastimes.cpp`, `test_gaze.cpp`, `test_with_you.cpp` | The pastimes' turns, where it looks and typing along, and going with you |
+| `test_drawer.cpp`, `test_strip.cpp`, `test_mini.cpp` | The agents' list, the top line and the row, and the small Boops |
+| `test_fixed.cpp` | The fixed-point arithmetic's error |
+| `test_main.cpp` | The rest: arithmetic, drawing, invites, turning round, meme faces, the knock, the work stream |
+
+**The pictures.** `boopctl sim` plays `tests/scenarios-gel/` and compares
+the shots marked `"pin": true` with `tests/golden-gel/`. The set is small on
+purpose while the pictures are redesigned; the other shots are for a person
+to look at. The comment at the top of each scenario says what it shows.
+`--accept` updates the pinned goldens: look at them first. `boopctl mirror`
+checks that the Boop the Mac app shows draws the same pixels.
+
+**The board.** `internal/tools/boopctl perf --scenes`, with the
+`amoled206_profile` build, gives each scene's frames a second against its
+budget. Real touch, the sounds on the real speaker and how the art looks on
+the panel still need a person.

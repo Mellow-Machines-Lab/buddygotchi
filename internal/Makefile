@@ -3,7 +3,7 @@
 # them as `make -C internal <target>` from the repo root. Every recipe runs
 # from the repo root, so the paths below are the same as in the root
 # Makefile. See internal/VERIFICATION.md §2.
-.PHONY: build app simulator check quick boards test tools fw fw-test sim sim-test mirror body demos e2e tools-test
+.PHONY: build app dev-app dev-cert simulator check quick boards test tools fw-test sim sim-test mirror body window demos e2e guides tools-test feelings behaviour
 
 ROOT := $(abspath ..)
 PIO := firmware/tools/pio.sh
@@ -15,15 +15,16 @@ PIO := firmware/tools/pio.sh
 # SWIFT_CHECK makes importing a target that isn't a declared dependency an
 # error, not a warning, so app/ can't reach internal/ code (internal/README.md).
 # `test` runs this target, then the tests. Both targets first stage the
-# chosen character pack for the app to bundle (characters/charactergen.py
+# character pack for the app to bundle (characters/charactergen.py
 # --stage, characters/CHARACTER.md §2), and last put the page of Boop's
 # body on the screen beside the app (app/tools/simulator.sh).
 SWIFT_CHECK := --explicit-target-dependency-import-check error
 build:
 	cd $(ROOT) && python3 characters/charactergen.py --stage
-	cd $(ROOT) && firmware/tools/mirror.sh --if-stale
 	cd $(ROOT) && python3 internal/app/tools/gen-test-runner.py
+	cd $(ROOT) && mkdir -p .build && rm -f .build/tests-built && touch .build/tests-building  # run-tests.sh runs nothing older
 	cd $(ROOT) && swift build $(SWIFT_CHECK)
+	cd $(ROOT) && mv .build/tests-building .build/tests-built
 	cd $(ROOT) && for product in agent-hook linkkit-bridge linkkit-flash boop-cards; do \
 	  swift build $(SWIFT_CHECK) --product $$product || exit 1; \
 	done
@@ -34,12 +35,22 @@ build:
 # change to what BoopKit declares. The root `make dev` builds with it.
 app:
 	cd $(ROOT) && python3 characters/charactergen.py --stage
-	cd $(ROOT) && firmware/tools/mirror.sh --if-stale
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product Boop
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product agent-hook
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boop-cards  # with agent-hook, what Settings' Repair puts in place
 	cd $(ROOT) && swift build $(SWIFT_CHECK) --product boopdev  # the doctor skill checks the hooks with it
 	cd $(ROOT) && app/tools/simulator.sh .build/debug/simulator
+
+# Boop Dev.app, what `make dev` opens, put together but not opened
+# (internal/tools/dev-app.sh).
+dev-app: app
+	cd $(ROOT) && internal/tools/dev-app.sh
+
+# The certificate `make dev` signs Boop Dev with, so macOS keeps its
+# permissions after a rebuild. The owner's, once on each Mac: it puts a key
+# in the login keychain (internal/tools/dev-cert.sh).
+dev-cert:
+	cd $(ROOT) && internal/tools/dev-cert.sh
 
 # The board in a browser on this Mac, alone (simulator/README.md): the
 # firmware's own code built to WebAssembly, the page that is its screen,
@@ -53,7 +64,7 @@ simulator:
 
 # What a behavior change needs while you work, in about 1.5 min: Boop's
 # Swift tests and the firmware's (the engine's and the gel's). Not the
-# packages', the tools', the pictures or the mirror: run `check` before
+# packages', the tools', the pictures or the Boop the Mac app shows: run `check` before
 # you push.
 quick:
 	$(MAKE) build
@@ -62,23 +73,22 @@ quick:
 
 # Every check that needs no board or camera, one after another:
 # the Swift tests, the firmware's, the tools', the simulator's scenarios
-# against the goldens and the Mac's mirror of the board. Some stage Boop's
-# pack, which they're written against, so the chosen one is staged again
-# at the end.
-check: test fw-test tools-test sim mirror
-	cd $(ROOT) && python3 characters/charactergen.py --stage
+# against the goldens, the Boop the Mac app shows and what Boop does.
+check: test fw-test tools-test sim mirror behaviour
+
+# Everything Boop does in the eval scenarios, against its recording
+# (internal/EVALS.md §6): 2 to 4 minutes. RECORD=1 keeps what it does now.
+behaviour: build
+	cd $(ROOT) && python3 internal/tools/behaviour.py $(if $(RECORD),--record)
 
 # The board's firmware, as CI builds it, with Boop's pack: apart from
-# `check`, as it takes minutes, and then the chosen pack staged again.
+# `check`, as it takes minutes.
 boards:
 	cd $(ROOT) && $(PIO) run -e amoled206
-	cd $(ROOT) && python3 characters/charactergen.py --stage
 
 # Swift unit tests through the XCTest shim (there's no Xcode here):
 # `build` (one `swift build` of the whole package, the tests' runner
-# included), then the runner, with Boop's pack, which they're written
-# against (its name, steering and goldens) whichever pack is chosen;
-# every pack's own files are checked by CharacterPackTests. Then the own tests of agent-hooks, mellowharness
+# included), then the runner. Then the own tests of agent-hooks, mellowharness
 # and linkkit, which use Swift Testing and so run under `swift test`, each
 # in a build folder of its own. That build now and then fails with "plugin
 # for module 'TestingMacros' not found", a toolchain flake, so that
@@ -100,6 +110,16 @@ test:
 	  done; \
 	done
 
+# Teaches Boop's feelings from the words in characters/boop/steering
+# (internal/tools/net/README.md): about 10 minutes, on your own Claude plan.
+feelings: tools/net/.venv/.ok
+	cd $(ROOT) && internal/tools/net/.venv/bin/python internal/tools/net/teach.py
+
+tools/net/.venv/.ok: tools/net/requirements.txt
+	cd $(ROOT) && test -x internal/tools/net/.venv/bin/python || $$(firmware/tools/find-python.sh) -m venv internal/tools/net/.venv
+	cd $(ROOT) && internal/tools/net/.venv/bin/pip install --quiet -r internal/tools/net/requirements.txt
+	touch $@
+
 # internal/tools/.venv with pyserial, Pillow and Textual, for boopctl.
 # internal/tools/boopctl makes it through this when it's missing; this also
 # refreshes it after internal/tools/requirements.txt changes. A venv that
@@ -116,13 +136,9 @@ tools/.venv/.ok: tools/requirements.txt
 	cd $(ROOT) && internal/tools/.venv/bin/pip install --quiet -r internal/tools/requirements.txt
 	touch $@
 
-# The board's firmware, the AMOLED's.
-fw:
-	cd $(ROOT) && $(PIO) run -e amoled206
-
 # Firmware unit tests on the Mac: the engine's (internal/firmware/test/,
-# on the stub face in internal/firmware/stub_face.h, whatever the pack)
-# and the chosen pack's own (its tests/firmware/), which pio.sh stages
+# on the stub face in internal/firmware/stub_face.h)
+# and the pack's own (its tests/firmware/), which pio.sh stages
 # side by side, then LinkKit's device library's own
 # (linkkit/device/platformio.ini).
 fw-test:
@@ -147,21 +163,19 @@ sim-test:
 	cd $(ROOT) && simulator/web/build.sh
 	cd $(ROOT) && node --test simulator/tests/*.test.mjs
 
-# The firmware's two WebAssembly builds the Mac app carries, against the
-# native simulator: the Mac's mirror of the board (characters/CHARACTER.md
-# §9) and the board on the screen, Boop's body for anyone without a board
-# (the simulator's core for a page, simulator/README.md). Each is built
-# when it's stale (they're a build's output, not checked in), then the
-# mirror's page's own tests, then five gel scenarios played on both and on
-# the native simulator, each shot the same on all three, pixel for pixel
-# (`boopctl mirror --all` for every one). First, that the simulator's
-# README says what stands in for every part of the board's hardware
-# (simulator/tests/test_parity.py). It needs Emscripten and Node.
+# The Boop the Mac app shows, on the screen and in its own windows, against
+# the native simulator: the firmware's one WebAssembly build
+# (simulator/README.md), built when it's stale (it's a build's output, not
+# checked in). First that the simulator's README says what stands in for
+# every part of the board's hardware (simulator/tests/test_parity.py),
+# then the tests of the Boop in the app's own windows, then five gel
+# scenarios played on it and on the native simulator, each shot the same,
+# pixel for pixel (`boopctl mirror --all` for every one). It needs
+# Emscripten and Node.
 mirror:
 	cd $(ROOT) && python3 -m unittest discover -s simulator/tests -p test_parity.py
-	cd $(ROOT) && firmware/tools/mirror.sh --need
 	cd $(ROOT) && app/tools/simulator.sh --need
-	cd $(ROOT) && node --test characters/boop/tests/mirror/page.test.mjs
+	cd $(ROOT) && node --test simulator/tests/live.test.mjs
 	cd $(ROOT) && internal/tools/boopctl mirror
 
 # Boop's body on the screen, end to end (L0): the app's real window with
@@ -174,7 +188,14 @@ body:
 	$(MAKE) app
 	cd $(ROOT) && .build/debug/Boop --body-check
 
-# Each pack's demos recorded again where the script has changed since its
+# The live Boop in the app's own window, as the screen would show it, in a
+# window off every screen: where it stands, and that a mouse works it as a
+# finger does (internal/app/Boop/WindowCheck.swift). DIR=… keeps its pictures.
+window:
+	$(MAKE) app
+	cd $(ROOT) && .build/debug/Boop --window-check $(if $(DIR),--pictures $(DIR))
+
+# The demos recorded again where the script has changed since its
 # recording, or has none (simulator/tools/demos.py record), several at
 # once, each as long as it runs: the recordings the simulator's page plays,
 # checked in beside their scripts. Nothing fails on a stale one:
@@ -188,14 +209,27 @@ e2e:
 	$(MAKE) build
 	cd $(ROOT) && internal/tools/boopctl e2e
 
+# documentation/product.html and architecture.html, the two guides as designed
+# pages, made from the Markdown beside them. tools-test and CI fail on a stale one.
+guides: tools
+	cd $(ROOT) && internal/tools/.venv/bin/python internal/tools/guides.py
+
 # The tools' own tests, with no board or camera: boopctl's commands (the
 # takes they read from the voice pack), the webcam recorder on synthetic video, charactergen's
-# staging and studio rules (internal/characters/), the studio's own logic
+# staging and studio rules (internal/characters/), Boop's recorded voice
+# (characters/boop/tests/voice/), the docs' links and names, the studio's own logic
 # and server (with Node), and that the gel slime's generated tables are
-# fresh.
+# fresh; then the Settings page's model and the mail source's rules, each
+# compiled alone, so nothing can ask for a permission.
 tools-test: tools
+	cd $(ROOT) && python3 characters/charactergen.py --stage
 	cd $(ROOT) && internal/tools/.venv/bin/python -m unittest discover -s internal/tools/boopctl_lib/tests
 	cd $(ROOT) && node --test characters/studio/tests/*.test.cjs
 	cd $(ROOT) && python3 -m unittest discover -s internal/tools/webcam/tests
 	cd $(ROOT) && python3 -m unittest discover -s internal/characters
+	cd $(ROOT) && /usr/bin/python3 internal/tools/net/mix.py check
+	cd $(ROOT) && python3 -m unittest discover -s characters/boop/tests/voice
+	cd $(ROOT) && python3 -m unittest discover -s internal/tools/tests
 	cd $(ROOT)/characters/boop && node tools/slimegen/slimegen.mjs --check
+	cd $(ROOT) && sh internal/app/tools/check-calendar-review.sh
+	cd $(ROOT) && sh internal/app/tools/check-mail-signals.sh

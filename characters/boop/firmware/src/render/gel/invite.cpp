@@ -24,6 +24,9 @@ constexpr uint16_t kRim = rgb565(27, 55, 78);
 constexpr uint16_t kCream = rgb565(246, 240, 226), kGlow = rgb565(255, 226, 150), kWhite = rgb565(255, 255, 255);
 constexpr uint16_t kSpark = rgb565(250, 230, 160), kHeart = rgb565(226, 78, 104);
 
+// Where a word may start with an agent's name on the top line.
+constexpr int kUnderTopLine = 62;
+
 int of(int v, int q12) { return int(int64_t(v) * q12 / 4096); }
 
 // How much of the glow and its word show (Q12): in just after the pose,
@@ -32,8 +35,7 @@ int glowShown(const InviteShow& v) {
   const int ms = int(v.ms);
   // A palm's once it's up on the glass, its back once it's turned (their
   // clips'), the lean's as it comes.
-  if (v.phase == Phase::kPose)
-    switch (v.pose) {
+  if (v.phase == Phase::kPose) switch (v.pose) {
       case InvitePose::kPalm: return ease(ms, 600, 900);
       case InvitePose::kBack: return ease(ms, 1000, 1300);
       case InvitePose::kNose: return ease(ms, 750, 1050);  // its nose on the glass
@@ -56,21 +58,22 @@ int fadeAt(const Raster& r, int y) { return std::clamp((r.bottom() - y) * 256 / 
 // A circle of `n` points about (cx, cy), px, `radius` px. Where it reaches
 // the fading rows, it's drawn a band of rows at a time, each at its fade.
 void circle(Raster& r, int cx, int cy, int radius, int width16, uint16_t ink) {
-  Point ring[25];
-  for (int i = 0; i <= 24; ++i) {
-    const int a = i * 4096 / 24;
+  constexpr int kSides = 48;
+  Point ring[kSides + 1];
+  for (int i = 0; i <= kSides; ++i) {
+    const int a = i * 4096 / kSides;
     ring[i] = {cx * 16 + 8 + int(int64_t(radius) * 16 * sinTurn(a + 1024) / 4096),
                cy * 16 + 8 + int(int64_t(radius) * 16 * sinTurn(a) / 4096)};
   }
   const int fadeFrom = r.bottom() - kFadeRows;
-  if (cy + radius + width16 / 16 < fadeFrom) return r.stroke16(ring, 25, width16, ink);
+  if (cy + radius + width16 / 16 < fadeFrom) return r.stroke16(ring, kSides + 1, width16, ink);
   constexpr int kBand = 3;
   const Box whole = r.bounds;
   const int alpha = r.alpha;
   for (int y0 = 0, y1 = fadeFrom; y0 < r.bottom(); y0 = y1, y1 += kBand) {
     r.bounds.y0 = std::max(whole.y0, y0), r.bounds.y1 = std::min(whole.y1, y1);
     r.alpha = alpha * fadeAt(r, (std::max(y0, fadeFrom) + y1) / 2) / 256;
-    if (r.bounds.y0 < r.bounds.y1) r.stroke16(ring, 25, width16, ink);
+    if (r.bounds.y0 < r.bounds.y1) r.stroke16(ring, kSides + 1, width16, ink);
   }
   r.bounds = whole, r.alpha = alpha;
 }
@@ -159,7 +162,8 @@ PassTime passTime(const InviteShow& v) {
 // distances to the head and to the trail's line, each column's share
 // worked out once.
 void pass(Raster& r, const InvitePass& p) {
-  constexpr int kCols = 256, kWhiteIn = 56;  // the white middle: 56/256ths of its reach, squared
+  constexpr int kCols = 256,
+                kWhiteIn = 56;  // the white middle: 56/256ths of its reach, squared
   if (p.shown <= 0 || p.reach <= 0) return;
   const int x0 = std::max(0, std::min(p.tail, p.head - p.reach));
   const int x1 = std::min({r.s.width, p.head + p.reach + 1, x0 + kCols});
@@ -169,8 +173,9 @@ void pass(Raster& r, const InvitePass& p) {
   // A distance squared times `per`, >> 16, is 256ths of the reach squared.
   const uint32_t perHead = (256u << 16) / uint32_t(p.reach * p.reach);
   struct Column {
-    uint16_t head2, dim;  // its distance to the head, squared; the trail's light here (Q12)
-    uint32_t per;         // the trail's reach here, as `per`
+    uint16_t head2,
+        dim;       // its distance to the head, squared; the trail's light here (Q12)
+    uint32_t per;  // the trail's reach here, as `per`
   } col[kCols];
   for (int x = x0; x < x1; ++x) {
     Column& c = col[x - x0];
@@ -223,12 +228,12 @@ void label(Raster& r, const char* word, int x, int y, int shown, int ms) {
     const int g = nextGlyph(p);
     char one[5] = {};
     std::memcpy(one, start, size_t(p - start));
-    const int gx = x + i * f.w, gy = y + 3 * sinTurn(ms * 4096 / 900 - i * 700) / 4096;
+    const int gx = x, gy = y + 3 * sinTurn(ms * 4096 / 900 - i * 700) / 4096;
     // Its rim: the glyph 2 px to each side, under it.
     for (const Point d : {Point{-2, 0}, Point{2, 0}, Point{0, -2}, Point{0, 2}})
       text(r, f, gx + d.x, gy + d.y, one, kRim);
     text(r, f, gx, gy, one, kCream);
-    i += columns(g);
+    i += columns(g), x += advanceOf(f, g);
   }
   r.alpha = 255;
 }
@@ -254,6 +259,16 @@ void heart(Raster& r, int x, int y, int s, uint16_t ink) {
   r.disk16(x16 + half + 8, y16 + 8, lobe, ink);
   const Point v[] = {{x16 - s * 16 + 8, y16 + 24}, {x16 + s * 16 + 8, y16 + 24}, {x16 + 8, y16 + (s + s / 2) * 16 + 8}};
   r.polygon16(v, 3, ink);
+}
+
+// Where the row y, px, leaves the body on its right: along the dome from its
+// crown to its widest, at the lap.
+int shoulder(const rig::Anchors& at, int y) {
+  const rig::Point l = at.lap[0], r = at.lap[rig::Anchors::kRingPoints - 1];
+  const int crown = at.crown.y / 16, wide = (l.y + r.y) / 32, high = std::max(1, wide - crown);
+  const int up = std::clamp(wide - y, 0, high), half = (r.x - l.x) / 32;
+  const int middle = (l.x + r.x) / 32, lean = (at.crown.x / 16 - middle) * up / high;
+  return middle + lean + (sqrt(F(high * high - up * up)) * half / high).integer();
 }
 
 }  // namespace
@@ -301,7 +316,8 @@ Point inviteSpot(const InviteShow& v, const rig::Anchors& at, const Hand hands[2
     radius = radius * 3 / 4;
     const int top = at.crown.y / 16 - radius * 3 / 2;
     if (hands[0].shown() && hands[1].shown())
-      return {(hands[0].x16 + hands[1].x16) / 32, std::max(radius + 4, std::min(top, (hands[0].y16 + hands[1].y16) / 32))};
+      return {(hands[0].x16 + hands[1].x16) / 32,
+              std::max(radius + 4, std::min(top, (hands[0].y16 + hands[1].y16) / 32))};
     return {at.crown.x / 16, std::max(radius + 4, top)};
   }
   const Point eyes{(at.eyeL.x + at.eyeR.x) / 2, (at.eyeL.y + at.eyeR.y) / 2};
@@ -310,7 +326,8 @@ Point inviteSpot(const InviteShow& v, const rig::Anchors& at, const Hand hands[2
       return {(at.eyeR.x + (at.eyeR.x - at.eyeL.x) * 7 / 16) / 16, (at.eyeR.y + at.mouth.y * 2) / 3 / 16 + 8};
     case InvitePose::kLean:  // its forehead, on the glass
       return {(at.crown.x * 3 + eyes.x * 2) / 5 / 16, (at.crown.y * 3 + eyes.y * 2) / 5 / 16};
-    case InvitePose::kBack:  // its back, the side away from its face (round to its left)
+    case InvitePose::kBack:  // its back, the side away from its face (round to its
+                             // left)
       return {(at.brimL.x * 3 + at.brimR.x * 5) / 8 / 16, (at.brimF.y + at.handF.y) / 2 / 16};
     case InvitePose::kNose:  // between its eyes and its mouth
       return {(eyes.x + at.mouth.x) / 2 / 16, (eyes.y + at.mouth.y) / 2 / 16};
@@ -381,40 +398,29 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
     circle(r, spot.x, spot.y, radius * 21 / 16, 3 * 16, kGlow);
     r.alpha = 255;
   }
-  // The word by the glow: beside the palm, on the side away from the head's
-  // tilt, under the glow on its back; under a stroke's pass, where it
-  // glides, so it never runs through it; inside the panel.
+  // The word, on the black and never on Boop: by its shoulder, a line to
+  // each word of it, under the top line and over the bar; a palm's under
+  // the palm.
   // Held, a stroke's word comes and goes with its pass.
   const int worded = v.held() && invitesStroke(v) ? passTime(v).shown : shown;
   // One it shrugged a touch off says so, where its word was: once more.
   const char* word = v.phase == InviteShow::kPose && v.shrugs > 0 ? "again" : v.label;
+  char said[24];
+  if (word) foldName(word, int(sizeof said) - 1, said, sizeof said), word = said;
   if (word && worded > 0) {
     const Font& f = kSign;
-    const int w = glyphCount(word) * f.w, reach = radius * 2;
-    int x = spot.x + reach, y = spot.y - f.h / 2;
-    if (invitesStroke(v)) {
-      // By the middle of the passes' way: under it on its back, over it on
-      // the lean's brow, its face under it.
-      const InvitePass p = invitePass(v, s, at, radius);
-      x = (p.from + p.to - w) / 2;
-      y = turned(v) ? p.y + p.reach * 3 / 4 : std::max(4, p.y - p.reach - f.h);
-    } else if (v.pose == InvitePose::kUp) {
-      // Over its head, above the glow.
-      x = spot.x - w / 2, y = std::max(4, spot.y - radius - f.h - 6);
-    } else if (v.pose == InvitePose::kNose) {
-      // Over its eyes, clear of its face.
-      x = spot.x - w / 2, y = std::max(4, at.crown.y / 16 + 6);
-    } else if (v.pose != InvitePose::kLean) {
-      // Under the palm, and under the glow on its back.
-      x = spot.x - w / 2, y = spot.y + radius * (v.pose == InvitePose::kPalm ? 2 : 3) / 2;
-    } else if (spot.x < (at.eyeL.x + at.eyeR.x) / 32) {
-      x = spot.x - reach - w;  // beside the cheek, on the side away from the face
-    }
-    const int edge = s.inset(y, y + f.h) + 10;
-    if (!invitesStroke(v) && x + w > s.width - edge) x = spot.x - reach - w;
-    x = std::clamp(x, edge, s.width - edge - w);
-    y = std::min(y, s.height * 4 / 5 - f.h - 4);
-    label(r, word, x, y, worded, ms);
+    int lines = 1, w = 0;
+    for (char* p = said; *p; ++p)
+      if (*p == ' ') *p = 0, ++lines;
+    const char* line = said;
+    for (int i = 0; i < lines; ++i, line += std::strlen(line) + 1) w = std::max(w, stringWidth(f, line));
+    const bool palm = v.pose == InvitePose::kPalm;
+    const int step = f.h * 3 / 4, tall = (lines - 1) * step + f.h, foot = s.height * 4 / 5 - tall - 4;
+    const int y = std::min(foot, palm ? spot.y + radius : std::max(kUnderTopLine, at.crown.y / 16 - f.h / 2));
+    const int beside = shoulder(at, y + tall + 3) + 18, edge = s.inset(y, y + tall) + 10;
+    const int x = std::min(palm ? std::max(beside, spot.x - w / 2) : beside, s.width - edge - w);
+    line = said;
+    for (int i = 0; i < lines; ++i, line += std::strlen(line) + 1) label(r, line, x, y + i * step, worded, ms);
   }
   if (age < 0) {
     // A late one, as it turns round: a pop of sparks by its head.
@@ -464,7 +470,8 @@ void paintInvite(Surface& s, const InviteShow& v, const rig::Anchors& at, Point 
         const int life = age - 200 - i * 380;
         if (life < 0 || life >= 1000) continue;
         r.alpha = std::min({255, life * 255 / 150, (1000 - life) * 255 / 400});
-        const int x = head.x + (i * 2 - 3) * 22 + 4 * sinTurn(life * 4096 / 600) / 4096, y = head.y - 6 - life * 50 / 1000;
+        const int x = head.x + (i * 2 - 3) * 22 + 4 * sinTurn(life * 4096 / 600) / 4096,
+                  y = head.y - 6 - life * 50 / 1000;
         heart(r, x, y, 9 + life * 4 / 1000, kHeart);
       }
       r.alpha = 255;
@@ -480,7 +487,6 @@ LowSign inviteSign(const InviteShow& v) {
   if (age < 0 || v.xp <= 0) return l;
   static constexpr const char* kWords[] = {nullptr, "high five", "purr", "better now", "boop", "up we go"};
   l.text = kWords[std::min(int(v.payoff), kInvitePayoffs - 1)];
-  l.ink = rgb565(kEyeRgb);
   l.ms = uint32_t(age);
   l.leftMs = int32_t(InviteShow::kPayoffMs) - age;
   l.oneLine = true;

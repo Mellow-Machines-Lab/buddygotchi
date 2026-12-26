@@ -391,7 +391,7 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// A note goes from the transcript into its day's file, by who left
-    /// it: the mind's or an agent's `noted`, and what a result card asked
+    /// it: the writer's or an agent's `noted`, and what a result card asked
     /// Boop to remember. An agent's tool line is checked again as it's read.
     func testNotesGoIntoTheDaysFile() throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
@@ -413,7 +413,7 @@ final class MemoryReaderTests: XCTestCase {
     }
 
     /// MOOD.md: how Boop feels now and a line for each of the last days,
-    /// written as the mood moves. The mind's seed gets the days before today.
+    /// written as the mood moves. The writer's seed gets the days before today.
     func testMoodMdFollowsTheMood() throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -431,8 +431,6 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertTrue(text.contains("Now: happy, since 11:00 on 2026-10-31."))
         XCTAssertTrue(text.contains("- 2026-10-31 · cross, calm from 09:05, happy from 11:00\n- 2026-10-30 · calm, cross from 16:30\n"))
         XCTAssertEqual(memory.moods(before: "2026-10-31"), ["Friday: calm, cross from 16:30"])
-        XCTAssertTrue(MindPage.seed(name: "Pip", mind: "m", personality: "p", notes: [], lately: [], moods: memory.moods(before: "2026-10-31"))
-            .hasSuffix("MOOD, the last days\n- Friday: calm, cross from 16:30"))
     }
 
     /// A morning stroke is from 5:00 to 11:00: 02:00 is still your night.
@@ -523,7 +521,7 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(files.written().notes.map(\.text), ["You stroke Boop most mornings."])
     }
 
-    /// The telling offers `dreams.md`'s signs the dream's tags fit, the
+    /// The telling offers `sign-lines/dreams.md`'s signs the dream's tags fit, the
     /// tagged ones first in the file's order (the person's first), then
     /// the plain ones; a line whose tags the day lacks never.
     func testTheTellingOffersTheDreamsSigns() throws {
@@ -559,7 +557,7 @@ final class MemoryReaderTests: XCTestCase {
         memory.attach(to: rig.pipeline)
         let h = rig.pipeline.harness
         func started() -> Event {
-            h.emit(Event.did("Boop had a moment.", for: nil, action: MomentOutput.outputName, by: "brain", open: true, facts: ["felt": "u stay up late"], at: rig.now))
+            h.emit(Event.did("Boop had a moment.", for: nil, action: MomentOutput.outputName, by: "brain", open: true, facts: ["felt": "You stay up late."], at: rig.now))
         }
         let cut = started()
         XCTAssertEqual(memory.feltShown(), [:], "not yet played")
@@ -567,12 +565,40 @@ final class MemoryReaderTests: XCTestCase {
         XCTAssertEqual(memory.feltShown(), [:], "a needs-you cut it")
         let played = started()
         h.emit(Event.ended(played.seq, action: MomentOutput.outputName, by: "brain", failed: nil, at: rig.now))
-        XCTAssertEqual(memory.feltShown().keys.sorted(), ["u stay up late"])
+        XCTAssertEqual(memory.feltShown().keys.sorted(), ["You stay up late."])
+    }
+
+    /// A note brought up rests 14 days, though the nightly write gives it a
+    /// new line, and other words.
+    func testANoteBroughtUpRestsWhateverItsLine() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("boop-memory-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let files = try MemoryStore(directory: dir, today: "2026-10-31")
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: utc, files: files)
+        func night(_ note: String, _ line: String) throws {
+            try files.keep(WrittenMemory.from(notes: ["you · 2026-10-31 · " + note], recently: [])!, day: "2026-10-31")
+            var days = files.days()
+            days.signs = [note: line]
+            memory.keep(days)
+        }
+        let t0 = at(2026, 10, 31, 9), day = 24 * hour
+        try night("You give your agents short asks.", "few words, big asks")
+        let felt = try XCTUnwrap(memory.felt(at: t0).first)
+        XCTAssertEqual(felt.line, "few words, big asks")
+        memory.keepBrought(["felt": .string(felt.note)], at: t0)
+        try night("You give your agents short asks.", "three words and go")
+        XCTAssertEqual(memory.felt(at: t0 + day), [], "a new line for the same note")
+        try night("You give your agents short asks, as usual.", "short asks again")
+        XCTAssertEqual(memory.felt(at: t0 + 2 * day), [], "the note reworded")
+        try night("You take a walk after lunch.", "walk today?")
+        XCTAssertEqual(memory.felt(at: t0 + 2 * day).map(\.line), ["walk today?"])
+        try night("You give your agents short asks.", "few words, big asks")
+        XCTAssertEqual(memory.felt(at: t0 + 14 * day).count, 1, "after its rest")
     }
 
     /// TranscriptView.told: the dream is told on your first coming back
-    /// after it was dreamed: never an agent's event or while you're away,
-    /// and once.
+    /// of the day after: never an agent's event or while you're away, and
+    /// once.
     func testTheDreamIsToldTheFirstTimeYouShowUp() throws {
         let rig = CoreRig()
         let memory = Memory(store: try KeyValueStore(directory: nil), time: rig.time)
@@ -581,7 +607,7 @@ final class MemoryReaderTests: XCTestCase {
         rig.turn(60_000)
         rig.pipeline.presence(Event(at: rig.now, source: .mac, type: .presence, phase: .start, specificType: "locked",
                                     data: ["since": .int(rig.now)]))
-        rig.wait(16 * hour, every: 60_000)
+        rig.wait(22 * hour, every: 60_000)
         let dream = try XCTUnwrap(memory.dream, "away, with no agent working: it dreamed")
         XCTAssertFalse(dream.told)
         let told = { (fx: Fx) in events(fx).compactMap { $0.facts["dream_day"]?.string } }
@@ -607,13 +633,44 @@ final class MemoryReaderTests: XCTestCase {
         memory.attach(to: rig.pipeline)
         rig.note(Fx(rig.pipeline.gesture("stroke", at: rig.now)))
         rig.turn(60_000)
-        rig.wait(16 * hour, every: 60_000)
+        rig.wait(22 * hour, every: 60_000)
         let dream = try XCTUnwrap(memory.dream, "dozed off, with no agent working: it dreamed")
         let told = { (fx: Fx) in events(fx).compactMap { $0.facts["dream_day"]?.string } }
         rig.send(.turnStart, prompt: "good morning, fix the tests")
         XCTAssertEqual(told(rig.note(Fx(rig.pipeline.said("morning boop", by: .device, at: rig.now)))), [], "a word to Boop")
         XCTAssertFalse(memory.dream?.told == true, "nor a prompt")
         XCTAssertEqual(told(rig.note(Fx(rig.pipeline.gesture("stroke", at: rig.now)))), [dream.day], "the first touch")
+    }
+
+    /// A telling your next poke cut short comes once more: never in the
+    /// same run of pokes, nor while Boop is upset.
+    func testADreamCutShortIsToldOnceMoreAtACalmTime() throws {
+        let rig = CoreRig()
+        let memory = Memory(store: try KeyValueStore(directory: nil), time: rig.time)
+        memory.attach(to: rig.pipeline)
+        var upset = false
+        rig.pipeline.view.upset = { upset }
+        rig.note(Fx(rig.pipeline.gesture("stroke", at: rig.now)))
+        rig.turn(60_000)
+        rig.wait(22 * hour, every: 60_000)
+        let dream = try XCTUnwrap(memory.dream)
+        let told = { (fx: Fx) in events(fx).compactMap { $0.facts["dream_day"]?.string } }
+        let cut = "cut short: something newer played"
+        let first = rig.poke()
+        XCTAssertEqual(told(first), [dream.day])
+        moment(rig, for: try XCTUnwrap(events(first).first).seq, failed: cut)
+        rig.wait(1_000)
+        XCTAssertEqual(told(rig.poke()), [], "the same run")
+        upset = true
+        rig.wait(TranscriptView.retellAfterMs, every: 60_000)
+        XCTAssertEqual(told(rig.poke()), [], "it's cross")
+        upset = false
+        rig.wait(60_000)
+        let again = rig.poke()
+        XCTAssertEqual(told(again), [dream.day], "calm again")
+        moment(rig, for: try XCTUnwrap(events(again).first).seq, failed: cut)
+        rig.wait(TranscriptView.retellAfterMs, every: 60_000)
+        XCTAssertEqual(told(rig.poke()), [], "once more only")
     }
 }
 

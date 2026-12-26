@@ -96,6 +96,8 @@ void noteLight(int slot, uint32_t now) {
   big.now = {mix(big.from.r, big.to.r), mix(big.from.g, big.to.g), mix(big.from.b, big.to.b)};
 }
 
+void resetLight() { big = {}; }
+
 // Where the body is in a row of its written span: its first pixel that
 // isn't black and past its last, or nothing.
 struct Extent {

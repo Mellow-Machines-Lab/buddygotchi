@@ -1,0 +1,21 @@
+{
+  "name": "A rate limit, a busy server or a lost line isn't the agent failing",
+  "area": "finishes",
+  "case": "Three long turns are cut off from outside: by a rate limit, an error at the service, and a lost connection. Each time Boop is briefly sorry, small, with a sign that says what happened. It plays no failure, says nothing, and its mood stays as it was. Later the agent really fails: that is a failure.",
+  "always": true,
+  "why": "MomentRule.cutOff: the turn stopped; its face is for a moment and its sign says why ([aside cut_off])",
+  "steps": [
+    {"event": "turn started", "at": "0m", "prompt": "carry on with the importer"},
+    {"event": "edit", "at": "0m10s"},
+    {"event": "turn failed", "at": "20m", "error": "rate_limit", "expect": {"move": "none", "intensity": "small", "said": "none", "sign": "Claude hit its limit", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "30m", "prompt": "carry on with the importer"},
+    {"event": "edit", "at": "30m10s"},
+    {"event": "turn failed", "at": "50m", "error": "api_error", "expect": {"move": "none", "intensity": "small", "said": "none", "sign": "Claude got cut off. Aw.", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "60m", "prompt": "carry on with the importer"},
+    {"event": "edit", "at": "60m10s"},
+    {"event": "turn failed", "at": "80m", "error": "network", "expect": {"move": "none", "intensity": "small", "said": "none", "sign": "Claude lost the line", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "100m", "prompt": "again"},
+    {"event": "edit", "at": "100m10s"},
+    {"event": "turn failed", "at": "120m", "expect": {"move": "failure"}}
+  ]
+}

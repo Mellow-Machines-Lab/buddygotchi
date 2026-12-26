@@ -123,7 +123,7 @@ public struct SceneBook: Codable, Equatable, Sendable {
         let all = (raw as? [Any]) ?? raw.map { [$0] } ?? []
         return all.compactMap { value in
             guard let text = (value as? String) ?? (value as? NSNumber).map({ "\($0)" }) else { return nil }
-            let line = StateSnapshot.drawable(text).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            let line = BoardState.drawable(text).split(whereSeparator: \.isWhitespace).joined(separator: " ")
             return line.isEmpty ? nil : line
         }
     }

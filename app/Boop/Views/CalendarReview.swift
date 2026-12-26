@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 final class CalendarReview: ObservableObject {
     static let shared = CalendarReview()
+    /// Kept while macOS asks.
     private var store: EKEventStore?
     @Published private(set) var sections = [Section]()
     @Published private(set) var busy = false
@@ -14,12 +15,12 @@ final class CalendarReview: ObservableObject {
 
     @Published var schedule = false
 
-    struct Source: Identifiable {
+    struct Source: Identifiable, Sendable {
         let id: String
         let name: String
     }
 
-    struct Section {
+    struct Section: Sendable {
         let type: EKEntityType
         let status: EKAuthorizationStatus
         let names: [Source]
@@ -40,26 +41,29 @@ final class CalendarReview: ObservableObject {
 
     var requestingAccess: Bool { busy || AgendaController.shared.mail.asking }
 
-    private var visible = false
-
-    func enter() {
-        visible = true
-        refresh()
-    }
-
-    func leave() {
-        visible = false
-        sections = []
-        if !busy { store = nil }
-    }
+    /// The latest `refresh`, the only one whose answer counts.
+    private var reading = 0
 
     func refresh() {
         guard !busy else { return }
         AgendaController.shared.mail.checkAccess()
         AgendaController.shared.refresh()
+        Task { await read() }
+    }
+
+    /// Opening the calendars waits on macOS: not on the main thread.
+    private func read() async {
+        reading += 1
+        let (latest, failed) = (reading, failed)
+        let sections = await Task.detached(priority: .userInitiated) { Self.read(failed: failed) }.value
+        guard latest == reading else { return }
+        self.sections = sections
+    }
+
+    /// How each kind of list stands.
+    private nonisolated static func read(failed: Set<EKEntityType>) -> [Section] {
         let current = EKEventStore()
-        store = current
-        sections = [EKEntityType.event, .reminder].map { type in
+        return [EKEntityType.event, .reminder].map { type in
             let status = EKEventStore.authorizationStatus(for: type)
             var names = [Source]()
             if status == .fullAccess {
@@ -78,61 +82,61 @@ final class CalendarReview: ObservableObject {
         }
     }
 
-    func ask(_ type: EKEntityType, selectAll: Bool) {
-        guard !requestingAccess, let store else { return }
+    /// Asks for the lists of `type`, if macOS hasn't asked yet, and takes
+    /// them all; false when it may not read them.
+    func takeAll(_ type: EKEntityType) async -> Bool {
+        guard !requestingAccess else { return false }
         let status = EKEventStore.authorizationStatus(for: type)
         guard status == .notDetermined || status == .writeOnly else {
-            refresh()
-            return
+            await read()
+            select(type)
+            return status == .fullAccess
         }
         busy = true
-        let done: @Sendable (Bool, Error?) -> Void = { [weak self] granted, error in
-            let didFail = error != nil
-            Task { @MainActor in
-                guard let self else { return }
-                self.busy = false
-                defer { if !self.visible { self.leave() } }
-                if didFail { self.failed.insert(type) } else { self.failed.remove(type) }
-                self.refresh()
-                guard selectAll, granted, !didFail,
-                      let section = self.sections.first(where: { $0.type == type }),
-                      section.status == .fullAccess, !section.names.isEmpty else { return }
-                let agenda = AgendaController.shared
-                agenda.select(agenda.selected(type).union(section.ids), for: type)
-            }
+        let store = EKEventStore()
+        self.store = store
+        let (granted, didFail) = await withCheckedContinuation { reply in
+            let done: @Sendable (Bool, Error?) -> Void = { granted, error in reply.resume(returning: (granted, error != nil)) }
+            if type == .event { store.requestFullAccessToEvents(completion: done) }
+            else { store.requestFullAccessToReminders(completion: done) }
         }
-        if type == .event { store.requestFullAccessToEvents(completion: done) }
-        else { store.requestFullAccessToReminders(completion: done) }
+        busy = false
+        self.store = nil
+        if didFail { failed.insert(type) } else { failed.remove(type) }
+        AgendaController.shared.refresh()
+        await read()
+        guard granted, !didFail else { return false }
+        select(type)
+        return true
+    }
+
+    /// Every list of `type` there is, beside those picked.
+    private func select(_ type: EKEntityType) {
+        guard let section = sections.first(where: { $0.type == type }), section.status == .fullAccess, !section.names.isEmpty else { return }
+        let agenda = AgendaController.shared
+        agenda.select(agenda.selected(type).union(section.ids), for: type)
     }
 }
 
 private extension AgendaEntry.Kind {
     var name: String {
         switch self {
-        case .meeting: "Upcoming meetings"
-        case .reminder: "Timed reminders"
-        case .invitation: "Invitations awaiting a reply"
-        case .cancelled: "Meeting cancellations"
-        case .briefing: "Morning briefing"
+        case .meeting: "Meetings"
+        case .reminder: "Due reminders"
+        case .invitation: "Invitations"
+        case .cancelled: "Cancelled meetings"
+        case .briefing: "Morning summary"
         }
     }
 
-    var detail: String? {
+    /// When it's told, for whoever points at it.
+    var help: String {
         switch self {
-        case .meeting: "At its own Calendar alert, or five minutes before."
-        case .reminder: "Once, when it's due."
-        case .invitation, .cancelled: nil
-        case .briefing: "Your lists' timed items, even with the others off."
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .meeting: "clock"
-        case .reminder: "bell"
-        case .invitation: "envelope"
-        case .cancelled: "calendar.badge.minus"
-        case .briefing: "sunrise"
+        case .meeting: "At its own Calendar alert, or five minutes before"
+        case .reminder: "Once, when it’s due"
+        case .invitation: "Ones still waiting for your reply"
+        case .cancelled: "When a meeting is called off"
+        case .briefing: "The day’s timed items, even with the others off"
         }
     }
 }
@@ -145,160 +149,114 @@ struct CalendarReviewView: View {
     @ViewState private var expanded = Set<EKEntityType>()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PaneTitle("Mail, Calendar and Reminders") { model.goBack() }
-                .disabled(review.requestingAccess)
-            HStack {
-                Picker("Personal alerts", selection: $review.schedule) {
-                    Text("Alerts").tag(false)
-                    Text("Today").tag(true)
-                }.labelsHidden().pickerStyle(.segmented)
-                Button("Refresh") { review.refresh() }.buttonStyle(.row)
-            }
-            .disabled(review.requestingAccess)
-            .padding(.horizontal, Theme.gutter)
-            .padding(.bottom, Theme.gapSnug)
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.gap) {
-                    if review.schedule { schedule } else { preferences }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, Theme.gutter)
-                .disabled(review.requestingAccess)
-            }
+        SettingsPage(model: model, title: review.schedule ? "Today" : "Mail and calendar", waiting: review.requestingAccess, folds: 1) {
+            Group { if review.schedule { schedule } else { preferences } }.disabled(review.requestingAccess)
             if review.requestingAccess {
                 HStack {
                     ProgressView().controlSize(.small)
-                    Text("Waiting for macOS…").font(.detail)
-                }.padding(.horizontal, Theme.gutter)
+                    Text("Waiting for macOS").font(.deskLine)
+                }
             }
         }
-        .onAppear { review.enter() }
-        .onDisappear { review.leave() }
+        .onAppear { review.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if model.pane == .alerts && !review.requestingAccess { review.refresh() }
         }
     }
 
-    private var schedule: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Still ahead today").font(.title2.bold())
-            if agenda.today.isEmpty {
-                Text("No upcoming meetings or timed reminders from your selected lists.").foregroundStyle(.secondary)
+    @ViewBuilder private var schedule: some View {
+        if agenda.today.isEmpty {
+            Text("Nothing more today").font(.deskRow).foregroundStyle(Theme.inkSoft).frame(minHeight: 38)
+        } else {
+            DeskRows {
+                ForEach(Array(agenda.today.enumerated()), id: \.offset) { _, row in
+                    Button { AgendaController.open(row.kind) } label: {
+                        DeskRow(title: row.title.isEmpty ? row.kind.name : row.title) {
+                            Text(row.time, style: .time).font(.deskRow.monospacedDigit()).foregroundStyle(Theme.inkSoft)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help("Open it in Calendar or Reminders")
+                }
             }
-            ForEach(agenda.today, id: \.id) { row in
-                Button { AgendaController.open(row.kind) } label: {
-                    HStack {
-                        Image(systemName: row.kind.icon).frame(width: 20)
-                        Text(row.time, style: .time).monospacedDigit()
-                        Text(verbatim: row.title.isEmpty ? row.kind.name : row.title).lineLimit(2) // cut: a long event title takes two lines at most
-                        Spacer()
-                        Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
-            Text("Select a row to open Calendar or Reminders.").font(.callout).foregroundStyle(.secondary)
         }
+        Button("Settings") { review.schedule = false }.buttonStyle(.desk(.soft))
     }
 
     private var appleMail: some View {
-        SettingRow(icon: "envelope", title: "Apple Mail",
-                   detail: mail.enabled || mail.needsAccess || mail.asking ? mail.connectionStatus
-                       : "\(model.name) tells you about mail that comes in from now on, while Apple Mail is open.") {
+        DeskRow(title: "Apple Mail", sub: mail.enabled || mail.needsAccess || mail.asking ? mail.connectionStatus : nil, trouble: mail.needsAccess) {
             HStack(spacing: Theme.gapSnug) {
-                if mail.enabled { Button("Disconnect") { agenda.stopMail() }.buttonStyle(.row) }
-                if !mail.enabled || mail.needsAccess {
-                    Button(mail.enabled ? "Reconnect" : "Connect") { mail.enable() }.buttonStyle(.row)
+                if mail.enabled { Button("Disconnect") { agenda.stopMail() } }
+                if !mail.enabled || mail.needsAccess { Button(mail.enabled ? "Reconnect" : "Connect") { mail.enable() } }
+            }
+            .buttonStyle(.deskSmall(.soft))
+        }
+        .help("Mail that comes in from now on, while Apple Mail is open")
+    }
+
+    /// A kind of list: Connect, which takes them all, then how many are
+    /// read, and under it each one to choose.
+    private func sources(_ section: CalendarReview.Section) -> some View {
+        let type = section.type, ids = section.ids
+        let selected = agenda.selected(type), count = selected.intersection(ids).count
+        let open = expanded.contains(type), unasked = section.status == .notDetermined || section.status == .writeOnly
+        return DeskRow(title: section.title, sub: ids.isEmpty && (!unasked || section.failed) ? section.summary : nil, trouble: section.failed) {
+            if unasked {
+                Button("Connect") { Task { _ = await review.takeAll(type) } }.buttonStyle(.deskSmall(.soft))
+            } else if !ids.isEmpty {
+                Button {
+                    withAnimation(.boopSettle) { if open { expanded.remove(type) } else { expanded.insert(type) } }
+                } label: { Opens(value: "\(count) of \(ids.count)") }
+                .buttonStyle(.plain)
+            }
+        } below: {
+            if open {
+                VStack(alignment: .leading, spacing: Theme.gapSnug) {
+                    ForEach(section.names) { source in
+                        Toggle(isOn: Binding(get: { agenda.selected(type).contains(source.id) },
+                                             set: { agenda.choose(source.id, type: type, on: $0) })) {
+                            Text(verbatim: source.name).font(.deskLine)
+                        }
+                    }
+                    Button(count == ids.count ? "None of them" : "All of them") {
+                        agenda.select(count == ids.count ? [] : selected.union(ids), for: type)
+                    }
+                    .buttonStyle(.deskSmall(.soft))
                 }
+                .padding(.bottom, Theme.gapMid)
             }
         }
     }
 
-    private func sources(_ section: CalendarReview.Section) -> some View {
-        let type = section.type, ids = section.ids
-        let selected = agenda.selected(type)
-        let count = selected.intersection(ids).count
-        let all = count == ids.count
-        let open = expanded.contains(type)
-        return SettingRow(icon: type == .event ? "calendar" : "checklist", title: section.title,
-                          detail: ids.isEmpty ? section.summary : "\(count) of \(ids.count) selected") {
-            HStack(spacing: Theme.gapSnug) {
-                if section.status == .notDetermined || section.status == .writeOnly {
-                    Button("Choose lists…") {
-                        expanded.insert(type)
-                        review.ask(type, selectAll: false)
-                    }.buttonStyle(.row)
-                    Button("Connect all") {
-                        expanded.remove(type)
-                        review.ask(type, selectAll: true)
-                    }.buttonStyle(.rowFilled)
-                } else if !ids.isEmpty {
-                    Button(open ? "Done" : "Choose lists…") {
-                        if open { expanded.remove(type) } else { expanded.insert(type) }
-                    }.buttonStyle(.row)
-                    Button(all ? "Deselect all" : "Select all") {
-                        agenda.select(all ? [] : selected.union(ids), for: type)
-                    }.buttonStyle(.row)
-                }
-            }
-        } below: {
-            if open {
-                ForEach(section.names) { source in
-                    Toggle(isOn: Binding(get: { agenda.selected(type).contains(source.id) },
-                                         set: { agenda.choose(source.id, type: type, on: $0) })) {
-                        Text(verbatim: source.name)
-                    }
-                }
+    /// What the lists you chose can tell of.
+    private var kinds: [AgendaEntry.Kind] {
+        let meets = !agenda.alerts.calendars.isEmpty, reminds = !agenda.alerts.reminders.isEmpty
+        return AgendaEntry.Kind.allCases.filter { kind in
+            switch kind {
+            case .meeting, .invitation, .cancelled: meets
+            case .reminder: reminds
+            case .briefing: meets || reminds
             }
         }
     }
 
     @ViewBuilder private var preferences: some View {
-        if !model.usingSimulator || !BoardWindow.shared.isShown {
-            // The board has no room for a mail or a meeting: its body on the
-            // screen shows them.
-            HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-                Text("\(model.name) shows these only while it lives on your screen.").font(.detail).foregroundStyle(Theme.clayInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if AppModel.offersSimulator {
-                    Button(model.usingSimulator ? "Show it" : "Put it there") {
-                        if model.usingSimulator { model.showSimulator() } else { model.useSimulator() }
-                    }
-                    .buttonStyle(.row)
+        DeskRows {
+            ForEach(review.sections, id: \.type) { sources($0) }
+            appleMail
+        }
+        // Once there's something to tell of.
+        if !kinds.isEmpty {
+            DeskPart("Tell me about") {
+                ForEach(kinds, id: \.self) { kind in
+                    SwitchRow(title: kind.name, on: Binding(get: { agenda.alerts.kinds.contains(kind) }, set: { agenda.set(kind, on: $0) }))
+                        .help(kind.help)
                 }
             }
         }
-        PaneSection("Read from") {
-            Card(padding: Card<EmptyView>.rows) {
-                VStack(spacing: 0) {
-                    appleMail
-                    ForEach(review.sections, id: \.type) { section in
-                        RowDivider()
-                        sources(section)
-                    }
-                }
-            }
-            if review.sections.contains(where: { !$0.ids.isEmpty }) && !(agenda.alerts.calendars.isEmpty && agenda.alerts.reminders.isEmpty) {
-                Button("Disconnect all lists") { agenda.clearSources() }.buttonStyle(.row).disabled(review.busy)
-            }
-            Text("Connect all picks every list you have now. Titles stay on this Mac. To take access away, open System Settings, Privacy & Security.")
-                .caption().fixedSize(horizontal: false, vertical: true)
-        }
-        PaneSection("Tell me about") {
-            Card(padding: Card<EmptyView>.rows) {
-                VStack(spacing: 0) {
-                    ForEach(AgendaEntry.Kind.allCases, id: \.self) { kind in
-                        SwitchRow(icon: kind.icon, title: kind.name, detail: kind.detail,
-                                  on: Binding(get: { agenda.alerts.kinds.contains(kind) }, set: { agenda.set(kind, on: $0) }))
-                        RowDivider()
-                    }
-                    SwitchRow(icon: "speaker.wave.2", title: "Speak short alerts",
-                              detail: "Each alert starts with a ding. Turn this off for the ding alone.",
-                              on: Binding(get: { agenda.alerts.spoken }, set: { agenda.setSpoken($0) }))
-                }
-            }
+        if agenda.alerts.picked {
+            SwitchRow(title: "Say them out loud", on: Binding(get: { agenda.alerts.spoken }, set: { agenda.setSpoken($0) }))
+                .help("Off, each one is only shown")
         }
     }
 }

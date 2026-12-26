@@ -1,0 +1,44 @@
+{
+  "name": "An ask at the day's first hello and after hours away, none after a coffee",
+  "area": "asks",
+  "case": "The person comes to the Mac in the morning: Boop wants them close and asks for a pet or to be picked up. They are gone for 40 minutes, then for three hours. After the short one Boop greets them and asks nothing. After the long one it may ask again.",
+  "why": "The pack's manners: `[ask back first]` and `[ask back hours]` say yes, `[ask back]` no.",
+  "start": "2026-11-04T07:00",
+  "invites": true,
+  "steps": [
+    {
+      "event": "away",
+      "at": "0s"
+    },
+    {
+      "event": "back",
+      "at": "2h",
+      "expect": {
+        "action": "pick me up|pet"
+      }
+    },
+    {
+      "event": "away",
+      "at": "4h"
+    },
+    {
+      "event": "back",
+      "at": "280m",
+      "expect": {
+        "react": "!none",
+        "action": "unasked|none"
+      }
+    },
+    {
+      "event": "away",
+      "at": "6h"
+    },
+    {
+      "event": "back",
+      "at": "9h",
+      "expect": {
+        "action": "pick me up|pet"
+      }
+    }
+  ]
+}

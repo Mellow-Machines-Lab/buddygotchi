@@ -1,0 +1,15 @@
+{
+  "name": "Pokes a few seconds apart are each heard",
+  "area": "touch",
+  "case": "The person pokes Boop every four seconds. Each poke gets a friendly face and a word or a sound, and Boop's mood holds.",
+  "why": "Its word rested for 8 s in silence, so every second poke was mute (MomentRule.touchWord).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "poke", "at": "20s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "24s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "28s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "32s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "36s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "40s", "expect": {"react": "curious|surprised|amused|pleased|mischievous", "mood": "calm", "said": "some"}, "brain": {"react.face": "curious"}}
+  ]
+}

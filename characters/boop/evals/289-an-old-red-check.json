@@ -1,0 +1,19 @@
+{
+  "name": "A red check is old news once the agent has moved on",
+  "area": "checks",
+  "case": "The tests are red halfway through a long turn. Claude installs everything again, works on, and ends by saying what is done, with no new test run. That is no failure, and no gold either. A turn that ends right on its red check is one.",
+  "always": true,
+  "why": "TranscriptView: a red check speaks for the turn until the agent does more than look; MomentRule.finishTags: a check still red is partly",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "update all the packages"},
+    {"event": "edit", "at": "10s"},
+    {"event": "command", "at": "5m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "8m"},
+    {"event": "turn finished", "at": "18m", "message": "23 of 24 packages are up to date. React stays on 18: version 19 breaks the date picker.", "expect": {"move": "success|tilt", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "30m", "prompt": "now the date picker"},
+    {"event": "edit", "at": "30m10s"},
+    {"event": "command", "at": "36m", "topic": "tests", "failed": true},
+    {"event": "command", "at": "36m20s", "topic": "inspect"},
+    {"event": "turn finished", "at": "37m", "message": "Moved the date picker to the new version.", "expect": {"move": "failure"}}
+  ]
+}

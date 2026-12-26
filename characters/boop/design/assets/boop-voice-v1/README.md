@@ -66,8 +66,9 @@ root, `python3 characters/boop/tools/voicegen/record.py --tier 5 --dry-run`
 lists missing takes across all five tiers without spending credits.
 An empty list says the manifest has all the IDs. Check the scripts,
 audio hashes and active pack with
-`python3 -m unittest internal.characters.test_voice_sentences`.
+`python3 -m unittest discover -s characters/boop/tests/voice`.
 The build tool `voicegen.py` produces `voice/voice.bin`
 and `mac/takes.tsv` from this folder (characters/CHARACTER.md §8). Rerun
-voicegen after any change here. Update the board card with the matching
+voicegen after any change here, and commit `takes.tsv`. Git ignores
+`voice.bin`: the builds make it when it's missing or old. Update the board card with the matching
 `voice.bin` before testing a new version.

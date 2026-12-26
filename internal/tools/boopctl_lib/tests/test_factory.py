@@ -12,7 +12,6 @@ from boopctl_lib import factory  # noqa: E402
 from boopctl_lib.card import voice_version  # noqa: E402
 from boopctl_lib.common import REPO, VOICE_FILE  # noqa: E402
 from fake_board import FakeBoard  # noqa: E402
-from pack import needs_voice  # noqa: E402
 
 
 def good_ping() -> dict:
@@ -20,7 +19,6 @@ def good_ping() -> dict:
             "voice": voice_version(VOICE_FILE.read_bytes()), "ble": "adv", "name": "Boop-01DD", "heap_min": 75_000}
 
 
-@needs_voice
 class FactoryTests(unittest.TestCase):
     def run_on(self, ping: dict, auto: bool = True, answers: bool = True) -> tuple[int, list[str], FakeBoard]:
         board = FakeBoard.by_type({"dbg.ping": ping, "dbg.pattern": {}})

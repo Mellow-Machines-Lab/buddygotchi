@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 #include "app/device.h"
 
@@ -42,7 +43,12 @@ struct Card {
 };
 
 struct SimHal : app::Hal {
-  explicit SimHal(uint32_t bootId = 0) : boot(bootId) {}
+  // `speaks`: it will have a speaker, so it takes the Mac's speech as it
+  // comes. The device asks as it's made, before the speaker is there.
+  explicit SimHal(uint32_t bootId = 0, bool speaks = false)
+      : boot(bootId), ring(speaks ? voice::Stream::bytesFor() : 0) {
+    if (speaks) speech.attach(ring.data());
+  }
 
   uint32_t realMs() override {
     using namespace std::chrono;
@@ -122,6 +128,7 @@ struct SimHal : app::Hal {
   void stopEffects() override {
     if (speaker) speaker->stopEffects();
   }
+  voice::Stream* stream() override { return speech.ready() ? &speech : nullptr; }
   app::AudioOut audioOut() override { return speaker ? speaker->stats() : app::AudioOut{}; }
 
   // The card in the slot, if one is; `card` is dbg.ping's word for it.
@@ -154,6 +161,8 @@ struct SimHal : app::Hal {
   }
 
  private:
+  std::vector<uint8_t> ring;
+  voice::Stream speech;
   bool down = false, pressed = false;
   bool touched = false, booted = false;  // pressed since last looked at
   bool lifted = false;                   // let go since last looked at

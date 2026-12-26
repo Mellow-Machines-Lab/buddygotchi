@@ -1,16 +1,16 @@
 import Foundation
 
-/// One line of a pack's list of lines, such as `dreams.md` or `signs.md`:
+/// One line of a pack's list of lines, such as `sign-lines/dreams.md` or `sign-lines/everyday.md`:
 /// `- [failed long] Its words.`, the tags in brackets optional. It fits a
 /// moment that has every one of its tags.
 public struct TaggedLine: Equatable, Sendable {
     public var tags: [String]
     public var text: String
     /// The recorded sentence that says it, by its id, from a `take=…` in
-    /// its brackets (`- [aside win take=win.all-yours] Done! {what}, all
-    /// yours.`): never a tag, which a moment would have to have. Nil for a
+    /// its brackets (`- [remark fast take=win.quick] that was
+    /// fast`): never a tag, which a moment would have to have. Nil for a
     /// line no take says. The board plays it when its voice has it
-    /// (`Take.Part.sentence`).
+    /// (`Recording.Part.sentence`).
     public var take: String?
 
     public init(tags: [String], text: String, take: String? = nil) {

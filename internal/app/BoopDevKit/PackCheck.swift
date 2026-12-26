@@ -3,8 +3,8 @@ import Foundation
 import MellowHarness
 
 /// Checks a character pack the way the engine reads it
-/// (characters/CHARACTER.md), so a pack that passes plugs in: `boopdev
-/// check`, and a test for every pack in the repo. `problems` stop the pack
+/// (characters/CHARACTER.md): `boopdev check`, and a test of Boop's.
+/// `problems` stop the pack
 /// from working; `notes` are allowed, but worth knowing.
 public struct PackCheck {
     public var problems: [String] = []
@@ -16,7 +16,7 @@ public struct PackCheck {
             problems.append("\(error)")
             return
         }
-        // A file of the pack's: each pack stands alone (CHARACTER.md §6).
+        // A file of the pack's.
         func file(_ path: String) -> URL { directory.appendingPathComponent(path) }
         func has(_ path: String) -> Bool { FileManager.default.fileExists(atPath: file(path).path) }
 
@@ -24,14 +24,16 @@ public struct PackCheck {
         // the asks.
         do {
             let steering = try Steering(directory: directory.appendingPathComponent("steering"))
-            for mood in pack.lasting.map(\.id) where steering.files["mood/\(mood)"] == nil {
-                notes.append("steering/mood/\(mood).md is missing: \(mood) reads as \(pack.defaultMood)'s")
+            for mood in pack.lasting.map(\.id) where steering.files["moods/\(mood)"] == nil {
+                notes.append("steering/moods/\(mood).md is missing: \(mood) reads as \(pack.defaultMood)'s")
             }
+            // The page's templates: every field they name is one the page has.
+            do { _ = try Page.Templates(steering) } catch { problems.append("steering/\(error)") }
             // A soul is measured by its parts (`Soul`): its PERSONALITY, and
-            // its VOICE and EXAMPLES, which only the mind's page reads.
+            // its VOICE and EXAMPLES, which only the writer's page reads.
             let souls = steering.souls
-            for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) where path != Steering.soul && !path.hasPrefix(Soul.folder + "/") {
-                let budget = path == "replies" ? Steering.Budget.replies : path == "dreams" ? Steering.Budget.dreams
+            for (path, text) in steering.files.sorted(by: { $0.key < $1.key }) where path != Steering.soul && !path.hasPrefix(Soul.folder + "/") && !path.hasSuffix("/page-template") {
+                let budget = path == Steering.replySigns ? Steering.Budget.replies : path == Steering.dreamSigns ? Steering.Budget.dreams
                     : Steering.Budget.mood
                 if Steering.tokens(text) > budget { notes.append("steering/\(path).md is over its budget: \(Steering.tokens(text)) > \(budget) tokens") }
             }
@@ -43,7 +45,7 @@ public struct PackCheck {
                     notes.append("\(path)'s \(part) is over its budget: \(Steering.tokens(text)) > \(budget) tokens")
                 }
                 // Another soul stands in for the pack's own in the brief and
-                // the mind's page, so it has all that they read of it.
+                // the writer's page, so it has all that they read of it.
                 guard !soul.isDefault else { continue }
                 if soul.about.isEmpty { problems.append("\(path) has no about: in its front matter, the line onboarding and Settings show") }
                 if !soul.personality.hasPrefix("PERSONALITY\n") || !soul.personality.contains("At heart ") {
@@ -56,6 +58,11 @@ public struct PackCheck {
             problems.append("\(error)")
         }
 
+        // How a written line sounds, for a pack that has live speech.
+        if has("steering/" + VoiceCard.path) {
+            do { _ = try VoiceCard.load(steering: file("steering")) } catch { problems.append("steering/\(error)") }
+        }
+
         // Faces: what the firmware compiles in.
         if !has("firmware/src/render/make_face.cpp") { problems.append("firmware/src/render/make_face.cpp is missing") }
 
@@ -66,13 +73,15 @@ public struct PackCheck {
         case (true, true):
             let table = (try? String(contentsOf: file("mac/takes.tsv"), encoding: .utf8)) ?? ""
             let rows = table.split(separator: "\n").filter { !$0.hasPrefix("#") }
-            for (i, row) in rows.dropFirst().enumerated() where Take(parsing: row) == nil {
+            for (i, row) in rows.dropFirst().enumerated() where Recording(parsing: row) == nil {
                 problems.append("mac/takes.tsv: take \(i + 1) isn't id, text, part, meaning, kind, mood, finish and ms")
             }
             let card = (try? Data(contentsOf: file("voice/voice.bin"))) ?? Data()
             if rows.first.map(String.init) != Self.voiceFileVersion(card) {
                 problems.append("mac/takes.tsv is version \(rows.first ?? "none"), and voice/voice.bin \(Self.voiceFileVersion(card))")
             }
+            // Every line has a label that says when it's true.
+            problems += LabelledRecording.problems(in: pack).map { "steering/\($0)" }
         case (false, false): break
         }
 

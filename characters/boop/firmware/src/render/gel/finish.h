@@ -28,14 +28,9 @@ constexpr bool isFinishVariant(int variant) { return variant >= kFinishBase && v
 constexpr Finish finishOf(int variant) {
   return isFinishVariant(variant) ? Finish(variant - kFinishBase + 1) : Finish::kLittle;
 }
-// The size: by how long its turn ran (`turn`, the tier it reached), so
-// the more work, the bigger the party: small short of kLongTier (a
-// minute), medium to kBigTier (5 minutes) and big from there. With no turn
-// (render::kNoTurn: a finish that isn't a turn's, such as a level
-// reached), by the hold instead: once small, twice medium, three times or
-// more big. A sad mood's (`mood`, canonical) is small whatever else.
-constexpr int kLongTier = 1, kBigTier = 2;
-FinishSize finishSize(int loops, int turn, int mood);
+// The size, by its hold: once small, twice medium, three times or more big.
+// The Mac picks it, by the pack's rows (steering/finishes.md).
+FinishSize finishSize(int loops);
 // A finish's recipe: its length, its reveal (the fanfare, and where a
 // `say` starts) and its landings.
 const slime::Recipe& finishRecipe(Finish f);
@@ -48,14 +43,19 @@ struct FinishPose {
   int dx16 = 0, dy16 = 0, scale = 4096, squash = 0, lean = 0;
 };
 FinishPose finishPose(const Surface& s, Finish f, int ageMs, int revealMs);
+// `from` on its way to `to`, `part` of 4096.
+FinishPose mixPose(const FinishPose& from, const FinishPose& to, int part);
 // Where a finish scales the body about: the middle of where it stands.
 Point finishAnchor(const Surface& s);
 // What's drawn behind the body (the flood and its rays), and over it (the
 // trophy, confetti, sparkles), at the body's anchors.
 // `gift`: proud's bug beside its trophy.
 // At night, Gold Rush's flood is half as bright.
-void paintFinishBehind(Surface& s, Finish f, int ageMs, int revealMs, bool night = false);
-void paintFinishFront(Surface& s, Finish f, int ageMs, int revealMs, const rig::Anchors& at, int scale, bool gift);
+// Cut short, `left` of 4096 of it still shows: the flood drains, the rest
+// fades.
+void paintFinishBehind(Surface& s, Finish f, int ageMs, int revealMs, bool night = false, int left = 4096);
+void paintFinishFront(Surface& s, Finish f, int ageMs, int revealMs, const rig::Anchors& at, int scale, bool gift,
+                      int left = 4096);
 // The finish playing, if one is: which, how far into it and its reveal's
 // time (ms), and whether proud's bug comes too (Scenes::finishShow).
 struct FinishShow {
@@ -64,16 +64,27 @@ struct FinishShow {
   int ageMs = 0, revealMs = 0;
   bool gift = false;
 };
+// A finish something else took the screen from, as it was then, and how much
+// of it is `left`, of 4096: over kFinishCutMs Boop eases to where it now
+// stands and what's round it goes. GelFace sets it, the painter draws it.
+constexpr uint32_t kFinishCutMs = 200;
+struct FinishCut {
+  FinishShow was;
+  int left = 0;
+};
 // Whether a finish's trophy is over Boop's head now: it takes the top of
 // the screen, so the top line gives way while it's up.
 bool trophyShows(const FinishShow& show);
 // Whether a finish draws behind the body (paintFinishBehind), so the
 // frame is erased whole before it, not band by band with the body.
 constexpr bool drawsBehind(Finish f) { return f == Finish::kGoldRush; }
-// The rows from the top a finish covers whole at `ageMs` (Gold Rush's
-// flood, once it reaches every corner above the lane): erasing them first
-// would only be painted over.
-int finishCovers(const Surface& s, Finish f, int ageMs);
+// The rows a finish covers whole at `ageMs`, `left` of 4096 of it still
+// there (Gold Rush's flood, once it's wider than the screen): erasing them
+// first would only be painted over. None, 0 to 0.
+struct FinishRows {
+  int from = 0, to = 0;
+};
+FinishRows finishCovers(const Surface& s, Finish f, int ageMs, int left = 4096);
 // Whether a finish covers the screen, so the desk goes while it plays.
 constexpr bool takesOver(Finish f) { return f != Finish::kLittle && f != Finish::kConfetti; }
 }  // namespace render::gel

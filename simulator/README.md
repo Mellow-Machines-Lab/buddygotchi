@@ -1,8 +1,8 @@
 # Boop Simulator
 
-Updated 2026-12-20. A board with no board: the firmware's own code in a
+Updated 2026-12-23. A board with no board: the firmware's own code in a
 web page, for development, tests and demos, and, in a window of the Mac
-app's own, Boop's body on your screen for anyone without one. It's
+app's own, Boop's body on your screen in debug mode. It's
 Boop's only. Its page and core ship in Boop.app; nothing here is in the
 firmware.
 
@@ -25,21 +25,53 @@ the character's moves, faces and moments. The studio's board is this
 board). It is the studio's only server: with `--capture-dir DIR` it saves
 the review clips a pack's tools record, only from its own page, and closes
 an upload gone quiet for 15 s (`--upload-quiet SECONDS`);
-`--characters DIR` serves another folder of packs, and `--voice FILE` puts
-another voice file on the board's card than the chosen pack's.
+`--characters DIR` serves another folder as `/characters/`, and `--voice FILE` puts
+another voice file on the board's card than the character pack's.
 
-**On your screen.** In the Mac app the simulator is Boop's body for
-anyone without a board: a small board on the screen, the size a board is
-on a desk, over every app and Space, in every build of Boop.app.
-Onboarding offers it when there's no board ("No board? Put me on your
-screen"), and Settings' "On your screen" switches to it and back, with
-your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
+**On your screen.** In the Mac app the simulator can be Boop's
+body: a small board on the screen, the size a board is on a desk, over
+every app and Space. Every build of Boop.app has it. One setting shows or
+hides its place at the top of Settings ("On screen"):
+`offersSimulator` in `settings.json`. Unset, debug mode (`make dev`, or
+`--debug`) shows it and nobody else sees it, until
+`AppSettings.simulatorForEveryone` goes on. It runs
+with your real hooks and brain (`DeviceChooser`, in `app/BoopKit/DeviceLink/`).
 The choice is kept from launch to launch, and on the screen the app
 never uses Bluetooth. The same board messages pass through `BoardLink`.
-The Mac's window also receives a local list of the agents, for its own sounds. Boop looks at your
+Boop looks at your
 pointer from where it is on the screen (`Anchor.onScreen`), which moves
 with it. The browser's page and its USB socket are for the tools
 (`boopctl sim`, the studio, `Boop --headless --link usb:…`), not the app.
+
+**One Boop in every window.** The popover, onboarding and the pictures of
+the moods show this same build too. There is no second one.
+
+| Boop's body | What the popover shows |
+| --- | --- |
+| On the screen | That very Boop. Its page (`web/desk.html`) hands each picture it draws to the app, which draws it in both places |
+| A real board | A quiet board of its own (`web/quiet.html`), a mirror: no sound, no window, and all it tells the app is what it made of your mouse |
+| None: no board selected, or you disconnected it | That same quiet board, now Boop's body (`QuietBoard.live`, `MacLink`): the voice's card is in, it's heard, and it's on the app's link as a board is. With the window closed it runs on a timer, 30 passes a second while it plays and 4 while it waits |
+
+In the menu bar's window Boop stands on that window's own ground, so the
+page cuts it free of the board's black glass (`cutFree` in `web/live.js`),
+and a quiet board there is `bare`: the scene alone, with no top line, lane
+or agents' lights. What Boop says is on the sign in its hands, as on the
+board. A stroke or a glow that fades gets darker on the glass, and clearer
+in the window.
+
+**Your mouse is a finger on it.** The window's Boop takes a press, a drag
+and a hold as its board takes a finger, and reacts by itself. The app then
+counts it as a touch on the board, once (`Runtime.touchedInWindow`). A real
+board on the link plays it too, from the `touch` in its `state`: a number
+and what it was, such as `{"n":3,"as":"stroke"}`. A touch on the real board
+plays in the window the same way.
+
+- `web/live.js` hands the pictures over: two on their way at most, never
+  dropping the last, and none while no window of the app shows Boop.
+- `BoardPage` (`app/Boop/`) runs either page. `SlimeFeed` picks which one
+  the app's windows show.
+- WebKit slows a page whose window is covered to about 4 pictures a
+  second. `BoardPage` turns that off only while a picture is wanted.
 
 **Personal alerts (Mac trial).** Right-click Boop and choose **Settings…**,
 or open Settings from the menu bar. Under **Notifications**, click **Manage**
@@ -62,18 +94,13 @@ Mail filters the Inbox for recent unread messages, excluding junk and
 deleted items. Only numeric IDs return to Boop. A restart or pause
 resets the silent baseline. To test delivery, wait for the first scan,
 send yourself a message and leave it unread for a full check.
-The mail line swears only in a soul that does (Menace).
 
-Meeting, invitation, cancellation and timed reminder signs open Calendar
-or Reminders. The morning briefing opens **Today**. The Mac window reads a
-rolling 14-day schedule, refreshes after store changes and checks once per
-minute as a fallback. The page sees only the current sign. No meeting or
-task enters the agent roster or device link.
-
-All six signs share a single two-note ding with the
-[Windows companion](windows/README.md). Turn off **Speak short alerts**
-to keep the ding alone. Quiet and mute silence both sounds. The Mac waits
-up to 2.4 seconds for a busy speaker and drops interrupted playback.
+An alert on this window is what it is on a board: Boop acts it out
+(`Runtime.alertTold`), with no card or band, and no title reaches the page.
+With the window put away it's the card under the menu-bar icon. The Mac
+reads a rolling 14-day schedule, refreshes after store changes and checks
+once per minute as a fallback. The band with its ding and recorded lines
+(`web/crew-agenda.js`) is the [Windows companion](windows/README.md)'s.
 
 **Agents.** The window shows the board's own firmware and nothing drawn
 over it, so it looks and answers as a board does: the top line names the
@@ -84,36 +111,11 @@ front one marked, and
 goes to the board. The Mac decides the front agent (`Core.watched`), as
 for a board. A direct "What are you doing?" is about the front agent when
 listening began; named projects and questions about all the agents keep
-their own scope. The local status sign never sends speech or
-instructions to an agent.
+their own scope.
 
-The Mac also sends the page a local list of the agents
-(`Core.crew(at:)`, `Runtime.onCrew`, to the local WebKit page only).
-`web/crew.js` keeps only what the Mac's own sounds and the agenda sign
-need from it and from the board's state lines; it draws nothing.
-The optional `feelings` snapshot supplies ten local weights and, only with an
-active Lively profile, a temperament, which bias the work voices' takes.
-None of these fields change USB.
-
-Work makes no sound of its own in the Mac window: no typing or ticking.
-Sustained work can speak (`web/crew-voices.js`), for the front agent
-only. A first line is due after 12–21 seconds in work mode, then every
-42–75 seconds, with at least 10–16 seconds between lines.
-
-The Mac picks a local category from tool and topic tags, a status hint,
-plan mode, recent activity in this turn and the thread title. Tests,
-builds and deploys require a running tagged call. Other categories are
-coding, designing, researching, writing, reading, planning and analyzing.
-Unclear work uses general lines. Chat and display-only recovered sessions
-get no work speech. Edits and execution enter work immediately. A turn
-with only research or similar lookup tools enters work after a minute.
-The category describes an activity, never a measured completion percentage.
-All playback is local. No conversation or title is sent for synthesis.
-
-The lines stop for a request, the list open, listening, a call, a card or a
-show, sleep, Boop face down, 90 seconds without input, Quiet and mute.
-Speech, reactions and alerts have priority, and a touch interrupts a
-line. See G14, G16 and G27a in `internal/TESTPASS.md`.
+Work makes no typing or ticking sound. The short lines Boop says while the
+front agent works come down the link as speech, as they do to a real board
+(`Runtime+Work.swift`, `WorkLines`).
 
 The names come from the session titles supplied to the Mac. The Mac
 checks active Codex and linked Claude Desktop titles once a second;
@@ -159,9 +161,8 @@ body on the screen and offers none.
 **The core** (`core/`) is the firmware's portable code (`render/`, `app/`
 and `voice/`) and LinkKit's device library, with a stand-in for the
 hardware (`sim_hal.h`), on the firmware's hosted board
-(`firmware/src/board/hosted/`), a board with no hardware of its own,
-which the Mac's mirror of the board runs too
-([characters/CHARACTER.md](../characters/CHARACTER.md) §9). It takes USB's messages as the firmware's loop
+(`firmware/src/board/hosted/`), a board with no hardware of its own.
+It takes USB's messages as the firmware's loop
 does: in order, with a `dbg.*` message ending the batch, so the messages
 after it wait for the next pass. Both builds run the same `Board` (`board.h`), so
 they show the same board: the hosted board itself (`hosted()`: its USB,
@@ -173,7 +174,7 @@ the gel's motion layer off with `{"t":"dbg.motion","rule":"face","on":false}`.
 
 | Build | By | Runs | For |
 | --- | --- | --- | --- |
-| `boop-sim.wasm` | `web/build.sh` (Emscripten), on `firmware/tools/wasm.sh`, which builds the mirror's too from the sources `firmware/platformio.ini`'s `[hosted]` lists for the native env | In the page, which calls it for each pass of the board's loop and each chunk of sound | The page, here and embedded in a site |
+| `boop-sim.wasm` | `web/build.sh` (Emscripten), on `firmware/tools/wasm.sh`, from the sources `firmware/platformio.ini`'s `[hosted]` lists for the native env | In the page, which calls it for each pass of the board's loop and each chunk of sound | The page, here and embedded in a site, and every Boop the Mac app shows |
 | `firmware/.pio/build/native/program --live` | PlatformIO's `native` env (`firmware/tools/pio.sh run -e native`) | A process in real time, its USB a serial port, with nobody looking at it | Tests, `boopctl` and CI, with no browser |
 | `firmware/.pio/build/native/program` | The same | Frozen at 0, moved only by `dbg.*` messages | `boopctl sim` and the golden pictures ([internal/VERIFICATION.md](../internal/VERIFICATION.md) L1) |
 
@@ -193,13 +194,13 @@ and `tests/test_parity.py` fails when one is added and not listed:
 | Part | The board's | In the simulator |
 | --- | --- | --- |
 | Screen | `nativeSize`, `allocateSurface`, `releaseSurface`, `quickerCopy`: the panel, its frames in PSRAM, and a quicker copy of the gel's material there | The face's panel: 502×410, the AMOLED's, its corners rounded as the AMOLED's are and transparent, since the panel shows nothing there. Every pixel is the firmware's; the page draws nothing on it |
-| Touch | `touch`, `touchLifted`, `touchLifts`: the touch chip, through its calibration (`touchRaw`, `setTouchCal`, `touchCal`), which nothing here needs | The pointer on the screen: a touch on Boop's body is a poke, as on the boards, and letting go is a lift, which ends the touch at once, as the AMOLED's touch chip reports one, and a drag or a wiggle another touch (a stroke however quick, a tickle, a boop on the nose). One off the body is the screen's: a drag there is a swipe between agents, and a click nothing. Held still a second on the needs-you screen, it dismisses it; held on the gel's face, it leans in, and dozes past 5 s. A click or a drag answers an invite as a tap or a stroke does on the board (firmware/README.md, The invite). On the gel, dragged up from the strip, it pulls out the agents' drawer, a drag on its rows scrolls them, and a click on a row picks it. The board sees a press however soon it's let go, since a click is over sooner than it looks |
+| Touch | `touch`, `touchLifted`, `touchLifts`: the touch chip, and its raw reading (`touchRaw`), which nothing here needs | The pointer on the screen: a touch on Boop's body is a poke, as on the boards, and letting go is a lift, which ends the touch at once, as the AMOLED's touch chip reports one, and a drag or a wiggle another touch (a stroke however quick, a tickle, a boop on the nose). One off the body is the screen's: a drag there is a swipe between agents, and a click nothing. Held still a second on the needs-you screen, it dismisses it; held on the gel's face, it leans in, and dozes past 5 s. A click or a drag answers an invite as a tap or a stroke does on the board (firmware/README.md, The invite). On the gel, dragged up from the strip, it pulls out the agents' drawer, a drag on its rows scrolls them, and a click on a row picks it. The board sees a press however soon it's let go, since a click is over sooner than it looks |
 | BOOT | `bootDown`: the pin | The button under the screen, or Space, and on your screen the button on the case's side; hold it to talk |
 | Motion | `motion`: the QMI8658 | The same readings, lying flat on the desk from power-on, played by the page's `Hand` for each move: with `motion`, buttons that move the board as it feels it (Shake, Pick up and Put down, Thump, Face down and Face up), and on your screen your hand on its case. No move leans it: it always lies level, so the gel never sloshes to a side as it does on a board held at an angle |
 | Sound | `say`, `hush`, `effect`, `stopEffects`, `audioOut`, `ampOn`: the DAC and its amp | The firmware's own samples (`app/sound.h`, the code the boards' sound task runs), at the pace a DAC plays them. A browser plays nothing until a click, so the first touch of the board, its screen or BOOT, turns it on, as Sound on does; once Sound on or off is clicked, that's the choice |
-| Speech | `stream`: the ring the Mac's speech plays from (LinkKit's stream on channel "voice") | None: the simulator's hello names no stream, so the Mac speaks Boop's made-up lines itself, as it does with an older board |
+| Speech | `stream`: the ring the Mac's speech plays from (LinkKit's stream on channel "voice") | The same ring, where the simulator has a speaker (the web build and the live one): its hello names the stream, and the speech plays with the mouth moving, as on the board. The frozen one for tests has no speaker and names none |
 | Backlight | `setBacklight` | The screen dims as the firmware dims it |
-| Card | `cardState`, `copyBegin`, `copyAppend`, `copyEnd`: the microSD | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the chosen character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
+| Card | `cardState`, `copyBegin`, `copyAppend`, `copyEnd`: the microSD | A voice file: the page fetches one (`voice="…"`), and it can be ejected and put back. On the Mac, the character pack's voice file (its `voice/voice.bin`), or with `BOOP_SIM_CARD=DIR` a folder that is the card, where `dbg.card` copies a voice file as on a board |
 | Power, reset | `bootId`, `resetReason` | Power off and Reset, each power-on a new boot, its reason always `power`. The card stays in its slot through both |
 | Clock | `realMs` | The Mac's clock. The page runs the board's loop every 4 ms, or at the `pace` it's given (33 ms on your screen, a board's 30 frames a second), on a timer of a worker's when it must keep time hidden (`awake`) |
 | Who it is | `deviceId`, `fwVersion`, `gitSha`, `boardName`: its Bluetooth address, its build's version and commit, and which board it is | `b00p-0000` (or `board-id`), `sim` for both versions, and no board's name: it's built with the app that carries it, which offers it no firmware and shows its own version alone |
@@ -270,18 +271,18 @@ Mac app plays, and the app can't run in a browser, so the page plays a
 **recording** of it: every message the app sent the board, with when,
 so the firmware in the page does what it did, with no app behind it.
 The screen is still the firmware's own drawing, and you can still poke
-it. The page opens at `http://127.0.0.1:8206/?demo=boop/finishes` (the
+it. The page opens at `http://127.0.0.1:8206/?demo=finishes` (the
 pack, then the name), and `?demos=all` plays every one, one after
 another, with a list to jump to one.
 
 `tools/demos.py` (`make demo`) does it all: it asks which demo and where,
 lists them, plays them and records them. A recording is checked in beside
-its script, `characters/PACK/demo/recordings/NAME.json`. It's made by
+its script, `characters/boop/demo/recordings/NAME.json`. It's made by
 playing the script through the real headless app
 (`Boop --headless --demo SCRIPT --record FILE`) with the Mac build's board
 as its device, and takes as
 long as the demo runs; `make -C internal demos` records several at once.
-To play, `demos.py` lays the recording out in `web/dist/demo/PACK/`, with
+To play, `demos.py` lays the recording out in `web/dist/demo/`, with
 `NAME-voice.bin`, a voice file with only the takes it says, cut from the
 pack's voice then (`tools/voice_subset.py`: about 70 KB for a minute's
 demo, where the whole voice is 5 MB).
@@ -442,12 +443,9 @@ make -C internal sim-test
   board has its own socket and no default one, all removed at the end; a
   cable whose socket is live stops the server and takes back the sockets
   it made; and a cable needs a name and a socket of its own.
-- **The Mac window's own sounds.** After the web build, run
-  `node --test simulator/tests/crew*.test.mjs` from the repository root.
-  `crew.test.mjs` checks that the work voices follow only the front agent
-  while it works, and listening;
-  `crew-voices.test.mjs` the work bank; `crew-agenda.test.mjs` the agenda
-  sign.
+- **`tests/crew-agenda.test.mjs`**, the Windows companion's alert band. The
+  lines said while an agent works are the Mac's, on every body
+  (`WorkLinesTests`).
 - **`tests/web.test.mjs`**, the WebAssembly build under Node, driven as
   the page drives it: hello and drawing, the face's panel, a touch
   that's a poke however soon it lifts, BOOT held as talking, a new boot, a
@@ -477,7 +475,12 @@ make -C internal sim-test
   feel (`motion_gesture.h`) has a move of `Hand` for it. `make -C internal
   mirror` runs it too.
 
-The sound and card tests need the chosen pack to have a voice file, and skip without one.
+- **`tests/live.test.mjs`**, the Boop in the app's own windows, on the real
+  core with a clock the test moves: it draws only while shown, at the
+  board's pace on any display, and starts settled; a slow window never
+  misses the last picture; and a mirror makes no sound, while Boop's body
+  is heard, says what ended, and stops when a board comes. `make -C
+  internal mirror` runs it too.
 
 The page's core is held to the Mac build's pixels by `make -C internal
 mirror` ([internal/VERIFICATION.md](../internal/VERIFICATION.md) L1), and

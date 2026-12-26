@@ -13,8 +13,7 @@ final class SignalSourcesTests: XCTestCase {
     // MARK: The app in front
 
     /// A few apps by bundle id for each category, families by prefix,
-    /// the category an app declares, and `other` for the rest, browsers
-    /// included.
+    /// the category an app declares, and `other` for the rest.
     func testTheCategoryTable() {
         let c = FrontAppSource.category
         let want: [String: [String]] = [
@@ -36,6 +35,8 @@ final class SignalSourcesTests: XCTestCase {
             "mail": ["com.apple.mail", "com.microsoft.Outlook", "com.mimestream.Mimestream"],
             "calendar": ["com.apple.iCal", "com.flexibits.fantastical2.mac", "com.cron.electron"],
             "learning": ["net.ankiweb.dtop"],
+            "agents": ["com.anthropic.claudefordesktop", "com.openai.codex", "com.openai.chat"],
+            "browser": ["com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "company.thebrowser.Browser"],
         ]
         XCTAssertEqual(Set(want.keys), Set(FrontAppSource.kinds.keys))
         for (category, bundles) in want {
@@ -48,9 +49,9 @@ final class SignalSourcesTests: XCTestCase {
         XCTAssertEqual(c("com.blackmagic-design.DaVinciResolve", "public.app-category.video"), "design")
         XCTAssertEqual(c("com.colliderli.iina", "public.app-category.video"), "video", "a player by the table")
         XCTAssertEqual(c("com.1password.1password", "public.app-category.developer-tools"), "other")
-        XCTAssertEqual(c("com.anthropic.claudefordesktop", "public.app-category.developer-tools"), "other")
-        XCTAssertEqual(c("com.apple.Safari", "public.app-category.productivity"), "other", "a browser, whatever the tab")
-        XCTAssertEqual(c("com.apple.Safari", "public.app-category.games"), "other", "the table first")
+        XCTAssertEqual(c("com.anthropic.claudefordesktop", "public.app-category.developer-tools"), "agents", "not code")
+        XCTAssertEqual(c("com.apple.Safari", "public.app-category.productivity"), "browser", "whatever the tab")
+        XCTAssertEqual(c("com.apple.Safari", "public.app-category.games"), "browser", "the table first")
         // Then what it declares.
         let declared: [String: String] = [
             "developer-tools": "code", "games": "game", "board-games": "game", "video": "other",
@@ -134,9 +135,9 @@ final class SignalSourcesTests: XCTestCase {
     /// was. All small. Focus takes your work's categories only.
     func testTheLabelsPerCategory() throws {
         let groups: [FrontAppSource.Group: Set<String>] = [
-            .work: ["code", "terminal", "writing", "design", "numbers"],
+            .work: ["code", "terminal", "writing", "design", "numbers", "agents"],
             .distraction: ["video", "social", "game"],
-            .neither: ["photos", "music", "chat", "meeting", "mail", "calendar", "learning"],
+            .neither: ["photos", "music", "chat", "meeting", "mail", "calendar", "learning", "browser"],
         ]
         XCTAssertEqual(groups.values.reduce(Set()) { $0.union($1) }, Set(FrontAppSource.kinds.keys))
         for (group, categories) in groups {
@@ -246,13 +247,13 @@ final class SignalSourcesTests: XCTestCase {
         let focus = try reading()
         XCTAssertEqual(focus.facts["category"], .string(FrontAppSource.Group.work.rawValue))
         XCTAssertEqual(focus.since, t0 + 30 * second)
-        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/signs.md")
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/everyday.md")
         let pack = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
-        let seen = Noticings.Seen(.open(since: focus.since), name: "focus", phase: .start, labels: try XCTUnwrap(focus.labels(of: "focus")),
+        let seen = NoticingRules.Seen(.open(since: focus.since), name: "focus", phase: .start, labels: try XCTUnwrap(focus.labels(of: "focus")),
                                   facts: focus.facts, at: focus.since + 61 * minute)
-        let lines = Noticings.lines(pack, seen, .long, n: nil, used: [])
+        let lines = NoticingRules.lines(pack, seen, .long, n: nil, used: [])
         XCTAssertFalse(lines.isEmpty)
-        for line in lines { XCTAssertEqual(pack.first { $0.text == line.row }?.tags, [Noticings.fact, "focus", "long"], line.row) }
+        for line in lines { XCTAssertEqual(pack.first { $0.text == line.row }?.tags, [NoticingRules.fact, "focus", "long"], line.row) }
         let start = try XCTUnwrap(Signal.Report("focus", phase: .start, facts: focus.facts))
         XCTAssertEqual(EventLine.sentence(start), "You settled into your work.")
     }
@@ -372,11 +373,11 @@ final class SignalSourcesTests: XCTestCase {
         let at = Feelings.moment(nil, standing: s, at: t0 + 61 * minute), before = Feelings.moment(nil, standing: s, at: t0 + 59 * minute)
         let state = Feelings.State()
         for ask in [Actions.pet.id, Actions.pickUp.id] {
-            XCTAssertGreaterThan(Feelings.askScores(state, at: at)[ask]!, Feelings.askScores(state, at: before)[ask]!, ask)
+            XCTAssertGreaterThan(CharacterPack.active.feelings.askScores(state, at: at)[ask]!, CharacterPack.active.feelings.askScores(state, at: before)[ask]!, ask)
         }
         // The noticing sees what's open with its labels for its facts.
         let checkIn = Event(at: t0 + 90 * minute, source: .clock, type: .checkIn, specificType: "check_in")
-        let seen = Noticings.seen(at: checkIn, log: Transcript.log().view(now: checkIn.at), open: ["app": social], running: [:],
+        let seen = NoticingRules.seen(at: checkIn, log: Transcript.log().view(now: checkIn.at), open: ["app": social], running: [:],
                                   time: utc)
         XCTAssertEqual(seen.first?.labels.sort, .distraction)
     }
@@ -400,6 +401,14 @@ final class SignalSourcesTests: XCTestCase {
             + "\"ApplicationType\"=\"Foreground\"\n\"BundleIdentifierLowerCase\"=\"com.apple.mobilesms\"\n\"Version\"=\"1\"\n"
         XCTAssertEqual(BadgesSource.badges(two, of: ["com.apple.mail", "com.apple.MobileSMS", "com.hnc.Discord"]),
                        ["com.apple.mail": 3, "com.apple.MobileSMS": 0], "Discord isn't running")
+    }
+
+    /// Lark counts as Messages does, badge and category both.
+    func testLarkIsAMessageApp() {
+        let lark = "com.larksuite.larkApp"
+        XCTAssertTrue(BadgesSource.apps.contains(lark))
+        XCTAssertEqual(BadgesSource.badges("\"BundleIdentifierLowerCase\"=\"com.larksuite.larkapp\"\n\"StatusLabel\"={ \"label\"=\"3\" }", of: [lark]), [lark: 3])
+        XCTAssertEqual(FrontAppSource.category(bundle: lark), "chat")
     }
 
     /// A rise is new messages, summed across apps; a fall is you reading;

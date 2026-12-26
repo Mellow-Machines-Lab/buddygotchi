@@ -4,8 +4,8 @@
 // nothing else: the screen stays clear. It goes once it has lingered
 // (app/behaviour.h), dropping away. A celebration's gold has the sign and
 // the panel's rim glowing gold too.
-// Integer, and a function of what's shown alone, so the board, the
-// simulator and the Mac's mirror draw the same frame.
+// Integer, and a function of what's shown alone, so the board and the
+// simulator draw the same frame.
 #pragma once
 #include "render/face.h"
 #include "render/gel/low_sign.h"

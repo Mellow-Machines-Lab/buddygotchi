@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a30);--ink:light-dark(#10223f,#e9f0fb);--soft:light-dark(#51617c,#a4b5d0);--field:light-dark(#e3eefc,#152743);--line:light-dark(#c9d8ec,#2a3f61);--deep:#143a78;--go:light-dark(#0f63d6,#64adff);--goink:light-dark(#fff,#08182f);--no:light-dark(#a63f2c,#f39a84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,5vw,60px) max(5vw,16px)}
+.in{max-width:1040px;margin:auto}
+header{background:var(--deep);color:#fff}
+h1{font-size:clamp(32px,5.4vw,50px);line-height:1.08;margin:0 0 16px;font-weight:800;max-width:17em;text-wrap:balance}
+h2{font-size:clamp(25px,3.4vw,33px);line-height:1.15;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:64ch}
+header p{color:#d8e6fb}.note{font-size:15px;margin:0}
+article{border-top:1px solid var(--line);padding-block:clamp(30px,5vw,56px)}
+article:first-child{border:0;padding-top:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0;max-width:780px}
+figure{margin:0}.pair img{width:100%;height:auto;display:block;border-radius:18px}
+figcaption{font-size:15px;color:var(--soft);padding-top:8px}
+figcaption b{color:var(--ink)}
+.quotes{list-style:none;padding:0;margin:18px 0;display:grid;gap:8px}
+.quotes li{background:var(--field);border-radius:14px;padding:11px 16px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.quotes span{color:var(--soft);font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px 32px;margin:22px 0 6px}
+.facts p{margin:0;font-size:16px}
+details{margin:14px 0}summary{cursor:pointer;color:var(--go);font-weight:700;min-height:44px;display:flex;align-items:center}
+pre{background:var(--field);border-radius:14px;padding:14px 16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace;margin:0}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+button{font:700 16px/1 inherit;font-family:inherit;min-height:46px;padding:0 22px;border-radius:23px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.yes[aria-pressed=true],#done{background:var(--go);border-color:var(--go);color:var(--goink)}
+.nope[aria-pressed=true]{background:var(--no);border-color:var(--no);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.pick input{flex:1 1 240px;font:16px inherit;font-family:inherit;min-height:46px;border-radius:23px;border:2px solid var(--line);background:transparent;color:var(--ink);padding:0 18px}
+.pick input::placeholder{color:var(--soft)}
+.rest{background:var(--field)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:26px 44px}
+.cols p{font-size:16px}
+#sum{list-style:none;padding:0;margin:0 0 20px}
+#sum li{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:6px 18px;flex-wrap:wrap;justify-content:space-between}
+#sum b{font-weight:700}#sum span{color:var(--soft)}
+.text{background:var(--field);border-radius:18px;padding:22px;font-size:20px;font-weight:700;min-height:120px;display:flex;align-items:center;margin:0}
+#say{margin:14px 0 0;color:var(--soft);font-size:16px}
+@media(max-width:480px){.pair{gap:8px}.pair img{border-radius:12px}}
+</style></head><body>
+<header class="band"><div class="in" id="top"></div></header>
+<main class="band"><div class="in" id="cards"></div></main>
+<section class="band rest" id="rest"><div class="in cols"></div></section>
+<section class="band" id="end"><div class="in"><h2 id="count">Nothing chosen yet</h2>
+<ul id="sum"></ul>
+<div class="pick"><button id="done" disabled>These are my choices</button><button id="copy">Copy them as text</button></div>
+<p id="say" role="status">Your choices are kept as you make them.</p></div></section>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+{
+// The findings are data: every word of them goes in as text, never as HTML.
+const F=JSON.parse(document.getElementById('data').textContent),P={},$=i=>document.getElementById(i);
+const el=(tag,text,props)=>Object.assign(document.createElement(tag),text==null?{}:{textContent:text},props);
+const add=(to,...kids)=>{to.append(...kids.filter(Boolean));return to};
+const paras=t=>[].concat(t).map(x=>el('p',x));
+const FAIL='I could not save this here. Copy your choices as text and paste them in the thread.';
+let db=null,sent=false;
+add($('top'),el('h1',F.title),...paras(F.intro),F.note&&el('p',F.note,{className:'note'}));
+for(const c of F.cards){
+  const a=add(el('article'),el('h2',c.title),...paras(c.story));a.dataset.id=c.id;
+  if(c.quotes)a.append(add(el('ul',null,{className:'quotes'}),...c.quotes.map(q=>add(el('li',q[0]),el('span',q[1])))));
+  if(c.pair)a.append(add(el('div',null,{className:'pair'}),...c.pair.map(s=>add(el('figure'),
+    s.image?el('img',null,{src:s.image,alt:s.alt||s.caption}):el('p',s.text,{className:'text'}),
+    add(el('figcaption'),el('b',s.label+' '),s.caption)))));
+  add(a,...paras(c.fix||[]));
+  a.append(add(el('div',null,{className:'facts'}),...[['What I tried. ',c.tried],['What else moves. ',c.moves],['What stays. ',c.stays]].map(([b,t])=>add(el('p'),el('b',b),t))));
+  a.append(add(el('details'),el('summary','The exact change'),el('pre',c.change)));
+  if(c.differs)a.append(add(el('details'),el('summary','Everything Boop does differently in the test scenarios'),el('pre',c.differs)));
+  const y=el('button','Accept',{className:'yes'}),n=el('button','Reject',{className:'nope'}),i=el('input',null,{placeholder:"Or say how you'd change it"});
+  i.setAttribute('aria-label','A note on this change');
+  y.onclick=()=>put(c.id,{pick:'accept'});n.onclick=()=>put(c.id,{pick:'reject'});i.onchange=()=>put(c.id,{note:i.value.trim()});
+  a.append(add(el('div',null,{className:'pick'}),y,n,i));$('cards').append(a);
+}
+for(const r of F.rest||[])$('rest').firstElementChild.append(add(el('div'),el('h3',r.title),...paras(r.text)));
+if(!(F.rest||[]).length)$('rest').remove();
+if(!F.cards.length){$('cards').parentElement.remove();$('end').remove()}
+function draw(){
+  let yes=0,no=0;$('sum').textContent='';
+  for(const c of F.cards){const p=P[c.id]||{},a=document.querySelector(`[data-id="${c.id}"]`),i=a.querySelector('input');
+    a.querySelector('.yes').setAttribute('aria-pressed',p.pick==='accept');a.querySelector('.nope').setAttribute('aria-pressed',p.pick==='reject');
+    if(document.activeElement!==i)i.value=p.note||'';
+    if(p.pick==='accept')yes++;if(p.pick==='reject')no++;
+    $('sum').append(add(el('li'),el('b',c.short||c.title),el('span',(p.pick==='accept'?'Accepted. '+c.kind:p.pick==='reject'?'Rejected':'Not chosen')+(p.note?'. “'+p.note+'”':''))))}
+  const left=F.cards.length-yes-no;$('count').textContent=yes+no?`${yes} to make, ${no} to drop${left?`, ${left} to choose`:''}`:'Nothing chosen yet';
+  $('done').disabled=!!left||sent;
+}
+async function save(path,v){if(!db)return false;try{await db.doc(path).set(v);return true}catch(e){return false}}
+async function put(id,v){P[id]={...P[id],...v};sent=false;draw();
+  const ok=await save('choices/'+id,{pick:P[id].pick||null,note:P[id].note||'',at:new Date().toISOString()});
+  $('say').textContent=ok?'Saved.':FAIL}
+$('done').onclick=async()=>{sent=await save('run/final',{final:true,at:new Date().toISOString()});draw();
+  $('say').textContent=sent?'Saved. Now say “apply” in the thread, and only what you accepted is made.':FAIL};
+$('copy').onclick=async()=>{const t=F.cards.map(c=>`${c.id}: ${P[c.id]?.pick||'not chosen'}${P[c.id]?.note?' ('+P[c.id].note+')':''}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('say').textContent='Copied.'}catch(e){$('say').textContent=t}};
+if(F.cards.length){draw();
+(async()=>{db=await window.claude?.use?.('db');if(!db)return;
+  db.collection('choices').onSnapshot(s=>{for(const d of s.docs)if(F.cards.some(c=>c.id===d.id))P[d.id]={...d.data()};draw()},()=>{})})()}
+}
+</script></body></html>

@@ -1,0 +1,16 @@
+{
+  "name": "Asked how far it is, Boop never answers with an old check",
+  "area": "talk",
+  "case": "Claude's tests passed early in a turn that goes on. Is it finished, is it stuck, did it finish: each gets how long it has worked, or its to-do list once it has one. Only asked how it came out does Boop show the check.",
+  "why": "StatusReply: a check answers only an outcome question while an agent works",
+  "steps": [
+    {"event": "turn started", "at": "0s"},
+    {"event": "command", "at": "1m", "topic": "tests"},
+    {"event": "said", "at": "4m10s", "words": "is it finished?", "expect": {"move": "status", "sign": "4 min in"}},
+    {"event": "said", "at": "5m10s", "words": "is it stuck?", "expect": {"move": "status", "sign": "5 min in"}},
+    {"event": "said", "at": "6m10s", "words": "did claude finish?", "expect": {"move": "status", "sign": "6 min in"}},
+    {"event": "said", "at": "7m10s", "words": "did the tests pass?", "expect": {"move": "status", "sign": "tests passed"}},
+    {"event": "to-do list", "at": "8m", "todos": "3/7"},
+    {"event": "said", "at": "8m30s", "words": "how much longer?", "expect": {"move": "status", "sign": "3/7 done"}}
+  ]
+}

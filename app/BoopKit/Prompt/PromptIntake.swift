@@ -10,8 +10,8 @@ public enum PromptIntake {
         case prompt(String), message(String)
     }
 
-    /// A labeler's answer for a text, from that text's own lists: what
-    /// the tools, tests and evals give.
+    /// Labels given with a text, from that text's own lists: a demo's
+    /// script, the tools, the tests and the evals give them. The app has none.
     public enum Labels: Equatable, Sendable {
         case prompt(PromptReading.Labels), message(MessageReading.Labels)
 
@@ -65,25 +65,6 @@ public enum PromptIntake {
         switch text {
         case .prompt(let prompt): .prompt(PromptReading(text: prompt, names: names, labels: labels?.prompt))
         case .message(let message): .message(MessageReading(text: message, labels: labels?.message))
-        }
-    }
-
-    /// The same, labelled by `labeler` if there is one: as the app hears it.
-    public static func heard(_ text: Text, names: [String], labeler: (any PromptLabeler)?) async -> Heard {
-        switch text {
-        case .prompt(let prompt): .prompt(await PromptReading(text: prompt, names: names, labeler: labeler))
-        case .message(let message): .message(await MessageReading(text: message, labeler: labeler))
-        }
-    }
-
-    /// Reads `text` and hands on its reading: at once with no labeler,
-    /// else on `home` once the labeler answers or gives up.
-    static func read(_ text: Text, names: [String], labeler: (any PromptLabeler)?, home: DispatchQueue,
-                     deliver: @escaping @Sendable (Heard) -> Void) {
-        guard let labeler else { return deliver(heard(text, names: names)) }
-        Task {
-            let reading = await heard(text, names: names, labeler: labeler)
-            home.async { deliver(reading) }
         }
     }
 }

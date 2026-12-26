@@ -35,8 +35,8 @@
 // stroke it never stands still, but passes across the place as a finger
 // would (the pass), so it reads as "stroke here". A late touch (kLate)
 // brings it back, pleased, into the payoff. A function of the InviteShow,
-// the body's anchors and its hands alone, so the board, the simulator and
-// the Mac's mirror draw the same.
+// the body's anchors and its hands alone, so the board and the
+// simulator draw the same.
 #pragma once
 #include <cstdint>
 

@@ -39,7 +39,7 @@ def pinned_shots(path: Path) -> set[str]:
     """The shots of a scenario that `sim` compares with a golden. The set
     is frozen small while the gel's pictures are redesigned, so only a shot
     marked "pin": true is; the rest are still taken, for a person to look
-    at, the mirror and the board."""
+    at, the Mac app's Boop and the board."""
     shots = set()
     for raw in path.read_text().splitlines():
         if raw.strip() and not raw.lstrip().startswith("//"):

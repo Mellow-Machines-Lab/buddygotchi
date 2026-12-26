@@ -1,0 +1,13 @@
+{
+  "name": "Proud lets go at the second red in a row",
+  "area": "checks",
+  "case": "Boop is proud. One failed test doesn't touch that. The second in a row does, as it does to any good mood.",
+  "always": true,
+  "why": "MoodRules: checkFailedAgain ends proud, as it ends happy and calm",
+  "mood": "proud",
+  "steps": [
+    {"event": "turn started", "at": "0s"},
+    {"event": "command", "at": "1m", "topic": "tests", "failed": true, "expect": {"mood": "proud"}},
+    {"event": "command", "at": "2m", "topic": "tests", "failed": true, "expect": {"mood": "!proud|happy"}}
+  ]
+}

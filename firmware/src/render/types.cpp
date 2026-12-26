@@ -33,6 +33,13 @@ const char* stateName(SceneState s) {
   return kStateNames[int(s) < int(SceneState::kCount) ? int(s) : 0];
 }
 
+bool gestureFromName(const char* name, Gesture& g) {
+  for (int i = 0; i < int(Gesture::kCount); ++i) {
+    if (!std::strcmp(name, kGestureNames[i])) return g = Gesture(i), true;
+  }
+  return false;
+}
+
 const char* gestureName(Gesture g) { return int(g) < int(Gesture::kCount) ? kGestureNames[int(g)] : "handoff"; }
 
 bool isMoment(SceneState s) {
@@ -76,7 +83,7 @@ namespace {
 constexpr const char* kAttnKinds[] = {nullptr, "approve", "question", "plan"};
 constexpr const char* kChats[] = {nullptr, "chat_lean", "chat_wondering", "chat_waiting", "chat_bored"};
 static_assert(sizeof kChats / sizeof kChats[0] == 5, "a name for every stage");
-}
+}  // namespace
 
 AttnKind attnKindFromName(const char* name) {
   for (int i = 1; name && i < int(sizeof(kAttnKinds) / sizeof(kAttnKinds[0])); ++i) {

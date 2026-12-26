@@ -11,10 +11,29 @@ extension Runtime {
         let now = options.clock()
         let by = by ?? core.pushToTalk.by
         let step = pipeline.said(words, by: by, at: now)
+        // Before the answer can come.
+        onHeard?(words)
+        lastSaid = step.waking.first?.seq
+        talkWait = (now, lastSaid == nil, nil)
         run(step)
         run(core.heard(replyTo: step.waking.first?.seq, at: now))
         options.log("\(who): said \(words.count) characters")
-        onHeard?(words)
+    }
+
+    /// The longest the pass on what you said is waited for.
+    static let talkPassMs: Int64 = 12_000
+
+    /// Tells what waits for the answer to what you last said that no more is
+    /// coming: its pass is made, and the writer has neither its line on the
+    /// way nor in line, nor owed. At each pass, answer and tick.
+    func talkSettled(at now: Int64) {
+        guard let wait = talkWait, wait.passed || now - wait.at >= Self.talkPassMs else { return }
+        if let seq = lastSaid {
+            guard writerAsking != seq, lineWriter == nil || writerWaiting?.e.seq != seq,
+                  writerAlertOwed?.seq != seq || writerAlertOwed?.fellBack == true else { return }
+        }
+        talkWait = nil
+        onAnswer?(nil)
     }
 
     /// The app's mic button: `who` is `app` for the app's own.
@@ -24,7 +43,7 @@ extension Runtime {
     }
 
     /// The core turned the Mac's mic on or off, after `by`'s button. On:
-    /// the device's own button already shows `listening`, which the mirror
+    /// the device's own button already shows `listening`, which the Mac's Boop
     /// shows too. Off: what the mic heard comes back to `said` or
     /// `heardNothing`.
     func mic(_ on: Bool, by: Core.Talker) {
@@ -42,11 +61,23 @@ extension Runtime {
             }
             return
         }
-        // A question about "it", with no agent named, is about the agent
-        // on the screen: the front one, on the board and in the Mac window alike.
-        core.listeningDesk = core.screenLocked ? nil : core.watched(at: options.clock()).flatMap { core.rows[$0] }
+        noteDesk()
         if by == .device { onBoardListening?() }
         onListen?(true)
+    }
+
+    /// A question about "it", with no agent named, is about the agent
+    /// on the screen: the front one, on the board and in the Mac window alike.
+    private func noteDesk() {
+        core.listeningDesk = core.screenLocked ? nil : core.watched(at: options.clock()).flatMap { core.rows[$0] }
+    }
+
+    /// What you typed in the window: from here on, the same as said aloud.
+    public func typed(_ words: String) {
+        home.async { [self] in
+            noteDesk()
+            heard(words, by: .app, who: "typed")
+        }
     }
 
     /// The app's mic button: start or stop listening.
@@ -86,27 +117,5 @@ extension Runtime {
             core.dismissMicTrouble()
             changed()
         }
-    }
-}
-
-extension Runtime {
-    /// The rules already fold the recent transcript for every pass. Reuse
-    /// it, refreshing decay and standing at most every 15 s between passes.
-    func setCrewFeelings(_ desks: inout CrewSnapshot, at now: Int64) {
-        guard !desks.rows.isEmpty, !core.screenLocked, let rules else {
-            crewFeelingSample = nil
-            return
-        }
-        let style = effectiveTemperament
-        let freshSince = now - 15_000
-        if let recent = rules.recentFeeling(after: max(freshSince, crewFeelingSample?.at ?? freshSince),
-                                           through: now, style: style) {
-            crewFeelingSample = recent
-        } else if let sample = crewFeelingSample, sample.at > freshSince, sample.at <= now {
-            // Nothing new since this sample.
-        } else if let state = rules.feels(harness.log.view(now: now))?.feels {
-            crewFeelingSample = (now, state)
-        }
-        if let sample = crewFeelingSample { desks.feelings = .init(sample.state, temperament: style) }
     }
 }

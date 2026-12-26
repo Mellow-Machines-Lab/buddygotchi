@@ -1,0 +1,17 @@
+{
+ "note": "The owner's own answers, 2026-12-24. A test only: nothing learns from it. Each is a moment, the question, and every answer that is right. Those where any answer was right are left out.",
+ "moments": [
+  {"what": "Tests fail three times, then pass, and the agent finishes: relief, then calm", "q": "face", "right": ["pleased", "calm"],
+   "slot": "doneLong", "mood": "happy", "work": 40, "ago": [["checkFailed", 9], ["checkFailedAgain", 6], ["checkFailedAgain", 4], ["checkFixed", 1], ["longDone", 0]]},
+  {"what": "The same: no high five", "q": "ask", "right": ["none"],
+   "slot": "doneLong", "mood": "happy", "work": 40, "ago": [["checkFailed", 9], ["checkFailedAgain", 6], ["checkFailedAgain", 4], ["checkFixed", 1], ["longDone", 0]]},
+  {"what": "It asked for a pet and you let it go by; an hour later, still lonely: asks again, or sulks", "q": "ask", "right": ["pet", "pick me up"],
+   "kind": "checkin", "slot": "idle", "mood": "lonely", "closeness": 25, "asked_today": 1, "asked_ago": 60, "missed": {"Lean": 1}, "ago": [["back", 90], ["missed", 60]]},
+  {"what": "You type an angry prompt to an agent: worried for you, or grumpy on your side", "q": "face", "right": ["surprised", "determined", "sad", "grumpy", "annoyed", "wounded"],
+   "slot": "promptFrustrated", "mood": "calm", "work": 60, "ago": [["longDone", 30], ["checkFailed", 6], ["frustrated", 0]]},
+  {"what": "The fifth short turn in a row finishes well: nothing new, or a small nod", "q": "face", "right": ["calm", "pleased"],
+   "slot": "doneShort", "mood": "happy", "work": 40, "ago": [["shortDone", 14], ["shortDone", 11], ["shortDone", 7], ["shortDone", 3], ["shortDone", 0]]},
+  {"what": "You are back after three days: overjoyed", "q": "face", "right": ["excited", "happy", "affectionate"],
+   "slot": "backDays", "mood": "calm", "away": 4320, "here": 0, "since_touched": 4400, "ago": [["backDays", 0]]}
+ ]
+}

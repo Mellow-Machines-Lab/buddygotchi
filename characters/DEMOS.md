@@ -10,7 +10,7 @@ The script is the same in each.
 
 ## Write one
 
-1. Make `characters/<pack>/demo/<name>.jsonl`. Copy a short one to
+1. Make `characters/boop/demo/<name>.jsonl`. Copy a short one to
    start, such as `characters/boop/demo/dismiss.jsonl`.
 2. Write one step, a line of the file, for each thing that happens
    (below).
@@ -18,7 +18,7 @@ The script is the same in each.
    names each step the pack can't play, and the choices it can.
 4. Record it: `make -C internal demos`. It records every demo whose
    script has changed since its recording, or has none, into
-   `characters/<pack>/demo/recordings/<name>.json` (below, The same every
+   `characters/boop/demo/recordings/<name>.json` (below, The same every
    time). Commit the recording with the script. No check fails on a
    stale one: `simulator/tools/demos.py check` lists them.
 5. Watch it: `make demo NAME=<name>`.
@@ -71,7 +71,7 @@ Boop's brain.
 | `{"you": "talk"}` | You hold the talk button, then it hears `text` | `text`, `hold` (seconds, 1.5) |
 | `{"you": "back"}` | You come back to the Mac after `minutes` away: the clock jumps on by that long, as a `wait`'s does | `minutes` (60) |
 | `{"you": "wait"}` | `minutes` pass at once: the demo's clock jumps on (headless Boop's, which every `make demo` plays on), so a long turn reaches its tiers (a minute, 5 and 15, where it may melt) and the quiet after it its own. The agent's process, one made up for each session, runs all through the demo, as its hooks say, so a request still waits however long passes, up to a silent day | `minutes` |
-| `{"brain": {…}}` | How Boop reacts to the step above | the answers; `mood` sets its mood. After a prompt, `react.sign` is the caption it holds up, one its `signs.md` offers for the prompt's reading. At an idle check-in (after a `wait` past it), `react.sign` names the idle beat it holds up, whichever kind has that sign, whatever the order and the cap (`IdleBeat.every`). After a `talk`, `react.reply` is its reply (`hello`, `status`, `thanks`…): the board plays the reply's clip, and its sign is `react.sign`, one of the pack's `replies.md` lines for that reply, else one looked up, or, for `status`, what the demo's agents are really doing, and asked about all of several, the board shows them in its drawer |
+| `{"brain": {…}}` | How Boop reacts to the step above | the answers; `mood` sets its mood. After a prompt, `react.sign` is the caption it holds up, one its `sign-lines/everyday.md` offers for the prompt's reading. At an idle check-in (after a `wait` past it), `react.sign` names the idle beat it holds up, whichever kind has that sign, whatever the order and the cap (`IdleBeat.every`). After a `talk`, `react.reply` is its reply (`hello`, `status`, `thanks`…): the board plays the reply's clip, and its sign is `react.sign`, one of the pack's `sign-lines/replies.md` lines for that reply, else one looked up, or, for `status`, what the demo's agents are really doing, and asked about all of several, the board shows them in its drawer |
 | `{"mood": "proud"}` | Boop's mood changes | |
 
 On any agent step, `say` is what the agent says before it acts,
@@ -151,8 +151,8 @@ the script's times, in the page and on a board alike.
   none; with `BOARD`, start `.build/debug/linkkit-bridge` in another
   terminal first. Quit the menu-bar app, so that only one app talks to
   the board.
-- `make demo` plays the demo on the staged pack's build of the
-  simulator (`simulator/web/build.sh`), on the face it gives the AMOLED
+- `make demo` plays the demo on the simulator's page
+  (`simulator/web/build.sh`), on the face it gives the AMOLED
   board (Boop's gel), and builds it first when the firmware is newer.
 
 ## Film it
@@ -189,7 +189,7 @@ drawings. The film scripts are `high-five`, `there-there`, `grudges`,
 ## The same every time
 
 - **The simulator's page plays a recording,** checked in beside its
-  script: `characters/<pack>/demo/recordings/<name>.json`, every message
+  script: `characters/boop/demo/recordings/<name>.json`, every message
   the board was sent, with when. So a demo starts at once, the same each
   time. The firmware in the page draws it, so a change to the firmware
   shows at once; a change to what the app sends needs the demos recorded

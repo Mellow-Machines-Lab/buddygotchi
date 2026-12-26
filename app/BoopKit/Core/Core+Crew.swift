@@ -1,9 +1,8 @@
 import AgentHooks
 import Foundation
 
-/// What the Mac window's page needs of the agents, beside the board it runs:
-/// when its work voices and agenda sign may play. This stays
-/// local to the Mac. The board itself gets the same StateSnapshot as ever.
+/// The agents as the work lines (`Runtime.workLine`) and the thread titles go
+/// by them. This stays local to the Mac. The board itself gets BoardState.
 public struct CrewSnapshot: Equatable, Encodable, Sendable {
     public enum Status: String, Encodable, Sendable {
         case working, waiting, done, failed, stopped
@@ -20,47 +19,11 @@ public struct CrewSnapshot: Equatable, Encodable, Sendable {
         public let workKind: String
     }
 
-    /// Local display only. Quantize slow decay to avoid rerendering
-    /// identical desks for subpixel changes. No names or raw log data.
-    public struct Spectrum: Equatable, Encodable, Sendable {
-        let happy, proud, focused, cross, sad, lonely, company, playful, tired, tense: Double
-        let temperament: Temperament?
-
-        init(_ state: Feelings.State, temperament: Temperament?) {
-            func q(_ f: Feelings.Feeling) -> Double { (state[f] * 32).rounded() / 32 }
-            happy = q(.happy)
-            proud = q(.proud)
-            focused = q(.focused)
-            cross = q(.cross)
-            sad = q(.sad)
-            lonely = q(.lonely)
-            company = q(.company)
-            playful = q(.playful)
-            tired = q(.tired)
-            tense = q(.tense)
-            self.temperament = temperament
-        }
-    }
-
-    public internal(set) var feelings: Spectrum?
     public let rows: [Row]
     public let working: Int
     public let waiting: Int
-    /// The front agent's row (`Core.watched`): the one the work voices follow.
+    /// The front agent's row (`Core.watched`): the one the work lines follow.
     public let watched: Int?
-    /// Only the live Mac runtime opts in. The window also checks the
-    /// board's current volume, face-down state and foreground reactions.
-    public internal(set) var workSoundsAllowed = false
-    /// Whether the window says its recorded work lines: false while the
-    /// mind writes them and live speech says them (`Runtime.workLinesMinds`).
-    public internal(set) var workVoices = true
-    // Only permission to interrupt crosses here. The schedule belongs
-    // to the Mac window, outside the agent roster and the board link.
-    public internal(set) var agendaAllowed = false
-    /// Whether you're at the Mac: an alert that keeps (the briefing, an
-    /// invitation, a cancellation) waits for you, one with a time doesn't.
-    public internal(set) var agendaHere = true
-    public internal(set) var agendaVolume = 0
 }
 
 extension Core {
@@ -68,33 +31,24 @@ extension Core {
     /// effect underneath the work, so keep quiet until the person returns.
     /// Being away changes nothing else here.
     func allowsWorkSounds(for desks: CrewSnapshot, talk setting: Talk, at now: Int64) -> Bool {
-        desks.working > 0 && desks.waiting == 0 && practice == nil &&
+        desks.working > 0 && desks.waiting == 0 &&
             config.volume > 0 && talk(setting, at: now) != .quiet &&
             !napping && !chatRests &&
             !along.onCall && !along.speaking && !showsListening(at: now)
     }
 
-    func allowAgenda(_ desks: inout CrewSnapshot, talk setting: Talk, at now: Int64) {
-        guard agendaHeld(waiting: desks.waiting > 0, at: now) == nil else { return }
-        desks.agendaAllowed = true
-        desks.agendaHere = !awayFromMac && !screenLocked
-        if talk(setting, at: now) != .quiet { desks.agendaVolume = config.volume }
-    }
-
     /// Why your alert's card may not show.
     enum AgendaHold: String, CustomStringConvertible {
-        case needsYou = "something needs you", practice = "a practice runs"
+        case needsYou = "something needs you"
         case moment = "a Moment holds the screen", asleep = "Boop sleeps for the night", call = "you're on a call"
         case speaking = "you're speaking", listening = "Boop is listening"
         var description: String { rawValue }
     }
 
-    /// Why your alert's card may not show now, or nil: the one hush both
-    /// the card (`allowAgenda`) and the rules' answer (`Runtime.alert`)
-    /// go by. `waiting`: a request that needs you shows on the crew.
+    /// Why your alert may not show now, or nil: the hush the rules'
+    /// answer (`Runtime.alert`) goes by. `waiting`: a request that needs you shows on the crew.
     func agendaHeld(waiting: Bool, at now: Int64) -> AgendaHold? {
         if waiting { return .needsYou }
-        if practice != nil { return .practice }
         if reactionBlock != nil { return .moment }
         if napping { return .asleep }
         if along.onCall { return .call }
@@ -131,11 +85,74 @@ extension Core {
             case .stopped: .stopped
             }
             crewFinishes[key] = CrewFinish(at: event.at, status: status)
+            noteFinish(event, outcome)
         case .turnStarted, .sessionStarted, .sessionEnded, .asked, .callStarted, .callEnded(_, late: false):
             crewFinishes[key] = nil
+            // A background call after its turn is over, or a late copy of a
+            // request, starts nothing.
+            switch change {
+            case .callEnded, .asked: break
+            default: finishes[key] = nil
+            }
         default: break
         }
     }
+
+    /// How a turn ended, for the Mac: the stack, the pill and the desk
+    /// window say it.
+    private func noteFinish(_ event: AgentEvent, _ outcome: AgentEvent.Outcome) {
+        let how: SessionSummary.Finish.How = switch outcome {
+        case .done: .done
+        case .failed: event.error == "rate_limit" ? .limit : event.error == MomentRule.signedOutError ? .signedOut : .failed
+        case .stopped: .stopped
+        }
+        if how == .limit { limitHits[event.agent] = event.at }
+        if how == .done { signedOut[event.agent] = nil }
+        if how == .signedOut {
+            // Several stop at once: one says so. A new one only when that one has gone.
+            switch signedOut[event.agent] {
+            case .some(.none): break
+            case .some(.some(let key)) where sessions[key] != nil: break
+            default: signedOut[event.agent] = .some(event.key)
+            }
+        }
+        guard let s = sessions[event.key] else { return }
+        var then = SessionSummary(s, .idle)
+        then.name = crewNames.title(of: s) ?? s.name
+        // Its time is worked out once, as it ends: the wall clock drifts from
+        // the steady one, and a finish whose time moved would be news again.
+        let finish = SessionSummary.Finish(how, at: Date(timeIntervalSince1970: Double(wall(event.at)) / 1000), said: cards.held[event.key]?.result?.text)
+        then.finish = finish
+        finishes[event.key] = finish
+        if how != .stopped { earlier = [then] + earlier.filter { $0.key != then.key }.prefix(Self.earlierKept - 1) }
+        for key in finishes.keys where sessions[key] == nil { finishes[key] = nil }
+    }
+
+    /// Session `key`'s turn, just ended, failed or didn't by its line, for the Mac.
+    func finishCame(out how: SessionSummary.Finish.How, for key: String) {
+        guard let was = finishes[key]?.how, was == .done || was == .failed, was != how else { return }
+        finishes[key]?.how = how
+        if let i = earlier.firstIndex(where: { $0.key == key }) { earlier[i].finish?.how = how }
+        if let finish = crewFinishes[key] { crewFinishes[key] = CrewFinish(at: finish.at, status: how == .failed ? .failed : .done) }
+    }
+
+    /// You put off signing in to `agent`: no one asks for it again until
+    /// you've been back in.
+    public func putOffSignIn(_ agent: Agent) {
+        if signedOut[agent] != nil { signedOut[agent] = .some(nil) }
+    }
+
+    /// The first line of the last message of session `key`'s turn, just
+    /// ended, where the agent handed over no words of its own. In memory
+    /// and on the Mac only.
+    public func lastWords(_ line: String, of key: String) {
+        guard finishes[key] != nil, finishes[key]?.said == nil else { return }
+        finishes[key]?.said = line
+        if let i = earlier.firstIndex(where: { $0.key == key }) { earlier[i].finish?.said = line }
+    }
+
+    /// How many sessions' last turns are kept once they've gone.
+    private static let earlierKept = 3
 
     /// Keep the result only while this same turn is the last thing the
     /// session did. A newer recovered desktop turn also takes its place.

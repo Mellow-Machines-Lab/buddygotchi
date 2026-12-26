@@ -116,11 +116,11 @@ static void test_a_touchs_path() {
 static void test_a_rub_is_a_stroke_and_jitter_goes_nowhere() {
   using render::Gesture;
   TEST_ASSERT_EQUAL_INT(2, TouchGesture::kJitterPx);
-  TEST_ASSERT_EQUAL(int(Gesture::kStroke), path({{60, 120}, {120, 120}, {64, 120}}));  // out 60 and back
+  TEST_ASSERT_EQUAL(int(Gesture::kStroke), path({{60, 120}, {120, 120}, {64, 120}}));    // out 60 and back
   TEST_ASSERT_EQUAL(int(Gesture::kStroke), path({{100, 100}, {100, 140}, {100, 102}}));  // down 40 and back
   TEST_ASSERT_EQUAL(int(Gesture::kStroke),
                     path({{100, 100}, {138, 100}, {100, 100}, {138, 100}, {100, 100}}));  // 38 wide, 152 of wiggle
-  TEST_ASSERT_EQUAL(kTouchTap, path({{100, 100}, {138, 100}, {102, 100}}));                // 38 wide, 74 of way
+  TEST_ASSERT_EQUAL(kTouchTap, path({{100, 100}, {138, 100}, {102, 100}}));               // 38 wide, 74 of way
   // Two seconds of a still finger whose readings jitter by up to 2 px.
   TouchGesture g;
   g.down(100, 100, 0);
@@ -260,27 +260,27 @@ static void test_a_lean_on_release() {
   t.down(60, 60, 0);
   t.move(60, 60, 1500);
   TEST_ASSERT_EQUAL_INT(TouchGesture::kTap, t.up(g));
-  TEST_ASSERT_EQUAL_INT(TouchGesture::kLean, t.up(g, 0, true));
+  TEST_ASSERT_EQUAL_INT(TouchGesture::kLean, t.up(g, true));
   t.down(TouchGesture::kNoseX, TouchGesture::kNoseY, 0);  // on the nose: not a boop
   t.move(TouchGesture::kNoseX, TouchGesture::kNoseY, 1500);
   TEST_ASSERT_EQUAL_INT(TouchGesture::kGesture, t.up(g));
   TEST_ASSERT_EQUAL_INT(int(render::Gesture::kNose), int(g));
-  TEST_ASSERT_EQUAL_INT(TouchGesture::kLean, t.up(g, 0, true));
+  TEST_ASSERT_EQUAL_INT(TouchGesture::kLean, t.up(g, true));
   t.down(100, 100, 0);  // a shaky finger's way adds up to a tickle's
   for (uint32_t ms = 20; ms < 3000; ms += 20) t.move(100 + (ms / 20 % 2 ? 4 : 0), 100, ms);
   TEST_ASSERT_EQUAL_INT(TouchGesture::kGesture, t.up(g));
   TEST_ASSERT_EQUAL_INT(int(render::Gesture::kTickle), int(g));
-  TEST_ASSERT_EQUAL_INT(TouchGesture::kLean, t.up(g, 0, true));
+  TEST_ASSERT_EQUAL_INT(TouchGesture::kLean, t.up(g, true));
   t.down(60, 120, 0);  // on to a stroke, after it leaned
   t.move(60, 120, 1500);
   t.move(150, 120, 2500);
-  TEST_ASSERT_EQUAL_INT(TouchGesture::kGesture, t.up(g, 0, true));
+  TEST_ASSERT_EQUAL_INT(TouchGesture::kGesture, t.up(g, true));
   TEST_ASSERT_EQUAL_INT(int(render::Gesture::kStroke), int(g));
   t.down(60, 120, 0);  // a rub, ending where it began
   t.move(120, 120, 600);
   t.move(60, 120, 1200);
   t.move(60, 120, 2400);
-  TEST_ASSERT_EQUAL_INT(TouchGesture::kGesture, t.up(g, 0, true));
+  TEST_ASSERT_EQUAL_INT(TouchGesture::kGesture, t.up(g, true));
   TEST_ASSERT_EQUAL_INT(int(render::Gesture::kStroke), int(g));
 }
 
@@ -336,7 +336,8 @@ static void test_what_the_motion_sensor_feels() {
   uint32_t t = 0;
   still(m, t, 2000);
   // Typing: a jitter well inside the still band.
-  for (int i = 0; i < 100; ++i, t += 20) TEST_ASSERT_EQUAL(MotionGesture::kNone, m.update(i % 2 ? 30 : -30, 0, 1000, t));
+  for (int i = 0; i < 100; ++i, t += 20)
+    TEST_ASSERT_EQUAL(MotionGesture::kNone, m.update(i % 2 ? 30 : -30, 0, 1000, t));
   // A thump: one 40 ms jolt.
   TEST_ASSERT_TRUE(feed(m, t, t + 40, 0, 0, 1500).empty());
   t += 40;

@@ -43,8 +43,8 @@ final class EnergyTests: XCTestCase {
     }
 
     func testThePopoversWords() {
-        XCTAssertEqual(Narration.energy("tired", name: "Boop"), "Boop's getting sleepy.")
-        XCTAssertEqual(Narration.energy("bright", name: "Mochi"), "Mochi's wide awake.")
-        XCTAssertNil(Narration.energy(nil, name: "Boop"))
+        XCTAssertEqual(Narration.energy("tired"), "Getting sleepy")
+        XCTAssertEqual(Narration.energy("bright"), "Wide awake")
+        XCTAssertNil(Narration.energy(nil))
     }
 }

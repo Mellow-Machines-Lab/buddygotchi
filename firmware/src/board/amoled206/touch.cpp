@@ -1,6 +1,6 @@
 // The FT3168 touch controller on the Waveshare ESP32-S3-Touch-AMOLED-2.06,
 // on the shared I2C bus. Its reading is already in
-// panel pixels; BoardHal maps it to the canvas (app/touch_cal.h). It's read
+// panel pixels; BoardHal maps it to the canvas (app/touch_map.h). It's read
 // only while its interrupt line says there's a touch: idle, it naps and
 // fails to answer, and each failure logs an error onto the USB link.
 #include "board/touch.h"

@@ -1,6 +1,7 @@
 import AgentHooks
 import Foundation
 import LinkKit
+import MellowHarness
 
 /// The work stream: every tool call as what its agent is doing, its lane's
 /// latest, which the board shows first in the strip as the work's term, and
@@ -281,7 +282,7 @@ struct WorkStream {
             guard let added = e.linesAdded, added > 0 else { return ("editing", piece) }
             let tail = " +\(added)", room = maxDoingBytes - "editing ".utf8.count - tail.utf8.count
             let stem = (piece as NSString).deletingPathExtension
-            let name = piece.utf8.count <= room ? piece : StateSnapshot.clip(stem.isEmpty ? piece : stem, max: max(room, 4))
+            let name = piece.utf8.count <= room ? piece : BoardState.clip(stem.isEmpty ? piece : stem, max: max(room, 4))
             return ("editing", name + tail)
         case .read: return ("reading", first)
         case .search: return ("searching", first)
@@ -339,7 +340,7 @@ struct WorkStream {
     /// `text` cut to at most `max` bytes at a word's end when it can be.
     static func clip(_ text: String, _ max: Int) -> String {
         guard text.utf8.count > max else { return text }
-        let cut = StateSnapshot.clip(text, max: max)
+        let cut = BoardState.clip(text, max: max)
         if let space = cut.lastIndex(of: " "), cut[..<space].utf8.count >= max / 2 {
             return String(cut[..<space])
         }
@@ -351,6 +352,9 @@ struct WorkStream {
     /// The act a shell call plays out, and its sign's words, by its topic and
     /// program: never its text, but a pull request's verb, which is its
     /// glimpse's first piece.
+    ///
+    /// A deploy ships as a push does, so Boop plays a push's act for it, but
+    /// every word calls it a deploy (`actNamed`).
     static func actFor(_ e: AgentEvent, program: String?) -> (kind: String, words: String)? {
         guard e.toolKind == .shell else { return nil }
         if e.topic == "tests" { return ("tests", "running tests") }
@@ -361,6 +365,11 @@ struct WorkStream {
             return ("push", "pull request")
         }
         return nil
+    }
+
+    /// What an act's event is called in words: its kind, but a deploy's own.
+    static func actNamed(_ e: Event) -> String {
+        e["words"]?.string == "deploy" ? "deploy" : e.specificType
     }
 
     /// A shell call starting may begin an act: one at a time, so another
@@ -488,6 +497,8 @@ struct WorkStream {
             case "context_limit": shown = ("context full", "drop")
             case "rate_limit": shown = ("rate limit", "drop")
             case "overloaded": shown = ("overloaded", "drop")
+            // Cut off by anything else, its sign says why (`MomentOutput.limitSign`).
+            case let error? where MomentRule.cutOffErrors.contains(error): shown = ("stopped", "drop")
             default: shown = ("failed", "drop")
             }
         case .stopped?: shown = ("stopped", "drop")
@@ -538,8 +549,8 @@ struct WorkStream {
     func freeSlot() -> Int { openSlot() ?? Self.slots - 1 }
 
     /// The lanes of the sessions in `working` for `state`, by slot.
-    func calls(_ working: Set<String>, at now: Int64) -> [StateSnapshot.Call] {
+    func calls(_ working: Set<String>, at now: Int64) -> [BoardState.Call] {
         lanes.filter { working.contains($0.key) }.values.sorted { $0.slot < $1.slot }.prefix(Self.maxLanes)
-            .map { StateSnapshot.Call(slot: $0.slot, count: $0.count, word: $0.shown(at: now)) }
+            .map { BoardState.Call(slot: $0.slot, count: $0.count, word: $0.shown(at: now)) }
     }
 }

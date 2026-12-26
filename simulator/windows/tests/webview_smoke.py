@@ -16,8 +16,7 @@ ROOT = WINDOWS.parents[1]
 def stage(web):
     for name in ("index.html", "outlook.js"):
         shutil.copyfile(WINDOWS / "web" / name, web / name)
-    for name in ("crew-agenda.js", "crew.js"):
-        shutil.copyfile(ROOT / "simulator/web" / name, web / name)
+    shutil.copyfile(ROOT / "simulator/web/crew-agenda.js", web / "crew-agenda.js")
     shutil.copyfile(ROOT / "characters/boop/design/slime-blob/sound/sfx.js", web / "crew-sfx.js")
     (web / "notifications.json").write_text("[]", encoding="utf-8")
     (web / "notifications.bin").write_bytes(b"\x80")
@@ -44,7 +43,7 @@ def run(web):
 
     def connect(mode, sources, client, options):
         return (mode == "classic" and sources == ["mail"] and client == ""
-                and options["swearing"] is False and options["explicit"] is False)
+                and options["swearing"] is False and "explicit" not in options)
 
     def tick(visible):
         card = dict(token=41, kind="mail", heading="New mail", detail="Open Outlook")
@@ -67,6 +66,9 @@ def run(web):
                 if time.monotonic() > deadline:
                     raise TimeoutError("Settings never opened")
                 time.sleep(.1)
+            assert window.evaluate_js("""
+                !document.querySelector('#explicit') && !document.querySelector('#swearing').checked
+            """), "Expected a single Cuss switch, initially off"
             window.evaluate_js("""
                 document.querySelector('#mute').checked = true;
                 document.querySelector('input[value=mail]').click();

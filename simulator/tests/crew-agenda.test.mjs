@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
-import { AgendaSign, notificationBank } from '../web/crew-agenda.js';
+import { AgendaSign, fit, notificationBank } from '../web/crew-agenda.js';
 
 const { render } = createRequire(import.meta.url)('../../characters/boop/design/slime-blob/sound/sfx.js');
 const meeting = { token:31, kind:'meeting', heading:'09:30 · Meeting soon', detail:'Product review' };
@@ -150,27 +150,19 @@ test('all six signs play the request ding once without speech, respecting volume
 });
 
 test('an unplayed ding waits briefly for a busy speaker, and never resumes halfway', () => {
-  for (const foreground of [false,true]) {
-    const {crew, draw, sign, sound, calls} = setup();
-    const busy = now => {
-      crew.voices = {playing:foreground ? [] : [{}]};
-      assert.equal(sign.buffer(now,foreground ? null : audio,512,22050,foreground),null);
-    };
-    draw(0);
-    for (let now=0; now<1000; now+=100) busy(now);
-    assert.deepEqual(calls,[]);
-    crew.voices.playing = [];
-    assert.ok(sound(1000));
-    busy(1020);
-    crew.voices.playing = [];
-    assert.equal(sound(1050),null);
-    sign.offer({...meeting,token:32},1100);
-    draw(1100);
-    for (let now=1100; now<3500; now+=100) busy(now);
-    crew.voices.playing = [];
-    assert.equal(sound(3500),null);
-    assert.deepEqual(calls,['ding']);
-  }
+  const {draw, sign, sound, calls} = setup();
+  const busy = now => assert.equal(sign.buffer(now,null,512,22050,true),null);
+  draw(0);
+  for (let now=0; now<1000; now+=100) busy(now);
+  assert.deepEqual(calls,[]);
+  assert.ok(sound(1000));
+  busy(1020);
+  assert.equal(sound(1050),null);
+  sign.offer({...meeting,token:32},1100);
+  draw(1100);
+  for (let now=1100; now<3500; now+=100) busy(now);
+  assert.equal(sound(3500),null);
+  assert.deepEqual(calls,['ding']);
 });
 
 test('a static sign respects composed names and can open before the receipt', () => {
@@ -239,7 +231,7 @@ test('only an explicit mail opt-in can play its take; a title is never a route',
 });
 
 test('a revoked opt-in, mute, pause or urgent interaction cannot resume a partial word', () => {
-  for (const reason of ['revoke','mute','voice','microphone','attention','foreground','pause','touch','replace','expiry']) {
+  for (const reason of ['revoke','mute','microphone','attention','foreground','pause','touch','replace','expiry']) {
     const card = {...mail,voice:strong.id,explicit:true};
     const {crew,draw,sign,sound} = setup(card);
     sign.voices = notificationBank([spoken,strong],bytes);
@@ -247,14 +239,13 @@ test('a revoked opt-in, mute, pause or urgent interaction cannot resume a partia
     for (let n=0;n<40;n++) assert.ok(sound(n*23));
     if (reason==='revoke') sign.offer({...card,explicit:false},920);
     if (reason==='mute') crew.agendaVolume = 0;
-    if (reason==='voice') crew.voices = {playing:[{}]};
     if (reason==='microphone') crew.listening = true;
     if (reason==='attention') crew.live.head = 3;
     if (reason==='touch') { draw(920); assert.ok(sign.touch(251,42,920)); }
     if (reason==='replace') sign.offer({...mail,token:32},920);
     const now = reason==='pause' ? 1250 : reason==='expiry' ? 3200 : 920;
     assert.equal(sound(now,reason==='foreground' ? null : audio),null,reason);
-    crew.agendaVolume=6; crew.voices=null; crew.listening=false; crew.live.head=null;
+    crew.agendaVolume=6; crew.listening=false; crew.live.head=null;
     if (reason==='revoke') sign.offer(card,now+2);
     assert.equal(sound(now+24),null,reason);
   }
@@ -292,7 +283,7 @@ test('while its line is owed or playing, the band stays over Boop\'s Moment', ()
   sign.voices = notificationBank([spoken,strong],bytes);
   draw(0);
   for (let n=0;n<10;n++) sound(n*23);
-  // The mind's line comes as a Moment: the band stays, as it waits for it.
+  // The writer's line comes as a Moment: the band stays, as it waits for it.
   crew.moments.set(1,{call:false});
   sign.offer(card,2000);
   assert.ok(draw(3000).length,'owed: the band stays');
@@ -302,7 +293,7 @@ test('while its line is owed or playing, the band stays over Boop\'s Moment', ()
   sign.offer({...card,owed:false},8800);
   assert.ok(draw(9000).length);
   assert.deepEqual(draw(9600),[],'then any Moment hides it again');
-  // The mind failed: the take at 8 s plays whole even over a Moment, with
+  // The writer failed: the take at 8 s plays whole even over a Moment, with
   // the band hidden by one just then.
   const late = setup(card);
   late.sign.voices = notificationBank([spoken,strong],bytes);
@@ -314,4 +305,12 @@ test('while its line is owed or playing, the band stays over Boop\'s Moment', ()
   let played = 0;
   for (let n=0;n<200;n++) if (late.sound(8010+n*23)) played++;
   assert.ok(played > 20,'the whole take plays: '+played);
+});
+
+test('the agenda sign’s cut keeps whole graphemes and the ending', () => {
+  const measure = s => Array.from(s).length * 10;
+  assert.equal(fit('Short', 100, measure), 'Short');
+  assert.equal(fit('Product review with the team', 100, measure), 'Product r…');
+  assert.equal(fit('👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻', 60, s => [...new Intl.Segmenter().segment(s)].length * 10), '👩‍💻👩‍💻👩‍💻👩‍💻👩‍💻…');
+  assert.equal(fit('Long meeting name', 100, measure, ' 2'), 'Long me… 2');
 });

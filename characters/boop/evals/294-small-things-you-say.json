@@ -1,0 +1,16 @@
+{
+  "name": "Small things you say get a fitting word",
+  "area": "talk",
+  "case": "You want to tell it something, take it back, are nervous about tomorrow, spill your drink, and wish you were home. Boop is keen, lets it go, wishes you luck, feels for you with no word about code, and takes none of it for a goodbye.",
+  "why": "words.md: the rows that read a phrase as something it isn't when they stand in the wrong order",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "can I tell you something?", "expect": {"move": "yes"}},
+    {"event": "said", "at": "2m", "words": "never mind", "brain": {"react.reply": "huh"}, "expect": {"move": "nod", "sign": "mm-hm|ok"}},
+    {"event": "said", "at": "3m", "words": "I'm nervous about my interview tomorrow", "expect": {"move": "thanks", "sign": "good luck!|go go go!|you got this!"}},
+    {"event": "said", "at": "4m", "words": "damn it I spilled my drink", "expect": {"move": "comfort", "sign": "i'm here|there there"}},
+    {"event": "said", "at": "5m", "words": "I don't know, I just want to go home", "expect": {"move": "comfort", "sign": "rest a bit?|poor you <3"}},
+    {"event": "said", "at": "6m", "words": "the kids go home at three", "brain": {"react.reply": "huh"}, "expect": {"move": "nod"}},
+    {"event": "said", "at": "7m", "words": "what's the meeting about?", "expect": {"move": "huh", "sign": "no idea!|beats me|who knows?"}}
+  ]
+}

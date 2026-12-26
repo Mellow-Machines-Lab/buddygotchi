@@ -18,21 +18,23 @@ extension Core {
         guard let session = owner(of: process, working: working) else { return fx }
         queueBoardShow(show, key: session.key, agent: session.agent.rawValue,
                        working: working.contains(where: { $0.key == session.key }), at: now)
-        let data: [String: JSONValue] = ["agent": .string(session.agent.rawValue), "text": .string(show.headline),
-                                         "picture": .bool(true), "link": .bool(show.link != nil)]
-        fx.append(.record(Event(at: now, source: Event.Source(session.agent), type: .card, phase: .end,
-                                specificType: "show", session: session.id, data: data)))
+        let row = CardRow(specificType: .show, session: session.id, agent: session.agent.rawValue, text: show.headline,
+                          link: show.link != nil, picture: true)
+        fx.append(.record(Event(at: now, source: Event.Source(session.agent), type: .card, phase: .end, row: row)))
         publish(now, &fx)
         return fx
     }
 
-    /// The board holds a show up this long once its turn has ended (or
+    /// The board holds a show up once its turn has ended, this long (or
     /// from when it came, when its turn had already ended), counting only
     /// the time the board is free to hold it up: not while a Moment of the
     /// Mac's plays or waits there (`boardBusy`), something needs you or
     /// `listening` shows, which all cover it. And at least
     /// `boardShowLeastMs` before the next one waiting takes its place.
-    public static let boardShowMs: Int64 = 30_000, boardShowLeastMs: Int64 = 8_000
+    public static let boardShowMs: Int64 = 15_000, boardShowLeastMs: Int64 = 8_000
+    /// A show whose turn just ended waits this long, so the finish, which
+    /// comes at once, plays first and the result after it.
+    public static let boardShowAfterMs: Int64 = 1_000
     /// A show whose turn never ends goes after this long anyway.
     public static let boardShowMostMs: Int64 = 10 * 60_000
 
@@ -47,8 +49,11 @@ extension Core {
         public var agent: String
         public var at: Int64
         public var leftMs: Int64?
+        /// When it may go up: a moment after its turn's end.
+        public var fromAt: Int64 = 0
         public var clockAt: Int64
         public var frontAt: Int64?
+        func ready(at now: Int64) -> Bool { leftMs != nil && now >= fromAt }
     }
 
     /// The shows for the board, the one up first.
@@ -58,11 +63,16 @@ extension Core {
                                     leftMs: working ? nil : Self.boardShowMs, clockAt: now))
     }
 
-    /// A turn of `key` ended: its shows get their 30 s up from then.
-    func boardShowsTurnEnded(_ key: String) {
+    /// A turn of `key` ended: its shows get their time up from then.
+    func boardShowsTurnEnded(_ key: String, at now: Int64) {
         for i in boardShows.indices where boardShows[i].key == key && boardShows[i].leftMs == nil {
-            boardShows[i].leftMs = Self.boardShowMs
+            (boardShows[i].leftMs, boardShows[i].fromAt) = (Self.boardShowMs, now + Self.boardShowAfterMs)
         }
+    }
+
+    /// You prompted `key` again: its last turn's result goes.
+    func boardShowsTurnStarted(_ key: String) {
+        boardShows.removeAll { $0.key == key && $0.leftMs != nil }
     }
 
     /// Whether the board can hold a show up now: nothing of the Mac's
@@ -78,23 +88,33 @@ extension Core {
     /// the board is free to hold it up (`boardFreeForShow`): behind a
     /// finish and its invite it would otherwise go unseen.
     func tidyBoardShows(at now: Int64) {
-        // A session that has gone keeps its show its 30 s: the agent that
+        // A session that has gone keeps its show its time: the agent that
         // drew it may quit right after its last turn.
         for i in boardShows.indices where sessions[boardShows[i].key] == nil && boardShows[i].leftMs == nil {
             boardShows[i].leftMs = Self.boardShowMs
         }
         let free = boardFreeForShow(at: now)
+        let up = boardShow(at: now)?.id
         for i in boardShows.indices {
-            if i == 0, free, let left = boardShows[i].leftMs { boardShows[i].leftMs = left - (now - boardShows[i].clockAt) }
+            if boardShows[i].id == up, free, let left = boardShows[i].leftMs {
+                boardShows[i].leftMs = left - (now - max(boardShows[i].clockAt, boardShows[i].fromAt))
+            }
             boardShows[i].clockAt = now
         }
         boardShows.removeAll { show in (show.leftMs.map { $0 <= 0 } ?? false) || now - show.at >= Self.boardShowMostMs }
-        while boardShows.count > 1, let front = boardShows[0].frontAt, now - front >= Self.boardShowLeastMs {
-            boardShows.removeFirst()
+        while let first = boardShow(at: now), let front = first.frontAt, now - front >= Self.boardShowLeastMs,
+              boardShows.contains(where: { $0.id != first.id && $0.ready(at: now) }) {
+            boardShows.removeAll { $0.id == first.id }
         }
-        if !boardShows.isEmpty, boardShows[0].frontAt == nil { boardShows[0].frontAt = now }
+        if let first = boardShow(at: now)?.id, let i = boardShows.firstIndex(where: { $0.id == first }), boardShows[i].frontAt == nil {
+            boardShows[i].frontAt = now
+        }
     }
 
-    /// The show the board holds up now, or nil.
-    public var boardShow: BoardShow? { boardShows.first }
+    /// The show the board holds up now, or nil: the first whose turn has
+    /// ended. One whose turn still works waits: the finish is the news, and
+    /// the result comes after it.
+    public func boardShow(at now: Int64) -> BoardShow? { boardShows.first { $0.ready(at: now) } }
+    /// Whether a show is up or waits.
+    public var hasBoardShow: Bool { !boardShows.isEmpty }
 }

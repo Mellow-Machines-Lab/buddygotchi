@@ -1,0 +1,17 @@
+{
+  "name": "A give-up is no answer",
+  "area": "finishes",
+  "case": "An agent stops before it changed anything: a small tilt, never a relieved nod. What it finds broken when you asked is still the answer: a nod.",
+  "always": true,
+  "why": "MomentRule.answers: a give-up is an answer in chat alone",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "set up the nightly backup"},
+    {"event": "command", "at": "10s"},
+    {"event": "command", "at": "3m"},
+    {"event": "turn finished", "at": "4m", "message": "I had to stop: the disk is full.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "20m", "prompt": "why is ci red?"},
+    {"event": "command", "at": "20m10s", "topic": "inspect"},
+    {"event": "command", "at": "23m", "topic": "inspect"},
+    {"event": "turn finished", "at": "24m", "message": "The build is broken on main: the snapshot has last year in it.", "expect": {"move": "nod|fuller nod|relieved nod", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}}
+  ]
+}

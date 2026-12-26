@@ -63,7 +63,7 @@ import XCTest
         XCTAssertEqual(q.options.map(\.name), ["high five", "pet", "nose", "none"])
         XCTAssertEqual(Actions.question(at: win, mood: "calm", newAsks: false, name: "Boop")?.options.map(\.name), ["high five", "pet", "none"])
         XCTAssertNil(Actions.question(at: skit(nil), mood: "calm", name: "Boop"))
-        let rules = RulesBrain(seed: 1, facts: { _ in Self.won }, mood: { _, _ in ("calm", 1) })
+        let rules = RulesDecision(seed: 1, facts: { _ in Self.won }, mood: { _, _ in ("calm", 1) })
         let ruled = try await rules.reading(now: Self.finish, log: Self.log).answer(state: "", questions: [q], deadline: .seconds(1))
         XCTAssertEqual(ruled[Actions.questionKey]?.choice, "high five")
         func picked(_ choice: String?) -> String? {
@@ -91,6 +91,20 @@ import XCTest
 
     final class Sent: @unchecked Sendable { var all: [Moment] = [] }
 
+    /// Two unlocks with a lock between them don't get the same hello.
+    func testALocksWaveDoesntRepeatTheHello() {
+        let out = output(Facts(), sent: Sent())
+        for i in 0..<40 {
+            var e = Self.finish
+            e.at += Int64(i) * 60_000
+            let first = out.greeting(.hello, at: e)
+            e.at += 10_000
+            _ = out.greeting(.slightBye, at: e)
+            e.at += 10_000
+            XCTAssertNotEqual(out.greeting(.hello, at: e), first)
+        }
+    }
+
     func action(_ out: MomentOutput, _ e: Event = ActionsTests.finish) -> Question? {
         out.questions(now: e, log: Self.log).first { $0.key == Actions.questionKey }
     }
@@ -100,7 +114,6 @@ import XCTest
     /// day's asks spent, with nothing to ask by, at a short turn (no skit)
     /// or at a prompt.
     func testAskedOnlyWhereAnAskMayGoThrough() throws {
-        try requirePack("boop")
         XCTAssertEqual(action(output(Self.won, sent: Sent()))?.options.map(\.name), ["high five", "pet", "none"])
         XCTAssertEqual(action(output(Self.failed, sent: Sent()))?.options.map(\.name), ["back turned", "pet", "none"])
         XCTAssertEqual(action(output(Self.won, mood: "sad", sent: Sent()))?.options.map(\.name), ["pet", "high five", "none"], "sad: a pet first")
@@ -119,7 +132,6 @@ import XCTest
     /// high five; `pet` asks the lean in its place, on the same skit;
     /// `none` asks nothing, and the Moment still plays.
     func testThePickDecidesTheAsk() throws {
-        try requirePack("boop")
         func invite(_ choice: String?, mood: String = "calm") -> (pose: String?, played: Bool, fact: String?) {
             let sent = Sent()
             var answers: Answers = [MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1])]
@@ -142,7 +154,6 @@ import XCTest
     /// A board that knows the newer asks: the nose's tap, the lift and the
     /// grumpy back's two strokes go out as the invite's fields.
     func testTheNewerAsksGoToABoardThatKnowsThem() throws {
-        try requirePack("boop")
         func invite(_ choice: String, _ facts: Facts, mood: String) -> Moment.Invite? {
             let sent = Sent()
             _ = output(facts, mood: mood, sent: sent, newAsks: true)

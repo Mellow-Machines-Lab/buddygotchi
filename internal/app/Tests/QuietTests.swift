@@ -76,7 +76,6 @@ final class QuietTests: XCTestCase {
     /// On Quiet, the setting's or for a while: a small moment and a finish
     /// say nothing, a bigger skit may, and nothing swears.
     func testQuietSaysLittle() throws {
-        try requireVoice()
         var sent: [Moment] = []
         var facts: [String: JSONValue] = [:]
         let react = MomentOutput(queue: { m, _ in sent.append(m) }, blocked: { nil }, talk: { .quiet }, line: { _ in Line("", facts: facts) })
@@ -92,11 +91,11 @@ final class QuietTests: XCTestCase {
         let check = Event(at: 0, source: .claude, type: .tool, phase: .end, specificType: "PostToolUse")
         facts = ["topic": "tests", "result": "ok", "failed_before": 2]
         _ = react.run([MomentOutput.emotionKey: a("proud")], now: check, log: log)
-        XCTAssertEqual(sent.last?.say?.takes.map(\.meaning), ["fix"], "a bigger skit may, with no sound before it")
+        XCTAssertEqual(sent.last?.say?.takes.map { $0.says(.fixed) }, [true], "a bigger skit may, with no sound before it")
         facts = ["topic": "tests", "result": "failed", "failed_before": 2]
         _ = react.run([MomentOutput.emotionKey: a("grumpy")], now: check, log: log)
         let upset = try XCTUnwrap(sent.last?.say?.takes.last)
-        XCTAssertEqual(upset.meaning, "upset")
+        XCTAssertTrue(upset.says(.failed), upset.id)
         XCTAssertNotEqual(upset.kind, .swear, "nothing swears")
     }
 }

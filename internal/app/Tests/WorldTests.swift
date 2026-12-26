@@ -18,8 +18,8 @@ final class WorldTests: XCTestCase {
     static let state = World.State(seq: 1, name: "Mochi", level: 12, utcOffset: 60, activity: .testing,
                                    day: "2026-11-08", xpToday: 82, added: .init(turns: 3, testsPassed: 2, ships: 0, linesChanged: 140))
 
-    /// What leaves the Mac, and nothing else (documentation/wiki.html#privacy,
-    /// documentation/wiki.html#growth): the name and level, the UTC offset, one of six
+    /// What leaves the Mac, and nothing else (documentation/product.md#privacy,
+    /// documentation/product.md#growth): the name and level, the UTC offset, one of six
     /// activities, the day's XP, the counts, the days in a row and the colour. A new field, kept or sent, fails here, whatever
     /// its coding key: no country, no time zone name, nothing of the work.
     func testOnlyTheseFieldsEverLeaveTheMac() throws {
@@ -307,7 +307,7 @@ final class WorldTests: XCTestCase {
 
     /// Last week's place comes in a send's reply and is told once, as a
     /// `league` world event: not while quiet, and not again for the same week
-    /// (documentation/wiki.html#growth).
+    /// (documentation/product.md#growth).
     func testLastWeeksPlaceIsToldOnce() throws {
         Stub.answer = { method, path in
             switch (method, path) {
@@ -344,7 +344,7 @@ final class WorldTests: XCTestCase {
         XCTAssertEqual(events.count, 1, "once a week")
         XCTAssertEqual(World.leagueSign(place: 2, xp: 512), "2nd, 512 XP last week")
         XCTAssertEqual([1, 2, 3, 4, 11, 22].map(World.ordinal), ["1st", "2nd", "3rd", "4th", "11th", "22nd"])
-        XCTAssertEqual([1, 2, 3, 4].map(World.medal), ["gold", "silver", "bronze", nil])
+        XCTAssertEqual([1, 2, 3, 4].map(World.medal), [.gold, .silver, .bronze, nil])
     }
 
     /// Off, or before onboarding's world screen, nothing at all is sent;
@@ -514,7 +514,7 @@ final class WorldTests: XCTestCase {
         queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 100_000) }
         settle()
         XCTAssertEqual(Stub.seen.filter { $0.path == "/v1/league" }.count, fetched, "closed: no fetch")
-        XCTAssertNil(world.status.league, "closed: nothing stale kept")
+        XCTAssertEqual(world.status.league?.awake, 214, "closed: it's kept, to open with")
         XCTAssertEqual(Stub.seen.filter { $0.method == "PUT" }.last?.body?["activity"] as? String, "asleep",
                        "still asleep while locked: a tick doesn't wake it")
         queue.sync { world.checkGestures(on: true, quiet: false, at: 110_000) }
@@ -522,6 +522,19 @@ final class WorldTests: XCTestCase {
         queue.sync { world.tick(Self.me, on: true, quiet: false, today: "2026-11-08", at: 120_000) }
         settle()
         XCTAssertEqual(Stub.seen.filter { $0.method == "PUT" }.last?.body?["activity"] as? String, "coding", "awake once you're back")
+        // Open again it's there at once, and fetched afresh; an old one isn't shown.
+        queue.sync {
+            world.tab(open: true, at: 130_000)
+            XCTAssertEqual(world.status.league?.awake, 214)
+        }
+        settle()
+        XCTAssertEqual(Stub.seen.filter { $0.path == "/v1/league" }.count, fetched + 1)
+        queue.sync {
+            world.tab(open: false, at: 140_000)
+            world.tab(open: true, at: 130_000 + WorldLink.leagueKeptMs + 1)
+            XCTAssertNil(world.status.league, "too old to show")
+        }
+        settle()
     }
 
     /// A retry the server already counted kept the first try's body, so
@@ -655,5 +668,19 @@ final class WorldTests: XCTestCase {
         queue.sync { world.checkGestures(on: false, quiet: false, at: 3_000) }
         settle()
         XCTAssertEqual(calls(), [])
+    }
+
+    /// The globe's edge is drawn over the air round it: along a line out
+    /// from the middle, no pixel is darker than the air just past it.
+    func testTheGlobesEdgeHasNoDarkLine() throws {
+        let size = 200, frame = Globe.Frame(middle: CGPoint(x: 100, y: 100), radius: 60)
+        let image = try XCTUnwrap(Globe.image(CGSize(width: size, height: size), scale: 1, frame: frame, eye: .init(0, 20), sun: .init(40, 10)))
+        let bytes = [UInt8](try XCTUnwrap(image.dataProvider?.data) as Data)
+        for degrees in 0..<360 {
+            let a = Double(degrees) * .pi / 180
+            func blue(_ r: Double) -> Int { Int(bytes[(Int(100 + r * sin(a)) * size + Int(100 + r * cos(a))) * 4 + 2]) }
+            let air = blue(63)
+            for r in [58.5, 59, 59.5, 60, 60.5, 61] { XCTAssertTrue(blue(r) >= air - 2, "\(degrees)° at \(r): \(blue(r)) under \(air)") }
+        }
     }
 }

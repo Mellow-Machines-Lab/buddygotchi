@@ -119,11 +119,44 @@ final class SceneTests: XCTestCase {
         let field = try XCTUnwrap(rig.state.fields["show"]?.object)
         XCTAssertEqual([field["h"]?.string, field["n"]?.string], ["Your page is ready", "Tap to open it"])
         XCTAssertEqual(field["s"]?.int, 0, "a scene, on its way")
-        let own = try XCTUnwrap(StateSnapshot.withoutCards(rig.state.jsonLine))
+        let own = try XCTUnwrap(BoardState.withoutCards(rig.state.jsonLine))
         XCTAssertFalse(own.contains("Your page is ready"))
-        XCTAssertNil(StateSnapshot.withoutCards(Wire.blob(id: 1, part: 0, of: 1, size: 1, data: Data([1]))))
-        XCTAssertEqual(StateSnapshot.withoutCards(#"{"t":"hb"}"#), #"{"t":"hb"}"#)
+        XCTAssertNil(BoardState.withoutCards(Wire.blob(id: 1, part: 0, of: 1, size: 1, data: Data([1]))))
+        XCTAssertEqual(BoardState.withoutCards(#"{"t":"hb"}"#), #"{"t":"hb"}"#)
+        // Nor a live picture in its hands: the plan, the changed files.
+        let plan = try XCTUnwrap(BoardState.withoutCards(##"{"t":"state","base":"working","pic":{"k":"p","a":2,"b":5}}"##))
+        XCTAssertFalse(plan.contains(##""pic""##))
+        XCTAssertTrue(plan.contains(##""working""##))
         let opened = rig.core.tapCard(at: rig.now).contains { if case .openLink("https://example.com/r") = $0 { true } else { false } }
         XCTAssertTrue(opened)
+    }
+
+    /// A tap on its x, or a swipe down it, puts away what the board holds
+    /// up and opens nothing: a show with its turn's result card, a result,
+    /// a live picture for the rest of its turn.
+    func testClosingACardPutsItAway() throws {
+        func opens(_ fx: [CoreEffect]) -> Bool {
+            fx.contains { switch $0 { case .open, .openLink: true; default: false } }
+        }
+        let book = try XCTUnwrap(pack.scenes)
+        let show = try XCTUnwrap(Show.make(["headline": "Your page is ready", "scene": "ready",
+                                            "link": "https://example.com/r"], book: book).show)
+        let rig = CoreRig()
+        rig.send(.turnStart)
+        rig.pipeline.card(Card(kind: .result, text: "page built"), process: nil, at: rig.now)
+        rig.pipeline.show(show, process: nil, at: rig.now)
+        rig.send(.turnEnd)
+        rig.wait(1000)
+        XCTAssertNotNil(rig.state.fields["show"])
+        XCTAssertFalse(opens(rig.core.closeCard(at: rig.now)))
+        XCTAssertNil(rig.state.fields["show"])
+        XCTAssertNil(rig.state.card, "its result says the same")
+
+        rig.send(.turnStart)
+        rig.pipeline.card(Card(kind: .result, text: "page fixed"), process: nil, at: rig.now)
+        rig.send(.turnEnd)
+        XCTAssertEqual(rig.state.card?.text, "page fixed")
+        XCTAssertFalse(opens(rig.core.closeCard(at: rig.now)))
+        XCTAssertNil(rig.state.card)
     }
 }

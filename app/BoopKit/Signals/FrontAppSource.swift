@@ -37,6 +37,8 @@ public enum FrontAppSource: SignalSource {
         "design": Kind(words: "design", group: .work),
         // Spreadsheets.
         "numbers": Kind(words: "numbers", group: .work),
+        // Claude, Codex, ChatGPT: where you work with an AI.
+        "agents": Kind(words: "your agents", group: .work),
         "video": Kind(words: "a video", group: .distraction),
         "social": Kind(words: "something social", group: .distraction),
         "game": Kind(words: "a game", group: .distraction),
@@ -49,6 +51,8 @@ public enum FrontAppSource: SignalSource {
         "mail": Kind(words: "your mail", group: .neither),
         "calendar": Kind(words: "your calendar", group: .neither),
         "learning": Kind(words: "learning", group: .neither),
+        // Whatever the tab: work, a feed or a film, Boop can't tell.
+        "browser": Kind(words: "a browser", group: .neither),
     ]
 
     /// The categories, each as a sentence says it.
@@ -108,7 +112,7 @@ public enum FrontAppSource: SignalSource {
     /// The category of an app, by its bundle id in `known` or `prefixes`,
     /// else by the category it declares in its Info.plist
     /// (`LSApplicationCategoryType`, `declared`); `other` for any other.
-    /// A browser is `other` whatever its tab shows: Boop never reads a
+    /// A browser is `browser` whatever its tab shows: Boop never reads a
     /// tab, a URL or a window's title.
     public static func category(bundle: String?, declared: String? = nil) -> String {
         if let bundle {
@@ -172,13 +176,16 @@ public enum FrontAppSource: SignalSource {
         "com.apple.iCal": "calendar", "com.flexibits.fantastical2.mac": "calendar", "com.cron.electron": "calendar",
         // Learning.
         "net.ankiweb.dtop": "learning",
-        // Apps that declare a category they aren't: a password manager and
-        // AI chat apps that call themselves developer tools.
-        "com.1password.1password": "other", "com.anthropic.claudefordesktop": "other", "com.openai.chat": "other",
-        "com.openai.codex": "other",
-        // Browsers: whatever the tab, `other`.
-        "com.apple.Safari": "other", "com.google.Chrome": "other", "org.mozilla.firefox": "other",
-        "company.thebrowser.Browser": "other", "com.brave.Browser": "other", "com.microsoft.edgemac": "other",
+        // Agents, which may declare themselves developer tools.
+        "com.anthropic.claudefordesktop": "agents", "com.openai.codex": "agents", "com.openai.chat": "agents",
+        "ai.perplexity.mac": "agents",
+        // Browsers.
+        "com.apple.Safari": "browser", "com.apple.SafariTechnologyPreview": "browser", "com.google.Chrome": "browser",
+        "org.mozilla.firefox": "browser", "company.thebrowser.Browser": "browser", "company.thebrowser.dia": "browser",
+        "com.brave.Browser": "browser", "com.microsoft.edgemac": "browser", "com.vivaldi.Vivaldi": "browser",
+        "com.operasoftware.Opera": "browser",
+        // A password manager that calls itself a developer tool.
+        "com.1password.1password": "other",
     ]
 
     /// Bundle id prefixes for families of apps and ids with a version in them.

@@ -18,7 +18,8 @@ constexpr int kStripTop = 204;  // the status strip, the bottom 36 px
 // `pips` and `list`): 'w' working, 'c' working and holding a card, 'i'
 // idle, 'n' 'q' 'p' needing your OK, an answer or a plan read, 'l' one of
 // those you put off, so it waits still and asks no more, 'd' finished
-// and 'f' failed and not seen yet, 'a' a chat reply waits.
+// and 'f' failed and not seen yet, 's' stopped short: cut off, or only partly
+// done, 'a' a chat reply waits.
 inline bool pipKindKnown(char k) {
   switch (k) {
     case 'w':
@@ -30,6 +31,7 @@ inline bool pipKindKnown(char k) {
     case 'l':
     case 'd':
     case 'f':
+    case 's':
     case 'a': return true;
     default: return false;
   }
@@ -63,6 +65,10 @@ struct Strip {
   // (hidden with no list).
   int todoDone = 0, todoTotal = 0;
   bool noApp = false;
+  // Boop and what it's at alone, with nothing said over or under it: no
+  // top line, no lane, no agent's light. For a window that says all that
+  // itself (Device::bare); a board never is.
+  bool bare = false;
   // How strongly the lane draws it, 0 … 1000: it fades in as it comes and
   // out as it goes (Behaviour::strip).
   int opacity = 1000;
@@ -72,8 +78,8 @@ struct Strip {
   // The agents (`state.pips`), one or more with any agent, also while one
   // needs you, the front (watched) one among them: a pip each, by its kind
   // ('w' working, 'c' holding a card, 'i' idle, 'n' 'q' 'p' needing you as
-  // attnKind says, 'd' finished and 'f' failed and not seen yet, 'a' a
-  // chat reply waits), its lane's slot (-1 for none), its short name (""
+  // attnKind says, 'd' finished, 'f' failed and 's' stopped short and not seen
+  // yet, 'a' a chat reply waits), its lane's slot (-1 for none), its short name (""
   // for the front one) and the Mac's number for it (what a tap on it
   // sends back); which one is the front one, and its name.
   static constexpr int kPips = 6;
@@ -84,6 +90,9 @@ struct Strip {
   uint32_t pipId[kPips] = {};
   int total = 0;  // every agent the Mac knows, at least pipCount
   int watch = -1;
+  // The pip whose turn just finished, marked in the row with the XP it
+  // earned, or -1: the face's own to set (DoneShow::inRow).
+  int wonPip = -1, wonXp = 0;
   const char* who = "";
   // Today's turns and XP, for the line under an empty stage; -1 when the
   // Mac sent none (it sends them only with no agent). Both 0 is nothing to say.

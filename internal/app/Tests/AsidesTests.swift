@@ -18,7 +18,7 @@ final class AsidesTests: XCTestCase {
     }
     static let thread: JSONValue = ["name": "buddygotchi", "agent": "claude"]
 
-    func win(minutes: Int64 = 20, checksFailed: Int64 = 0) -> Facts {
+    func win(minutes: Int64 = 12, checksFailed: Int64 = 0) -> Facts {
         var f = RemarksTests().win(minutes: minutes)
         f["checks_failed"] = .int(checksFailed)
         f["thread"] = Self.thread
@@ -32,7 +32,7 @@ final class AsidesTests: XCTestCase {
         ["topic": .string(topic), "result": .string(result), "failed_before": .int(before), "thread": Self.thread]
     }
 
-    func pool(_ moment: String, _ slot: RulesBrain.Slot, _ facts: Facts, work: String? = nil, mood: String = "calm",
+    func pool(_ moment: String, _ slot: RulesDecision.Slot, _ facts: Facts, work: String? = nil, mood: String = "calm",
               swears: Bool = false) -> [String] {
         Asides.pool(rows, moment: moment, slot: slot, facts: facts, work: work, mood: mood, swears: swears, quiet: false).map(\.text)
     }
@@ -45,8 +45,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(Asides.moment(skit: skit("upset"), slot: .failed), "upset")
         XCTAssertEqual(Asides.moment(skit: skit("upset"), slot: .checkFailing), "upset")
         XCTAssertEqual(Asides.moment(skit: skit("fix"), slot: .checkFixed), "fix")
-        XCTAssertEqual(Asides.moment(skit: skit("back"), slot: .back), "back", "a sentence only")
-        XCTAssertEqual(Asides.moment(skit: nil, slot: .other, pushed: true), "ship", "a sentence only")
+        XCTAssertNil(Asides.moment(skit: skit("back"), slot: .back), "it only speaks")
         XCTAssertEqual(Asides.moment(skit: nil, slot: .checkFailed), "oops")
         XCTAssertEqual(Asides.moment(skit: nil, slot: .checkFailing), "oops", "the 2nd in a row, before the skit")
         XCTAssertNil(Asides.moment(skit: nil, slot: .doneShort), "a short win: none")
@@ -58,9 +57,13 @@ final class AsidesTests: XCTestCase {
         XCTAssertEqual(Asides.work(doing: "writing the report", headline: "Fix Safari export", act: "tests", thread: "t", project: "p"),
                        "writing the report", "its status first")
         XCTAssertEqual(Asides.work(doing: nil, headline: "Fix Safari export", act: "tests", thread: "t", project: "p"), "Fix Safari export")
-        XCTAssertEqual(Asides.work(doing: " ", headline: "nav overflow fixed", act: "tests", thread: "t", project: "p"), "the tests",
+        XCTAssertEqual(Asides.work(doing: " ", headline: "nav overflow fixed", act: "tests", isJob: true, thread: "t", project: "p"), "the tests",
                        "a headline that says how it came out isn't the work")
         XCTAssertEqual(Asides.work(doing: nil, headline: "2.1x faster", act: "push", thread: nil, project: "p"), "the push")
+        XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: "tests", thread: "Fix Safari export", project: "p"), "Fix Safari export",
+                       "the tests only checked the job")
+        XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: "tests", isJob: true, thread: "Fix Safari export", project: "p"), "the tests",
+                       "nothing edited: they were the job")
         XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: nil, thread: "Fix Safari export", project: "buddygotchi"), "Fix Safari export")
         XCTAssertEqual(Asides.work(doing: nil, headline: nil, act: nil, thread: nil, project: "buddygotchi"), "buddygotchi")
         XCTAssertEqual(Asides.work(doing: "fixing the nav overflow in Safari", headline: nil, act: nil, thread: nil, project: nil),
@@ -71,7 +74,6 @@ final class AsidesTests: XCTestCase {
     /// gerund (small inside a sentence, a capital starting one), a noun,
     /// and a name; and each kind leaves a few rows to pick from.
     func testTurnAsidesReadWithEveryKindOfFill() throws {
-        try requirePack("boop")
         for work in ["writing the report", "Writing the report", "the tests", "Fix Safari export"] {
             let wins = pool("win", .doneLong, win(), work: work), upsets = pool("upset", .failed, failed(), work: work)
             XCTAssertGreaterThanOrEqual(wins.count, 5, work)
@@ -87,7 +89,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(gerund.contains("Yay, writing the report, done!"), "\(gerund)")
         XCTAssertTrue(pool("upset", .failed, failed(), work: "writing the report").contains("Aw. Writing the report hit a wall."))
         XCTAssertTrue(pool("win", .doneLong, win(), work: "Fix Safari export").contains("Yay, Fix Safari export, done!"))
-        XCTAssertTrue(pool("upset", .failed, failed(), work: "the tests").contains("Ouch. The tests fell over."))
+        XCTAssertTrue(pool("upset", .failed, failed(), work: "the tests").contains("Ouch. The tests fell apart."))
         // No work: the thread's name.
         XCTAssertTrue(pool("win", .doneLong, win()).contains("Yay, buddygotchi, done!"))
         // A check names the check, whatever the turn's work.
@@ -96,9 +98,8 @@ final class AsidesTests: XCTestCase {
 
     /// Each moment's asides, filled from the facts, by what's true.
     func testEachMomentsAsidesSayWhatHappened() throws {
-        try requirePack("boop")
         let w = "writing the report"
-        // A very long win, a hard-won one: their own rows.
+        // A huge win, a hard-won one: their own rows.
         let long = pool("win", .doneVeryLong, win(minutes: 90), work: w)
         XCTAssertTrue(long.contains("Phew. Writing the report, done at last!"), "\(long)")
         XCTAssertFalse(long.contains("Yay, writing the report, done!"))
@@ -108,12 +109,12 @@ final class AsidesTests: XCTestCase {
             let glum = pool("win", .doneLong, win(checksFailed: 2), work: w, mood: mood)
             XCTAssertFalse(glum.isEmpty)
             XCTAssertTrue(glum.allSatisfy { !$0.contains("!") && !$0.contains("Yay") }, "\(mood): \(glum)")
-            // Its glum rows even where the board can say only the cheers in
-            // the win's pleased face: the sign says it, the voice doesn't cheer.
-            let voiced = Asides.pool(rows, moment: "win", slot: .doneLong, facts: win(), work: w, mood: mood, swears: false, quiet: false,
-                                     voiced: { Voice.has(.sentence, meaning: $0, face: "pleased") })
-            XCTAssertFalse(voiced.isEmpty)
-            XCTAssertTrue(voiced.allSatisfy { $0.row.contains("done") && !$0.text.contains("!") }, "\(mood): \(voiced.map(\.text))")
+        }
+        // A part missing: never said to be done, however hard or long it was.
+        for mood in ["calm", "sad"] {
+            let most = pool("win", .doneVeryLong, win(minutes: 90, checksFailed: 2).merging(["message": ["kind": "partly"], "topics": ["tests": "passing"]]) { $1 }, work: w, mood: mood)
+            XCTAssertTrue(most.contains("Writing the report: most of it."), "\(most)")
+            XCTAssertFalse(most.contains { $0.contains("done") }, "\(most)")
         }
         // The 3rd failed check in a row: "again".
         let again = pool("upset", .checkFailing, check("failed", before: 2))
@@ -122,43 +123,36 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(pool("upset", .gaveUp, failed(), work: w).contains("Aw. Writing the report: stuck."))
         // A fix, and the 1st and 2nd failed check.
         XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 1)).contains("Phew. The tests, fixed."))
-        XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 3)).contains("3 tries. The tests, fixed!"))
-        XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 3)).contains("Took 3 goes. The tests, fixed!"))
+        XCTAssertTrue(pool("fix", .checkFixed, check("ok", before: 3)).contains("3 fails, then the tests: fixed!"))
         let first = pool("oops", .checkFailed, check("failed", before: 0, topic: "build"))
         XCTAssertTrue(first.contains("Uh oh. The build failed."), "\(first)")
         XCTAssertFalse(first.contains("The build failed again."))
         XCTAssertTrue(pool("oops", .checkFailing, check("failed", before: 1)).contains("The tests failed again."))
+        XCTAssertTrue(pool("oops", .checkFailing, check("failed", before: 4)).contains("Still red: the tests. Bold plan."))
     }
 
     /// A thread's third failed turn in a row, the rules' own line with the
-    /// mind off: a snarky row that names the work and the count and says to
-    /// look, where the board has no voice. Where it has one, its recorded
-    /// rows, so a row with no take never silences a recorded sentence.
+    /// writer off: a row that teases the agent, never you: it names the work and
+    /// the count.
     func testAThirdFailedTurnSaysToLook() throws {
-        try requirePack("boop")
         var third = failed(minutes: 3)
         third[TranscriptView.failsInARowFact] = 3
         let w = "writing the report"
         let shown = pool("upset", .failed, third, work: w)
-        XCTAssertEqual(shown.count, 3, "\(shown)")
+        XCTAssertEqual(shown.count, 5, "\(shown)")
         XCTAssertTrue(shown.contains("Strike 3: writing the report. Go peek."), "\(shown)")
         XCTAssertTrue(shown.allSatisfy { $0.contains("3") && $0.lowercased().contains(w) }, "\(shown)")
         var second = third
         second[TranscriptView.failsInARowFact] = 2
         XCTAssertFalse(pool("upset", .failed, second, work: w).contains { $0.hasPrefix("Strike") }, "not before the third")
-        let voiced = Asides.pool(rows, moment: "upset", slot: .failed, facts: third, work: w, mood: "calm", swears: false, quiet: false,
-                                 voiced: { _ in true })
-        XCTAssertFalse(voiced.isEmpty)
-        XCTAssertTrue(voiced.allSatisfy { $0.take != nil }, "\(voiced)")
     }
 
     /// A swear row only when the skit swears (Settings' swearing on, and
     /// the failures piled up: `Skits.play`).
     func testASwearOnlyWhenTheSkitSwears() throws {
-        try requirePack("boop")
         let swear = Set(rows.filter { $0.tags.contains("swear") }.map(\.text))
         XCTAssertFalse(swear.isEmpty)
-        for (slot, facts) in [(RulesBrain.Slot.failed, failed()), (.checkFailing, check("failed", before: 2))] {
+        for (slot, facts) in [(RulesDecision.Slot.failed, failed()), (.checkFailing, check("failed", before: 2))] {
             let mild = Asides.pool(rows, moment: "upset", slot: slot, facts: facts, mood: "calm", swears: false, quiet: false).map(\.row)
             XCTAssertTrue(Set(mild).isDisjoint(with: swear), "\(slot): \(mild)")
             let sworn = Asides.pool(rows, moment: "upset", slot: slot, facts: facts, mood: "calm", swears: true, quiet: false).map(\.row)
@@ -167,11 +161,10 @@ final class AsidesTests: XCTestCase {
     }
 
     @MainActor func testVerifiedAnswersUseTheirOwnGestureAndWords() throws {
-        try requirePack("boop")
         var end = Event(at: 5000, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou, session: "s1",
                         data: ["agent": "codex", "outcome": "done", "requires_user_input": true])
         end.seq = Self.check.seq
-        let cases: [(StateSnapshot.Attention.Kind, String, Set<String>)] = [
+        let cases: [(BoardState.Attention.Kind, String, Set<String>)] = [
             (.approve, "ack-bounce", ["Quick! Thanks", "Thanks for jumping in", "Thanks for the hand!", "Hey, thanks for helping", "Oh, thanks for that!"]),
             (.question, "ack-glow", ["Got it. Thank you!", "Thanks, I see", "I hear you. Thanks", "Thanks for the pointer", "I got your reply"]),
             (.plan, "ack-bow", ["Much appreciated", "Thank you kindly!", "Thanks for getting back", "Right. Thank you"]),
@@ -186,7 +179,10 @@ final class AsidesTests: XCTestCase {
             let firstText = try XCTUnwrap(first.say?.text)
             XCTAssertEqual(first.clip, clip)
             XCTAssertTrue(words.contains(firstText), firstText)
-            sample.run(end, facts, face: "pleased")
+            // Past the ten minutes a spoken one lasts.
+            var later = end
+            later.at += 11 * 60_000
+            sample.run(later, facts, face: "pleased")
             let second = try XCTUnwrap(sample.sent.last)
             let secondText = try XCTUnwrap(second.say?.text)
             XCTAssertNotEqual(second.clip, clip)
@@ -202,7 +198,6 @@ final class AsidesTests: XCTestCase {
 
     /// On Quiet, no aside.
     func testQuietHasNoAside() throws {
-        try requirePack("boop")
         var rng = SplitMix64(seed: 1)
         XCTAssertNil(Asides.pick(rows, moment: "upset", slot: .failed, facts: failed(), mood: "calm", swears: false, quiet: true, rng: &rng))
         XCTAssertNotNil(Asides.pick(rows, moment: "upset", slot: .failed, facts: failed(), mood: "calm", swears: false, quiet: false, rng: &rng))
@@ -210,7 +205,6 @@ final class AsidesTests: XCTestCase {
 
     /// Never the same row twice running, while another fits.
     func testNeverTheSameRowTwiceRunning() throws {
-        try requirePack("boop")
         var rng = SplitMix64(seed: 7)
         var last: String?
         for _ in 0..<40 {
@@ -225,27 +219,31 @@ final class AsidesTests: XCTestCase {
     /// pack fits two rows of 26 with a short fill and a two-digit `{n}`,
     /// and a row too long for a long fill is left out, never cut.
     func testEveryAsideFitsTheLowSign() throws {
-        try requirePack("boop")
-        XCTAssertEqual(Asides.maxLength, 40)
+        XCTAssertEqual(Asides.maxLength, 50)
         XCTAssertEqual(Asides.rowLength, 26)
         XCTAssertEqual(Asides.whatLength, 24)
         let asides = rows.filter { $0.tags.first == "aside" }
         XCTAssertGreaterThan(asides.count, 40)
-        let moments: Set<String> = ["win", "upset", "fix", "oops", "back", "ship", "goodnight", "pet", "woken", "lifted", "quick", "boom", "better",
-                                    Asides.stillCross, Asides.stillSad, Asides.madeUp]
-        let tags = Set<String>(["long", "hard", "glum", "check", "stuck", "swear", "again", "soon", "hour", "days", "night",
-                                "tip", "touch", "words", "cross", "sad"])
-            .union(TranscriptView.checks)
+        let moments: Set<String> = ["win", "upset", "fix", "oops", Asides.stillCross, Asides.stillSad, Asides.madeUp, Asides.cutOff]
+        let tags = Set<String>(["long", "hard", "glum", "partly", "check", "stuck", "swear", "again", "more", "night", "tip", "touch", "words", "yours", "cross", "sad"])
+            .union(TranscriptView.checks).union(MomentRule.cutOffErrors)
         for aside in asides {
             XCTAssertTrue(moments.contains(aside.tags[1]), aside.text)
             XCTAssertTrue(Set(aside.tags.dropFirst(2)).isSubset(of: tags), aside.text)
-            // No questions, but its own "Mm?" as a poke wakes it.
-            if aside.tags[1] != Asides.woken { XCTAssertFalse(aside.text.contains("?"), "no questions: \(aside.text)") }
+            XCTAssertNil(aside.take, "an aside is only shown: \(aside.text)")
+            XCTAssertFalse(aside.text.contains("?"), "no questions: \(aside.text)")
             for what in ["the deploy", "writing the report"] {
                 XCTAssertNotNil(Asides.filled(aside.text, what: what, n: 10), "\(aside.text) with \(what)")
             }
             if let long = Asides.filled(aside.text, what: String(repeating: "w", count: Asides.whatLength), n: 10) {
                 XCTAssertTrue(Asides.fits(long), long)
+            }
+        }
+        // No two rows of a moment read the same once filled, or one shows twice as often.
+        for topic in TranscriptView.checks {
+            for (moment, slot, before) in [("oops", RulesDecision.Slot.checkFailed, Int64(0)), ("oops", .checkFailing, 1), ("upset", .checkFailing, 2), ("fix", .checkFixed, 1)] {
+                let shown = pool(moment, slot, check("failed", before: before, topic: topic))
+                XCTAssertEqual(Set(shown).count, shown.count, "\(shown)")
             }
         }
         XCTAssertFalse(Asides.fits(String(repeating: "a", count: 27)))
@@ -267,7 +265,6 @@ final class AsidesTests: XCTestCase {
     /// sentence and the board's own sign the name and the XP; with the
     /// volume at 0 the sign has it, and no take plays.
     @MainActor func testAFinishSaysItsAsideOnce() throws {
-        try requirePack("boop")
         for facts in [win(), failed()] {
             let face = facts["outcome"] == "done" ? "proud" : "sad"
             for muted in [false, true] {
@@ -291,7 +288,6 @@ final class AsidesTests: XCTestCase {
     /// the sentence the bubble says is never on the sign too. What a fix
     /// earned keeps its own sign; with the Mac quiet, the sign has it.
     @MainActor func testNoAsideIsSaidTwice() throws {
-        try requirePack("boop")
         let stroke = Event(at: 0, source: .device, type: .gesture, specificType: "stroke")
         let moments: [(String, Event, InviteTests.Facts, String, MoodOutput.Eased?)] = [
             ("a failed check", Self.check, check("failed", before: 0), "annoyed", nil), ("a fix", Self.check, check("ok", before: 2), "proud", nil),
@@ -311,10 +307,10 @@ final class AsidesTests: XCTestCase {
                     XCTAssertEqual(m.say?.takes.isEmpty, true, name)
                     XCTAssertTrue(m.low, name)
                     XCTAssertNotNil(m.sign, name)
-                    XCTAssertNotEqual(m.sign, MomentOutput.fixedSign, name)
+                    XCTAssertNotEqual(m.sign, MomentOutput.fixedSign("tests"), name)
                 } else {
-                    XCTAssertEqual(m.say?.takes.map(\.part), [.sentence], name)
-                    XCTAssertEqual(m.sign, name == "a fix" ? MomentOutput.fixedSign : nil, name)
+                    XCTAssertEqual(m.say?.takes.map(\.kind), [.phrase], name)
+                    XCTAssertEqual(m.sign, name == "a fix" ? MomentOutput.fixedSign("tests") : nil, name)
                 }
                 if name == "a fix" { XCTAssertEqual(m.xp, 5) }
             }
@@ -327,7 +323,6 @@ final class AsidesTests: XCTestCase {
     /// and the aside stands in for the name's sign, "+7 XP" on it. The
     /// finish keeps its take, and the aside's words never go to HISTORY.
     @MainActor func testAWinsAsideIsItsFinishsSign() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.who = Moment.Who(agent: "claude", thread: "buddygotchi")
         rig.react.earned = { _ in (.turns, 7) }
@@ -339,11 +334,10 @@ final class AsidesTests: XCTestCase {
         let aside = try XCTUnwrap(finish.sign)
         XCTAssertTrue(aside.lowercased().contains("buddygotchi"), aside)
         XCTAssertEqual(finish.low, true)
-        XCTAssertEqual(finish.outcome, "success")
+        XCTAssertEqual(finish.outcome, .success)
         XCTAssertEqual(finish.who?.thread, "buddygotchi", "it still names the turn")
         XCTAssertEqual(finish.xp, 7, "its XP, on the aside")
         XCTAssertFalse(finish.say?.takes.isEmpty ?? true, "the board plays its take")
-        XCTAssertNil(rig.react.following)
         XCTAssertEqual(result.facts["aside"]?.string, aside)
         XCTAssertFalse(result.message.contains(aside), result.message)
     }
@@ -353,7 +347,6 @@ final class AsidesTests: XCTestCase {
     /// invite, the board's sign naming it with the XP ("✓ docs +7 XP");
     /// its failure a wince, never the crying finish; its checks nothing.
     @MainActor func testAnotherAgentsNewsIsSmallAndNamed() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.inviting()
         rig.who = Moment.Who(agent: "claude", thread: "docs")
@@ -365,7 +358,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertNil(won.anim, "no finish, so no trophy over the top line")
         XCTAssertEqual(won.reply, "nod")
         XCTAssertEqual(won.who?.thread, "docs")
-        XCTAssertEqual(won.outcome, "success")
+        XCTAssertEqual(won.outcome, .success)
         XCTAssertEqual(won.xp, 7)
         XCTAssertEqual(won.loops, 1)
         XCTAssertNil(won.sign)
@@ -378,7 +371,7 @@ final class AsidesTests: XCTestCase {
         let lost = try XCTUnwrap(rig.sent.first)
         XCTAssertNil(lost.anim)
         XCTAssertEqual(lost.reply, "wince")
-        XCTAssertEqual(lost.outcome, "failure")
+        XCTAssertEqual(lost.outcome, .failure)
         XCTAssertEqual(lost.who?.thread, "docs")
         XCTAssertNotEqual(lost.mood, "sad", "a wince, not the crying finish")
         rig.sent = []
@@ -392,11 +385,11 @@ final class AsidesTests: XCTestCase {
     /// a hard-won one, a third failure in a row, a give-up, and one held
     /// back while an agent needed you.
     @MainActor func testAnotherAgentsFinishThatMattersPlaysWhole() throws {
-        try requirePack("boop")
         var third = failed(minutes: 2)
         third[TranscriptView.failsInARowFact] = 3
         var gaveUp = win(minutes: 2)
         gaveUp["message"] = ["kind": "stuck"]
+        gaveUp["outcome"] = "failed"
         var held = win(minutes: 2)
         held[TranscriptView.missedFact] = true
         for (what, facts, outcome) in [("long", win(), "success"), ("hard-won", win(minutes: 3, checksFailed: 2), "success"),
@@ -412,7 +405,7 @@ final class AsidesTests: XCTestCase {
             XCTAssertEqual(rig.sent.count, 1, "\(what): nothing behind it that names no one")
             let m = try XCTUnwrap(rig.sent.first, what)
             XCTAssertEqual(m.anim, "task_complete", what)
-            XCTAssertEqual(m.outcome, outcome, what)
+            XCTAssertEqual(m.outcome?.rawValue, outcome, what)
             XCTAssertEqual(m.who?.thread, "docs", what)
             XCTAssertEqual(m.xp, outcome == "success" ? 7 : nil, what)
             XCTAssertNil(m.sign, "\(what): the board's sign names it")
@@ -422,22 +415,21 @@ final class AsidesTests: XCTestCase {
 
     /// The agent's offered line is the aside.
     @MainActor func testTheAgentsLineIsTheAside() throws {
-        try requirePack("boop")
         let rig = rig()
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "nav, shipped. nice", feeling: "happy")]
         rig.card = card
-        rig.run(Self.finish, win())
+        let result = try XCTUnwrap(rig.run(Self.finish, win()))
+        XCTAssertEqual(rig.sent.count, 1)
         XCTAssertEqual(rig.sent.last?.sign, "nav, shipped. nice")
-        XCTAssertEqual(rig.react.following?.facts["aside"]?.string, "nav, shipped. nice")
-        XCTAssertEqual(rig.react.following?.facts["offered_line"], true)
+        XCTAssertEqual(result.facts["aside"]?.string, "nav, shipped. nice")
+        XCTAssertEqual(result.facts["offered_line"], true)
     }
 
     /// A failed check's aside, not said aloud (the Mac quiet, here), is the
     /// Moment's own low sign, over a fix's;
     /// HISTORY says only that it held one up.
     @MainActor func testACheckHoldsItsAsideLow() throws {
-        try requirePack("boop")
         let rig = rig()
         rig.react.macQuiet = { true }
         let result = try XCTUnwrap(rig.run(Self.check, check("failed", before: 0), face: "annoyed"))
@@ -455,7 +447,6 @@ final class AsidesTests: XCTestCase {
     /// same answer for the same event, and about the chance over many.
     func testTheDaysSpeechFades() {
         XCTAssertEqual(Remarks.speaksFreely, 4)
-        XCTAssertEqual(Asides.small, ["oops", "ship", "quick"])
         for n in 0..<4 { XCTAssertEqual(Remarks.chance(spokenToday: n), 1) }
         XCTAssertEqual(Remarks.chance(spokenToday: 8), 0.5)
         XCTAssertEqual(Remarks.chance(spokenToday: 16), 0.25)
@@ -468,21 +459,28 @@ final class AsidesTests: XCTestCase {
     /// The routine rule (`Asides.routineSays`): a routine moment says its
     /// sentence when no routine moment spoke in the last 30 minutes and the
     /// day's speech hasn't faded at it, else it shows its text, and a win
-    /// says one word. What isn't routine speaks whatever came before.
+    /// says one word when nothing was said for 10 minutes. What isn't routine speaks whatever came before.
     func testTheRoutineRule() {
         let rest = Asides.routineRestMs
         XCTAssertEqual(rest, 30 * 60_000)
         XCTAssertTrue(Asides.routineSays(sinceLastMs: nil, faded: false), "none yet")
+        XCTAssertTrue(Asides.winWordSays(sinceSaidMs: nil, faded: false))
+        XCTAssertFalse(Asides.winWordSays(sinceSaidMs: Asides.winWordRestMs - 1, faded: false))
+        XCTAssertTrue(Asides.winWordSays(sinceSaidMs: 10 * 60_000, faded: false))
+        XCTAssertFalse(Asides.winWordSays(sinceSaidMs: nil, faded: true))
         XCTAssertFalse(Asides.routineSays(sinceLastMs: rest - 1, faded: false), "under 30 min")
         XCTAssertTrue(Asides.routineSays(sinceLastMs: rest, faded: false), "30 min on")
         XCTAssertFalse(Asides.routineSays(sinceLastMs: nil, faded: true), "faded")
         XCTAssertFalse(Asides.routineSays(sinceLastMs: rest, faded: true), "faded")
         func play(_ id: String) -> Skits.Play { Skits.Play(skit: Skit(id: id, slots: []), swears: false) }
-        let win = play("win"), back = play("back"), upset = play("upset")
-        let routine: [(Skits.Play?, RulesBrain.Slot, Facts, Bool)] = [
+        let win = play("win"), back = play("back"), upset = play("upset"), fix = play("fix")
+        let routine: [(Skits.Play?, RulesDecision.Slot, Facts, Bool)] = [
             (win, .doneLong, self.win(minutes: 3), true),
             (win, .doneVeryLong, self.win(minutes: 25), false),
-            (win, .doneLong, self.win(minutes: 3, checksFailed: 1), false),
+            (win, .doneVeryLong, self.win(minutes: 12, checksFailed: 1), true),
+            (win, .doneVeryLong, self.win(minutes: 6, checksFailed: 2), false),
+            (fix, .checkFixed, ["failed_before": 1], true),
+            (fix, .checkFixed, ["failed_before": 2], false),
             (nil, .checkFailed, [:], true),
             (nil, .checkFailing, [:], true),
             (upset, .checkFailing, [:], false),
@@ -499,7 +497,7 @@ final class AsidesTests: XCTestCase {
     }
 
     /// A thread's failed turns in a row are a fact on each finish's line,
-    /// which the rules and the mind both read: a failure adds one, any
+    /// which the rules and the writer both read: a failure adds one, any
     /// other finish ends the run.
     func testAFinishSaysItsFailuresInARow() {
         let rig = CoreRig()
@@ -514,11 +512,10 @@ final class AsidesTests: XCTestCase {
     }
 
     /// The rule in play: the first routine moment says its sentence, the
-    /// next within 30 minutes doesn't (a win its one word, a failed check
+    /// next within 30 minutes doesn't (a win one word now and then, a failed check
     /// its text), and one after 30 minutes speaks again. A faded day
-    /// silences it too; a third failed check and a hard-won win always speak.
+    /// silences it too; a third failed check and a big win always speak.
     @MainActor func testARoutineMomentSpeaksNowAndThen() throws {
-        try requirePack("boop")
         typealias Ran = (rig: InviteRig, moments: [Moment], result: OutputResult?)
         func sent(_ spoken: Int, _ e: Event, _ facts: Facts, face: String = "happy", lastRoutine: Int64? = nil) -> Ran {
             let rig = rig()
@@ -535,7 +532,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertFalse(Remarks.speaks(spokenToday: late, seq: Self.finish.seq))
         // The first routine moment: a first failed check says its sentence and starts the rest.
         let oops = sent(3, Self.check, check("failed", before: 0), face: "annoyed")
-        XCTAssertEqual(takes(oops.moments).first?.hasPrefix("sentence.oops."), true, "\(takes(oops.moments))")
+        XCTAssertEqual(takes(oops.moments).first.map { Recording.named($0).says(.checkFailed) }, true, "\(takes(oops.moments))")
         XCTAssertEqual(oops.rig.react.lastRoutineSaidAt, Self.check.at)
         XCTAssertEqual(oops.result?.facts[MomentOutput.routineSaidFact], true)
         // Within 30 minutes: a failed check shows its text in silence.
@@ -544,30 +541,28 @@ final class AsidesTests: XCTestCase {
         XCTAssertNotNil(again.first?.sign, "its text still shows")
         // A routine win within 30 minutes: one word, its text still shows.
         let resting = sent(3, Self.finish, win(minutes: 3), lastRoutine: 10 * minute).moments
-        XCTAssertEqual(resting.flatMap { $0.say?.takes ?? [] }.map(\.meaning), ["win"])
+        XCTAssertEqual(resting.flatMap { $0.say?.takes ?? [] }.map { $0.says(.finished) }, [true])
         XCTAssertEqual(resting.first?.say?.takes.first?.kind, .word)
         XCTAssertNotNil(resting.last?.sign, "its text still shows")
         // 30 minutes on, a routine win says its sentence again.
         let rested = sent(3, Self.finish, win(minutes: 3), lastRoutine: 30 * minute).moments
-        XCTAssertEqual(takes(rested).contains { $0.hasPrefix("sentence.") }, true, "\(takes(rested))")
-        // A faded day: one word, never the sentence, however long the rest.
+        XCTAssertEqual(takes(rested).contains { Recording.named($0).kind == .phrase }, true, "\(takes(rested))")
+        // A faded day: its text alone, however long the rest.
         let faded = sent(late, Self.finish, win(minutes: 3)).moments
-        XCTAssertEqual(faded.flatMap { $0.say?.takes ?? [] }.map(\.meaning), ["win"])
-        XCTAssertEqual(faded.first?.say?.takes.first?.kind, .word)
+        XCTAssertEqual(takes(faded), [])
         XCTAssertNotNil(faded.last?.sign, "its text still shows")
         // Not routine: speaks inside the rest and on a faded day, and starts no rest.
         let third = sent(late, Self.check, check("failed", before: 2), face: "annoyed", lastRoutine: minute)
         XCTAssertFalse(takes(third.moments).isEmpty, "a 3rd failed check always speaks")
         XCTAssertEqual(third.rig.react.lastRoutineSaidAt, Self.check.at - minute)
         XCTAssertNil(third.result?.facts[MomentOutput.routineSaidFact])
-        XCTAssertFalse(takes(sent(late, Self.finish, win(minutes: 3, checksFailed: 2), lastRoutine: minute).moments).isEmpty,
-                       "a hard-won win always speaks")
+        XCTAssertFalse(takes(sent(late, Self.finish, win(minutes: 6, checksFailed: 2), lastRoutine: minute).moments).isEmpty,
+                       "a big win always speaks")
     }
 
     /// Good night, as you stop for the day (`MomentRule.stopping`): the
     /// bye's wave says the recorded sentence whole, in its word's place.
     @MainActor func testGoodNightSaysItsSentence() throws {
-        try requirePack("boop")
         let rig = rig()
         var n = Normals.opening(day: "2026-12-24", Normals())
         n.days = (1...5).map { day -> Normals.Day in
@@ -578,61 +573,72 @@ final class AsidesTests: XCTestCase {
         rig.react.remarking = MomentOutput.Remarking(normals: { n }, minutes: { Int($0 / 60_000) % 1440 })
         let lock = PresenceDetector.lockEvent(at: 600 * 60_000), log = Transcript.log().view(now: lock.at)
         let ruled = try XCTUnwrap(rig.react.ruled(lock, facts: ["since_last_ms": .int(Int64(5 * 60_000))], log: log))
-        XCTAssertEqual(ruled.sentence, "night.good-day")
+        XCTAssertTrue(ruled.night)
         _ = try XCTUnwrap(rig.react.play(ruled, about: lock, log: log))
         XCTAssertTrue(MomentRule.Greeting.night.clips.contains(rig.sent.last?.reply ?? ""))
-        XCTAssertEqual(rig.sent.last?.say?.takes.map(\.text), ["Good day. Night night"])
+        XCTAssertEqual(rig.sent.last?.say?.takes.last?.says(.night), true, rig.sent.last?.say?.text ?? "-")
         // A lock for lunch, hours before: the slight wave, in silence.
         let lunch = PresenceDetector.lockEvent(at: 420 * 60_000)
         let slight = try XCTUnwrap(rig.react.ruled(lunch, facts: ["since_last_ms": .int(Int64(5 * 60_000))], log: log))
-        XCTAssertNil(slight.sentence)
+        XCTAssertFalse(slight.night)
     }
 
     /// Pins a touch's word (`MomentRule.touchWord`): the table, and its rest.
     func testWhatATouchSays() {
-        XCTAssertEqual(MomentRule.touchWordRestMs, 20_000)
-        func word(_ t: Touch, _ facts: Facts = [:], since: Int64? = nil, lift: Int64? = nil) -> MomentRule.TouchWord? {
-            MomentRule.touchWord(t, facts: facts, sinceLastMs: since, sinceLiftMs: lift)
+        XCTAssertEqual(MomentRule.touchWordRestMs, 8000)
+        func word(_ t: Touch, _ facts: Facts = [:], hello: Bool = false, last: (Int64, Fact?)? = nil, way: Touch.Way? = nil, lift: Int64? = nil) -> Fact? {
+            MomentRule.touchWord(t, facts: facts, hello: hello, last: last, way: way, sinceLiftMs: lift).flatMap { $0.sound ? nil : $0.fact }
         }
-        XCTAssertEqual(word(.poke), .word(meaning: "ouch", text: "Hey!"))
-        XCTAssertEqual(word(.poke, ["tickle": true]), .word(meaning: "hehe", text: "Hehe"))
-        XCTAssertEqual(word(.poke, ["asleep": true, "tickle": true]), .sentence(moment: "woken"), "waking comes first")
-        XCTAssertEqual(word(.pickup), .sentence(moment: "lifted"), "the first pick-up")
+        XCTAssertEqual(word(.poke), .poked)
+        XCTAssertEqual(word(.poke, ["tickles": 2], way: .tickle), .tickled)
+        XCTAssertEqual(word(.poke, ["tickles": 3], last: (1500, .tickled), way: .tickle), .tickledLots, "enough, laughing")
+        XCTAssertEqual(word(.stroke, way: .ruffle), .ruffled)
+        XCTAssertEqual(word(.poke, ["asleep": true], way: .tickle), .woken, "waking comes first")
+        XCTAssertEqual(word(.pickup), .lifted, "the first pick-up")
         XCTAssertNil(word(.pickup, lift: 3_599_999), "moving it about: the body answers")
-        XCTAssertEqual(word(.pickup, lift: 3_600_000), .sentence(moment: "lifted"), "the first in an hour")
-        XCTAssertEqual(word(.pickup, ["asleep": true], lift: 60_000), .sentence(moment: "woken"), "a pick-up that wakes it")
-        for quiet in [Touch.stroke, .hold, .shake, .swipe, .facedown] { XCTAssertNil(word(quiet), "\(quiet)") }
-        XCTAssertNil(word(.poke, since: 19_999), "one word for a run of pokes")
-        XCTAssertNotNil(word(.poke, since: 20_000))
+        XCTAssertEqual(word(.pickup, lift: 3_600_000), .lifted, "the first in an hour")
+        XCTAssertEqual(word(.pickup, ["asleep": true], lift: 60_000), .woken, "a pick-up that wakes it")
+        for quiet in [Touch.stroke, .hold, .thump, .swipe, .facedown] { XCTAssertNil(word(quiet), "\(quiet)") }
+        XCTAssertNil(word(.poke, last: (7999, .poked)), "the same word again, too soon")
+        XCTAssertNotNil(word(.poke, last: (8000, .poked)))
+        // A run wears on it, and each step gets its word at once.
+        XCTAssertEqual([1, 2, 3, 4].map { word(.poke, ["in_a_row": .int($0)]) }, [.poked, .pokedAgain, .pokedLots, .pokedLots])
+        XCTAssertEqual([1, 2, 3].map { word(.shake, ["in_a_row": .int($0)]) }, [.pokedAgain, .pokedAgain, .pokedLots])
+        XCTAssertEqual(word(.poke, ["in_a_row": 2], last: (500, .poked)), .pokedAgain)
+        XCTAssertEqual(word(.poke, ["in_a_row": 3], last: (500, .pokedAgain)), .pokedLots)
+        XCTAssertNil(word(.poke, ["in_a_row": 4], last: (500, .pokedLots)), "fed up is as far as it goes")
+        // While its word rests, a sound now and then, or a giggle for each tickle.
+        func sound(_ n: Int, last: Int64, heard: Int64, way: Touch.Way? = nil) -> Bool? {
+            MomentRule.touchWord(.poke, facts: ["in_a_row": .int(Int64(n)), "tickles": .int(Int64(n))], last: (last, nil), heardAgo: heard, way: way)?.sound
+        }
+        XCTAssertEqual(sound(1, last: 4000, heard: 4000), true)
+        XCTAssertNil(sound(1, last: 4000, heard: 2999))
+        XCTAssertEqual(sound(1, last: 8000, heard: 3000), false, "then a word again")
+        XCTAssertEqual(sound(1, last: 1500, heard: 1500, way: .tickle), true)
+        // The day's first touch gets a hello, but a shake or a thump is none.
+        XCTAssertEqual([Touch.poke, .stroke, .hold, .pickup].map { word($0, hello: true) }, Array(repeating: .greeted, count: 4))
+        XCTAssertEqual(word(.poke, ["asleep": true], hello: true), .woken)
+        XCTAssertEqual(word(.shake, hello: true), .pokedAgain)
+        XCTAssertNil(word(.thump, hello: true))
     }
 
     /// A touch's Moment says its word, then rests; the record says it was
     /// a touch's, so the day's speech doesn't count it.
     @MainActor func testATouchSpeaks() throws {
-        try requirePack("boop")
         let rig = rig()
-        func poke(_ at: Int64, _ facts: Facts = [:], face: String = "curious") -> (said: [String]?, touch: Bool) {
-            let result = rig.run(Event(at: at, source: .device, type: .poke, specificType: "input"), facts, face: face)
-            return (rig.sent.last?.say?.takes.map(\.text), result?.facts[MomentOutput.touchWordFact]?.bool == true)
+        func poke(_ at: Int64, _ facts: Facts = [:], way: Touch.Way? = nil, face: String = "curious") -> (said: [Recording]?, touch: Bool) {
+            let result = rig.run(Event(at: at, source: .device, type: .poke, specificType: "input", data: way.map { ["way": .string($0.rawValue)] } ?? [:]), facts, face: face)
+            return (rig.sent.last?.say?.takes, result?.facts[MomentOutput.touchWordFact]?.bool == true)
         }
-        XCTAssertEqual(poke(1000).said, ["Hey!"])
+        XCTAssertEqual(poke(1000).said?.map { $0.says(.poked) }, [true])
         XCTAssertTrue(poke(100_000).touch)
-        XCTAssertEqual(poke(105_000).said, [], "too soon after the last")
-        XCTAssertFalse(poke(106_000).touch)
-        XCTAssertEqual(poke(200_000, ["tickle": true]).said, ["Hehe"])
-        func offered(_ moment: String, _ face: String) -> Set<String> {
-            let meanings = Set(rows.filter { $0.tags.starts(with: ["aside", moment]) }.compactMap(\.take))
-            return Set(Take.all.filter { $0.part == .sentence && meanings.contains($0.meaning) && $0.moods.contains(face) }.map(\.text))
-        }
-        let wake = try XCTUnwrap(poke(300_000, ["asleep": true]).said)
-        XCTAssertEqual(wake.count, 1)
-        let wakeText = try XCTUnwrap(wake.first)
-        XCTAssertTrue(offered(Asides.woken, "curious").contains(wakeText))
+        XCTAssertEqual(poke(102_000).said, [], "too soon after the last")
+        XCTAssertFalse(poke(102_900).touch)
+        XCTAssertEqual(poke(105_000).said?.map(\.kind), [.sound], "its word rests: a sound")
+        XCTAssertEqual(poke(200_000, ["tickles": 1], way: .tickle).said?.map { $0.says(.playful) }, [true])
+        XCTAssertEqual(poke(300_000, ["asleep": true]).said?.map { $0.says(.woken) }, [true])
         rig.run(Event(at: 400_000, source: .device, type: .gesture, specificType: "pickup"), [:], face: "happy")
-        let lift = try XCTUnwrap(rig.sent.last?.say?.takes)
-        XCTAssertEqual(lift.count, 1)
-        let liftText = try XCTUnwrap(lift.first?.text)
-        XCTAssertTrue(offered(Asides.lifted, "happy").contains(liftText))
+        XCTAssertEqual(rig.sent.last?.say?.takes.map { $0.says(.lifted) }, [true])
         rig.run(Event(at: 500_000, source: .device, type: .gesture, specificType: "stroke"), [:], face: "affectionate")
         XCTAssertEqual(rig.sent.last?.say?.takes, [], "a stroke: the body answers")
         // On Quiet a touch is a small moment: nothing.
@@ -650,13 +656,12 @@ final class AsidesTests: XCTestCase {
     /// You answer an agent that needed you within a minute: Boop thanks
     /// you, shortening its response as the day's speech fades.
     @MainActor func testAQuickAnswerIsThanked() throws {
-        try requirePack("boop")
         XCTAssertEqual(MomentRule.quickMs, 60_000)
         var end = Event(at: 5000, source: .claude, type: .needsYou, phase: .end, specificType: "PermissionRequest", session: "s1",
                         data: ["agent": "claude", "outcome": "done"])
         end.seq = Self.check.seq
-        XCTAssertEqual(RulesBrain.read(end, facts: ["quick": true]).slot, .quick)
-        XCTAssertEqual(RulesBrain.read(end, facts: ["quick": false]).slot, .other)
+        XCTAssertEqual(RulesDecision.read(end, facts: ["quick": true]).slot, .quick)
+        XCTAssertEqual(RulesDecision.read(end, facts: ["quick": false]).slot, .other)
         func said(_ spoken: Int, quick: Bool, face: String = "none") -> Moment? {
             let rig = rig()
             var n = Normals.opening(day: "2026-12-24", Normals())
@@ -668,7 +673,7 @@ final class AsidesTests: XCTestCase {
         let samples = rig()
         var words: [String] = [], motions: [String] = []
         for i in 0..<8 {
-            end.at += 1_000
+            end.at += 11 * 60_000  // past the ten minutes a spoken one lasts
             samples.sent = []
             samples.run(end, ["quick": true], face: "pleased")
             let m = try XCTUnwrap(samples.sent.last)
@@ -683,13 +688,7 @@ final class AsidesTests: XCTestCase {
             words.append(word.text)
             motions.append(clip)
         }
-        let recorded = Set(rows.filter { $0.tags == ["aside", Asides.quick] }.compactMap(\.take))
-        var allowed = Set(Take.all.filter {
-            $0.part == .sentence && recorded.contains($0.meaning) && $0.moods.contains("pleased")
-        }.map(\.text))
-        allowed.formUnion(["Thanks", "Mhm", "Aww"])
-        XCTAssertTrue(allowed.contains("Quick! Thanks"))
-        XCTAssertTrue(Set(words).isSubset(of: allowed))
+        for word in words { XCTAssertTrue(Recording.saying(.answered).contains { $0.text == word }, word) }
         XCTAssertEqual(Set(words).count, 8, "the whole quick pool rotates, not just the first sentence")
         let quiet = rig(talk: .quiet)
         quiet.run(end, ["quick": true], face: "pleased")
@@ -697,7 +696,7 @@ final class AsidesTests: XCTestCase {
         XCTAssertTrue(quiet.sent.first?.say?.takes.isEmpty ?? true)
         XCTAssertEqual(said(0, quick: true)?.mood, "pleased", "the rule's own face")
         XCTAssertNil(said(0, quick: false), "no verified answer")
-        XCTAssertEqual(said(100_000, quick: true)?.say?.text, "Thanks")
+        XCTAssertNotNil(said(100_000, quick: true)?.say?.text)
         end.data["requires_user_input"] = true
         let late = try XCTUnwrap(said(0, quick: false))
         let text = try XCTUnwrap(late.say?.text)
@@ -709,7 +708,6 @@ final class AsidesTests: XCTestCase {
 
     /// On Quiet, no aside.
     @MainActor func testQuietShowsNoAside() throws {
-        try requirePack("boop")
         let rig = rig(talk: .quiet)
         rig.run(Self.check, check("failed", before: 0), face: "annoyed")
         XCTAssertNil(rig.sent.first?.sign)
@@ -718,7 +716,6 @@ final class AsidesTests: XCTestCase {
     /// A finished turn's aside says what the agent said it was doing: its
     /// last status card this turn, before the thread's name.
     @MainActor func testAFinishSaysWhatTheAgentWasDoing() throws {
-        try requirePack("boop")
         let log = Transcript.log()
         _ = log.append(Event(at: 100, source: .claude, type: .turn, phase: .start, specificType: "UserPromptSubmit", session: "s1"), now: 100)
         _ = log.append(Event(at: 200, source: .claude, type: .card, phase: .start, specificType: "status", session: "s1",

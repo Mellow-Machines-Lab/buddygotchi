@@ -35,23 +35,21 @@ extension Core {
               card.sender == nil || card.sender == session.agent,
               working.contains(where: { $0.key == session.key }) else { return fx }
         switch card.kind {
-        case .status: cards.status(card, for: session.key, at: now)
+        case .status:
+            cards.status(card, for: session.key, at: now)
+            if let name = card.shortName { topics[session.key] = name }
         case .result: cards.result(card, for: session.key)
         }
-        var data: [String: JSONValue] = ["agent": .string(session.agent.rawValue), "text": .string(card.text)]
-        if let step = card.step, let of = card.of { data["step"] = .int(Int64(step)); data["of"] = .int(Int64(of)) }
-        if let minutes = card.minutes { data["minutes"] = .int(Int64(minutes)) }
-        if let detail = card.detail { data["detail"] = .string(detail) }
-        if card.link != nil { data["link"] = true }
-        // The agent's part in Boop's mind: its offered lines and its read of
+        // The agent's part in Boop's writer: its offered lines and its read of
         // you stay in the card's event, which no line for the brain reads;
         // a note to remember goes to the dream's journal (`MemoryReader`).
-        if !card.lines.isEmpty { data["lines"] = .array(card.lines.map { .object(["says": .string($0.says), "feeling": .string($0.feeling)]) }) }
-        if let seemed = card.seemed { data["seemed"] = .string(seemed.rawValue) }
-        if let remember = card.remember { data["remember"] = .string(remember) }
+        let row = CardRow(specificType: card.kind == .status ? .status : .result, session: session.id, agent: session.agent.rawValue,
+                          text: card.text, step: card.of == nil ? nil : card.step, of: card.step == nil ? nil : card.of,
+                          minutes: card.minutes, detail: card.detail, link: card.link == nil ? nil : true,
+                          lines: card.lines.isEmpty ? nil : card.lines.map { .init(says: $0.says, feeling: $0.feeling) },
+                          seemed: card.seemed, remember: card.remember)
         fx.append(.record(Event(at: now, source: Event.Source(session.agent), type: .card,
-                                phase: card.kind == .status ? .start : .end, specificType: card.kind.rawValue,
-                                session: session.id, data: data)))
+                                phase: card.kind == .status ? .start : .end, row: row)))
         publish(now, &fx)
         return fx
     }
@@ -73,21 +71,22 @@ extension Core {
     func tidyCards(_ now: Int64) {
         cards.tidy(at: now)
         for key in cards.held.keys where sessions[key] == nil { cards.gone(key) }
+        for key in topics.keys where sessions[key] == nil { topics[key] = nil }
         cards.refocus(cards.showing(in: cardOrder(at: now), at: now), at: now)
     }
 
     /// The card Boop holds now, for the `state`.
-    func cardShow(at now: Int64) -> StateSnapshot.CardShow? {
+    func cardShow(at now: Int64) -> BoardState.CardShow? {
         let showing = cards.showing(in: cardOrder(at: now), at: now)
         guard let key = cards.focus, let index = showing.firstIndex(of: key), let shown = cards.shown(key, at: now) else { return nil }
-        return StateSnapshot.CardShow(slot: slot(of: key),
+        return BoardState.CardShow(slot: slot(of: key),
                                       agent: windowTitle(of: key), result: shown.kind == .result,
-                                      text: StateSnapshot.clip(shown.text, marked: true, max: StateSnapshot.maxSignBytes,
+                                      text: BoardState.clip(shown.text, marked: true, max: BoardState.maxSignBytes,
                                                                columns: Card.textMost),
                                       small: shown.small.map {
-                                          StateSnapshot.clip($0, marked: true, max: StateSnapshot.maxSignBytes,
+                                          BoardState.clip($0, marked: true, max: BoardState.maxSignBytes,
                                                              columns: Card.detailMost)
-                                      }, over: shown.over,
+                                      }, step: shown.step, of: shown.of, over: shown.over,
                                       index: index + 1, count: showing.count)
     }
 
@@ -108,7 +107,7 @@ extension Core {
         var fx: [CoreEffect] = []
         advance(to: now)
         // A show covers the card.
-        let up = boardFreeForShow(at: now) ? boardShow : nil
+        let up = boardFreeForShow(at: now) ? boardShow(at: now) : nil
         if let key = up?.key ?? cards.focus, let s = sessions[key], up != nil || cards.showing(in: cardOrder(at: now), at: now).contains(key) {
             let thread = TranscriptView.Thread(s).name
             let link = up.map { $0.show.link } ?? cards.shown(key, at: now)?.link
@@ -117,6 +116,25 @@ extension Core {
             fx.append(.record(Event.did(message, for: seq, action: link == nil ? Core.openThread : Core.openLink, by: Core.cardTap,
                                         facts: ["agent": .string(s.agent.rawValue), "thread": .string(thread)], at: now)))
             fx.append(link.map { .openLink($0) } ?? .open(s.thread))
+        }
+        publish(now, &fx)
+        return fx
+    }
+
+    /// Your tap on the x of what the board holds up, or your swipe down on
+    /// it: it goes, and nothing opens. A show takes its turn's result card
+    /// with it, which says the same; a live picture stays away for its turn.
+    @discardableResult
+    public func closeCard(at now: Int64) -> [CoreEffect] {
+        var fx: [CoreEffect] = []
+        advance(to: now)
+        if boardFreeForShow(at: now), let up = boardShow(at: now) {
+            boardShows.removeAll { $0.id == up.id }
+            if cards.held[up.key]?.ended == true { cards.putAway(up.key) }
+        } else if let card = cardShow(at: now), card.result, let key = cards.focus {
+            cards.putAway(key)
+        } else if let key = watched(at: now) {
+            turnWork[key]?.putAway = true
         }
         publish(now, &fx)
         return fx

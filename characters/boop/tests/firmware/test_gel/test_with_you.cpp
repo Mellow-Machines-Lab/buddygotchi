@@ -91,7 +91,8 @@ void test_who_has_what() {
   using W = WhatsTrue;
   const Row rows[] = {
       {"nothing", facts({}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kOwn, FaceBy::kMood, MarkBy::kNone, false},
-      {"music", facts({&W::music}), BodyBy::kLook, BeatBy::kMusic, true, EyesBy::kJam, FaceBy::kJam, MarkBy::kNotes, false},
+      {"music", facts({&W::music}), BodyBy::kLook, BeatBy::kMusic, true, EyesBy::kJam, FaceBy::kJam, MarkBy::kNotes,
+       false},
       {"music, a mood that keeps its face", facts({&W::music, &W::keepsFace}), BodyBy::kLook, BeatBy::kMusic, true,
        EyesBy::kJam, FaceBy::kMood, MarkBy::kNotes, false},
       {"music, scrolling", facts({&W::music, &W::scrolling}), BodyBy::kLook, BeatBy::kMusic, true, EyesBy::kScroll,
@@ -104,7 +105,8 @@ void test_who_has_what() {
        FaceBy::kMood, MarkBy::kEar, true},
       {"speaking, the Mac's side told, the pointer", facts({&W::speaking, &W::mac, &W::pointer}), BodyBy::kLook,
        BeatBy::kSpeaking, true, EyesBy::kSpeaking, FaceBy::kMood, MarkBy::kEar, false},
-      {"chat", facts({&W::chat}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kChat, FaceBy::kMood, MarkBy::kNone, false},
+      {"chat", facts({&W::chat}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kChat, FaceBy::kMood, MarkBy::kNone,
+       false},
       {"chat, music", facts({&W::chat, &W::music}), BodyBy::kLook, BeatBy::kMusic, true, EyesBy::kChat, FaceBy::kMood,
        MarkBy::kNotes, false},
       {"chat, the pointer", facts({&W::chat, &W::pointer}), BodyBy::kLook, BeatBy::kBreath, false, EyesBy::kPointer,
@@ -115,10 +117,8 @@ void test_who_has_what() {
        BeatBy::kBreath, false, EyesBy::kBody, FaceBy::kMood, MarkBy::kNone, false},
       {"chat, a thinking move over music", facts({&W::chat, &W::thinking, &W::pastime, &W::music}), BodyBy::kPastime,
        BeatBy::kMusic, true, EyesBy::kBody, FaceBy::kMood, MarkBy::kNotes, false},
-      {"typing, a sign up", facts({&W::typing, &W::signUp}), BodyBy::kLook, BeatBy::kTyping, true, EyesBy::kOwn,
-       FaceBy::kMood, MarkBy::kNone, false},
-      {"a call over all", facts({&W::call, &W::speaking, &W::music, &W::typing, &W::scrolling, &W::pointer}), BodyBy::kLook,
-       BeatBy::kCall, true, EyesBy::kCall, FaceBy::kMood, MarkBy::kMuted, false},
+      {"a call over all", facts({&W::call, &W::speaking, &W::music, &W::typing, &W::scrolling, &W::pointer}),
+       BodyBy::kLook, BeatBy::kCall, true, EyesBy::kCall, FaceBy::kMood, MarkBy::kMuted, false},
       {"at work, music", facts({&W::music, &W::desk}), BodyBy::kLook, BeatBy::kMusic, true, EyesBy::kOwn, FaceBy::kMood,
        MarkBy::kNotes, false},
       {"light: a pose's eyes", facts({&W::light, &W::posed, &W::desk, &W::scrolling, &W::pointer, &W::music}),
@@ -129,10 +129,10 @@ void test_who_has_what() {
        EyesBy::kBody, FaceBy::kMood, MarkBy::kNotes, false},
       {"listening", facts({&W::listening, &W::music}), BodyBy::kListening, BeatBy::kMusic, false, EyesBy::kBody,
        FaceBy::kMood, MarkBy::kNone, false},
-      {"needs you", facts({&W::needsYou, &W::music, &W::pointer}), BodyBy::kNeedsYou, BeatBy::kMusic, false, EyesBy::kOwn,
+      {"needs you", facts({&W::needsYou, &W::music, &W::pointer}), BodyBy::kNeedsYou, BeatBy::kMusic, false,
+       EyesBy::kOwn, FaceBy::kMood, MarkBy::kNone, false},
+      {"a finger", facts({&W::finger, &W::music}), BodyBy::kFinger, BeatBy::kMusic, false, EyesBy::kFinger,
        FaceBy::kMood, MarkBy::kNone, false},
-      {"a finger", facts({&W::finger, &W::music}), BodyBy::kFinger, BeatBy::kMusic, false, EyesBy::kFinger, FaceBy::kMood,
-       MarkBy::kNone, false},
       {"a Moment, a finger", facts({&W::moment, &W::finger}), BodyBy::kMoment, BeatBy::kBreath, false, EyesBy::kFinger,
        FaceBy::kMoment, MarkBy::kNone, false},
   };
@@ -228,7 +228,8 @@ void test_the_eyes_follow_your_pointer() {
   board.pointer(true, 9, 0);
   board.to(board.t + 1200);
   TEST_ASSERT_TRUE(face.engine().motion.attendX > F(0));
-  // At the edge nearest the board: right at it, leaning in, stretched toward it.
+  // At the edge nearest the board: right at it, leaning in, stretched toward
+  // it.
   board.pointer(true, 1, 0, true);
   board.to(board.t + 1200);
   const rig::Channels mixed = face.mixer().channels();
@@ -338,7 +339,8 @@ void test_it_looks_the_way_you_scroll() {
   });
   TEST_ASSERT_TRUE(last <= -900 && nod <= -GelFace::kLookNod * 9 / 10);
   TEST_ASSERT_TRUE(off(rig::Channel::kSquash) < -100 && off(rig::Channel::kLift) >= 3);  // taller, up a little
-  // Stopped: back, slower than it came: half way still after 0.15 s, home by 1.5 s.
+  // Stopped: back, slower than it came: half way still after 0.15 s, home
+  // by 1.5 s.
   board.pointer(false);
   board.tags(base);
   board.to(board.t + 150);
@@ -396,7 +398,8 @@ void test_it_jams_to_your_music() {
   TEST_ASSERT_TRUE(pastime);           // and its own life goes on
   board.tags(kDay | tierBit(1));
   board.to(board.t + 64);
-  TEST_ASSERT_EQUAL_STRING("look-around", board.cueing());  // the music's stopped: a look round
+  TEST_ASSERT_EQUAL_STRING("look-around",
+                           board.cueing());  // the music's stopped: a look round
   // At work, typing pose and a pose of its own: smaller, over the pose.
   for (SceneState act : {SceneState::kToolUse, SceneState::kAnalyzing}) {
     Board work(SceneState::kWorking, kDay);
@@ -558,8 +561,10 @@ void noPop(Board& board, uint32_t until, int side, int size = 200, int place = 3
     const Drawn now = drawn(board.face(), side);
     const bool home = !now.size && std::abs(now.x - Lively::kDeskX) <= Lively::kHome &&
                       std::abs(now.y - Lively::kDeskY) <= Lively::kHome;
-    if (!last.size && now.size && from) *from = now, from = nullptr;
-    else if (!home) TEST_ASSERT_INT_WITHIN(size, last.size, now.size);
+    if (!last.size && now.size && from)
+      *from = now, from = nullptr;
+    else if (!home)
+      TEST_ASSERT_INT_WITHIN(size, last.size, now.size);
     if (last.size && now.size) TEST_ASSERT_TRUE(std::abs(now.x - last.x) + std::abs(now.y - last.y) <= place);
     TEST_ASSERT_EQUAL_INT(0, drawn(board.face(), 1 - side).size);
     last = now;
@@ -623,6 +628,43 @@ void test_speakings_hand_buds_out_at_the_macs_side() {
   TEST_ASSERT_EQUAL_INT(255, card.face().engine().with.heard);
 }
 
+// Pins the muted mic's side: the Mac's, and when the Mac turns out to be on
+// the other, or the call ends and its side with it, the mic goes where it
+// is and comes back there, never across the screen in a frame.
+void test_the_muted_mic_never_jumps_across() {
+  const uint32_t call = kDay | tierBit(1) | tagBit("oncall"), right = tagBit("macright"), left = tagBit("macleft");
+  for (const uint32_t next : {call | left, kDay | tierBit(1) | left}) {
+    Board board(SceneState::kIdle, call | right);
+    const Engine::With& w = board.face().engine().with;
+    board.to(2000);
+    TEST_ASSERT_TRUE(w.muted == 255 && w.mutedSide == 1);
+    board.tags(next);
+    int before = w.muted, side = w.mutedSide;
+    board.to(board.t + 1500, [&] {
+      TEST_ASSERT_TRUE_MESSAGE(side == w.mutedSide || before <= 40, "it changed sides while it showed");
+      before = w.muted, side = w.mutedSide;
+    });
+    TEST_ASSERT_EQUAL_INT(next & tagBit("oncall") ? 255 : 0, w.muted);
+    TEST_ASSERT_TRUE(!w.muted || w.mutedSide == -1);
+  }
+}
+
+// Pins how the body follows the pointer: finer than the rig's whole px, so
+// it glides over and never steps.
+void test_the_body_glides_after_the_pointer() {
+  Board board(SceneState::kIdle, kDay | tierBit(2));
+  board.to(1000);
+  const auto x = [&] { return board.face().channels()[rig::Channel::kX] * 256 + board.face().engine().slideMore256; };
+  int before = x(), whole = 0;
+  board.pointer(true, -10, 0);
+  board.to(board.t + 1500, [&] {
+    TEST_ASSERT_INT_WITHIN(220, before, x());
+    whole = std::max(whole, std::abs(x() - before)), before = x();
+  });
+  TEST_ASSERT_GREATER_THAN_INT(0, whole);
+  TEST_ASSERT_LESS_THAN_INT(-256, before);
+}
+
 // Pins the one mark beside it (Engine::With), so each reads at a glance:
 // the music's notes while music plays, through its pastimes, over typing
 // along's ticks and at work in a pose of its own; a muted mic on a call
@@ -663,7 +705,19 @@ void test_what_it_has_on_or_beside_it() {
 // moves further in one frame than today's Moments ever do, or than the
 // quickest designed ease where no Moment moves it, has jumped.
 namespace {
-enum Item { kTicksMark = rig::kChannelCount, kNotesMark, kEarMark, kMutedMark, kNod, kGazeX, kGazeUp, kPawL, kPawR, kLids, kItems };
+enum Item {
+  kTicksMark = rig::kChannelCount,
+  kNotesMark,
+  kEarMark,
+  kMutedMark,
+  kNod,
+  kGazeX,
+  kGazeUp,
+  kPawL,
+  kPawR,
+  kLids,
+  kItems
+};
 const char* itemName(int i) {
   static const char* rest[] = {"mark.ticks", "mark.notes", "mark.ear", "mark.muted", "nod",
                                "gazeX",      "gazeUp",     "paw.L",    "paw.R",      "lids"};
@@ -688,7 +742,8 @@ Probe probe(Board& b) {
   for (int side : {-1, 1})
     p.v[side < 0 ? kPawL : kPawR] =
         std::max(desk, along) > 0
-            ? (briskLift(s.pawPhase, side) * s.brisk + (desk >= along ? typeLift(ms, side) : 0) * (1000 - s.brisk)) / 1000
+            ? (briskLift(s.pawPhase, side) * s.brisk + (desk >= along ? typeLift(ms, side) : 0) * (1000 - s.brisk)) /
+                  1000
             : 0;
   p.v[kLids] = sleepyLids(e);
   return p;
@@ -730,7 +785,8 @@ struct Steps {
 };
 
 enum Fact { kTyping, kFast, kSpeaking, kScrollDown, kScrollUp, kPointerMoving, kPointerNear, kMusic, kCall, kFacts };
-const char* const kFactNames[] = {"typing", "fast", "speaking", "scrolldown", "scrollup", "pointer", "pointer-near", "music", "call"};
+const char* const kFactNames[] = {"typing",  "fast",         "speaking", "scrolldown", "scrollup",
+                                  "pointer", "pointer-near", "music",    "call"};
 enum Base { kIdleBase, kTypingPose, kOtherPose, kCardHeld, kBases };
 const char* const kBaseNames[] = {"idle", "work, typing", "work, looking", "a card"};
 
@@ -755,7 +811,8 @@ struct Run {
     if (on[kTyping] || on[kFast]) w |= tagBit("typing");
     if (on[kFast]) w |= tagBit("typingfast");
     if (on[kSpeaking]) w |= tagBit("speaking");
-    if (on[kScrollDown] || on[kScrollUp]) w |= tagBit("scrolling") | tagBit(on[kScrollDown] ? "scrolldown" : "scrollup");
+    if (on[kScrollDown] || on[kScrollUp])
+      w |= tagBit("scrolling") | tagBit(on[kScrollDown] ? "scrolldown" : "scrollup");
     if (on[kMusic]) w |= tagBit("music");
     if (on[kCall]) w |= tagBit("oncall");
     board.m.when = reached(w);

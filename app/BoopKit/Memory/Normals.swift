@@ -16,7 +16,8 @@ import MellowHarness
 /// | Your wins a day | Finishes that are a success with tools, on each Boop day | the last 14 days |
 /// | The hour you stop | Your last lock of the Mac on each Boop day | the last 14 days |
 /// | What Boop said today | Reaction records with a take, on the open Boop day | a count |
-/// | Your run of wins | Those wins in a row: a failed turn ends it, another turn neither counts nor ends it | now, and the most ever |
+/// | The lines that rest for days | A break reminder's row, a musing's sign, a special day's words, as each shows (`resting`) | the last 14 days |
+/// | Your run of wins | Those wins in a row: a failed turn ends it, another turn neither counts nor ends it | now |
 /// | Skits since the last remark | Reaction records with a `skit`, and whether they carried a `remark`, once each played (`Played`) | a count |
 ///
 /// The lists keep the event each number came from, so a remark at that
@@ -51,6 +52,10 @@ public struct Normals: Codable, Equatable, Sendable {
         public var lockBeforeAt: Int64?
         /// The Moments that spoke on it.
         public var spoken = 0
+        /// The remarks shown on it; nil in a day kept before they were.
+        public var remarks: [String]?
+        /// The lines shown on it that rest for days (`resting`), each once.
+        public var shown: [String]?
 
         public init(day: String, firstAt: Int64? = nil, wins: Int = 0) {
             self.day = day
@@ -63,16 +68,13 @@ public struct Normals: Codable, Equatable, Sendable {
     public var breaks: [Kept] = []
     /// The Boop days, the open one last: it and the `daysKept` before it.
     public var days: [Day] = []
-    /// Your run of wins now, from the win that made it; the best run ever,
-    /// and the best before the win that set it.
+    /// Your run of wins now, from the win that made it.
     public var run: Kept?
-    public var bestRun: Kept?
-    public var bestRunBefore: Int64 = 0
     /// The skits since the last that carried a remark; nil before the first.
     public var skitsSinceRemark: Int?
     /// The reaction records with a skit or a remark, until the board says
-    /// they played: true for one that carried a remark.
-    public var playing = Played<Bool>()
+    /// they played: the remark one carried, or empty for none.
+    public var playing = Played<String>()
 
     public init() {}
 
@@ -84,19 +86,38 @@ public struct Normals: Codable, Equatable, Sendable {
         return facts["length_ms"]?.int
     }
 
+    /// The line `e` showed that rests for days, or nil: a break
+    /// reminder's row, a musing's sign, or the special day's words your
+    /// hello came with.
+    static func resting(_ e: Event, line: Line?) -> String? {
+        if e.kind == Event.did, e["ok"]?.bool != false {
+            return e[IdleBeat.fact]?.string == IdleBeat.Kind.musing.rawValue ? e["sign"]?.string : NoticingRules.reminded(e)
+        }
+        return line?.facts[TranscriptView.daySignFact]?.string
+    }
+
+    /// The lines that rest (`resting`), shown on the open Boop day and the
+    /// `before` kept before it, the oldest first.
+    public func shown(before: Int) -> [String] { days.suffix(before + 1).flatMap { $0.shown ?? [] } }
+
     /// `normals` with `e` read into it, by its `line`'s facts.
     public static func adding(_ e: Event, line: Line?, to normals: Normals) -> Normals {
         var n = normals
+        if !n.days.isEmpty, let text = resting(e, line: line) {
+            n.days[n.days.count - 1].shown = (n.days[n.days.count - 1].shown ?? []).filter { $0 != text } + [text]
+        }
         if e.kind == Event.did || e.kind == Event.ended {
             if e.kind == Event.did, e.action == MomentOutput.outputName, e["ok"]?.bool != false,
-               e["takes"]?.array?.isEmpty == false || e[MomentOutput.mindAloudFact]?.bool == true,
+               e["takes"]?.array?.isEmpty == false || e[MomentOutput.writerAloudFact]?.bool == true,
                e[MomentOutput.touchWordFact]?.bool != true, e[MomentOutput.workLineFact]?.bool != true, !n.days.isEmpty {
                 n.days[n.days.count - 1].spoken += 1
             }
-            switch n.playing.read(e, { $0[remarkFact] != nil ? true : $0["skit"] != nil ? false : nil }) {
-            case true?: n.skitsSinceRemark = 0
-            case false?: n.skitsSinceRemark = n.skitsSinceRemark.map { $0 + 1 }
+            switch n.playing.read(e, { $0[remarkFact]?.string ?? ($0["skit"] != nil ? "" : nil) }) {
             case nil: break
+            case ""?: n.skitsSinceRemark = n.skitsSinceRemark.map { $0 + 1 }
+            case let remark?:
+                n.skitsSinceRemark = 0
+                if !n.days.isEmpty { n.days[n.days.count - 1].remarks = (n.days[n.days.count - 1].remarks ?? []) + [remark] }
             }
             return n
         }
@@ -113,12 +134,7 @@ public struct Normals: Codable, Equatable, Sendable {
             if let ms = win(facts) {
                 n.turns = Array((n.turns + [Kept(seq: e.seq, value: ms)]).suffix(turnsKept))
                 if !n.days.isEmpty { n.days[n.days.count - 1].wins += 1 }
-                let run = Kept(seq: e.seq, value: (n.run?.value ?? 0) + 1)
-                n.run = run
-                if run.value > (n.bestRun?.value ?? 0) {
-                    n.bestRunBefore = n.bestRun?.value ?? 0
-                    n.bestRun = run
-                }
+                n.run = Kept(seq: e.seq, value: (n.run?.value ?? 0) + 1)
             } else if MomentRule.finish(facts) == .failure {
                 n.run = nil
             }
@@ -160,11 +176,11 @@ public struct Normals: Codable, Equatable, Sendable {
         /// The wins of each day before today, and today's so far.
         public var winsADay: [Int] = []
         public var winsToday = 0
-        /// The run of wins the event made, when it's the latest win, else 0;
-        /// and the best run before it.
+        /// The run of wins the event made, when it's the latest win, else 0.
         public var run: Int64 = 0
-        public var bestRun: Int64 = 0
         public var skitsSinceRemark: Int?
+        /// The remarks shown today and the `Remarks.restDays` before it.
+        public var remarkedLately: Set<String> = []
 
         public init() {}
 
@@ -192,8 +208,8 @@ public struct Normals: Codable, Equatable, Sendable {
         u.winsADay = before.map(\.wins)
         u.winsToday = days.last?.wins ?? 0
         u.run = run.map { $0.seq == seq ? $0.value : 0 } ?? 0
-        u.bestRun = bestRun.map { $0.seq < seq ? $0.value : bestRunBefore } ?? 0
         u.skitsSinceRemark = skitsSinceRemark
+        u.remarkedLately = Set(days.suffix(Remarks.restDays + 1).flatMap { $0.remarks ?? [] })
         return u
     }
 

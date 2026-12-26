@@ -65,7 +65,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(back.about, "codex/build")
         XCTAssertEqual(back.facts[TranscriptView.missedFact], true)
         let clear = try XCTUnwrap(rig.pipeline.transcript.event(back.seq))
-        XCTAssertEqual(RulesBrain.read(clear, facts: back.facts).slot, .doneShort)
+        XCTAssertEqual(RulesDecision.read(clear, facts: back.facts).slot, .doneShort)
     }
 
     func testOnlyNewWorkOrClosingSupersedesAHeldFinish() throws {
@@ -188,7 +188,7 @@ final class ViewTests: XCTestCase {
                        #"claude finished turn 1 on "fix-nav" (landing): done, a long turn, 5 tool calls, after 3 failed checks, saying it's done."#,
                        "the finish's line, saying what its message said: 4 min is long; failed calls count the same; it finally worked")
         XCTAssertEqual(end.notes, [], "a claim is no phrase")
-        XCTAssertTrue(end.did.isEmpty, "no rule cheers")
+        XCTAssertTrue(rig.pipeline.done(about: end.id).isEmpty, "no rule cheers")
         XCTAssertEqual(end.facts["comeback"], "tests", "the facts keep what the line leaves out")
         XCTAssertEqual(end.facts["tools_failed"], .int(3))
         XCTAssertEqual(end.facts["outcome"], "done")
@@ -203,17 +203,17 @@ final class ViewTests: XCTestCase {
         hook(.turnStart)
         tests(failed: true, id: "t1")
         tests(failed: true, id: "t2")
-        let failed = try XCTUnwrap(hook(.turnFailed, error: "api_error").first)
+        let failed = try XCTUnwrap(hook(.turnFailed, error: "other").first)
         XCTAssertEqual(failed.line, #"claude finished turn 1 on "fix-nav" (landing): failed, a long turn, 2 tool calls, after 2 failed checks."#)
         XCTAssertEqual(failed.facts["checks_failed"], .int(2))
 
         hook(.turnStart)
         tests(failed: true, id: "t3")
-        XCTAssertEqual(hook(.turnFailed, error: "api_error").map(\.line),
+        XCTAssertEqual(hook(.turnFailed, error: "other").map(\.line),
                        [#"claude finished turn 2 on "fix-nav" (landing): failed, a short turn, 1 tool call, after a failed check."#])
 
         hook(.turnStart)
-        XCTAssertEqual(hook(.turnFailed, error: "api_error").map(\.line),
+        XCTAssertEqual(hook(.turnFailed, error: "other").map(\.line),
                        [#"claude finished turn 3 on "fix-nav" (landing): failed, a very short turn, no tool calls."#],
                        "a turn counts only its own failed checks")
         XCTAssertEqual(EventLine.turnEnd(agent: "claude", turn: 1, thread: "\"x\"", outcome: "done", lengthMs: 0, tools: 2, failedChecks: 2),
@@ -223,7 +223,21 @@ final class ViewTests: XCTestCase {
                        #"claude finished turn 1 on "x": stopped, a very short turn, 2 tool calls."#, "a stopped one doesn't")
     }
 
-    /// Pins `TranscriptView.fixJustNowMs`: a finish within the minute of a
+    /// The same for a push that went out, by its own name.
+    func testAFinishJustAfterAPushItReactedToSaysSo() throws {
+        hook(.turnStart)
+        let key = try XCTUnwrap(rig.core.sessions.keys.first)
+        let push = rig.pipeline.harness.emit(Event(at: rig.now, source: .claude, type: .act, phase: .end,
+                                                            row: ActRow(specificType: "push", session: key, words: "git push", passed: true)))
+        rig.pipeline.harness.emit(Event.did("Boop had a proud moment.", for: push.seq, action: MomentOutput.outputName, by: "brain", open: true, at: rig.now))
+        rig.wait(20_000)
+        let just = try XCTUnwrap(hook(.turnEnd).first)
+        XCTAssertTrue(just.line.hasSuffix("just after the push Boop already reacted to."), just.line)
+        XCTAssertEqual(just.facts["reacted_to_push"], .bool(true))
+        XCTAssertEqual(just.facts["reacted_to_fix"], .bool(false))
+    }
+
+    /// Pins `TranscriptView.cheeredJustNowMs`: a finish within the minute of a
     /// fix says the fix was reacted to, as that win was the reaction's. A
     /// reaction that never played, no reaction, a minute gone, or a failed
     /// finish says nothing: then the finish carries the win or the failure.
@@ -259,7 +273,7 @@ final class ViewTests: XCTestCase {
 
         try fixed(5) { _ = react($0) }
         rig.wait(20_000)
-        try XCTAssertFalse(XCTUnwrap(hook(.turnFailed, error: "api_error").first).line.contains("just after"), "a failed finish is news")
+        try XCTAssertFalse(XCTUnwrap(hook(.turnFailed, error: "other").first).line.contains("just after"), "a failed finish is news")
     }
 
     /// Pins `EventLine.bigDeletion`: a turn whose edits removed 500 lines
@@ -352,7 +366,7 @@ final class ViewTests: XCTestCase {
         hook(.turnStart, workspace: nil)
         rig.wait(5000)
         let failed = hook(.turnFailed, workspace: nil, error: "rate_limit").first
-        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": failed, a very short turn, no tool calls."#)
+        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": stopped, a very short turn, no tool calls."#, "a limit cut it off: it didn't fail")
         XCTAssertEqual(failed?.facts["error"], "rate_limit")
         XCTAssertEqual(TranscriptView.wakes[failed!.name.replacingOccurrences(of: " ", with: "_")], 1,
                        "a finish keeps its pass while it waits")
@@ -460,8 +474,8 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(one.map(\.line), ["You poked \(creature)."])
         XCTAssertEqual(one.map(\.name), ["poke"])
         XCTAssertTrue(one[0].wakesBrain)
-        XCTAssertEqual(rig.pipeline.viewEvent(one[0].id)?.did.map(\.message), ["\(creature) wiggled on its own."])
-        XCTAssertEqual(rig.pipeline.viewEvent(one[0].id)?.did.map(\.by), ["rule"])
+        XCTAssertEqual(rig.pipeline.done(about: one[0].id).map(\.message), ["\(creature) wiggled on its own."])
+        XCTAssertEqual(rig.pipeline.done(about: one[0].id).map(\.by), ["rule"])
         var last: [ViewEvent] = []
         for _ in 0..<3 { rig.wait(1000); last = events(rig.poke()) }
         XCTAssertEqual(last.map(\.line), ["You poked \(creature), the 4th in a row."])
@@ -474,7 +488,7 @@ final class ViewTests: XCTestCase {
         hook(.turnStart)
         hook(.needsYou, tool: "Bash")
         let seen = events(rig.poke())
-        XCTAssertEqual(rig.pipeline.viewEvent(seen[0].id)?.did.map(\.message), ["\(creature) opened the thread that needs you on the Mac."])
+        XCTAssertEqual(rig.pipeline.done(about: seen[0].id).map(\.message), ["\(creature) opened the thread that needs you on the Mac."])
         XCTAssertFalse(seen[0].wakesBrain)
     }
 
@@ -596,7 +610,7 @@ final class ViewTests: XCTestCase {
     /// A shake's line counts the shakes in a row, each within 4 s of the
     /// last (`InARow.Kind.shakes`), so Boop can go from whoa to cross;
     /// every shake wakes the brain, even while Boop reacts to one. The
-    /// board's `dizzy`, and its `startle`, are shakes.
+    /// board's `startle`, a thump on the desk, is none.
     func testShakesInARow() {
         XCTAssertEqual(InARow.Kind.shakes.gapMs, 4000)
         let shake = "dizzy"
@@ -617,7 +631,8 @@ final class ViewTests: XCTestCase {
                                             "You shook \(creature), the 5th in a row."])
         XCTAssertEqual(shakes[2].facts["in_a_row"], .int(3))
         rig.wait(4000)
-        XCTAssertEqual(events(rig.gesture("startle"))[0].line, "You shook \(creature).", "4 s apart is a new run")
+        XCTAssertEqual(events(rig.gesture("startle"))[0].line, "Something thumped the desk by \(creature).")
+        XCTAssertEqual(events(rig.gesture(shake))[0].line, "You shook \(creature).", "4 s apart is a new run")
         XCTAssertEqual(events(rig.gesture("stroke"))[0].line, "You stroked \(creature).", "other gestures aren't counted")
     }
 
@@ -663,7 +678,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(win(work: false), .int(7), "a chat turn is no win, and ends no run")
         hook(.turnStart)
         edit()
-        hook(.turnFailed, error: "api_error")
+        hook(.turnFailed, error: "other")
         XCTAssertEqual(win(), .int(1), "a failure ends the run, which the facts count whole")
         XCTAssertEqual(win(), .int(2))
         XCTAssertEqual(win(after: 5 * 60_000), .int(0), "a very long turn is no quick win, and ends the run")
@@ -678,8 +693,8 @@ final class ViewTests: XCTestCase {
     func testAGiveUpIsNoQuickWin() {
         func turn(_ message: String? = nil) -> [ViewEvent] {
             hook(.turnStart)
-            hook(.activity, tool: "Edit", id: "e")
-            hook(.activity, tool: "Edit", done: true, id: "e")
+            hook(.activity, tool: "Edit", topic: "docs", id: "e")
+            hook(.activity, tool: "Edit", topic: "docs", done: true, id: "e")
             rig.wait(30_000)
             let end = hook(.turnEnd, message: message)
             rig.wait(60_000)
@@ -693,6 +708,8 @@ final class ViewTests: XCTestCase {
         XCTAssertFalse(finish?.line.contains("quick win") ?? true, finish?.line ?? "no finish")
         XCTAssertEqual(finish?.facts["wins_in_a_row"], .int(0))
         XCTAssertEqual(turn().first?.facts["wins_in_a_row"], .int(1), "the run starts again")
+        XCTAssertEqual(turn("I fixed the layout, but the login test still fails.").first { $0.type == .lastMessage }?.facts["wins_in_a_row"], .int(0),
+                       "part of it isn't working: no win either")
     }
 
     /// Each working check-in on a turn is counted in its facts, for the
@@ -787,6 +804,25 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(fresh.first?.facts["asleep"], .bool(false))
     }
 
+    /// The idle check-ins go by your hands too: at the Mac all day with no
+    /// agent, they come all day; none while it's locked, or 2 hours after you last touched it.
+    func testIdleCheckInsLastAsLongAsYouDo() {
+        rig = CoreRig(rules: Personality.Rules(frontMatter: "idle_heartbeat: 900-1800"))
+        rig.poke()
+        rig.view.lastInputAt = { [unowned self] in rig.now }
+        let checks = { (views: [ViewEvent]) in views.filter { $0.type == .checkIn }.count }
+        let day = checks(events(rig.wait(8 * 60 * 60_000)))
+        XCTAssertGreaterThanOrEqual(day, 16)
+        XCTAssertLessThanOrEqual(day, 32)
+        let last = rig.now
+        rig.view.lastInputAt = { last }
+        XCTAssertGreaterThan(checks(events(rig.wait(2 * 60 * 60_000))), 0)
+        XCTAssertEqual(checks(events(rig.wait(4 * 60 * 60_000))), 0, "you left it alone")
+        rig.view.lastInputAt = { [unowned self] in rig.now }
+        rig.note(Fx(rig.pipeline.lock(PresenceDetector.lockEvent(at: rig.now))))
+        XCTAssertEqual(checks(events(rig.wait(2 * 60 * 60_000))), 0, "nobody sees a locked Mac")
+    }
+
     /// With a personality's `idle_heartbeat`, the idle check-in comes at
     /// that pace for 2 hours after the last activity while a session is
     /// open, as a check-in naming the thread last active; then none.
@@ -816,10 +852,8 @@ final class ViewTests: XCTestCase {
     }
 
     /// With no session open an idle check-in still comes, you at the Mac and
-    /// recent activity needed, at twice the gap (`noAgentsGapTimes`), so 30
-    /// to 60 minutes for a personality's 15 to 30, then none.
-    func testIdleCheckInsWithNoSessionOpenComeAtTwiceTheGap() {
-        XCTAssertEqual(TranscriptView.noAgentsGapTimes, 2)
+    /// recent activity needed, at the same gap, then none.
+    func testIdleCheckInsComeWithNoSessionOpen() {
         let quiet = CoreRig(rules: Personality.Rules(frontMatter: "idle_heartbeat: 900-1800"))
         XCTAssertEqual(events(quiet.wait(60 * 60_000)).filter { $0.type == .checkIn }, [], "no activity, no check-in")
 
@@ -830,9 +864,9 @@ final class ViewTests: XCTestCase {
         XCTAssertFalse(idle.isEmpty, beats.map(\.line).joined(separator: "\n"))
         XCTAssertTrue(idle.allSatisfy { $0.line.hasPrefix("Nothing has happened for ") && $0.line.hasSuffix(" min; no agents are open.") && $0.wakesBrain })
         let minutes = idle.compactMap { $0.facts["idle_minutes"]?.int }
-        XCTAssertGreaterThanOrEqual(minutes[0], 30, "twice the 15")
-        XCTAssertLessThanOrEqual(minutes[0], 60, "twice the 30")
-        XCTAssertTrue(zip(minutes, minutes.dropFirst()).allSatisfy { $1 - $0 >= 30 && $1 - $0 <= 60 }, "\(minutes)")
+        XCTAssertGreaterThanOrEqual(minutes[0], 15)
+        XCTAssertLessThanOrEqual(minutes[0], 30)
+        XCTAssertTrue(zip(minutes, minutes.dropFirst()).allSatisfy { $1 - $0 >= 15 && $1 - $0 <= 30 }, "\(minutes)")
         XCTAssertLessThan(minutes.last ?? 0, 120, "only within 2 hours of the last activity")
         XCTAssertEqual(beats.count, idle.count, "and none by the hour after")
 
@@ -887,7 +921,7 @@ final class ViewTests: XCTestCase {
         XCTAssertEqual(restarted.seq, 4, "seq goes on")
         XCTAssertEqual(second.transcript.lastSeq, 4)
         XCTAssertEqual(second.transcript.events.map(\.seq), [1, 2, 3, 4], "the last day stays in memory, the end included")
-        XCTAssertEqual(second.views.first?.did.map(\.by), [], "a reaction that can't end now isn't shown")
+        XCTAssertTrue(second.done(about: 1).isEmpty, "a reaction that can't end now isn't shown")
         rig.now += 5 * 60_000
         let next = second.agent(rig.event(.turnStart)).views
         XCTAssertEqual(next.map(\.line), [#"claude started turn 2 on "landing"."#])
@@ -902,7 +936,6 @@ final class ViewTests: XCTestCase {
     /// the pokes react as ever: annoyed at the second in a row, past
     /// grumpy by the fourth.
     func testFaceDownLostWithTheLinkDoesntOutliveIt() async throws {
-        try requirePack("boop")
         let dir = tempDir("boop-fd")
         defer { try? FileManager.default.removeItem(at: dir) }
         let time = rig.time
@@ -919,7 +952,7 @@ final class ViewTests: XCTestCase {
                 played += 1
                 pending.finish(.done)
             })
-            let brain = RulesBrain(seed: 1, facts: { [weak harness] in harness?.line($0)?.facts },
+            let brain = RulesDecision(seed: 1, facts: { [weak harness] in harness?.line($0)?.facts },
                                    mood: { log, now in (MoodOutput.value(mood, log), MoodOutput.level(mood, log, before: now)) })
             home.sync { harness.use(brain) }
             return (pipeline, harness, mood, home)
@@ -967,8 +1000,7 @@ final class ViewTests: XCTestCase {
         }
         XCTAssertEqual(Array(woke.prefix(2)), [true, true], "the pokes wake the brain")
         XCTAssertGreaterThan(played, 0, "and Boop reacts")
-        XCTAssertEqual(faces[1], "annoyed", "\(faces)")
-        XCTAssertTrue(["grumpy", "angry"].contains(faces[3]), "\(faces)")
+        XCTAssertEqual(faces, ["calm", "calm", "calm", "annoyed"], "two are a habit, a rested Boop takes the third as play, and the fourth is the first it means")
     }
 
     /// A write a full disk cut short inside a multi-byte

@@ -1,0 +1,15 @@
+{
+  "name": "Which one was that",
+  "area": "talk",
+  "case": "Several threads work and one finishes. Asked which one that was, or whether anything was missed, Boop names it.",
+  "why": "words.md: the [status outcome] rows; StatusReply names the newest result",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s1", "workspace": "billing"},
+    {"event": "turn started", "at": "5s", "session": "s2", "workspace": "docs"},
+    {"event": "edit", "at": "10s", "session": "s2", "workspace": "docs"},
+    {"event": "turn finished", "at": "4m", "session": "s2", "workspace": "docs", "message": "The docs are updated."},
+    {"event": "said", "at": "4m20s", "words": "which one was that?", "expect": {"move": "status", "sign": "docs: done!"}},
+    {"event": "said", "at": "6m", "words": "did I miss anything", "expect": {"move": "status", "sign": "docs: done!"}},
+    {"event": "said", "at": "20m", "words": "did it work?", "expect": {"move": "status", "sign": "docs: done!"}}
+  ]
+}

@@ -6,7 +6,7 @@ import XCTest
 @testable import BoopDevKit
 @testable import BoopKit
 
-/// XP (documentation/wiki.html#growth): four things earn, the ring of 100, a day of
+/// XP (documentation/product.md#growth): four things earn, the ring of 100, a day of
 /// 1,000 at most, a level per 500, days in a row, and how it's kept in
 /// `boop.sqlite`.
 final class GrowthTests: XCTestCase {
@@ -32,7 +32,7 @@ final class GrowthTests: XCTestCase {
 
     func turnEnd(_ seq: Int) -> Event { event(seq, .turn, .end, ["outcome": .string("done")]) }
 
-    /// Pins documentation/wiki.html#growth: four things earn, each a thing the board
+    /// Pins documentation/product.md#growth: four things earn, each a thing the board
     /// shows. A work turn whose finish is a success 5 (a chat turn, a
     /// question back, a failure or a stop nothing), read on the turn's end or its last message's
     /// reading; a ship 10; a check passing after it failed 5; your time with
@@ -72,7 +72,7 @@ final class GrowthTests: XCTestCase {
         XCTAssertNil(src(event(1, .subagent, .end)))
     }
 
-    /// Pins documentation/wiki.html#growth: the ring 100, a day 1,000 at most, care 30
+    /// Pins documentation/product.md#growth: the ring 100, a day 1,000 at most, care 30
     /// of it at most, a level per 500, no maximum.
     func testLevelsAndLimits() {
         XCTAssertEqual([Growth.perDay, Growth.dayMost, Growth.careMost, Growth.perLevel], [100, 1_000, 30, 500])
@@ -131,9 +131,8 @@ final class GrowthTests: XCTestCase {
         let today = options.time.boopDay(clock.now)
         runtime.home.sync {
             runtime.status()
-            XCTAssertEqual(statuses.last?.closeness, "Pip is lonely.")
-            XCTAssertEqual(statuses.last?.earns, "Your work earns 1.1 times the XP today.")
-            XCTAssertEqual(statuses.last?.bonusTimes, "×1.1")
+            XCTAssertEqual(statuses.last?.closeness, "Further away than before")
+            XCTAssertEqual(statuses.last?.closeEarns, "×1.1 XP")
             XCTAssertEqual(statuses.last?.bonusXP, 0)
             XCTAssertEqual(statuses.last?.lonelyNotice, today)
             XCTAssertEqual(runtime.closeness.noticed, today)
@@ -185,7 +184,7 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(growth.week(to: "2026-10-23").map(\.xp).suffix(2), [1_000, 10], "no day twice")
     }
 
-    /// Pins documentation/wiki.html#growth days in a row: a full ring adds one;
+    /// Pins documentation/product.md#growth days in a row: a full ring adds one;
     /// up to two days with none between keep it (a weekend), three start
     /// it again; shown as 0 once three have passed.
     func testDaysInARow() throws {
@@ -210,7 +209,7 @@ final class GrowthTests: XCTestCase {
         XCTAssertEqual(growth.daysInARow(on: "2026-11-10"), 1, "and it starts again")
     }
 
-    /// Pins documentation/wiki.html#growth: the daily counts keep the XP by source
+    /// Pins documentation/product.md#growth: the daily counts keep the XP by source
     /// after the limits, what the limits refused, and the hour the ring
     /// closed.
     func testTheDailyCountsKeepTheXP() {
@@ -247,7 +246,6 @@ final class GrowthTests: XCTestCase {
     /// moment, `level 2!` held low in gold; at 100 today, the ring's, the
     /// same moment, the ring's words held low in gold. A demo has no growth.
     func testALevelUpAndTheRingThroughTheRuntime() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-grow-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -317,7 +315,6 @@ final class GrowthTests: XCTestCase {
     /// or one cut by a request, is still due and plays at the board's next
     /// hello; with the board out of reach it waits for it.
     func testALevelUpTheBoardNeverPlayedIsStillDue() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-grow-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

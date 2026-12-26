@@ -41,10 +41,8 @@ struct Drawer {
   // little past either end as it springs back.
   int scroll = 0;
   // How far open, 0 (shut: the strip is the strip) to 1000, a little past
-  // either end as it springs; and the paw that hangs over its edge once
-  // it's open, 0 to 1000.
+  // either end as it springs.
   int open = 0;
-  int paw = 0;
   int picked = -1;  // the session a tap picked, by its place in the list, lit as the drawer shuts; -1 for none
   bool shows() const { return open > 0; }
   int total() const { return skip + count + unlisted; }

@@ -1,13 +1,14 @@
 # The world server
 
-Updated 2026-11-22.
+Updated 2026-12-24.
 
 Every buddy that joins the world talks to this server. A buddy sends its
-state and counts each minute. Each Mac reads the world's snapshot: how many
-buddies are awake, what they do, the day's and the year's totals, the goal
-and a sample of buddies for the map; and the week's league, ranked by XP,
-with each buddy's public profile. Buddies send each other boops, waves,
-hearts and cheers. The league's rules are in [the wiki](../../documentation/wiki.html#growth)
+state when it changes, its counts within 3 minutes, and a sign of life every
+10 minutes. Each Mac reads the week's league, ranked by XP, and a buddy's
+public profile. Buddies send each other boops, waves, hearts and cheers. The
+server also gives the world's snapshot: how many buddies are awake, what they
+do, the day's and the year's totals, the goal and a sample of buddies. The Mac
+app does not read the snapshot, the goal or its rewards now. The league's rules are in [how Boop behaves](../../documentation/product.md#growth)
 
 It is a [Hono](https://hono.dev) app in TypeScript for Vercel Functions
 (Node 24, Fluid Compute), on Postgres (Neon). It doesn't ship to devices,
@@ -104,8 +105,8 @@ What the Mac must know about `PUT /v1/buddies/me`:
   `Retry-After`, and counts nothing. Keep adding to `added` until a send
   gets 200.
 - **`xp_today` is the Mac's day's total, with `day`.** The server counts
-  only what's new since the last send for the same `day`, and at most 300
-  XP in a UTC day.
+  only what's new since the last send for the same `day`, and at most
+  1,000 XP in a UTC day.
 - **`days_in_a_row` and `color`** (0 to 7) are what the buddy card shows.
   Left out, the last ones stay.
 - **Counts are clamped** to what's plausible for the minutes since the last
@@ -124,6 +125,8 @@ A buddy not seen for 15 minutes counts as asleep in the snapshot.
 The snapshot's `regions` are always the three, in this order, from each
 buddy's offset: `americas` (UTC-12 to -2), `europe_africa` (-1h45 to +3)
 and `asia_oceania` (+3h15 to +14). A buddy with no offset is in none. The
+league's rows and a profile carry the offset itself, so the Mac's globe can put
+each Boop at a place with its clock. The
 server's days are UTC, and a league week runs from Monday 00:00 UTC. A week
 that has ended is closed at the first league request, send or profile
 after it, once: each buddy with XP gets its place, and the top three get
@@ -158,7 +161,7 @@ The owner's steps, once.
 
 1. In Vercel, **import the GitHub repository** as a new project. Set the
    **Root Directory** to `internal/world` and the production branch to the
-   branch you deploy from (`main-v2`). Vercel detects Hono and Node 24 from
+   branch you deploy from (`main`). Vercel detects Hono and Node 24 from
    `package.json`; leave the build settings empty. Or, from the Mac:
    `npx vercel login`, then `npx vercel --cwd internal/world`.
 2. In the project's **Storage** tab, add **Neon Postgres** from the
@@ -197,8 +200,8 @@ The owner's steps, once.
 
    `metric` is one of `tests_passed`, `ships`, `turns`, `lines_changed` and
    `xp`. `starts` is today if you leave it out, and `reward_days` is 3.
-8. If the domain isn't `https://world.adoptaboop.com`, point the Mac app at
-   it with `BOOP_WORLD_URL`.
+8. If the address isn't the app's own (`WorldClient.defaultURL`), point the
+   Mac app at it with `BOOP_WORLD_URL`.
 
 The cron runs once a day on production deployments only. Vercel sends
 `CRON_SECRET` with it. To run it by hand:

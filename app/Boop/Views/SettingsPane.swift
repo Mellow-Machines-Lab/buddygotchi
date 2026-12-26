@@ -2,178 +2,100 @@ import AgentHooks
 import BoopKit
 import SwiftUI
 
-/// Settings, inside the popover: the big switch first, Standard or Lively
-/// (`Tier`), which is a step of its own to change (`LivelyPane`) and never
-/// a control to flick; then five rows, the volume and four pages. What only
-/// some need (its name, its body, updates, uninstalling) waits under More.
-/// When the body has trouble, one strip at the top says so with its one
-/// fix, and the rows say only the short state.
+/// Settings, inside the window: where Boop lives, the sidebar, the volume,
+/// and five pages. What only some need (the world, uninstalling)
+/// waits under More. Until Boop is lively, it offers that itself, in the one
+/// box on the page: turned on, it's a row under More. Boop explains whatever
+/// you point at (`Tip`). When its board has trouble, that's at the top.
 struct SettingsPane: View {
     @ObservedObject var model: AppModel
-    var maxHeight: CGFloat
-    /// "Go back to Standard" was pressed once: it asks before it does.
-    @ViewState private var leaving = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PaneTitle(model.name) { model.goBack() }
-            FittedScroll(maxHeight: maxHeight) {
-                VStack(alignment: .leading, spacing: Theme.gapSection) {
-                    if model.device.trouble != nil { troubleStrip(model.device) }
-                    if let status = model.status {
-                        if status.settings.tier == .lively, let soul = status.soul { lively(status, soul) } else { standard }
-                    } else {
-                        NoteCard("\(model.name) isn't running, so you can't change how it talks yet.")
-                    }
-                    rows
-                }
-                .padding(.horizontal, Theme.gutter)
-                .padding(.bottom, Theme.gutter)
+        let trouble = model.boardTrouble
+        SettingsPage(model: model, title: "Settings", folds: 3, from: trouble != nil ? 2 : offers ? 1 : 0, foot: "") {
+            // Its band starts under the sheet's round corners.
+            if let trouble { NoticeBox(notice: trouble).padding(.top, Theme.gapSnug) }
+            if model.status != nil {
+                if offers { offer }
+                if model.homes.count > 1 { HomePicker(model: model) }
             }
+            DeskRows { rows }
         }
     }
 
-    // MARK: Trouble
+    /// Lively is off, so the page offers it, unless its board's trouble comes first.
+    private var offers: Bool { model.status?.settings.tier == .standard && model.boardTrouble == nil }
 
-    /// The body's trouble, at full width, with its one fix: the rows below
-    /// say only the short state.
-    private func troubleStrip(_ device: AppModel.DeviceState) -> some View {
-        Card(tone: Theme.clayInk) {
-            HStack(alignment: .top, spacing: Theme.gapSnug) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.detail)
-                    .foregroundStyle(Theme.clayInk)
-                    .frame(width: Theme.iconColumn, height: SettingLine.firstLine)
-                VStack(alignment: .leading, spacing: Theme.gapTight) {
-                    Text(device.trouble ?? "").font(.bodyStrong).foregroundStyle(Theme.clayInk)
-                        .frame(minHeight: SettingLine.firstLine)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(device.detail).font(.detail).foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let more = device.more { MoreDetails(more) }
-                    troubleFix(device.fix)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private var offer: some View {
+        HStack(spacing: Theme.gapMid) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Lively").font(.deskRowStrong)
+                Text("I make up my own lines").font(.deskLine).foregroundStyle(Theme.inkSoft)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Turn on") { model.pane = .lively }.buttonStyle(.deskSmall(.ink))
         }
+        .padding(.horizontal, Theme.gapMid)
+        .frame(height: Theme.rowTall)
+        .deskCard()
+        // Its tail, up to Boop, who says it.
+        .background(alignment: .topTrailing) {
+            RoundedRectangle(cornerRadius: 3).fill(Theme.raised).frame(width: 14, height: 14)
+                .rotationEffect(.degrees(45)).padding(.trailing, 49).offset(y: -5)
+        }
+        .explains(.lively)
     }
 
-    @ViewBuilder private func troubleFix(_ fix: AppModel.DeviceState.Fix?) -> some View {
-        switch fix {
-        case .system(let label, let url)?:
-            Button(label) { NSWorkspace.shared.open(url) }.buttonStyle(.row).padding(.top, Theme.gapTight)
-        case .update?:
-            // The write's progress is the firmware row's, under More.
-            Button("Update its firmware") {
-                model.pane = .more
-                model.updateFirmware()
+    @ViewBuilder private var rows: some View {
+        if let settings = model.status?.settings {
+            // The page of the one it lives on.
+            switch model.home {
+            case .mac: EmptyView()
+            case .gadget: OpensRow(title: "My gadget", value: gadget.words, trouble: gadget.trouble, tip: .board) { model.pane = .board }
+            case .screen:
+                DeskRow(title: "\(model.name) on your screen", tip: .mac) {
+                    Button("Show", action: model.showSimulator).buttonStyle(.deskSmall(.soft)).help("Bring \(model.name) back onto your screen")
+                }
             }
-            .buttonStyle(.row).padding(.top, Theme.gapTight)
-            .disabled(model.firmwareWrite != .idle)
-        case .showSimulator?:
-            Button("Show it") { model.showSimulator() }.buttonStyle(.row).padding(.top, Theme.gapTight)
-        case nil:
-            EmptyView()
+            DeskRow(title: "Sidebar", sub: "Your agents, at the side of your screen", tip: .side) {
+                Toggle("Sidebar", isOn: Binding(get: { settings.stack.on }, set: { on in model.change { $0.stack.on = on } }))
+                    .toggleStyle(.boop).labelsHidden()
+            }
+            agentsRow
+            DeskRow(title: "Volume", tip: .volume) {
+                HStack(spacing: Theme.gapMid) {
+                    if settings.volume == 0 { Text("Off").font(.deskRow).foregroundStyle(Theme.inkSoft).fixedSize() }
+                    StepSlider(value: Binding(get: { settings.volume }, set: { vol in model.change { $0.volume = vol } }), most: 10, color: settings.color)
+                        .frame(width: 132)
+                        .accessibilityLabel("Volume")
+                }
+            }
+            OpensRow(title: "Name and colour", value: model.name, tip: .colour) { model.pane = .colour }
+            OpensRow(title: "What \(model.name) knows", tip: .knows) { model.pane = .memory }
+        } else {
+            agentsRow
         }
+        OpensRow(title: "Mail and calendar", tip: .mail) {
+            CalendarReview.shared.schedule = false
+            model.pane = .alerts
+        }
+        // What's wrong there shows here, or nobody would look; and where
+        // Lively went once it's on.
+        OpensRow(title: "More", value: model.livelyTrouble ? "Needs a look" : model.status?.settings.tier == .lively ? "Lively is on" : "", trouble: model.livelyTrouble, tip: .more) { model.pane = .more }
     }
 
-    // MARK: Standard or Lively
-
-    private var standard: some View {
-        VStack(alignment: .leading, spacing: Theme.gap) {
-            SoulHero(face: "happy", line: "Nice!")
-            Card(padding: Theme.gutter) {
-                VStack(alignment: .leading, spacing: Theme.gapSnug) {
-                    Text("Give \(model.name) a personality").font(.boopHeading)
-                    Text("Right now it reacts with faces, sounds and a few recorded words. It can think for itself, "
-                        + "with the Claude Code or Codex you already have.")
-                        .font(.body).foregroundStyle(Theme.inkSoft)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Make \(model.name) lively") { model.pane = .lively }
-                        .buttonStyle(.rowFilled)
-                        .padding(.top, Theme.gapTight)
-                }
-            }
-        }
+    private var agentsRow: some View {
+        OpensRow(title: "Agents", value: agents.words, trouble: agents.trouble, tip: .agents) { model.pane = .agents }
     }
 
-    private func lively(_ status: Runtime.Status, _ soul: Soul.Choice) -> some View {
-        VStack(alignment: .leading, spacing: Theme.gap) {
-            SoulHero(face: soul.face, line: soul.sample)
-            Card(padding: Theme.gutter) {
-                VStack(alignment: .leading, spacing: Theme.gapSnug) {
-                    HStack(alignment: .top, spacing: Theme.gapSnug) {
-                        VStack(alignment: .leading, spacing: Theme.hair) {
-                            Text(soul.name).font(.boopHeading)
-                            Text("Lively" + (status.settings.mind.map { ", with \($0.title)" } ?? ""))
-                                .font(.body).foregroundStyle(Theme.inkSoft)
-                        }
-                        Spacer(minLength: 0)
-                        Button("Change") { model.pane = .lively }.buttonStyle(.row)
-                            .accessibilityLabel("Change its personality")
-                    }
-                    // The tool it thinks with is in trouble: said where its words are.
-                    if status.mindSignedOut || status.mindTrouble != nil {
-                        HStack(alignment: .firstTextBaseline, spacing: Theme.gapSnug) {
-                            Text(status.mindTrouble ?? "\(status.settings.mind?.title ?? "It") is signed out.")
-                                .font(.detail).foregroundStyle(Theme.clayInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            if status.mindSignedOut { Button("Sign in") { model.signInToMind() }.buttonStyle(.row) }
-                        }
-                    }
-                }
-            }
-            if leaving {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("\(model.name) keeps its faces, sounds and recorded words, and stops thinking for itself. "
-                        + "\(soul.name) will be here if you come back.")
-                        .font(.detail)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: Theme.gutter) {
-                        Button("Go back") {
-                            leaving = false
-                            model.makeStandard()
-                        }
-                        .buttonStyle(.wordLink(Theme.clayInk))
-                        Button("Stay lively") { leaving = false }.buttonStyle(.wordLink(Theme.inkSoft))
-                    }
-                }
-            } else {
-                Button("Go back to Standard") { leaving = true }.buttonStyle(.wordLink(Theme.inkSoft))
-            }
-        }
+    private var gadget: (words: String, trouble: Bool) {
+        if model.firmwareOffer != nil, model.firmwareWrite == .idle { return ("Update ready", false) }
+        let device = model.device
+        return device.trouble != nil ? ("Needs a look", true) : (device.connected ? "Connected" : "Not connected", false)
     }
 
-    // MARK: The rows
-
-    private var rows: some View {
-        Card(padding: Card<EmptyView>.rows) {
-            VStack(spacing: 0) {
-                if model.status != nil {
-                    volumeRow
-                    RowDivider()
-                }
-                if AppModel.offersSimulator {
-                    PageRow(icon: "bell", title: "Mail and calendar") {
-                        CalendarReview.shared.schedule = false
-                        model.pane = .alerts
-                    }
-                    RowDivider()
-                }
-                if model.status != nil {
-                    PageRow(icon: "brain", title: "What \(model.name) knows about you") { model.pane = .memory }
-                    RowDivider()
-                }
-                PageRow(icon: "terminal", title: "Agents", value: agentsNow.text, tone: agentsNow.tone) { model.pane = .agents }
-                RowDivider()
-                PageRow(icon: "ellipsis.circle", title: "More") { model.pane = .more }
-            }
-        }
-    }
-
-    /// The agents Boop hears, or what's wrong with one.
-    private var agentsNow: (text: String, tone: Color) {
+    /// The agents Boop hears, or that one wants a look.
+    private var agents: (words: String, trouble: Bool) {
         let troubled = Agent.allCases.contains { agent in
             if model.hookErrors[agent] != nil { return true }
             switch model.hooks[agent] {
@@ -181,23 +103,272 @@ struct SettingsPane: View {
             default: return false
             }
         }
-        if troubled { return ("Needs a look", Theme.clayInk) }
+        if troubled { return ("Needs a look", true) }
         let heard = Agent.allCases.filter { model.hooks[$0] == .installed }
-        return heard.isEmpty ? ("None connected", Theme.clayInk) : (heard.map(\.displayName).joined(separator: ", "), Theme.inkSoft)
+        return heard.isEmpty ? ("None", true) : (heard.map(\.displayName).joined(separator: ", "), false)
+    }
+}
+
+extension AppModel {
+    /// The board's trouble as a card, with its one fix.
+    var boardTrouble: PaneNotice? {
+        let device = device
+        guard let title = device.trouble else { return nil }
+        let action: NoticeAction? = switch device.fix {
+        case .system(let label, let url)?: (label, { Outside.open(url) })
+        // The write's progress is on the board's own page.
+        case .update? where firmwareWrite == .idle: ("Update it", { [self] in pane = .board; updateFirmware() })
+        case .showSimulator?: ("Show it", showSimulator)
+        case .update?, nil: nil
+        }
+        return PaneNotice(title: title, detail: device.detail, action: action, more: device.more)
+    }
+}
+
+/// Where Boop lives, each place a picture.
+private struct HomePicker: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.paneFold) private var fold
+
+    var body: some View {
+        let homes = model.homes
+        VStack(alignment: .leading, spacing: fold < 2 ? Theme.gapSnug : Theme.gapTight) {
+            Text("\(model.name) lives on").font(.deskHeading).lineLimit(1)  // cut: a long name, whole on the way in
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Theme.gapSnug) { ForEach(homes, id: \.self) { choice($0, narrow: homes.count > 2) } }
+        }
+        .accessibilityElement(children: .contain)
     }
 
-    private var volumeRow: some View {
-        let vol = model.status?.settings.volume ?? 6
-        return SettingRow(icon: vol == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill", title: "Volume") {
-            HStack(spacing: Theme.gapSnug) {
-                StepSlider(value: Binding(get: { vol }, set: { vol in model.change { $0.volume = vol } }), most: 10)
-                    .frame(width: 120)
-                    .accessibilityLabel("Volume")
-                Text(vol == 0 ? "Off" : "\(vol)")
-                    .font(.detailStrong.monospacedDigit())
-                    .foregroundStyle(Theme.inkSoft)
-                    .frame(width: Theme.target, alignment: .trailing)
+    private func choice(_ home: AppModel.Home, narrow: Bool) -> some View {
+        let on = model.home == home
+        return Button { withAnimation(.boopSettle) { model.live(on: home) } } label: {
+            VStack(spacing: Theme.gapTight) {
+                // Its trouble needs the room more.
+                if fold < 3 {
+                    HomePicture(home: home, color: model.color, size: narrow || fold == 2 ? 0.4 : 0.5, narrow: narrow)
+                        .frame(height: fold == 2 ? 48 : 80)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                }
+                Text(home.title).font(.deskTab.weight(on ? .bold : .semibold)).foregroundStyle(on ? Theme.ink : Theme.inkSoft).fixedSize()
+            }
+            .padding(.horizontal, Theme.gapSnug).padding(.vertical, fold < 2 ? Theme.gapSnug : 6)
+            .frame(maxWidth: .infinity)
+            .tile(on: on)
+        }
+        .buttonStyle(.plain)
+        .explains(home.tip)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+extension AppModel.Home {
+    var title: String {
+        switch self {
+        case .mac: "This Mac"
+        case .gadget: "My gadget"
+        case .screen: "On screen"
+        }
+    }
+
+    var tip: Tip {
+        switch self {
+        case .mac: .here
+        case .gadget: .board
+        case .screen: .mac
+        }
+    }
+}
+
+/// A small picture of where Boop lives: your desktop with the app open,
+/// its gadget on your desk, or a board on your screen. It fills its frame.
+struct HomePicture: View {
+    let home: AppModel.Home
+    let color: Int
+    var size: CGFloat = 1
+    /// No room for a window beside the app's.
+    var narrow = false
+
+    var body: some View {
+        Group {
+            switch home {
+            case .mac: desktop
+            case .gadget:
+                VStack(spacing: 0) {
+                    Color(hex: "#E3D3C4")
+                    Color(hex: "#C8A98C").frame(height: 34 * size)
+                }
+                .overlay { board }
+            case .screen: wallpaper.overlay { board }
             }
         }
+        .accessibilityHidden(true)
+    }
+
+    private var wallpaper: some View {
+        LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
+                               .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private var board: some View {
+        CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 74 * size)
+            .frame(width: 104 * size, height: 86 * size)
+            .background(Theme.night, in: RoundedRectangle(cornerRadius: 17 * size, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 21 * size, style: .continuous).strokeBorder(Color(hex: "#2A2E37"), lineWidth: 4 * size).padding(-4 * size))
+            .shadow(color: Color(hex: "#14100A").opacity(0.3), radius: 5 * size, y: 4 * size)
+    }
+
+    private var desktop: some View {
+        // The menu bar is over the desktop and not on it, or the desktop's
+        // edge would show round its corners.
+        VStack(spacing: 0) {
+            Color(hex: "#F6EFF3").frame(height: 15 * size)
+            wallpaper
+        }
+        // Over the desktop, never making it taller.
+        .overlay(alignment: .topLeading) { if !narrow { window.padding(.leading, 20 * size).padding(.top, 34 * size) } }
+        .overlay(alignment: narrow ? .top : .topTrailing) {
+            VStack(spacing: 2 * size) {
+                CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 15 * size, height: 15 * size)
+                app
+            }
+            .padding(.trailing, narrow ? 0 : 36 * size)
+        }
+    }
+
+    /// The app, open: Boop over a page.
+    private var app: some View {
+        VStack(spacing: 0) {
+            CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 42 * size)
+                .frame(maxWidth: .infinity).frame(height: 48 * size)
+                .background(LinearGradient(colors: [Color(hex: "#0C2846"), Color(hex: "#1D4A80")], startPoint: .top, endPoint: .bottom))
+            VStack(alignment: .leading, spacing: 7 * size) {
+                ForEach([52, 38, 46], id: \.self) { w in Capsule().fill(Color(hex: "#C3D2E3")).frame(width: w * size, height: 5 * size) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.white)
+        }
+        .frame(width: 75 * size, height: 102 * size)
+        .clipShape(RoundedRectangle(cornerRadius: 8 * size, style: .continuous))
+        .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 6 * size, y: 4 * size)
+    }
+
+    /// An agent's window: a few lines of its work.
+    private var window: some View {
+        VStack(alignment: .leading, spacing: 9 * size) {
+            Capsule().fill(Color(hex: "#596178")).frame(width: 60 * size, height: 5 * size)
+            ForEach([96, 80, 44], id: \.self) { w in Capsule().fill(Color(hex: "#3C4356")).frame(width: w * size, height: 5 * size) }
+        }
+        .padding(.leading, 12 * size).padding(.top, 14 * size)
+        .frame(width: 122 * size, height: 82 * size, alignment: .topLeading)
+        .background(Color(hex: "#20242F"))
+        .clipShape(RoundedRectangle(cornerRadius: 8 * size, style: .continuous))
+        .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 6 * size, y: 4 * size)
+    }
+}
+
+/// One of Boop's colours to pick, ringed once it's the one.
+struct ColourDot: View {
+    let color: BuddyColor
+    let size: CGFloat
+    let on: Bool
+
+    var body: some View {
+        Circle().fill(Color(hex: color.hex)).frame(width: size, height: size)
+            // A soft shine, as Boop has.
+            .overlay {
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .white.opacity(0)], center: UnitPoint(x: 0.34, y: 0.26), startRadius: 0, endRadius: size * 0.375))
+            }
+            .overlay { if on { Circle().strokeBorder(Theme.ring, lineWidth: 2).padding(-5) } }
+            .contentShape(Circle())
+    }
+}
+
+/// Who Boop is: itself, large, its name, and its eight colours.
+struct ColourPane: View {
+    @ObservedObject var model: AppModel
+    @FocusState private var nameFocused: Bool
+
+    /// Beside each other, the ones most alike.
+    private static let order = ["Blue", "Ocean", "Indigo", "Berry", "Forest", "Slate", "Graphite", "Pearl"]
+    static let colors = order.compactMap { name in BuddyColor.all.first { $0.name == name } }
+
+    var body: some View {
+        SettingsPage(model: model, title: "Name and colour",
+                     look: DeskLook(height: 292, boop: 184, foot: 228, light: model.ownLight, glow: 222, strength: 0.6, still: model.atRest)) {
+            // As tall while you type, so the colours stay where they are.
+            DeskRows { nameRow.frame(minHeight: Theme.rowTall) }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 18) {
+                ForEach(Self.colors) { swatch($0) }
+            }
+        }
+        // Its still looks in each, so a colour you pick shows at once.
+        .onAppear { SlimeStills.shared.want(Self.colors.map { SmallBoop(mood: "calm").snapshot(color: $0.id) }) }
+    }
+
+    /// What the world made of the name, when it isn't the name itself.
+    private var nameTaken: String? {
+        guard model.status?.settings.worldOn != false, let link = model.status?.world?.link else { return nil }
+        if link.nameHidden { return "The world didn’t take it, so others see “a buddy”" }
+        return link.shownName.flatMap { $0 == model.name ? nil : "Others see “\($0)”" }
+    }
+
+    /// Its name, changed in its own row; Esc leaves it as it was.
+    private var nameRow: some View {
+        let draft = model.renameDraft, issue = model.renameError ?? draft.flatMap(BuddyName.issue)
+        return DeskRow(title: "Name", sub: draft == nil ? nameTaken : issue ?? "Once a week", trouble: issue != nil) {
+            if let draft {
+                RowField(title: "Name", text: Binding(get: { draft }, set: {
+                    model.renameDraft = BuddyName.edited($0)
+                    model.renameError = nil
+                }), focus: $nameFocused, submit: saveName)
+                    .frame(width: 150)
+                    .onExitCommand(perform: keepName)
+                Button("Save", action: saveName).buttonStyle(.deskSmall(.ink))
+                    .disabled(!BuddyName.valid(draft) || BuddyName.trimmed(draft) == model.name)
+            } else {
+                Button {
+                    model.renameDraft = model.name
+                    model.renameError = nil
+                    nameFocused = true
+                } label: {
+                    if model.status?.nextRename == nil { Opens(value: model.name) } else { Text(model.name).font(.deskRow).foregroundStyle(Theme.inkSoft) }
+                }
+                .buttonStyle(.plain)
+                .disabled(model.status?.nextRename != nil)
+                .help(model.status?.nextRename.map { "You can change it on \($0.formatted(.dateTime.day().month(.wide)))" } ?? "Give \(model.name) a new name")
+                .accessibilityLabel("Change its name, \(model.name)")
+            }
+        }
+    }
+
+    private func keepName() {
+        model.renameDraft = nil
+        model.renameError = nil
+    }
+
+    private func saveName() {
+        guard let draft = model.renameDraft, BuddyName.valid(draft) else { return }
+        guard BuddyName.trimmed(draft) != model.name else { return keepName() }
+        model.rename(draft) { why in
+            model.renameError = why
+            if why == nil { model.renameDraft = nil }
+        }
+    }
+
+    // MARK: The colours
+
+    private func swatch(_ c: BuddyColor) -> some View {
+        let on = c.id == model.color
+        return Button { model.change { $0.color = c.id } } label: {
+            VStack(spacing: Theme.gapSnug) {
+                ColourDot(color: c, size: 40, on: on)
+                Text(c.name).font(on ? .deskLine.weight(.semibold) : .deskLine).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(c.name)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

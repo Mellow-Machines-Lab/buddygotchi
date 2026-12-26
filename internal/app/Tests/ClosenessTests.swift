@@ -178,12 +178,9 @@ final class ClosenessTests: XCTestCase {
     /// The Mac says the stage in words, never the number, and what work
     /// earns.
     func testInWords() {
-        XCTAssertEqual([5, 20, 30, 50, 70, 90].map { Closeness(value: $0).sentence(name: "Mochi") },
-                       ["Mochi is lonely.", "Mochi is lonely.", "Mochi misses you a little.", "You and Mochi get along.",
-                        "Mochi feels close to you.", "Mochi adores you."])
-        XCTAssertEqual(Closeness(value: 70).earnsLine, "Your work earns 1.7 times the XP today.")
-        XCTAssertEqual(Closeness(value: 0).earnsLine, "Your work earns its usual XP today.")
-        XCTAssertEqual(Closeness(value: 100).earnsLine, "Your work earns double XP today.")
+        XCTAssertEqual([0, 20, 30, 50, 70, 100].map { Closeness(value: $0).line },
+                       ["Further away than before", "Further away than before", "Misses you a little", "Likes you", "Close to you", "Adores you"])
+        XCTAssertEqual([0, 20, 70, 100].map { Closeness(value: $0).earns }, [nil, "×1.2 XP", "×1.7 XP", "×2 XP"])
         XCTAssertEqual([1, 1.04, 1.5, 1.96, 2].map(Closeness.times), ["×1", "×1", "×1.5", "×2", "×2"])
     }
 

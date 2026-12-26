@@ -14,7 +14,7 @@ extension Event {
     /// Where it came from.
     public enum Source: String, Sendable {
         case claude, codex, device, clock, boop
-        /// The Mac's microphone: what you said to Boop.
+        /// What you said to Boop: the Mac's microphone, or typed in its window.
         case mic
         /// The Mac itself: you stepping away and coming back, as the
         /// presence detector decides, and what Boop notices of your day
@@ -100,10 +100,10 @@ extension Event {
         /// and how long after the pose began (`ms`). It wakes no pass; an
         /// answer is your touch.
         case invite
-        /// What your words meant, as the mind read them (`MindPage.Heard`,
+        /// What your words meant, as the writer read them (`WriterAnswer.Heard`,
         /// its `specific_type`), about the event `about`, and who they were
         /// for (`at`). The feelings read your words by it in place of the
-        /// rules' key words (`RulesBrain.tokens`). Boop's own; it wakes no pass.
+        /// rules' key words (`RulesDecision.tokens`). Boop's own; it wakes no pass.
         case heard
         /// A note left for the next dream (`MemoryStore.keep(note:)`): its
         /// words (`text`) and who left it (`by`: `mind`, or an agent's

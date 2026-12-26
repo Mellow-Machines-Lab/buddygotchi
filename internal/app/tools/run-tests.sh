@@ -11,6 +11,19 @@
 set -u
 cd "$(dirname "$0")/../../.."
 RUNNER=.build/debug/BoopTests
+# Only on what `make -C internal build` just built: after a build that failed,
+# or an edit since, the last runner is still there and would pass.
+BUILT=.build/tests-built
+if [ ! -f "$BUILT" ]; then
+  echo "run-tests: the last build failed, or there was none. Run make -C internal build first." >&2
+  exit 1
+fi
+NEWER=$(find app internal/app agent-hooks/Sources mellowharness/Sources linkkit -name .build -prune -o -name '*.swift' -newer "$BUILT" -print | head -n 5)
+if [ -n "$NEWER" ]; then
+  echo "run-tests: changed since the last build. Run make -C internal build first:" >&2
+  echo "$NEWER" >&2
+  exit 1
+fi
 # Half the cores, six at most: some tests time real deadlines, and on a
 # machine with few cores (CI's has three) six runners starve them.
 CORES=$(sysctl -n hw.ncpu 2>/dev/null || echo 2)

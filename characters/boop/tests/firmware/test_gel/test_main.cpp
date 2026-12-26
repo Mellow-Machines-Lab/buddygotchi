@@ -1,41 +1,42 @@
 // Complete integer engine, native surface bounds and face seam.
-#include <unity.h>
-#include <cmath>
-#include <functional>
-#include <vector>
-#include <memory>
-#include <cstring>
-#include <cstdlib>
-#include <cstdio>
-#include <set>
-#include <string>
-#include "render/gel/painter.h"
-#include "render/helper.h"
-#include "render/gel/geometry.h"
+#include "app/behaviour.h"
+#include "app/device.h"
+#include "fonts_gel.h"
+#include "linkkit/kit.h"
+#include "render/gel/done.h"
 #include "render/gel/face.h"
+#include "render/gel/geometry.h"
 #include "render/gel/hands.h"
 #include "render/gel/invite.h"
-#include "render/gel/moves.h"
-#include "app/behaviour.h"
-#include "render/gel/sounds.h"
-#include "slime_mesh.h"
-#include "app/device.h"
-#include "linkkit/kit.h"
-#include <new>
-#include "render/gel/done.h"
 #include "render/gel/lane.h"
-#include "render/gel/row.h"
 #include "render/gel/layers.h"
+#include "render/gel/moves.h"
+#include "render/gel/painter.h"
 #include "render/gel/raster.h"
+#include "render/gel/row.h"
+#include "render/gel/sounds.h"
 #include "render/gel/stream.h"
+#include "render/helper.h"
 #include "render/tags.h"
-#include "fonts_gel.h"
 #include "rig_tables.h"  // the staged pack's (characters/charactergen.py)
+#include "slime_mesh.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <new>
+#include <set>
+#include <string>
+#include <unity.h>
+#include <vector>
 using namespace render;
 using namespace render::gel;
-// Heap allocations while `allocCounting` is on (test_steady_frames_allocate_nothing),
-// and the bytes held at any moment (test_histories_stay_off_the_heap): each
-// block carries its size in a 16-byte header.
+// Heap allocations while `allocCounting` is on
+// (test_steady_frames_allocate_nothing), and the bytes held at any moment
+// (test_histories_stay_off_the_heap): each block carries its size in a 16-byte
+// header.
 bool allocCounting = false;  // test_drawer.cpp counts too
 long allocCount = 0;
 static long allocLive = 0;
@@ -54,8 +55,7 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, size_t) noexcept { operator delete(p); }
-static_assert(sizeof(Scenes::Saved) < sizeof(slime::Recipe),
-              "history stores where a take is, not a full recipe copy");
+static_assert(sizeof(Scenes::Saved) < sizeof(slime::Recipe), "history stores where a take is, not a full recipe copy");
 static void test_all_expressions_draw_inside_native_surface() {
   std::vector<uint16_t> px(502 * 410 + 2, 0xA55A);
   Surface s{502, 410, px.data() + 1};
@@ -203,8 +203,12 @@ static void test_histories_stay_off_the_heap() {
   for (int i = 0; i < 100; ++i) {
     Facts f;
     f.base = SceneState::kWorking;
-    f.attention = {true, std::to_string(1000 + i), "claude", "a-very-long-project-name",
-                   "A thread with a long name, number " + std::to_string(i), i % 3};
+    f.attention = {true,
+                   std::to_string(1000 + i),
+                   "claude",
+                   "a-very-long-project-name",
+                   "A thread with a long name, number " + std::to_string(i),
+                   i % 3};
     e->setFacts(f);
     for (int k = 0; k < 40; ++k) e->step(t += 16);
     e->setFacts(Facts{});
@@ -290,7 +294,7 @@ static void test_the_gold_glow_keeps_to_the_rim() {
   TEST_ASSERT_EQUAL_INT(0, lit(kGlowPx, 110, kW - kGlowPx, kH - 110));
   TEST_ASSERT_EQUAL_INT(0, lit(110, kGlowPx + 1, kW - 110, kH - kGlowPx - 1));
   TEST_ASSERT_EQUAL_INT(0, at(0, 0) | at(kW - 1, 0) | at(0, kH - 1) | at(kW - 1, kH - 1));  // past the corners
-  TEST_ASSERT_TRUE(at(40, 40) != 0);  // round the corner's arc
+  TEST_ASSERT_TRUE(at(40, 40) != 0);                                                        // round the corner's arc
   // Only the rows asked for.
   fresh();
   paintGlow(s, kGlowPeak, gold, 0, 300);
@@ -351,12 +355,12 @@ static void test_interrupted_alert_signals_exactly_once() {
   check_interrupted_alert(AttnKind::kPlan, 0);
 }
 // From every face to every other (the 24: the Mac's 18 and the six
-// meme faces) the two arts cross over, their weights summing to one, each stepping no more
-// than a slice of the shortest face window's ramp, the new one last; each
-// drawn ratio stays inside (0.75, 4/3) and moves its drawn size no further
-// than its control; a retarget keeps the controls' velocity, and a fifth art
-// drops the faintest; and the alert
-// sign ramps in and out with no step larger than a slice of its ramp.
+// meme faces) the two arts cross over, their weights summing to one, each
+// stepping no more than a slice of the shortest face window's ramp, the new one
+// last; each drawn ratio stays inside (0.75, 4/3) and moves its drawn size no
+// further than its control; a retarget keeps the controls' velocity, and a
+// fifth art drops the faintest; and the alert sign ramps in and out with no
+// step larger than a slice of its ramp.
 static void test_face_and_props_move_without_jumps() {
   const F weightStep = q(.149), rampStep = q(.134);
   const int controls[] = {2, 4, 5};
@@ -484,7 +488,8 @@ static void test_it_falls_asleep_squashing_shut() {
     TEST_ASSERT_TRUE(std::abs(x - double(f.shut.x.raw) / F::scale) < 1e-4);
     if (swapped < 0 && f.current().sleeping) swapped = i;
     if (swapped < 0) {
-      // Still the happy art alone, squashing: each frame no larger than the last.
+      // Still the happy art alone, squashing: each frame no larger than the
+      // last.
       TEST_ASSERT_TRUE(f.count == 1 && f.current().art == slime::kHappy);
       const auto r = f.ratios(f.current());
       TEST_ASSERT_TRUE(r[0] <= lastEye && r[1] <= lastMouth && r[2] <= q(1));
@@ -613,7 +618,8 @@ static void test_the_face_never_fades_while_arts_cross_over() {
     for (int frame = 0; frame < 60 && !(crossed && e->face.count == 1); ++frame) {
       e->step(t += 40);
       if (e->face.count == 1) {
-        if (!crossed) start = faceInk(*e, drawn, bare);  // the face it crosses from: the line, falling asleep
+        if (!crossed) start = faceInk(*e, drawn,
+                                      bare);  // the face it crosses from: the line, falling asleep
         continue;
       }
       TEST_ASSERT_TRUE(e->blink() == F(0));  // the eyes open throughout: no blink comes before 2.8 s
@@ -671,7 +677,8 @@ static void test_a_face_coming_in_moves_nothing() {
     int leaving = 0;
     for (int i = 0; i < 502 * 410; ++i)
       leaving += std::abs(int(a[i] >> 11) - int(b[i] >> 11)) > 1 ||
-                 std::abs(int(a[i] >> 5 & 63) - int(b[i] >> 5 & 63)) > 2 || std::abs(int(a[i] & 31) - int(b[i] & 31)) > 1;
+                 std::abs(int(a[i] >> 5 & 63) - int(b[i] >> 5 & 63)) > 2 ||
+                 std::abs(int(a[i] & 31) - int(b[i] & 31)) > 1;
     report += std::to_string(change[0]) + "->" + std::to_string(change[1]) + ":" + std::to_string(differ) + "/" +
               std::to_string(leaving) + " ";
     worst = std::max({worst, differ, leaving});
@@ -734,8 +741,10 @@ static void test_the_lane_fades_whatever_the_draw_cadence() {
   for (int i = 0; i < 4; ++i) TEST_ASSERT_TRUE(often->lanes[i] == seldom->lanes[i]);
   const long whole = lit(often->lanes[1]);
   TEST_ASSERT_TRUE(whole > 1000);
-  TEST_ASSERT_INT_WITHIN(whole / 10, whole / 2, lit(often->lanes[0]));  // fading in
-  TEST_ASSERT_INT_WITHIN(whole / 10, whole / 2, lit(often->lanes[2]));  // fading out
+  TEST_ASSERT_INT_WITHIN(whole / 10, whole / 2,
+                         lit(often->lanes[0]));  // fading in
+  TEST_ASSERT_INT_WITHIN(whole / 10, whole / 2,
+                         lit(often->lanes[2]));  // fading out
   TEST_ASSERT_EQUAL(0, lit(often->lanes[3]));
 }
 // The face brings its own clips; the shared mixer plays
@@ -858,7 +867,8 @@ static void test_the_gel_draws_invites() {
     PaintControls held;
     applyRig(held, ch);
     TEST_ASSERT_EQUAL_INT(p == InvitePose::kBack ? 0 : 4096, held.glass);
-    TEST_ASSERT_EQUAL_INT(p == InvitePose::kBack ? -2048 : 0, held.turn);  // its back to you: half a turn, to its left
+    TEST_ASSERT_EQUAL_INT(p == InvitePose::kBack ? -2048 : 0,
+                          held.turn);  // its back to you: half a turn, to its left
     TEST_ASSERT_EQUAL_INT(p == InvitePose::kLean, held.patch > 0);
     TEST_ASSERT_EQUAL_INT(p == InvitePose::kPalm ? 1000 : 0, ch[Channel::kHandRGlass]);
     TEST_ASSERT_EQUAL_INT(p == InvitePose::kPalm ? 1000 : 0, ch[Channel::kHandRShape]);
@@ -887,7 +897,8 @@ static void test_the_gel_draws_invites() {
   v.ms = InviteShow::kPayoffMs;
   rig::Channels spun = rig::kRest;
   addMove(spun, inviteMove(v));
-  TEST_ASSERT_EQUAL_INT(1000, spun[Channel::kTurn]);  // the spin: all the way round
+  TEST_ASSERT_EQUAL_INT(1000,
+                        spun[Channel::kTurn]);  // the spin: all the way round
   v.pose = InvitePose::kBack, v.payoff = InvitePayoff::kSigh, v.ms = 0;
   TEST_ASSERT_EQUAL_STRING("invite-sigh", inviteMove(v).clip->id);
   v.phase = InviteShow::kShrug;
@@ -949,7 +960,8 @@ static void test_a_stroke_invite_passes_across() {
   for (int i = 0; i < rig::kChannelCount; ++i) TEST_ASSERT_EQUAL_INT(rig::kRest.v[i], still.v[i]);
   // The back and the lean as the gel stands them, and a body pushed to the
   // screen's corner.
-  const rig::Anchors bodies[] = {body(102, 398, 112, 226, 230), body(49, 391, 86, 232, 260), body(-60, 240, 260, 380, 390)};
+  const rig::Anchors bodies[] = {body(102, 398, 112, 226, 230), body(49, 391, 86, 232, 260),
+                                 body(-60, 240, 260, 380, 390)};
   for (int b = 0; b < 3; ++b) {
     const rig::Anchors& at = bodies[b];
     const int left = at.lap[0].x / 16, width = at.lap[rig::Anchors::kRingPoints - 1].x / 16 - left;
@@ -974,8 +986,10 @@ static void test_a_stroke_invite_passes_across() {
           TEST_ASSERT_EQUAL_INT(left + width * 4 / 5, p.to);
           // Along its back's middle; on the lean's brow, its light clear
           // of its eyes.
-          if (pose == InvitePose::kBack) TEST_ASSERT_EQUAL_INT(at.brimF.y / 16 + 10, p.y);
-          else TEST_ASSERT_TRUE(p.y + p.reach < at.eyeL.y / 16 - 8 && p.y > at.crown.y / 16);
+          if (pose == InvitePose::kBack)
+            TEST_ASSERT_EQUAL_INT(at.brimF.y / 16 + 10, p.y);
+          else
+            TEST_ASSERT_TRUE(p.y + p.reach < at.eyeL.y / 16 - 8 && p.y > at.crown.y / 16);
         }
         TEST_ASSERT_TRUE(p.from <= p.head && p.head <= p.to && p.tail < p.head);
         TEST_ASSERT_TRUE(p.tail >= p.from - way / 6);
@@ -985,7 +999,7 @@ static void test_a_stroke_invite_passes_across() {
         }
         if (u >= kPassGlideMs) TEST_ASSERT_TRUE(p.head == p.to && p.shown == 0);  // between glides
         if (u > 0 && u < kPassGlideMs) {
-          TEST_ASSERT_TRUE(p.head > last);  // never still, only on to the right
+          TEST_ASSERT_TRUE(p.head > last);                                // never still, only on to the right
           if (p.shown > 0) TEST_ASSERT_TRUE(p.head - p.tail >= way / 6);  // its trail, from the start
           if (u >= 100 && u <= kPassGlideMs - 100) TEST_ASSERT_TRUE(p.shown > 2000);  // moving as it fades
         }
@@ -1015,7 +1029,7 @@ static void test_a_stroke_invite_passes_across() {
           TEST_ASSERT_TRUE(x >= std::min(p.tail, p.head - p.reach) && x <= p.head + p.reach);
         }
       TEST_ASSERT_TRUE(lit > 3000 && lit < 16000);
-      TEST_ASSERT_TRUE(px[size_t(p.y) * kW + p.head] != 0);                  // its head
+      TEST_ASSERT_TRUE(px[size_t(p.y) * kW + p.head] != 0);                                      // its head
       TEST_ASSERT_TRUE(px[size_t(p.y) * kW + p.head - p.reach / 2 - (p.to - p.from) / 4] != 0);  // its trail
       // The body leans with it and squashes a little under it.
       rig::Channels ch = rig::kRest;
@@ -1088,20 +1102,21 @@ static void test_one_pair_of_hands() {
   TEST_ASSERT_FALSE(fromRig(ch, at, 1, 4096).shown());  // hidden in the body at rest
   ch[rig::Channel::kHandRSize] = 1000, ch[rig::Channel::kHandRX] = 85, ch[rig::Channel::kHandRY] = 85;
   const Hand right = fromRig(ch, at, 1, 4096);
-  TEST_ASSERT_EQUAL_INT((251 + 128) * 16, right.x16);  // a body unit right and up
+  TEST_ASSERT_EQUAL_INT((251 + 128) * 16,
+                        right.x16);  // a body unit right and up
   TEST_ASSERT_EQUAL_INT((300 - 128) * 16, right.y16);
   TEST_ASSERT_EQUAL_INT(kHandPx * 16, right.radius16);
   TEST_ASSERT_FALSE(fromRig(ch, at, 0, 4096).shown());
   HandsPlan plan;
-  TEST_ASSERT_TRUE(plan.has(-1, HandsAt::kSign) && plan.has(1, HandsAt::kDesk));  // alone, each draws its own
+  TEST_ASSERT_TRUE(plan.has(-1, HandsAt::kEar) && plan.has(1, HandsAt::kDesk));  // alone, each draws its own
   plan.at[0] = HandsAt::kMove, plan.at[1] = HandsAt::kDesk;
   TEST_ASSERT_FALSE(plan.has(-1, HandsAt::kDesk));
   TEST_ASSERT_TRUE(plan.has(-1, HandsAt::kMove) && plan.has(1, HandsAt::kDesk));
-  TEST_ASSERT_FALSE(plan.has(1, HandsAt::kSign));
+  TEST_ASSERT_FALSE(plan.has(1, HandsAt::kEar));
 }
 
-// The approval knock (render/gel/moves.h, slimegen's scenes.mjs `knock`): one move
-// for every mood and take, its knocks the clip's cues and the ding after
+// The approval knock (render/gel/moves.h, slimegen's scenes.mjs `knock`): one
+// move for every mood and take, its knocks the clip's cues and the ding after
 // them; it climbs at slime::kKnockClimbAtMs, after the knock ('follows')
 // or at its end ('replaces'), and the needs-you scene lasts until the
 // climb is over, so a needs-you come back to never climbs twice.
@@ -1118,7 +1133,8 @@ static void test_the_knock_is_one_move_that_climbs() {
       const slime::Recipe r = take(p, row, v);
       TEST_ASSERT_EQUAL_INT(F(first.duration).integer(), F(r.duration).integer());
       TEST_ASSERT_EQUAL_INT(first.count, r.count);
-      for (int i = 0; i < r.count; ++i) TEST_ASSERT_EQUAL_INT(F(first.contacts[i].at).integer(), F(r.contacts[i].at).integer());
+      for (int i = 0; i < r.count; ++i)
+        TEST_ASSERT_EQUAL_INT(F(first.contacts[i].at).integer(), F(r.contacts[i].at).integer());
     }
   TEST_ASSERT_EQUAL_INT(int(slime::kKnockClimbAtMs + climb->ms), F(first.duration).integer());
   int knocks = 0;
@@ -1288,8 +1304,8 @@ static void test_a_moments_clip_plays_by_its_own_name() {
   TEST_ASSERT_TRUE(palms > 900);
 }
 
-// Turning round (the rig's `turn`, render/gel/geometry.h's Projector::face): each
-// point of the face goes round the dome on its own, so the eye nearer the
+// Turning round (the rig's `turn`, render/gel/geometry.h's Projector::face):
+// each point of the face goes round the dome on its own, so the eye nearer the
 // rim narrows by itself while the other keeps its width, and one gone round
 // behind faces 0, which paintArt fades out whole (shownFacing); at its back
 // every feature is behind, and a whole turn draws as none.
@@ -1452,8 +1468,9 @@ static void test_pick_is_pure_and_started_commits_it() {
   // The shuffle bag never repeats a take straight away.
   TEST_ASSERT_TRUE(first != f.pick(SceneState::kTaskComplete, Mood::kGrumpy, 0, Outcome::kSuccess, rng));
 }
-// After a reset the engine draws from one seed, 53, so the board and the simulator choose alike; a board's power-on
-// seeds it from the kit's randomness instead, and the next reset goes back.
+// After a reset the engine draws from one seed, 53, so the board and the
+// simulator choose alike; a board's power-on seeds it from the kit's randomness
+// instead, and the next reset goes back.
 static void test_a_power_on_seeds_the_engine_and_a_reset_restores_53() {
   linkkit::Rng rng;
   GelFace f;
@@ -1514,8 +1531,8 @@ static void test_a_reset_lets_go_of_the_finger() {
 }
 // A finger moves the dome its own way (GelFace::finger), the canvas's y
 // down as the screen's is: a swipe down brings the crown down and squashes
-// the body while its base stays on the floor, up stretches it, across leans it that
-// way. Let go moving, the dome carries on its way a little, then settles
+// the body while its base stays on the floor, up stretches it, across leans it
+// that way. Let go moving, the dome carries on its way a little, then settles
 // back where it stood without bouncing past it by much.
 static void test_a_finger_moves_the_dome_its_way() {
   std::vector<uint16_t> px(502 * 410);
@@ -1679,7 +1696,8 @@ static void test_comedy_plays_in_idle_and_asleep() {
   TEST_ASSERT_EQUAL_STRING("yawn-and-settle", slime::kGags[yawning].gesture.type);
   TEST_ASSERT_EQUAL_STRING("sneeze-and-shake", slime::kGags[sneezing].gesture.type);
   TEST_ASSERT_EQUAL_STRING("zoomies", Acting::gag(slime::kExcited, 1)->gesture.type);
-  // A bag: its first round its first three, then every take, never the last again.
+  // A bag: its first round its first three, then every take, never the last
+  // again.
   Bag<4> bag;
   Random random(53);
   int dealt[11], seen[2][4]{};
@@ -1798,6 +1816,32 @@ static void test_a_low_or_cross_mood_keeps_its_face_through_a_gesture() {
   }
 }
 
+// While an agent needs you, a mood that rests with its eyes shut or in
+// tears looks at you instead, and is back once you've answered; any other
+// keeps its own face.
+static void test_it_looks_at_you_while_an_agent_needs_you() {
+  linkkit::Rng rng;
+  for (Mood mood : {Mood::kProud, Mood::kSad, Mood::kWounded, Mood::kCalm, Mood::kGrumpy}) {
+    GelFace face;
+    face.reset(0, rng);
+    FaceSource s;
+    FaceContext c;
+    c.mood = s.mood = mood;
+    face.sync(s, c, 0);
+    face.step(16, rng);
+    const int own = face.engine().expression;
+    c.attention = true, c.attentionId = 4, s.look = SceneState::kNeedsYou;
+    face.sync(s, c, 32);
+    face.step(48, rng);
+    const bool keeps = mood == Mood::kCalm || mood == Mood::kGrumpy;
+    TEST_ASSERT_EQUAL_INT(keeps ? own : slime::kCurious, face.engine().expression);
+    c.attention = false, s.look = SceneState::kIdle;
+    face.sync(s, c, 64);
+    face.step(80, rng);
+    TEST_ASSERT_EQUAL_INT(own, face.engine().expression);
+  }
+}
+
 // The gesture state has a take for each of
 // render::Gesture, each its own bit under the face it borrows; the board
 // names the take, and no bag deals it. Each plays held, under its face with
@@ -1831,7 +1875,8 @@ static void test_each_gesture_plays_its_own_gag() {
   struct Shot {
     std::array<F, 4> pose;
     std::array<F, 3> life;
-    F blink, slide, squash, ripple;  // the eyes' closing, a gag's slide, the gesture springs' squash and ripple
+    F blink, slide, squash, ripple;  // the eyes' closing, a gag's slide, the
+                                     // gesture springs' squash and ripple
   };
   // A gesture played from calm idle as the board plays it, a frame every 16
   // ms from its start; then let go.
@@ -1895,12 +1940,63 @@ static void test_each_gesture_plays_its_own_gag() {
   TEST_ASSERT_TRUE(most(Gesture::kStartle, 40, [](const Shot& s) { return s.life[0]; }) > q(.1));
   TEST_ASSERT_TRUE(at(Gesture::kPeekaboo, .4).squash < q(-.12) && at(Gesture::kPeekaboo, 1.1).life[0] > q(.08));
 }
+
+// The Mac's face for a touch comes a tenth of a second into the touch's own
+// gag: the face changes, and the giggle, the bristle or the wobble goes on.
+static void test_a_touchs_gag_goes_on_under_the_macs_face() {
+  linkkit::Rng rng;
+  for (Gesture g : {Gesture::kTickle, Gesture::kRuffle, Gesture::kDizzy, Gesture::kPickup}) {
+    GelFace face;
+    face.reset(0, rng);
+    FaceSource s;
+    FaceContext c;
+    c.mood = s.mood = Mood::kCalm;
+    face.sync(s, c, 0);
+    for (uint32_t t = 16; t <= 480; t += 16) face.step(t, rng);
+    s.anim = SceneState::kGesture, s.animVariant = uint8_t(g), s.at = 496;
+    for (uint32_t t = 496; t <= 1296; t += 16) {
+      if (t > 600) c.borrowed = true, s.mood = Mood::kAmused;
+      face.sync(s, c, t);
+      face.step(t + 16, rng);
+    }
+    const auto& e = face.engine();
+    TEST_ASSERT_EQUAL_INT(slime::kAmused, e.expression);
+    TEST_ASSERT_EQUAL_INT(take(slime::kCalm, rowOf(SceneState::kGesture), int(g)).gag, e.acting.playing);
+    TEST_ASSERT_TRUE(e.acting.lids.x < q(.05));  // the eyes are the new face's
+  }
+}
+
+// Moved while an agent needs you, the body alone gives a little, and rests.
+static void test_a_shake_while_it_asks_moves_only_the_body() {
+  linkkit::Rng rng;
+  for (Gesture g : {Gesture::kDizzy, Gesture::kPickup, Gesture::kStartle, Gesture::kStroke}) {
+    GelFace face, still;
+    F most = 0;
+    FaceSource s;
+    FaceContext c;
+    c.mood = s.mood = Mood::kCalm, s.look = SceneState::kNeedsYou, c.attention = true, c.attentionId = 4;
+    linkkit::Rng same;
+    for (GelFace* f : {&face, &still}) f->reset(0, same);
+    for (uint32_t t = 0; t <= 6400; t += 16) {
+      if (t == 3200) face.felt(g);
+      face.sync(s, c, t), still.sync(s, c, t);
+      face.step(t + 16, rng), still.step(t + 16, rng);
+      const auto a = face.engine().pose(), b = still.engine().pose();
+      const F off = max(abs(a[0] - b[0]), abs(a[1] - b[1]));
+      if (t < 4000) most = max(most, off);
+      if (t > 6000) TEST_ASSERT_TRUE(off < q(.02));
+      TEST_ASSERT_EQUAL_INT(still.engine().expression, face.engine().expression);
+    }
+    TEST_ASSERT_TRUE(g == Gesture::kStroke ? most == F(0) : most > q(.02) && most < q(.6));
+  }
+}
+
 // A reply to what you said (FaceContext::reply, the Mac's `reply`) plays
 // its pack's clip, reply-<name>, over the face it came with, once, as that
-// face starts: each of the replies has one (the Mac's eleven, and dunno, a huh to a question), and fits the board's
-// buffer for it; a shake of the head swings the body side to side; the
-// same reply still showing doesn't play it again, the next one does; and a
-// reply with no clip plays nothing.
+// face starts: each of the replies has one (the Mac's eleven, and dunno, a huh
+// to a question), and fits the board's buffer for it; a shake of the head
+// swings the body side to side; the same reply still showing doesn't play it
+// again, the next one does; and a reply with no clip plays nothing.
 static void test_a_reply_plays_its_clip_once() {
   const char* replies[] = {"yes",    "no",   "dunno", "huh",     "hello",  "bye",
                            "thanks", "ouch", "hehe",  "comfort", "status", "hush"};
@@ -2065,8 +2161,9 @@ static void test_a_notice_plays_its_rig_clip() {
 }
 // A clip authored once in the pack's rig/clips/ plays on the gel: work's
 // stretch from tier2, a row of its pastimes (kStretch), through its mixer,
-// laid over the engine's pose (applyRig). Without the tier it doesn't play; the mixer stays at rest, so nothing it draws changes;
-// and a reaction fades it out.
+// laid over the engine's pose (applyRig). Without the tier it doesn't play; the
+// mixer stays at rest, so nothing it draws changes; and a reaction fades it
+// out.
 static void test_a_rig_clip_plays_on_the_gel() {
   const rig::Clip* stretch = rig::kRig.clip("stretch");
   TEST_ASSERT_NOT_NULL(stretch);
@@ -2150,8 +2247,9 @@ static void test_a_rig_clip_plays_on_the_gel() {
 // kReachOut, kReachIn, kMeltDrop and kMeltSpread): x carries the whole body
 // sideways, 100 canvas px about 150 of the panel's and 400 off its edge;
 // a full reach carries its right side out over 30 px low on its side,
-// where it reaches for the desk, and pinches its left in; a full melt brings its crown down most of the way
-// to the desk and spreads its base wider, its base where it was.
+// where it reaches for the desk, and pinches its left in; a full melt brings
+// its crown down most of the way to the desk and spreads its base wider, its
+// base where it was.
 static void test_the_rig_carries_reaches_and_melts_the_gel() {
   auto e = std::make_unique<Engine>();
   for (uint32_t t = 0; t <= 1600; t += 16) e->step(t);
@@ -2183,6 +2281,7 @@ static void test_the_rig_carries_reaches_and_melts_the_gel() {
   TEST_ASSERT_TRUE((melt.hem[kEnd].x - melt.hem[0].x) * 4 > (still.hem[kEnd].x - still.hem[0].x) * 5);
 }
 void test_fixed_math_and_motion();
+void test_products_and_quotients_cut_toward_zero();
 void test_software_clock_matches_binary64();
 void test_a_divisor_divides_exactly();
 void test_root_is_the_floor_of_the_square_root();
@@ -2192,7 +2291,7 @@ void test_ten_minutes_of_work();
 void test_held_and_interrupted_contacts();
 void test_asleep_rests_still_but_for_a_snore();
 // test_finish.cpp
-void test_a_finish_is_sized_by_its_turn_or_else_its_hold();
+void test_a_finish_is_sized_by_its_hold();
 void test_the_face_picks_a_finish_and_plays_it_once();
 void test_a_big_finish_cheers_once_and_bounces();
 void test_a_takeover_puts_the_desk_away();
@@ -2304,10 +2403,11 @@ void test_a_name_uses_its_columns();
 void test_the_row_keeps_the_order_sent();
 void test_two_askers_never_read_the_same();
 void test_picking_another_moves_nothing();
-void test_a_request_moves_only_its_agent();
+void test_a_request_moves_nothing();
 void test_the_row_fits_the_panel_and_the_finger();
 void test_the_row_says_what_a_finger_is_on();
 void test_the_row_spreads_evenly();
+void test_a_card_keeps_boop_and_its_steps();
 void test_the_row_draws_in_the_lane();
 void test_the_lane_key_follows_the_row();
 void test_the_lane_key_skips_what_the_row_does_not_draw();
@@ -2316,6 +2416,20 @@ void test_today_says_turns_and_xp();
 void test_kept_lines_are_the_lines_drawn();
 void test_a_kept_row_is_the_row_drawn_whole();
 void test_a_finish_hides_the_top_line();
+void test_a_finishs_hop_snaps_over_two_frames();
+void test_a_press_dips_by_steps();
+void test_a_sign_takes_over_where_the_last_one_is();
+void test_the_lanes_words_fade();
+void test_the_dark_edge_fades();
+void test_the_names_pass_as_the_agent_changes();
+void test_a_finish_cut_short_goes_by_steps();
+void test_the_row_goes_as_the_list_comes_over_it();
+void test_boop_goes_to_the_list_from_where_the_card_has_it();
+void test_a_request_shows_at_once_over_a_card_that_goes();
+void test_a_card_fades_as_it_comes_and_goes();
+void test_the_body_glides_after_the_pointer();
+void test_the_muted_mic_never_jumps_across();
+void test_what_is_pressed_is_dimmer();
 void test_another_agents_finish_leaves_the_top_line_alone();
 void test_the_trophy_has_the_top_while_up();
 void test_a_hand_on_the_glass_stays_on_the_screen();
@@ -2325,13 +2439,13 @@ void test_a_pull_up_the_strip_opens_the_drawer();
 void test_a_quick_move_up_the_body_isnt_the_drawers();
 void test_a_short_pull_springs_back_shut();
 void test_a_tap_on_a_row_picks_it();
-void test_the_list_marks_the_front_one();
 void test_it_shuts_itself_and_says_its_open_till_then();
 void test_boot_shuts_it();
 void test_the_drawers_rows_on_the_panel();
 void test_a_long_drawers_rows_scroll();
 void test_a_finger_scrolls_a_long_drawer();
-void test_the_body_under_the_drawer();
+void test_the_body_over_the_drawer();
+void test_an_open_list_is_kept();
 void test_a_reaction_shows_the_drawer_once_its_sign_is_read();
 void test_a_finger_or_a_request_first_keeps_it_shut();
 void test_holding_boot_to_talk_shuts_it();
@@ -2453,7 +2567,8 @@ static void test_layers_follow_the_bodys_anchors() {
   TEST_ASSERT_TRUE(at.eyeL.x < at.eyeR.x && at.brimF.y < at.eyeL.y && at.eyeL.y < at.handF.y + 16 * 40);
   TEST_ASSERT_TRUE(at.crown.y > 0 && at.handF.y / 16 < 410 * 4 / 5);
   rig::Anchors pressed;
-  paint(s, *e, false, 2, 0, &pressed);  // the press dips the body, and the layers with it
+  paint(s, *e, false, 2, 0,
+        &pressed);  // the press dips the body, and the layers with it
   TEST_ASSERT_EQUAL_INT(at.crown.y + 32, pressed.crown.y);
   TEST_ASSERT_EQUAL_INT(at.handF.y + 32, pressed.handF.y);
   auto tags = [](std::initializer_list<const char*> names) {
@@ -2468,7 +2583,8 @@ static void test_layers_follow_the_bodys_anchors() {
     Facts idle;
     idle.base = SceneState::kIdle;
     dressed->setFacts(idle);
-    for (const char* tag : {"friday", "winter", "party", "newyear", "lunar", "programmers", "halloween", "valentines"}) {
+    for (const char* tag :
+         {"friday", "winter", "party", "newyear", "lunar", "programmers", "halloween", "valentines"}) {
       dressed->setOccasion(tags({"day", tag}), 0);
       dressed->step(500);
       TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, layerContents(*dressed).beside, tag);
@@ -2476,8 +2592,8 @@ static void test_layers_follow_the_bodys_anchors() {
       TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, layerContents(*dressed).beside, tag);
     }
   }
-  // The body's lower rings: the lap's over the hem's, each from the left side to
-  // the right, the hem's front the lowest, under the hands'.
+  // The body's lower rings: the lap's over the hem's, each from the left side
+  // to the right, the hem's front the lowest, under the hands'.
   for (const auto* ring : {at.lap, at.hem}) {
     TEST_ASSERT_TRUE(ring[0].x < ring[8].x && ring[8].x < ring[16].x);
     TEST_ASSERT_TRUE(ring[0].y < ring[8].y && ring[16].y < ring[8].y);
@@ -2554,47 +2670,6 @@ static void test_the_layers_come_and_go_through_the_stack() {
   TEST_ASSERT_TRUE(whole > 300);
   TEST_ASSERT_INT_WITHIN(whole / 5, whole / 2, half);
   TEST_ASSERT_EQUAL_INT(0, lit(rig::Layers{}, 400));
-  // The sign, at its opacity.
-  auto sign = [&](int opacity) {
-    std::fill(px.begin(), px.end(), 0);
-    paintSign(s, {"bye bye code", 1000, opacity}, at);
-    long n = 0;
-    for (uint16_t p : px) n += (p >> 11) + (p >> 5 & 63) / 2 + (p & 31);
-    return n;
-  };
-  const long up = sign(1000);
-  TEST_ASSERT_TRUE(up > 10000);
-  TEST_ASSERT_INT_WITHIN(up / 10, up / 2, sign(500));
-  TEST_ASSERT_EQUAL_INT(0, sign(0));
-  // The longest sign, its hands carried far to either side, stays
-  // SignLayer::kEdge in from the panel's sides, hands and all; one that
-  // would have stayed on it is held where its hands are.
-  const char* longest = "Eighteen glyphs ok";
-  TEST_ASSERT_EQUAL_INT(18, glyphCount(longest));
-  for (int side : {-1, 1}) {
-    rig::Anchors carried = at;
-    carried.handF.x = at.handF.x + side * 200 * 16;
-    std::fill(px.begin(), px.end(), 0);
-    paintSign(s, {longest, 1000, 1000}, carried);
-    int x0 = s.width, x1 = -1;
-    for (int y = 0; y < s.height; ++y)
-      for (int x = 0; x < s.width; ++x)
-        if (px[size_t(y) * s.width + x]) x0 = std::min(x0, x), x1 = std::max(x1, x);
-    TEST_ASSERT_TRUE(x1 >= 0);
-    TEST_ASSERT_TRUE(x0 >= SignLayer::kEdge);
-    TEST_ASSERT_TRUE(x1 <= s.width - 1 - SignLayer::kEdge);
-    TEST_ASSERT_TRUE(side < 0 ? x0 <= SignLayer::kEdge + 1 : x1 >= s.width - 2 - SignLayer::kEdge);
-  }
-  rig::Anchors nudged = at;
-  nudged.handF.x = at.handF.x + 20 * 16;
-  std::fill(px.begin(), px.end(), 0);
-  paintSign(s, {"bye bye code", 1000, 1000}, nudged);
-  const std::vector<uint16_t> moved(px);
-  std::fill(px.begin(), px.end(), 0);
-  paintSign(s, {"bye bye code", 1000, 1000}, at);
-  for (int y = 0; y < s.height; ++y)
-    for (int x = 0; x + 20 < s.width; ++x)
-      TEST_ASSERT_EQUAL_HEX16(px[size_t(y) * s.width + x], moved[size_t(y) * s.width + x + 20]);
 }
 
 // A recording (render/gel/raster.h) past its room keeps nothing more, and
@@ -2620,7 +2695,7 @@ static void test_cjk_lane_and_flying_words_agree_on_whole_pixels() {
   Raster ra{sa}, rb{sb};
   const uint16_t ink = rgb565(140, 223, 203);
   const char* mixed = "A中あ한ｶ!";
-  TEST_ASSERT_EQUAL_INT(20 + 9 * kLarge.w, text(ra, kLarge, 20, 20, mixed, ink));
+  TEST_ASSERT_EQUAL_INT(20 + stringWidth(kLarge, mixed), text(ra, kLarge, 20, 20, mixed, ink));
   text16(rb, kLarge, 20 * 16, 20 * 16, mixed, ink);
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
 
@@ -2631,8 +2706,9 @@ static void test_cjk_lane_and_flying_words_agree_on_whole_pixels() {
   text16(rb, f, 20 * 16, 140 * 16, "A一二三四五六七八九十", ink);
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
 
-  // Four columns leave three before the ellipsis. Only one wide glyph fits there.
-  TEST_ASSERT_EQUAL_INT(20 + 3 * kSign.w, text(ra, kSign, 20, 200, "中文かな", ink, 4 * kSign.w));
+  // Room for one wide glyph and the ellipsis, and not for a second.
+  TEST_ASSERT_EQUAL_INT(20 + stringWidth(kSign, "中…"),
+                        text(ra, kSign, 20, 200, "中文かな", ink, stringWidth(kSign, "中文")));
   text(rb, kSign, 20, 200, "中…", ink);
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), sa.bytes());
 }
@@ -2645,7 +2721,8 @@ static void test_text_glides_between_pixels() {
   Surface sa{502, 410, a.data()}, sb{502, 410, b.data()};
   Raster ra{sa}, rb{sb};
   ra.text("grep x", 200, 100, rgb565(140, 223, 203), kLarge);
-  text16(rb, kLarge, (200 - 6 * kLarge.w / 2) * 16, (100 - kLarge.h / 2) * 16, "grep x", rgb565(140, 223, 203));
+  text16(rb, kLarge, (200 - stringWidth(kLarge, "grep x") / 2) * 16, (100 - kLarge.h / 2) * 16, "grep x",
+         rgb565(140, 223, 203));
   TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), a.size() * 2);
   // Moved down 7 sixteenths at a time (under half a pixel): its ink's
   // middle is lower each time.
@@ -2705,14 +2782,17 @@ static void test_nothing_hangs_in_the_sky_or_the_air() {
   for (SceneState state : {SceneState::kIdle, SceneState::kWorking, SceneState::kAsleep}) {
     TEST_ASSERT_EQUAL_INT(0, drawn(tags({"morning"}), state).all);
     TEST_ASSERT_EQUAL_INT(0, drawn(tags({"day"}), state).all);
-    for (const char* day : {"valentines", "winter", "party", "newyear", "lunar", "programmers", "halloween", "friday"}) {
+    for (const char* day :
+         {"valentines", "winter", "party", "newyear", "lunar", "programmers", "halloween", "friday"}) {
       TEST_ASSERT_EQUAL_INT_MESSAGE(0, drawn(tags({"day", day}), state).all, day);
       TEST_ASSERT_EQUAL_INT_MESSAGE(0, drawn(tags({"evening", day}), state).all, day);
     }
     for (uint32_t when : {tags({"night"}), tags({"night", "party", "winter", "halloween"})}) {
       const Drawn d = drawn(when, state);
-      if (state != SceneState::kAsleep) TEST_ASSERT_EQUAL_INT(0, d.all);  // no nightcap
-      else TEST_ASSERT_TRUE(d.all > 0);                                   // the Zs
+      if (state != SceneState::kAsleep)
+        TEST_ASSERT_EQUAL_INT(0, d.all);  // no nightcap
+      else
+        TEST_ASSERT_TRUE(d.all > 0);  // the Zs
     }
   }
   auto beside = [&](const char* tag, SceneState state) {
@@ -2727,6 +2807,36 @@ static void test_nothing_hangs_in_the_sky_or_the_air() {
   TEST_ASSERT_EQUAL_UINT32(kZs, beside("night", SceneState::kAsleep));
 }
 
+// The sign's middle is kept from frame to frame, and laid on where Boop holds
+// it now: the same pixels as one drawn whole there, half down too.
+static void test_the_kept_sign_is_the_one_drawn_whole() {
+  constexpr int kW = 502, kH = 410;
+  std::vector<uint16_t> px(kW * kH);
+  Surface s{kW, kH, px.data()};
+  s.corner = 110;
+  LowSign sign, other;
+  sign.text = "Rework the onboarding tour for the AMOLED board", sign.mark = LowSign::Mark::kTick, sign.xp = 12;
+  sign.ms = 1000, other = sign, other.text = "another";
+  // Over a body, not black, so the round corners blend with it.
+  auto draw = [&](const LowSign& what, SignHold hold) {
+    for (size_t i = 0; i < px.size(); ++i) px[i] = uint16_t(i * 31);
+    paintLowSign(s, what, hold);
+    return px;
+  };
+  for (const auto& [hold, left] :
+       {std::pair<SignHold, int>{{kW / 2, 262}, -1}, {{kW / 2 + 9, 266}, -1}, {{kW / 2 - 5, 259}, 250}}) {
+    LowSign now = sign;
+    now.leftMs = left;
+    draw(other, {kW / 2, 270});
+    const auto whole = draw(now, hold);
+    draw(sign, {kW / 2, 270});
+    const uint32_t before = lanePastes();
+    const auto laid = draw(now, hold);
+    TEST_ASSERT_TRUE(lanePastes() > before);
+    TEST_ASSERT_TRUE(whole == laid);
+  }
+}
+
 static void test_steady_frames_allocate_nothing() {
   struct Hal : app::Hal {
     uint32_t realMs() override { return 0; }
@@ -2734,14 +2844,19 @@ static void test_steady_frames_allocate_nothing() {
     const char* gitSha() override { return "t"; }
   };
   const char* scenes[] = {
-      "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"happy\",\"busy\":1,\"vol\":0}",
-      "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\",\"vol\":0,\"attn\":{\"agent\":\"claude\",\"project\":"
+      "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":"
+      "\"happy\",\"busy\":1,\"vol\":0}",
+      "{\"t\":\"state\",\"base\":\"working\",\"mood\":\"happy\",\"vol\":0,"
+      "\"attn\":{\"agent\":\"claude\",\"project\":"
       "\"boop\",\"name\":\"Fix a very long test name\",\"id\":7}}",
-      "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"wounded\",\"busy\":2,\"vol\":0}",
+      "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":"
+      "\"wounded\",\"busy\":2,\"vol\":0}",
       "{\"t\":\"state\",\"base\":\"asleep\",\"mood\":\"calm\",\"vol\":0}",
       // The pastimes and their kit.
-      "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":\"happy\",\"vol\":0,\"when\":[\"tier3\"]}",
-      "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"vol\":0,\"when\":[\"tier3\"]}",
+      "{\"t\":\"state\",\"base\":\"working\",\"act\":\"terminal\",\"mood\":"
+      "\"happy\",\"vol\":0,\"when\":[\"tier3\"]}",
+      "{\"t\":\"state\",\"base\":\"idle\",\"mood\":\"happy\",\"vol\":0,"
+      "\"when\":[\"tier3\"]}",
   };
   Hal hal;
   std::vector<uint8_t> px(size_t(kWidth) * kHeight);
@@ -2767,15 +2882,10 @@ static void test_steady_frames_allocate_nothing() {
 // The host's lane is drawn at the panel's size into the
 // bottom fifth only, where the face and its props never draw, and the
 // double buffer's tracking clears it as it clears the rest: frame after
-// frame of the strip, the bubble and neither, a tracked clear leaves the
-// surface as a full one does. On a square panel the bubble holds the
-// longest take in the sign's font.
+// frame of the strip, the caption and neither, a tracked clear leaves the
+// surface as a full one does.
 static void test_the_lane_is_native_and_tracked() {
   constexpr int kW = 502, kH = 410, kLane = kH * 4 / 5;
-  {
-    Surface square{kW, kH, nullptr};
-    TEST_ASSERT_TRUE(22 * kSign.w <= bubbleRoom(square));
-  }
   std::vector<uint16_t> a(kW * kH, 0xffff), b(a.size(), 0xffff), lane(a.size(), 0);
   Surface tracked{kW, kH, a.data()}, full{kW, kH, b.data()}, alone{kW, kH, lane.data()};
   Strip needsYou, working, none;
@@ -2790,13 +2900,13 @@ static void test_the_lane_is_native_and_tracked() {
     full.invalidate();
     for (Surface* s : {&tracked, &full}) {
       paint(*s, *e);
-      paintLane(*s, lines[i % 6], *strips[i % 6]);
+      paintLane(*s, *strips[i % 6], lines[i % 6]);
     }
     TEST_ASSERT_EQUAL_MEMORY(a.data(), b.data(), tracked.bytes());
     std::fill(lane.begin(), lane.end(), 0);
     alone.invalidate();
     alone.clear();
-    paintLane(alone, lines[i % 6], *strips[i % 6]);
+    paintLane(alone, *strips[i % 6], lines[i % 6]);
     for (int y = 0; y < kLane; ++y)
       for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, lane[size_t(y) * kW + x]);
   }
@@ -2807,9 +2917,9 @@ static void test_the_lane_is_native_and_tracked() {
     for (int x = 0; x < kW; ++x) TEST_ASSERT_EQUAL_HEX16(0, a[size_t(y) * kW + x]);
 }
 // The AMOLED's panel has corners 110 px in radius that show nothing
-// (board/amoled206/config.h's kNativeCorner), so the strip and the bubble
-// stand clear of them, whatever they hold: there the bubble holds the
-// longest take in the sign's font, and a line of 34 in the small one.
+// (board/amoled206/config.h's kNativeCorner), so the strip and the caption
+// stand clear of them, whatever they hold; and the sign holds the
+// longest take in the sign's font.
 static void test_the_lane_clears_the_rounded_corners() {
   constexpr int kW = 502, kH = 410;
   std::vector<uint16_t> px(kW * kH);
@@ -2819,8 +2929,9 @@ static void test_the_lane_clears_the_rounded_corners() {
   TEST_ASSERT_EQUAL_INT(s.inset(0, 1), s.inset(kH - 1, kH));
   TEST_ASSERT_EQUAL_INT(0, s.inset(110, kH - 110));
   TEST_ASSERT_TRUE(s.inset(0, 20, 14) < s.inset(0, 20));  // a box with round corners stands nearer
-  TEST_ASSERT_TRUE(22 * kSign.w <= bubbleRoom(s));
-  TEST_ASSERT_TRUE(34 * kSmall.w <= bubbleRoom(s));
+  LowSign longest;
+  longest.text = "Tsk... Validate it all";
+  TEST_ASSERT_TRUE(lowSignLayout(kW, kH, 110, longest).large);
   auto clearOfCorners = [&](const char* what) {
     for (int y = 0; y < kH; ++y)
       for (int cut = s.inset(y, y + 1), x = 0; x < cut; ++x) {
@@ -2835,12 +2946,12 @@ static void test_the_lane_clears_the_rounded_corners() {
   done.doneAgent = "codex", done.doneThread = "Ship it", done.doneOutcome = Outcome::kFailure, done.busy = 12;
   for (const Strip* strip : {&needsYou, &done}) {
     s.invalidate(), s.clear();
-    paintLane(s, nullptr, *strip);
+    paintLane(s, *strip);
     clearOfCorners("the strip");
   }
   for (const char* line : {"Go", "Technical difficulties", "Tsk... Validate it all, then ship it"}) {
     s.invalidate(), s.clear();
-    paintLane(s, line, needsYou);
+    paintLane(s, needsYou, line);
     clearOfCorners(line);
   }
 }
@@ -2858,8 +2969,8 @@ static void test_the_strip_fades_as_one() {
     Strip partial = s;
     partial.opacity = opacity;
     for (Surface* x : {&whole, &faded}) x->invalidate(), x->clear();
-    paintLane(whole, nullptr, s);
-    paintLane(faded, nullptr, partial);
+    paintLane(whole, s);
+    paintLane(faded, partial);
     const int alpha = (opacity * 255 + 500) / 1000;
     for (size_t i = 0; i < a.size(); ++i) TEST_ASSERT_EQUAL_HEX16(mix565(0, a[i], alpha), b[i]);
   }
@@ -2894,37 +3005,53 @@ static void test_the_lane_cuts_as_the_canvas_does() {
   Surface cut{kW, kH, a.data()}, whole{kW, kH, b.data()};
   Raster rc{cut}, rw{whole};
   rc.limit = rw.limit = kH;
-  text(rc, kSign, 0, 0, "claude \xC2\xB7 what does the turn do", 0xffff, 24 * kSign.w);
+  text(rc, kSign, 0, 0, "claude \xC2\xB7 what does the turn do", 0xffff,
+       stringWidth(kSign, "claude \xC2\xB7 what does the tu"));
   text(rw, kSign, 0, 0, "claude \xC2\xB7 what does the\xE2\x80\xA6", 0xffff);
   TEST_ASSERT_EQUAL_MEMORY(b.data(), a.data(), cut.bytes());
 }
-// The low sign takes the lane's rows and no others, so a
-// lane kept keeps it (Surface::laneKeyFrom); a short name in the sign's size;
-// names to about 50 characters on two lines, whole, on the AMOLED's rounded
-// panel; a longer one cut; and rising, it moves from the panel's foot.
-static void test_the_low_sign_stays_in_the_lane_and_holds_a_long_name() {
-  static_assert(kLowSignMostGlyphs == 50 && kLowSignRiseMs == 280 && kLowSignFallMs == 400, "the low sign's room and pace");
+// The sign Boop holds up never draws in the lane, so a lane kept is the
+// agents' row under it; a short name is in the sign's size; names to about 50
+// characters on two lines, whole, clear of the AMOLED's rounded corners; a
+// longer one cut; it comes up from behind the lane's top and goes back; it
+// goes where Boop does, as far as it's clear; and a hand that's elsewhere
+// isn't on it.
+static void test_the_sign_is_held_over_the_lane_and_holds_a_long_name() {
+  static_assert(kLowSignMostGlyphs == 50 && kLowSignRiseMs == 280 && kLowSignFallMs == 400, "the sign's room and pace");
   constexpr int kW = 502, kH = 410, kCorner = 110, kLane = kH * kLaneTop / kHeight;
   std::vector<uint16_t> px(kW * kH);
   Surface s{kW, kH, px.data()};
   s.corner = kCorner;
   LowSign sign;
-  sign.mark = LowSign::Mark::kTick, sign.ink = rgb565(kSageRgb), sign.ms = 1000;
-  auto draw = [&] {
+  sign.mark = LowSign::Mark::kTick, sign.ms = 1000;
+  const SignHold middle{kW / 2, 270};
+  // Drawn, how many pixels it lit over the lane; none in it.
+  auto draw = [&](SignHold hold) {
     std::fill(px.begin(), px.end(), 0), s.invalidate(), s.clear();
-    paintLowSign(s, sign);
+    paintLowSign(s, sign, hold);
     int above = 0;
-    for (int y = 0; y < kLane; ++y)
-      for (int x = 0; x < kW; ++x) above += px[size_t(y) * kW + x] != 0;
+    for (int y = 0; y < kH; ++y)
+      for (int x = 0; x < kW; ++x) {
+        if (y < kLane)
+          above += px[size_t(y) * kW + x] != 0;
+        else
+          TEST_ASSERT_EQUAL_HEX16(0, px[size_t(y) * kW + x]);
+      }
     return above;
   };
-  auto layout = [&](const char* text) { return lowSignLayout(kW, kH, kCorner, text, true); };
+  auto layout = [&](const char* text) {
+    LowSign l = sign;
+    l.text = text;
+    return lowSignLayout(kW, kH, kCorner, l);
+  };
   const LowSignLayout one = layout("fix-nav");
   TEST_ASSERT_TRUE(one.large);
   TEST_ASSERT_EQUAL_INT(1, one.lines);
-  const char* const names[] = {"Rework the onboarding tour for the AMOLED board",  // 47
-                               "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwx",  // 50 with nowhere to break
-                               "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjj k"};  // 50 of short words
+  const char* const names[] = {"Rework the onboarding tour for the AMOLED board",      // 47
+                               "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwx",   // 50 with nowhere
+                                                                                       // to break
+                               "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjj k"};  // 50 of short
+                                                                                       // words
   for (const char* name : names) {
     const LowSignLayout two = layout(name);
     TEST_ASSERT_FALSE(two.large);
@@ -2932,45 +3059,47 @@ static void test_the_low_sign_stays_in_the_lane_and_holds_a_long_name() {
     // All of it shown: no cut, however it wrapped.
     TEST_ASSERT_EQUAL_INT(int(std::strlen(name)) - (std::strchr(name, ' ') ? 1 : 0),
                           glyphCount(two.line[0]) + glyphCount(two.line[1]));
-    // Clear of the panel's corners, down to its last row.
-    TEST_ASSERT_TRUE(two.x >= s.inset(two.y, two.y + two.h, 16));
-    TEST_ASSERT_TRUE(two.y + two.h < kH);
     sign.text = name;
-    TEST_ASSERT_EQUAL_INT(0, draw());
+    // Held at either side, or high up, it stays clear of the panel's corners
+    // and the lane.
+    for (const SignHold hold : {middle, SignHold{0, 0}, SignHold{kW, kH}}) {
+      const Box b = lowSignBox(s, two, sign, hold);
+      TEST_ASSERT_TRUE(b.x0 >= s.inset(b.y0, b.y1, 16) && b.x1 <= kW - s.inset(b.y0, b.y1, 16));
+      TEST_ASSERT_TRUE(b.y1 < kLane);
+      TEST_ASSERT_TRUE(draw(hold) > 0);
+    }
   }
-  // Past what it holds, cut as everything is, with "..".
+  // Past what it holds, cut as everything is, with "…".
   const LowSignLayout cut = layout("abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij");
-  TEST_ASSERT_TRUE(std::strstr(cut.line[1], "..") != nullptr);
+  TEST_ASSERT_TRUE(std::strstr(cut.line[1], "…") != nullptr);
   sign.text = "fix-nav";
-  TEST_ASSERT_EQUAL_INT(0, draw());
-  // Risen, it doesn't move, so its key doesn't change; moving, it does.
-  const uint32_t rest = lowSignKey(sign);
-  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign, kH));
-  sign.ms = 9000;
-  TEST_ASSERT_EQUAL_UINT32(rest, lowSignKey(sign));
-  sign.ms = 100;
-  TEST_ASSERT_TRUE(lowSignDrop(sign, kH) > 0);
-  TEST_ASSERT_TRUE(lowSignKey(sign) != rest);
-  // The strip under it is gone by the time it's half way up, so its words
-  // never show through the rising sign.
-  const int most = lowSignDrop(LowSign{"x", LowSign::Mark::kNone, 0, 0}, kH);
-  for (uint32_t ms = 0; ms <= uint32_t(kLowSignRiseMs); ms += 4) {
-    sign.ms = ms;
-    const int drop = lowSignDrop(sign, kH), strip = lowSignStripAlpha(sign, kH);
-    if (ms == 0) TEST_ASSERT_EQUAL_INT(255, strip);
-    if (drop * 2 <= most) TEST_ASSERT_EQUAL_INT(0, strip);
+  // Up, it's still; coming up it only rises, from out of sight.
+  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign));
+  sign.ms = 0;
+  TEST_ASSERT_EQUAL_INT(1024, lowSignDrop(sign));
+  TEST_ASSERT_EQUAL_INT(0, draw(middle));
+  for (int last = 1024; sign.ms <= uint32_t(kLowSignRiseMs); sign.ms += 4) {
+    TEST_ASSERT_TRUE(lowSignDrop(sign) <= last);
+    last = lowSignDrop(sign);
   }
   sign.ms = 100;
-  sign.ms = 0;
-  TEST_ASSERT_EQUAL_INT(0, draw());
+  TEST_ASSERT_TRUE(draw(middle) > 0);
   sign.ms = 1000, sign.leftMs = 5;
-  TEST_ASSERT_TRUE(lowSignDrop(sign, kH) > 0);
+  TEST_ASSERT_TRUE(lowSignDrop(sign) > 0);
   sign.leftMs = kLowSignFallMs;
-  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign, kH));
+  TEST_ASSERT_EQUAL_INT(0, lowSignDrop(sign));
+  // A hand of its own at each top corner, but for one out on a move.
+  const Box b = lowSignBox(s, one, sign, middle);
+  auto handAt = [&](int x) { return px[size_t(b.y0 - 6) * kW + x] != 0; };
+  draw(middle);
+  TEST_ASSERT_TRUE(handAt(b.x0 + 16) && handAt(b.x1 - 16));
+  handsPlan().at[0] = HandsAt::kMove, handsPlan().at[1] = HandsAt::kSign;
+  draw(middle);
+  TEST_ASSERT_TRUE(!handAt(b.x0 + 16) && handAt(b.x1 - 16));
+  handsPlan() = HandsPlan{};
 }
 
-// On the gel the strip names a finished turn only until its sign is up, and
-// the sign takes the lane: not over a newer reaction's words.
+// On the gel the strip names a finished turn only until its sign is up: not over a newer reaction's words.
 static void test_the_strip_gives_way_to_the_finishs_sign() {
   linkkit::Rng rng;
   app::Behaviour b{std::make_unique<GelFace>()};
@@ -2985,7 +3114,7 @@ static void test_the_strip_gives_way_to_the_finishs_sign() {
   b.advance(100, rng);
   TEST_ASSERT_TRUE(b.done(100).signMs == 0);  // no words: at once
   TEST_ASSERT_NULL(b.strip(100).doneAgent);
-  TEST_ASSERT_EQUAL_STRING("fix-nav", finishSign(b.done(100)).text);
+  TEST_ASSERT_EQUAL_STRING("Fix nav", finishSign(b.done(100)).text);
   DoneShow agentOnly;
   agentOnly.agent = "codex", agentOnly.signMs = 10;
   TEST_ASSERT_EQUAL_STRING("codex", finishSign(agentOnly).text);
@@ -3120,7 +3249,8 @@ static void test_polygon_edges_move_a_sixteenth_at_a_time() {
     // A 40 × 10 box whose bottom edge, at a slope of 1 in 40, comes down a
     // sixteenth a step: 2.5 pixels more ink each time.
     std::fill(px.begin(), px.end(), 0);
-    Point box[] = {{200 * 16, 100 * 16}, {240 * 16, 100 * 16}, {240 * 16, 110 * 16 + offset + 16}, {200 * 16, 110 * 16 + offset}};
+    Point box[] = {
+        {200 * 16, 100 * 16}, {240 * 16, 100 * 16}, {240 * 16, 110 * 16 + offset + 16}, {200 * 16, 110 * 16 + offset}};
     r.polygon16(box, 4, 0xffff);
     const double grown = ink(px);
     if (last >= 0) stepLeast = std::min(stepLeast, grown - last), stepMost = std::max(stepMost, grown - last);
@@ -3160,7 +3290,9 @@ static void test_a_clipped_polygon_covers_what_lies_in_both() {
   std::vector<uint16_t> px(502 * 410);
   Surface s{502, 410, px.data()};
   Raster r{s};
-  Point square[] = {{100 * 16 + 5, 100 * 16 + 3}, {120 * 16 + 5, 100 * 16 + 3}, {120 * 16 + 5, 120 * 16 + 3},
+  Point square[] = {{100 * 16 + 5, 100 * 16 + 3},
+                    {120 * 16 + 5, 100 * 16 + 3},
+                    {120 * 16 + 5, 120 * 16 + 3},
                     {100 * 16 + 5, 120 * 16 + 3}};
   Point big[] = {{90 * 16, 90 * 16}, {130 * 16, 90 * 16}, {130 * 16, 130 * 16}, {90 * 16, 130 * 16}};
   r.polygon16(square, 4, 0xffff, big, 4);
@@ -3547,30 +3679,53 @@ static void test_the_body_answers_an_acts_result_once() {
   TEST_ASSERT_TRUE(abs(squash(ActResult::kFail, 2000) - later) < q(.01));
 }
 
-// A running act's sign holds the lane, but what Boop says takes it, as it does
-// from any other low sign: talking to it during a long test shows the words.
-static void test_words_take_the_lane_from_a_running_act() {
-  std::vector<uint16_t> px(502 * 410);
-  Surface s{502, 410, px.data()};
+// What Boop says is held up over whatever it's at, and put down again once
+// it has been said: talking to it during a long test shows the words. With a
+// card in its hands they go in the lane, and the card stays.
+static void test_words_are_held_up_over_a_running_act() {
+  std::vector<uint16_t> px(502 * 410), other(px.size());
+  Surface s{502, 410, px.data()}, never{502, 410, other.data()};
   auto e = std::make_unique<Engine>();
   for (int t = 0; t <= 960; t += 16) e->step(t);
-  const SignShow none;
   const Strip strip;
   Stream stream;
   Stream::ActIn start;
   start.kind = ActKind::kTests;
   std::strcpy(start.text, "running tests");
   stream.setAct(start, false, 0);
-  const uint32_t t = 2500;
-  paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, t);
-  const std::vector<uint16_t> sign(px);
-  paintFrame(s, *e, false, 0, "hello there", none, strip, {}, rig::kRest, nullptr, 0, &stream, t);
-  TEST_ASSERT_TRUE(px != sign);
-  const std::vector<uint16_t> said(px);
-  // And back to the sign once they're over.
-  paintFrame(s, *e, false, 0, nullptr, none, strip, {}, rig::kRest, nullptr, 0, &stream, t);
-  TEST_ASSERT_TRUE(px == sign);
-  TEST_ASSERT_TRUE(px != said);
+  CardShow card;
+  // Cream pixels over the lane, and any in it, with `line` said.
+  uint32_t t = 2500;
+  int held = 0, under = 0;
+  auto draw = [&](const char* line, const CardShow* inHands = nullptr) {
+    paintFrame(s, *e, false, 0, line, {}, strip, {}, rig::kRest, nullptr, 0, &stream, t += 33, nullptr, nullptr,
+               nullptr, inHands);
+    held = under = 0;
+    for (int y = 260; y < 410; ++y)
+      for (int x = 60; x < 442; ++x) {
+        const uint16_t p = px[size_t(y) * 502 + x];
+        if (y >= 328)
+          under += p != 0;
+        else
+          held += p == rgb565(246, 241, 230);
+      }
+  };
+  for (int i = 0; i < 4; ++i) draw(nullptr);
+  TEST_ASSERT_EQUAL_INT(0, held);
+  draw("hello there");
+  TEST_ASSERT_TRUE_MESSAGE(held < 2000, "it comes up, it isn't just there");
+  for (int i = 0; i < 12; ++i) draw("hello there");
+  TEST_ASSERT_TRUE(held > 5000);
+  draw(nullptr), draw(nullptr);
+  TEST_ASSERT_TRUE_MESSAGE(held > 5000, "it's put down, not gone");
+  for (int i = 0; i < 14; ++i) draw(nullptr);
+  TEST_ASSERT_EQUAL_INT(0, held);
+  paintFrame(never, *e, false, 0, nullptr, {}, strip, {}, rig::kRest, nullptr, 0, &stream, t);
+  TEST_ASSERT_TRUE(px == other);
+  card.text = "All 214 pass", card.on = true, card.shows = 255;
+  for (int i = 0; i < 8; ++i) draw("hello there", &card);
+  TEST_ASSERT_EQUAL_INT(0, held);
+  TEST_ASSERT_TRUE(under > 300);
 }
 
 // The work stream on the gel: nothing falls behind the body, its lanes
@@ -3705,24 +3860,14 @@ static void test_a_daze_ends_across_the_clock_wrap() {
   TEST_ASSERT_TRUE(e->daze() == F(0));
 }
 
-// It stands up on its sign, or the card would cover its mouth, easing with
-// the card; not for a low sign.
-static void test_it_rises_for_its_sign() {
-  const SignShow up{"<3", kSignRiseMs, 1000};
-  TEST_ASSERT_EQUAL_INT(14, SignLayer::kHopPx);
-  TEST_ASSERT_EQUAL_INT(SignLayer::kHopPx, signHop(up));
-  TEST_ASSERT_EQUAL_INT(0, signHop({"<3", 0, 1000}));
-  TEST_ASSERT_EQUAL_INT(0, signHop({"<3", 2000, 0}));
-  SignShow low = up;
-  low.low = true;
-  TEST_ASSERT_EQUAL_INT(0, signHop(low));
-}
-
 int main() {
   UNITY_BEGIN();
-  RUN_TEST(test_a_mini_drawn_first_chooses_no_sizes);  // test_mini.cpp: before anything draws the panel's body
+  RUN_TEST(test_a_mini_drawn_first_chooses_no_sizes);  // test_mini.cpp: before
+                                                       // anything draws the
+                                                       // panel's body
   RUN_TEST(test_fixed_math_and_motion);
-  RUN_TEST(test_words_take_the_lane_from_a_running_act);
+  RUN_TEST(test_products_and_quotients_cut_toward_zero);
+  RUN_TEST(test_words_are_held_up_over_a_running_act);
   RUN_TEST(test_the_work_stream_hits_from_the_monitor);
   RUN_TEST(test_a_timeout_is_not_amber);
   RUN_TEST(test_the_stream_keeps_out_of_the_top_line);
@@ -3730,7 +3875,6 @@ int main() {
   RUN_TEST(test_the_body_answers_an_acts_result_once);
   RUN_TEST(test_a_failed_act_wears_a_miffed_face);
   RUN_TEST(test_a_daze_ends_across_the_clock_wrap);
-  RUN_TEST(test_it_rises_for_its_sign);
   RUN_TEST(test_software_clock_matches_binary64);
   RUN_TEST(test_a_divisor_divides_exactly);
   RUN_TEST(test_root_is_the_floor_of_the_square_root);
@@ -3771,6 +3915,7 @@ int main() {
   RUN_TEST(test_comedy_plays_in_idle_and_asleep);
   RUN_TEST(test_each_gesture_plays_its_own_gag);
   RUN_TEST(test_a_low_or_cross_mood_keeps_its_face_through_a_gesture);
+  RUN_TEST(test_it_looks_at_you_while_an_agent_needs_you);
   RUN_TEST(test_a_notice_plays_its_rig_clip);
   RUN_TEST(test_a_reply_plays_its_clip_once);
   RUN_TEST(test_a_rig_clip_plays_on_the_gel);
@@ -3812,7 +3957,8 @@ int main() {
   RUN_TEST(test_histories_stay_off_the_heap);
   RUN_TEST(test_kept_lanes_match_a_fresh_frame);
   RUN_TEST(test_the_gold_glow_keeps_to_the_rim);
-  RUN_TEST(test_the_low_sign_stays_in_the_lane_and_holds_a_long_name);
+  RUN_TEST(test_the_sign_is_held_over_the_lane_and_holds_a_long_name);
+  RUN_TEST(test_the_kept_sign_is_the_one_drawn_whole);
   RUN_TEST(test_the_strip_gives_way_to_the_finishs_sign);
   RUN_TEST(test_steady_frames_allocate_nothing);
   RUN_TEST(test_text_draws_only_inside_its_bounds);
@@ -3842,7 +3988,7 @@ int main() {
   RUN_TEST(test_held_and_interrupted_contacts);
   RUN_TEST(test_asleep_rests_still_but_for_a_snore);
   // test_finish.cpp
-  RUN_TEST(test_a_finish_is_sized_by_its_turn_or_else_its_hold);
+  RUN_TEST(test_a_finish_is_sized_by_its_hold);
   RUN_TEST(test_the_face_picks_a_finish_and_plays_it_once);
   RUN_TEST(test_a_big_finish_cheers_once_and_bounces);
   RUN_TEST(test_a_takeover_puts_the_desk_away);
@@ -3878,6 +4024,8 @@ int main() {
   RUN_TEST(test_a_finger_at_rest_leans_then_dozes_and_lifting_wakes);
   RUN_TEST(test_lifting_a_doze_wakes_it_with_a_start);
   RUN_TEST(test_a_short_hold_stays_a_tap);
+  RUN_TEST(test_a_touchs_gag_goes_on_under_the_macs_face);
+  RUN_TEST(test_a_shake_while_it_asks_moves_only_the_body);
   RUN_TEST(test_a_stroke_and_a_tickle_stay_theirs);
   RUN_TEST(test_a_hold_on_the_needs_you_screen_only_dismisses);
   RUN_TEST(test_a_needs_you_under_a_lean_ends_it);
@@ -3903,13 +4051,13 @@ int main() {
   RUN_TEST(test_a_quick_move_up_the_body_isnt_the_drawers);
   RUN_TEST(test_a_short_pull_springs_back_shut);
   RUN_TEST(test_a_tap_on_a_row_picks_it);
-  RUN_TEST(test_the_list_marks_the_front_one);
   RUN_TEST(test_it_shuts_itself_and_says_its_open_till_then);
   RUN_TEST(test_boot_shuts_it);
   RUN_TEST(test_the_drawers_rows_on_the_panel);
   RUN_TEST(test_a_long_drawers_rows_scroll);
   RUN_TEST(test_a_finger_scrolls_a_long_drawer);
-  RUN_TEST(test_the_body_under_the_drawer);
+  RUN_TEST(test_the_body_over_the_drawer);
+  RUN_TEST(test_an_open_list_is_kept);
   RUN_TEST(test_a_reaction_shows_the_drawer_once_its_sign_is_read);
   RUN_TEST(test_a_finger_or_a_request_first_keeps_it_shut);
   RUN_TEST(test_holding_boot_to_talk_shuts_it);
@@ -3925,10 +4073,11 @@ int main() {
   RUN_TEST(test_the_row_keeps_the_order_sent);
   RUN_TEST(test_two_askers_never_read_the_same);
   RUN_TEST(test_picking_another_moves_nothing);
-  RUN_TEST(test_a_request_moves_only_its_agent);
+  RUN_TEST(test_a_request_moves_nothing);
   RUN_TEST(test_the_row_fits_the_panel_and_the_finger);
   RUN_TEST(test_the_row_says_what_a_finger_is_on);
   RUN_TEST(test_the_row_spreads_evenly);
+  RUN_TEST(test_a_card_keeps_boop_and_its_steps);
   RUN_TEST(test_the_row_draws_in_the_lane);
   RUN_TEST(test_the_lane_key_follows_the_row);
   RUN_TEST(test_the_lane_key_skips_what_the_row_does_not_draw);
@@ -3937,6 +4086,20 @@ int main() {
   RUN_TEST(test_kept_lines_are_the_lines_drawn);
   RUN_TEST(test_a_kept_row_is_the_row_drawn_whole);
   RUN_TEST(test_a_finish_hides_the_top_line);
+  RUN_TEST(test_a_finishs_hop_snaps_over_two_frames);
+  RUN_TEST(test_a_press_dips_by_steps);
+  RUN_TEST(test_a_sign_takes_over_where_the_last_one_is);
+  RUN_TEST(test_the_lanes_words_fade);
+  RUN_TEST(test_the_dark_edge_fades);
+  RUN_TEST(test_the_names_pass_as_the_agent_changes);
+  RUN_TEST(test_a_finish_cut_short_goes_by_steps);
+  RUN_TEST(test_the_row_goes_as_the_list_comes_over_it);
+  RUN_TEST(test_boop_goes_to_the_list_from_where_the_card_has_it);
+  RUN_TEST(test_a_request_shows_at_once_over_a_card_that_goes);
+  RUN_TEST(test_a_card_fades_as_it_comes_and_goes);
+  RUN_TEST(test_the_body_glides_after_the_pointer);
+  RUN_TEST(test_the_muted_mic_never_jumps_across);
+  RUN_TEST(test_what_is_pressed_is_dimmer);
   RUN_TEST(test_another_agents_finish_leaves_the_top_line_alone);
   RUN_TEST(test_the_trophy_has_the_top_while_up);
   RUN_TEST(test_a_hand_on_the_glass_stays_on_the_screen);

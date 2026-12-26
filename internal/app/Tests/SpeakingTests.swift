@@ -67,7 +67,7 @@ final class SpeakingTests: XCTestCase {
     }
 
     /// A cheer gets words about 2 minutes after a sentence or a silence
-    /// the mind chose, later when tired; a small win stays routine.
+    /// the writer chose, later when tired; a small win stays routine.
     func testACheerIsWorthWordsAlmostEveryTime() {
         XCTAssertEqual(Speaking.answer(.cheer, said: [], now: 0).choice, .speak)
         XCTAssertEqual(answer(.cheer, after: Self.minute), .quiet)
@@ -76,7 +76,9 @@ final class SpeakingTests: XCTestCase {
         XCTAssertEqual(answer(.cheer, after: 4 * Self.minute, feels: Feelings.State([.tired: 0.6])), .speak)
         let end = AsidesTests.finish
         func kind(_ facts: AsidesTests.Facts) -> Speaking.Kind { Speaking.kind(end, facts: facts, name: "Boop") }
-        XCTAssertEqual(kind(AsidesTests().win(minutes: 3)), .cheer)
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 6)), .cheer)
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 3, checksFailed: 2)), .always, "hard-won")
+        XCTAssertEqual(kind(AsidesTests().win(minutes: 3)), .routine)
         XCTAssertEqual(kind(AsidesTests().win(minutes: 0)), .routine, "under a minute, a small one")
         XCTAssertEqual(kind(AsidesTests().win(minutes: 20)), .always)
         XCTAssertEqual(kind(AsidesTests().failed(minutes: 3)), .routine, "a failure is no cheer")
@@ -174,7 +176,7 @@ final class SpeakingTests: XCTestCase {
         for day in days {
             var worst = 0
             for seed in 0..<300 {
-                var rng = SplitMix(UInt64(seed) &* 7919 &+ 13)
+                var rng = SplitMix64(seed: UInt64(seed) &* 7919 &+ 13)
                 var at: Int64 = 0, said: [Speaking.Said] = []
                 // Sentences that weren't important, by the clock hour.
                 var plain: [Int64: Int] = [:]

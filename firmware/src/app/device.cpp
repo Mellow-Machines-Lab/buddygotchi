@@ -53,12 +53,12 @@ bool sameModel(const Model& a, const Model& b) {
   for (int i = 0; i < a.listCount; ++i)
     if (!sameRow(a.list[i], b.list[i])) return false;
   if (!samePips(a, b)) return false;
-  return a.base == b.base && a.act == b.act && a.chat == b.chat && a.mood == b.mood && a.attn == b.attn && a.attnId == b.attnId && a.attnKind == b.attnKind &&
-         a.more == b.more && a.busy == b.busy && a.idle == b.idle && a.helpers == b.helpers && a.vol == b.vol &&
-         a.when == b.when && a.todoDone == b.todoDone && a.todoTotal == b.todoTotal && !std::strcmp(a.agent, b.agent) &&
-         !std::strcmp(a.project, b.project) && !std::strcmp(a.name, b.name) && !std::strcmp(a.buddy, b.buddy) && a.workAct.kind == b.workAct.kind &&
-         a.workAct.result == b.workAct.result && a.card.same(b.card) &&
-         a.pointer.same(b.pointer);
+  return a.base == b.base && a.act == b.act && a.chat == b.chat && a.mood == b.mood && a.attn == b.attn &&
+         a.attnId == b.attnId && a.attnKind == b.attnKind && a.more == b.more && a.busy == b.busy && a.idle == b.idle &&
+         a.helpers == b.helpers && a.vol == b.vol && a.when == b.when && a.todoDone == b.todoDone &&
+         a.todoTotal == b.todoTotal && !std::strcmp(a.agent, b.agent) && !std::strcmp(a.project, b.project) &&
+         !std::strcmp(a.name, b.name) && !std::strcmp(a.buddy, b.buddy) && a.workAct.kind == b.workAct.kind &&
+         a.workAct.result == b.workAct.result && a.card.same(b.card) && a.pointer.same(b.pointer);
 }
 
 // Boop's do names, in hello.does's order, and the
@@ -76,8 +76,8 @@ enum DoIndex : uint8_t {
   kCall,
   kDoCount
 };
-constexpr const char* kDoNames[kDoCount] = {"react",          "task_complete", "reply_ready", "wake_up",  "listening",
-                                            "stop_listening", "notice",        "call"};
+constexpr const char* kDoNames[kDoCount] = {"react",     "task_complete",  "reply_ready", "wake_up",
+                                            "listening", "stop_listening", "notice",      "call"};
 constexpr render::SceneState kDoAnims[kDoCount] = {render::SceneState::kNone,       render::SceneState::kTaskComplete,
                                                    render::SceneState::kReplyReady, render::SceneState::kWakeUp,
                                                    render::SceneState::kListening,  render::SceneState::kNone,
@@ -210,6 +210,7 @@ render::CardShow Device::cardShow(uint32_t t) const {
   render::CardShow c = b_.cardShow(t);
   const Model::ShowIn& w = b_.model().show;
   const bool here = w.blob && w.blob == showId_ && showRoom_;
+  c.roomId = showId_;
   if (c.pic == 's' && w.scene) {
     // Nothing shows till the scene is here.
     c.on = c.on && here;
@@ -233,8 +234,8 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   if (attn) {
     m.attn = true;
     copyStr(m.agent, sizeof(m.agent), attn["agent"] | "");
-    copyStr(m.project, sizeof(m.project), attn["project"] | "");
-    copyStr(m.name, sizeof(m.name), attn["name"] | "");
+    render::foldName(attn["project"] | "", int(sizeof(m.project)) - 1, m.project, sizeof(m.project));
+    render::foldName(attn["name"] | "", int(sizeof(m.name)) - 1, m.name, sizeof(m.name));
     m.more = attn["more"] | 0;
     m.attnId = attn["id"] | 0u;
     m.attnKind = render::attnKindFromName(attn["kind"]);
@@ -250,10 +251,11 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     c.on = true;
     c.slot = heldTo(card["a"], -1, render::Stream::kSlots - 1, render::CardShow::kNoSlot);
     c.result = !std::strcmp(card["k"] | "s", "r");
-    render::foldText(card["t"].as<const char*>(), kCardGlyphs, c.text, sizeof(c.text));
+    render::foldTitle(card["t"].as<const char*>(), kCardGlyphs, c.text, sizeof(c.text));
     render::foldText(card["d"].as<const char*>(), kCardSmallGlyphs, c.small, sizeof(c.small));
-    render::foldText(card["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, c.agent, sizeof(c.agent));
+    render::foldName(card["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, c.agent, sizeof(c.agent));
     c.over = (card["o"] | 0) != 0;
+    c.of = heldTo(card["n"][1], 0, 99, 0), c.step = heldTo(card["n"][0], 0, c.of, 0);
     c.count = heldTo(card["at"][1], 1, 9, 1), c.index = heldTo(card["at"][0], 1, c.count, 1);
   }
   m.pic = Model::PicIn{};
@@ -262,10 +264,10 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     const char* kind = pic[0] | "";
     p.kind = (kind[0] == 'p' || kind[0] == 'c' || kind[0] == 'h') ? kind[0] : 0;
     p.slot = heldTo(pic[1], -1, render::Stream::kSlots - 1, render::CardShow::kNoSlot);
-    render::foldText(pic[2].as<const char*>(), render::CardShow::kAgentBytes - 1, p.agent, sizeof(p.agent));
+    render::foldName(pic[2].as<const char*>(), render::CardShow::kAgentBytes - 1, p.agent, sizeof(p.agent));
     if (p.kind == 'p') {
       p.a = heldTo(pic[3], 0, 999, 0), p.b = heldTo(pic[4], 0, 999, 0);
-      render::foldText(pic[5].as<const char*>(), sizeof(p.step) - 1, p.step, sizeof(p.step));
+      render::foldTitle(pic[5].as<const char*>(), sizeof(p.step) - 1, p.step, sizeof(p.step));
       p.left = pic.size() > 6 ? heldTo(pic[6], -999, 999, 0) : render::CardShow::kNoLeft;
     } else if (p.kind == 'c') {
       for (size_t i = 3; i + 2 < pic.size() && p.rows < render::CardShow::kRows; i += 3, ++p.rows) {
@@ -289,8 +291,9 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     w.scene = !show["s"].isNull();
     w.blob = int32_t(show[w.scene ? "s" : "b"] | 0);
     render::foldText(show["n"].as<const char*>(), kCardSmallGlyphs, w.next, sizeof(w.next));
-    render::foldText(show["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, w.agent, sizeof(w.agent));
-    render::foldText(show["h"].as<const char*>(), render::CardShow::kHeadlineBytes - 1, w.headline, sizeof(w.headline));
+    render::foldName(show["g"].as<const char*>(), render::CardShow::kAgentBytes - 1, w.agent, sizeof(w.agent));
+    render::foldTitle(show["h"].as<const char*>(), render::CardShow::kHeadlineBytes - 1, w.headline,
+                      sizeof(w.headline));
   }
   // The agents: "w0n-c1", a kind and a slot ("-" for none) each, a kind
   // the board doesn't know idle; their names (`pipn`) and the Mac's numbers
@@ -305,12 +308,12 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
       const int i = m.pipCount;
       m.pipKind[i] = render::pipKindOf(p[0]);
       m.pipSlot[i] = p[1] >= '0' && p[1] <= '9' ? int8_t(p[1] - '0') : int8_t(-1);
-      render::foldText(names[i].as<const char*>(), int(sizeof(m.pipName[i])) - 1, m.pipName[i], sizeof(m.pipName[i]));
+      render::foldName(names[i].as<const char*>(), int(sizeof(m.pipName[i])) - 1, m.pipName[i], sizeof(m.pipName[i]));
       m.pipId[i] = uint32_t(ids[i] | 0u);
     }
     m.total = heldTo(doc["crewn"], m.pipCount, 999, m.pipCount);
     m.watch = heldTo(doc["watch"], -1, m.pipCount - 1, -1);
-    copyStr(m.who, sizeof(m.who), doc["who"] | "");
+    render::foldName(doc["who"] | "", int(sizeof(m.who)) - 1, m.who, sizeof(m.who));
     if (JsonArrayConst today = doc["today"].as<JsonArrayConst>(); today.size() == 2) {
       m.todayTurns = heldTo(today[0], 0, 99999, -1), m.todayXp = heldTo(today[1], 0, 999999, -1);
       if (m.todayTurns < 0 || m.todayXp < 0) m.todayTurns = m.todayXp = -1;
@@ -357,7 +360,7 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   // The agents' drawer's rows, `[id, kind, slot, agent, title, project,
   // doing]`: kind a pip's ("n" "q" "p" need you, "w" "c" work, anything
   // else is idle's); slot -1 for no lane; project "" when the title is it;
-  // doing "" for nothing, and missing from an older Mac. The sessions
+  // the last two missing when they're empty. The sessions
   // before them, `skip`, and after, `unlisted`.
   m.listed = doc["list"].is<JsonArrayConst>();
   for (JsonArrayConst row : doc["list"].as<JsonArrayConst>()) {
@@ -368,8 +371,8 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
     r.kind = render::pipKindOf(kind[0]);
     r.slot = int8_t(heldTo(row[2], -1, render::Stream::kSlots - 1, -1));
     copyStr(r.agent, sizeof(r.agent), row[3] | "");
-    render::foldText(row[4] | "", int(sizeof(r.title)) - 2, r.title, sizeof(r.title));
-    render::foldText(row[5] | "", int(sizeof(r.project)) - 2, r.project, sizeof(r.project));
+    render::foldName(row[4] | "", int(sizeof(r.title)) - 2, r.title, sizeof(r.title));
+    render::foldName(row[5] | "", int(sizeof(r.project)) - 2, r.project, sizeof(r.project));
     render::foldText(row[6] | "", render::Stream::kDoingBytes - 1, r.doing, sizeof(r.doing));
   }
   m.listSkip = heldTo(doc["skip"], 0, 999, 0);
@@ -385,6 +388,34 @@ void Device::onState(JsonObjectConst doc, uint32_t at) {
   if (m.vol == 0 || (priorRequest && b_.nudgeBlock(priorRequest, at))) hal_.stopEffects();
   live_.pattern = false;
   drain();  // "needs you" cuts what plays
+  touchedElsewhere(doc["touch"].as<JsonObjectConst>(), at);
+}
+
+// A touch Boop felt in another window (`touch`: its number `n`, and what it
+// was, `as`: a tap, a gesture's name, or `invite` for the `touch` one asked
+// for): it reacts here too, once, as to a finger of its own, and says
+// nothing of it, but how its invite ended. The one there
+// when the board first hears the Mac was before its time.
+void Device::touchedElsewhere(JsonObjectConst touch, uint32_t t) {
+  const uint32_t n = touch["n"] | 0u;
+  const bool isNew = elsewhere_ >= 0 && n && n != uint32_t(elsewhere_);
+  elsewhere_ = n;
+  if (!isNew || b_.faceDown()) return;
+  const char* as = touch["as"] | "";
+  render::Gesture g;
+  render::InviteTouch asked;
+  if (!std::strcmp(as, "invite") && render::inviteTouchFromName(touch["touch"] | "", asked))
+    b_.inviteTouch(asked, t, false);
+  else if (!std::strcmp(as, "tap"))
+    b_.tap(t, kit().rng());
+  else if (!std::strcmp(as, kLeanGesture))
+    b_.touchCaption(kLeanGesture, t);
+  else if (render::gestureFromName(as, g))
+    b_.gesture(g, t);
+  else
+    return;
+  dirty_ = true;
+  drain();
 }
 
 // A do's args, as a reaction's fields. The variation
@@ -411,8 +442,7 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
     if (mo.anim == render::SceneState::kTaskComplete) outcome = render::outcomeFromName(args["outcome"]);
     mo.outcome = outcome;
     mo.variant = b_.pick(mo.anim, mo.expr ? mo.mood : b_.model().mood, heldTo(args["variant"], 0, 255, 0), outcome,
-                         kit().rng(), mo.loops,
-                         heldTo(args["turn"], render::kNoTurn, render::kTurnTiers, render::kNoTurn));
+                         kit().rng(), mo.loops);
     // A design its loops sized plays once.
     mo.loops = b_.face().plays(mo.anim, mo.variant, mo.loops);
   } else {
@@ -428,6 +458,8 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
   mo.then = mo.take >= 0 ? voice::takeIndex(args["say"]["then"].as<const char*>()) : -1;
   // The words to hold up, as the fonts draw them, cut to kSignGlyphs.
   mo.low = (args["low"] | false) && b_.face().holdsUpFinish();
+  mo.after = mo.low && (args["after"] | false);
+  mo.inRow = args["row"] | false;
   render::foldText(args["sign"].as<const char*>(), mo.low ? kLowGlyphs : kSignGlyphs, mo.sign, sizeof(mo.sign));
   // A celebration's, held low in gold; a face that holds nothing low holds
   // it up as its sign, when it has none.
@@ -439,8 +471,8 @@ ReactionIn Device::parse(const Do& c, uint32_t t) {
     if (!mo.sign[0]) copyStr(mo.sign, sizeof(mo.sign), mo.gold);
     mo.gold[0] = 0;
   }
-  // Why it plays, for the lane, cut the same.
-  render::foldText(args["reason"].as<const char*>(), kSignGlyphs, mo.reason, sizeof(mo.reason));
+  // Why it plays, for the lane, its own length.
+  render::foldText(args["reason"].as<const char*>(), kReasonGlyphs, mo.reason, sizeof(mo.reason));
   // What a face it brings replies to what you said, by name.
   if (mo.expr) copyStr(mo.reply, sizeof(mo.reply), args["reply"].as<const char*>());
   if (mo.expr) copyStr(mo.clip, sizeof(mo.clip), args["clip"].as<const char*>());
@@ -493,8 +525,9 @@ const char* Device::refuse(const Do& c, uint32_t t) {
   if (c.what == kCall) return b_.callShows(t) ? nullptr : "hidden";
   live_.parsed = parse(c, t);
   const char* why = b_.admit(live_.parsed, t);
-  // It cuts the invite waiting, before its reaction's `ended`.
-  if (!why) b_.dropInvite(t);
+  // It cuts the invite waiting, before its reaction's `ended`; a line goes
+  // over it.
+  if (!why && !Behaviour::isLine(live_.parsed)) b_.dropInvite(t);
   drain();  // a listening reaction the reply ended
   if (why) live_.parsed = ReactionIn{};
   return why;
@@ -567,19 +600,14 @@ void Device::onDo(const Do& c, uint32_t t) {
     case kTaskComplete:
     case kReplyReady:
     case kWakeUp:  // the brain's, like a finish: it plays through
-    case kNotice:
-      break;
+    case kNotice: break;
     case kListening:
-      kit().dropWaiting("mic_on", c.from);  // the mic went on: the reactions waiting would end it
+      kit().dropWaiting("mic_on", c.from);             // the mic went on: the reactions waiting would end it
       if (drawerOpen(t) > 0) moveDrawer(0, t, false);  // its face listens, out from under the drawer
       kit().rest(c.key);
       break;
-    case kStopListening:
-      kit().ended(c.key);
-      break;
-    default:
-      kit().rest(c.key);
-      break;
+    case kStopListening: kit().ended(c.key); break;
+    default: kit().rest(c.key); break;
   }
   drain();
 }
@@ -587,6 +615,13 @@ void Device::onDo(const Do& c, uint32_t t) {
 void Device::advance(uint32_t t) {
   b_.advance(t, kit().rng());
   drain();
+  // A line that waits goes up over the pose, which holds: behind it, the line
+  // would be old by the time the pose is over.
+  if (const uint32_t posing = b_.posing()) {
+    JsonDocument doc;
+    Do next;
+    if (kit().first(next, doc) && next.what == kReact && Behaviour::isLine(parse(next, t))) kit().rest(posing);
+  }
   if (live_.restKey && !after(live_.restAt, t)) kit().rest(live_.restKey), live_.restKey = 0;
 }
 
@@ -687,7 +722,7 @@ void Device::readInputs(uint32_t t) {
       break;
     case ButtonGesture::kHoldStart:  // push-to-talk: listening at once, before the Mac hears
       b_.pressUp();
-      if (b_.noApp(t)) break;  // nobody to hear it
+      if (b_.noApp(t)) break;                                       // nobody to hear it
       if (drawerOpen(t) > 0) moveDrawer(0, t, live_.bootInjected);  // its face listens, out from under the drawer
       // The reactions waiting would end it: dropped for every Mac that
       // hears talk_on, which for a tool's dbg.press is only USB's.
@@ -703,8 +738,7 @@ void Device::readInputs(uint32_t t) {
       input("talk_off", t);
       kit().emit("talk_off", nullptr, nullptr, live_.bootInjected);
       break;
-    default:
-      break;
+    default: break;
   }
 
   // A touch on the body is a tap, sent on release however long it was held,
@@ -733,11 +767,14 @@ void Device::readInputs(uint32_t t) {
   }
   if (contact) live_.touchSeenReal = real, live_.touchInjected = live_.injTouch;
   const bool lifted = hal_.touchLifted() && !contact;
-  bool touching = contact || (live_.touchDown && !live_.touchInjected && !lifted &&
-                              real - live_.touchSeenReal < kTouchReleaseMs);
+  bool touching =
+      contact || (live_.touchDown && !live_.touchInjected && !lifted && real - live_.touchSeenReal < kTouchReleaseMs);
   bool faced = !live_.pattern;
   if (touching && !live_.touchDown) {
-    live_.touchBounce = live_.lastTouchWas && TouchGesture::bounce(live_.lastTouch, t - live_.lastTouchUp, x, y);
+    const uint32_t gap = t - live_.lastTouchUp;
+    if (gap >= TouchGesture::kJabRestMs) live_.touchBounces = 0;
+    live_.touchBounce = live_.lastTouchWas && TouchGesture::bounce(live_.lastTouch, gap, x, y, live_.touchBounces);
+    if (live_.touchBounce) ++live_.touchBounces;
     input("touch", t, x, y);
     live_.showDrawer = false;  // a finger first: the drawer a reaction asked for stays shut
     live_.touchPath.down(x, y, t);
@@ -749,16 +786,18 @@ void Device::readInputs(uint32_t t) {
     // The face is told of the card as it is now: it may not have drawn it yet.
     const render::CardShow held = cardShow(t);
     if (faced) b_.face().card(held);
-    const bool onCard = faced && open <= 0 && held.on && b_.face().cardAt(x, y);
-    live_.touchInBar = faced && y >= b_.face().barTop();
-    live_.drawerTouch = faced && b_.face().hasDrawer() && !b_.noApp(t) &&
-                        (open > 0 || (live_.touchInBar && !onCard && hasSessions()));
+    // Alone, it has nothing else on its screen to touch.
+    const bool only = b_.bare();
+    const bool onCard = faced && !only && open <= 0 && held.on && b_.face().cardAt(x, y);
+    live_.touchInBar = faced && !only && y >= b_.face().barTop();
+    live_.drawerTouch =
+        faced && b_.face().hasDrawer() && !b_.noApp(t) && (open > 0 || (live_.touchInBar && !onCard && hasSessions()));
     live_.cardTouch = !live_.drawerTouch && onCard;
     // The row's agents and "+N" are in the bar; the top line is above the
     // body and isn't the body's. While a tap anywhere answers (needs you,
     // the face held, a finish up) the top line is that tap's.
     live_.rowDown = render::Face::kRowNone, live_.rowDownId = 0;
-    if (faced && open <= 0 && !onCard && !b_.noApp(t)) {
+    if (faced && !only && open <= 0 && !onCard && !b_.noApp(t)) {
       const render::Strip strip = b_.strip(t);
       const int at = b_.face().rowAt(strip, x, y);
       // The front one's own item opens its thread, as the top line does.
@@ -815,19 +854,18 @@ void Device::readInputs(uint32_t t) {
       const int pulled = live_.touchPath.path().y0 - y, across = x - live_.touchPath.path().x0;
       const int most = b_.face().drawerScrollMax(drawer_.total());
       const bool shut = live_.drawerGrabbed <= 0;
-      if (!live_.drawerPulling && !live_.scrolling && !live_.swiping &&
+      if (!live_.touchSpent && !live_.drawerPulling && !live_.scrolling && !live_.swiping &&
           (shut ? std::max(std::abs(across), pulled) : std::abs(pulled)) >= kDrawerPullPx) {
         if (shut && std::abs(across) > pulled)
           live_.swiping = true;
         else if (live_.drawerGrabbed >= 900 && most > 0 && (pulled > 0 || live_.scrollGrabbed > 0))
           live_.scrolling = true;
         else
-          live_.drawerPulling = true;
+          live_.drawerPulling = true, live_.drawerSlack = pulled > 0 ? kDrawerPullPx : -kDrawerPullPx;
         if (!live_.swiping && !live_.drawerToldOpen) sayOpen(0, t);
       }
       // The strip's row follows a swipe while the screen follows one of several.
-      const Model& m = b_.model();
-      live_.swipeDx = live_.swiping && m.pipCount > 1 ? across : 0;
+      followSwipe(across);
       if (live_.scrolling) {
         int at = live_.scrollGrabbed + pulled;
         if (at > most) at = most + (at - most) / 4;
@@ -835,13 +873,19 @@ void Device::readInputs(uint32_t t) {
         live_.scrolled = at;
       }
       if (live_.drawerPulling) {
-        int open = live_.drawerGrabbed + pulled * 1000 / std::max(1, b_.face().drawerTravel());
+        int open = live_.drawerGrabbed + (pulled - live_.drawerSlack) * 1000 / std::max(1, b_.face().drawerTravel());
         if (open > 1000) open = 1000 + (open - 1000) / 4;
         if (open < 0) open /= 4;
         live_.drawerPulled = open;
       }
     } else if (live_.touchOnBody) {
       b_.face().finger(true, x, y);
+    } else if (!live_.touchSpent && !live_.touchOnNeedsYou && !b_.held(t) && !b_.finishShown(t)) {
+      // Anywhere else off it a finger going across is a swipe between agents
+      // too, but for a tap's screen, or a card's own.
+      const int across = x - live_.touchPath.path().x0, down = std::abs(y - live_.touchPath.path().y0);
+      if (std::abs(across) >= kDrawerPullPx && std::abs(across) > down) live_.swiping = true;
+      followSwipe(across);
     }
   }
   if (touching && live_.touchOnNeedsYou && !live_.touchDismissed && !live_.drawerPulling && needsYouShows(t) &&
@@ -860,7 +904,7 @@ void Device::readInputs(uint32_t t) {
     live_.touchPath.velocity(vx, vy);
     if (live_.touchOnBody) b_.face().letGo(vx, vy);
     render::Gesture g = render::Gesture::kHandoff;
-    TouchGesture::Kind kind = live_.touchPath.up(g, b_.face().noseDrop(), live_.touchLeant);
+    TouchGesture::Kind kind = live_.touchPath.up(g, live_.touchLeant);
     // Where it began decides, not how fast it let go: on the body a touch
     // that travelled is a stroke (or a ruffle), never a swipe. Off it, it's
     // the screen's (`was`): a swipe however slow, else a tap, which only a
@@ -909,14 +953,21 @@ void Device::readInputs(uint32_t t) {
         live_.lastTouchWas = "bounce";
       } else if (live_.cardTouch) {
         // The card's: across it, the next card or the one before, which the
-        // Mac picks; else a tap, which the Mac opens. Nothing plays here, and
-        // a card gone from under the finger hears nothing.
+        // Mac picks; down, or a tap on its x, puts it away; else a tap, which
+        // the Mac opens. Nothing plays here, and a card gone from under the
+        // finger hears nothing.
         live_.lastTouchWas = "card";
         const int dx = live_.lastTouch.x - live_.lastTouch.x0, dy = live_.lastTouch.y - live_.lastTouch.y0;
         if (b_.cardShow(t).on) {
           input("card", t);
           const bool across = std::abs(dx) >= kCardSwipePx && std::abs(dx) > std::abs(dy);
-          kit().emit("card", across ? (dx < 0 ? "next" : "prev") : "open", nullptr, live_.touchInjected);
+          const bool away =
+              !across && (dy >= kCardSwipePx || b_.face().cardCloseAt(live_.lastTouch.x0, live_.lastTouch.y0));
+          kit().emit("card",
+                     across ? (dx < 0 ? "next" : "prev")
+                     : away ? "close"
+                            : "open",
+                     nullptr, live_.touchInjected);
         }
       } else if (live_.touchSpent) {
         if (live_.drawerTouch) live_.lastTouchWas = "drawer";
@@ -932,7 +983,7 @@ void Device::readInputs(uint32_t t) {
           tapDrawer(live_.lastTouch.x0, live_.lastTouch.y0, t);
         else
           live_.drawerTouchedAt = t;  // a drag across it: it lets go, picking nothing
-      } else if (live_.rowDown != render::Face::kRowNone && was == TouchGesture::kTap) {
+      } else if (live_.rowDown != render::Face::kRowNone && was == TouchGesture::kTap && !live_.swiping) {
         tapRow(t);
       } else if (!live_.touchOnNeedsYou && invited(kind, g, t, live_.touchInjected)) {
         live_.lastTouchWas = "invite";
@@ -983,8 +1034,7 @@ void Device::followLean(bool touching, uint32_t t) {
   const uint32_t rest = live_.touchPath.restMs(t);
   const bool free = touching && rest >= TouchGesture::kLeanMs && !live_.pattern && live_.touchOnBody &&
                     !live_.touchOnNeedsYou && !b_.held(t) && !b_.finishShown(t) && !b_.faceDown() &&
-                    drawerOpen(t) <= 0 &&
-                    b_.face().leans(t);
+                    drawerOpen(t) <= 0 && b_.face().leans(t);
   if (free) {
     lean = rest >= TouchGesture::kDozeMs ? Lean::kDoze : Lean::kIn;
     live_.touchLeant = true;
@@ -1053,6 +1103,18 @@ void Device::glideDrawer(int to, uint32_t t) {
   dirty_ = true;
 }
 
+void Device::followSwipe(int across) {
+  const bool follows = live_.swiping && b_.model().pipCount > 1;
+  live_.swipeDx = follows ? across - std::clamp(across, -kDrawerPullPx, kDrawerPullPx) : 0;
+}
+
+int Device::pressed() const {
+  if (!live_.touchDown || live_.touchSpent || live_.touchBounce || live_.drawerPulling || live_.swiping ||
+      live_.touchPath.travelled())
+    return render::Face::kRowNone;
+  return live_.cardTouch ? render::Face::kPressCard : live_.rowDown;
+}
+
 void Device::makeDrawer(uint32_t t) {
   const Model& m = b_.model();
   drawer_.open = drawerOpen(t);
@@ -1062,15 +1124,16 @@ void Device::makeDrawer(uint32_t t) {
   drawer_.unlisted = m.unlisted;
   drawer_.listed = m.listed;
   drawer_.picked = live_.drawerPicked;
+  // The one under a finger is lit as the one it picks is.
+  if (drawer_.picked < 0 && live_.touchDown && live_.drawerDownId && !live_.touchSpent && !live_.drawerPulling &&
+      live_.touchPath.spread() < kDrawerPullPx)
+    for (int i = 0; i < m.listCount; ++i)
+      if (m.list[i].id == live_.drawerDownId) drawer_.picked = m.listSkip + i;
   // Fewer rows than it was scrolled for (sessions gone): back as far as
   // they go.
   const int most = b_.face().drawerScrollMax(drawer_.total());
   if (!live_.scrolling && live_.scrollTo > most) glideDrawer(most, t);
   drawer_.scroll = drawerScroll(t);
-  const int32_t settled = int32_t(t - live_.drawerAt - kDrawerMs);
-  drawer_.paw = live_.drawerTo > 0 && !live_.drawerPulling && settled > 0
-                    ? std::min(1000, int(settled * 1000 / int32_t(kDrawerPawMs)))
-                    : 0;
 }
 
 // A pull let go: it springs open when it went up quickly, or is more than
@@ -1171,7 +1234,8 @@ void Device::tendDrawer(uint32_t t) {
     const uint32_t since = t - live_.drawerSaidAt;
     int first = 0, last = -1;
     if (m.listed) makeDrawer(t), b_.face().drawerShown(drawer_, first, last);
-    const bool missing = last >= first && first != m.listSkip && (first < m.listSkip || last >= m.listSkip + m.listCount);
+    const bool missing =
+        last >= first && first != m.listSkip && (first < m.listSkip || last >= m.listSkip + m.listCount);
     if (missing && (first != live_.drawerAsked || t - live_.drawerAskedAt >= kDrawerReaskMs))
       sayOpen(first, t);
     else if (since >= kDrawerSayMs || (!m.listed && since >= kDrawerAskMs))
@@ -1425,11 +1489,7 @@ void Device::render(uint32_t t) {
   // A native face draws into the surface not being sent.
   render::SurfacePair* native = frames();
   if (live_.pattern) {  // drawn only when dirty: it doesn't move
-    if (live_.targetX >= 0) {
-      canvas_.fill(render::kBlack);
-      canvas_.fillRect(live_.targetX - 10, live_.targetY - 1, 21, 3, render::kAmber);
-      canvas_.fillRect(live_.targetX - 1, live_.targetY - 10, 3, 21, render::kAmber);
-    } else if (live_.patternFill >= 0) {
+    if (live_.patternFill >= 0) {
       canvas_.fill(uint8_t(live_.patternFill));
     } else {
       render::drawPattern(canvas_);
@@ -1438,14 +1498,14 @@ void Device::render(uint32_t t) {
   } else {
     b_.face().watch(&b_.stream());
     // The drawer as it is now: how far open, the Mac's rows and their
-    // scroll, and the paw dropping over its edge once it has sprung open.
+    // scroll.
     makeDrawer(t);
     b_.face().drawer(&drawer_);
     b_.face().color(b_.model().color);
     b_.face().card(cardShow(t));
-    b_.face().swipe(live_.swipeDx);
-    if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.bubble(t), b_.caption(t), b_.sign(t),
-                        b_.done(t), b_.strip(t), dirty_))
+    b_.face().swipe(live_.swipeDx), b_.face().press(pressed());
+    if (!b_.face().draw(canvas_, native ? &native->back() : nullptr, b_.show(t), t, b_.words(t), b_.caption(t),
+                        b_.sign(t), b_.done(t), b_.strip(t), dirty_))
       return;
   }
   if (native) native->drew();

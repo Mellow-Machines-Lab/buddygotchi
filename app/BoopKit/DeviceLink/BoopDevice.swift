@@ -20,22 +20,21 @@ public enum BoopDevice {
     /// Push-to-talk's face after the Mac's Talk button, and its end when no
     /// reply is coming.
     public static let listening = "listening", stopListening = "stop_listening"
-    /// When a rule's reaction plays: push-to-talk's `listening` at once,
-    /// cutting what plays; one holding up a sign or a gold one (a greeting,
-    /// a level) next, waiting its turn for up to `reactionTTL`, as a sign is
-    /// worth reading; and the rest only if nothing else plays: a late rule
-    /// reaction is worse than none.
-    public static func play(_ reaction: Moment) -> Wire.Play {
-        reaction.name == listening ? .now : reaction.sign != nil || reaction.gold != nil ? .next : .ifFree
-    }
-    /// When a brain reaction plays: one that answers a touch at once
-    /// (`now`), cutting a Moment that plays, so a poke never goes
-    /// unanswered behind a long one; but behind a finish in flight (or
-    /// what's queued after it, or an invite) it waits its turn, as every
-    /// other does (`next`). The board's own instant answer to the touch
-    /// is its own, and plays before either.
-    public static func play(brain reaction: Moment, finishing: Bool) -> Wire.Play {
-        reaction.answersTouch && !finishing ? .now : .next
+    /// When a Moment plays: push-to-talk's `listening` at once, cutting what
+    /// plays, and so one that answers a touch, so a poke never goes
+    /// unanswered behind a long one; but behind a finish or an invite in
+    /// flight (`holdsTouch`) that waits its turn. The board's own instant
+    /// answer to the touch plays before either. One the decisions had a part
+    /// in waits its turn (`next`), as does one of the rules' own that holds
+    /// up a sign or gold (a greeting, a level), worth reading. The rest
+    /// plays only if nothing else does: a late reflex is worse than none.
+    public static func play(_ moment: Moment, holdsTouch: Bool = false) -> Wire.Play {
+        if moment.name == listening { return .now }
+        return switch moment.reflex?.plays {
+        case .atOnce: holdsTouch ? .next : .now
+        case .inTurn: .next
+        case nil: moment.sign != nil || moment.gold != nil ? .next : .ifFree
+        }
     }
     /// Why the device drops the reactions waiting when push-to-talk starts:
     /// a reaction would end `listening`.
@@ -46,22 +45,27 @@ public enum BoopDevice {
     /// How long a finish may wait: it names its thread, and plays about 5 s,
     /// so three agents ending together each get theirs, in turn.
     public static let finishTTL = 15_000
-    /// How long a Moment queued behind a finish may wait (`Moment.behindFinish`):
-    /// the finish's own wait, `finishTTL`, then 10 s for the finish to play.
-    /// On the gel a finish plays once, its take and bubble inside that
-    /// (`InviteTests.testBehindAFinishWaitsForIt`); with a reaction's ttl,
-    /// the Moment after it would be skipped late before it began.
-    public static let behindFinishTTL = finishTTL + 10_000
+    /// How long a finish plays at most: under 10 s with its words and the turn's
+    /// name, then 5 s for a sign that comes after the name
+    /// (`InviteTests.testAFinishPlaysInsideItsTime`).
+    public static let finishPlaysMs = 14_800
     /// How long an invite may hold the device's queue once its Moment
-    /// starts: the Moment, given as long as a finish plays (10 s, as in
-    /// `behindFinishTTL`), its pose's wait `ms`, and the payoff, the longer
+    /// starts: the Moment, given as long as a finish plays, its pose's wait `ms`, and the payoff, the longer
     /// of its two endings (the board's `InviteShow::kPayoffMs`). A Moment
     /// queued meanwhile waits that long (`Reactions.ttl`).
-    public static func inviteHoldsMs(_ ms: Int) -> Int { 10_000 + ms + payoffMs }
+    public static func inviteHoldsMs(_ ms: Int) -> Int { finishPlaysMs + ms + payoffMs }
     public static let payoffMs = 2400
+    /// How long the answer to a touch may wait, behind a finish or an
+    /// invite: your hand is answered at once, or by the body alone.
+    public static let touchTTL = 1500
+    /// How long the day's ring, a level or a medal may wait: it comes once,
+    /// so it outlasts a few finishes ahead of it. The wire's longest.
+    public static let goldTTL = 60_000
     /// How long `reaction` may wait in the device's queue.
     public static func ttl(_ reaction: Moment) -> Int {
-        reaction.behindFinish ? behindFinishTTL : finishes.contains(reaction.name) ? finishTTL : reactionTTL
+        if reaction.gold != nil { return goldTTL }
+        if reaction.reflex?.plays == .atOnce { return touchTTL }
+        return finishes.contains(reaction.name) ? finishTTL : reactionTTL
     }
     /// The moments that are a turn's finish.
     public static let finishes: Set<String> = ["task_complete", "reply_ready"]
@@ -179,8 +183,8 @@ public struct DeviceInfo: Equatable, Sendable {
     }
 
     /// Whether it plays the takes the app picks from: its card has the
-    /// same pack as `Take.all`, or it doesn't say.
-    public var hasTheVoice: Bool { voice.map { $0 == Take.voiceVersion } ?? true }
+    /// same pack as `Recording.all`, or it doesn't say.
+    public var hasTheVoice: Bool { voice.map { $0 == Recording.voiceVersion } ?? true }
 
     /// The app's character pack, as `pack` names one.
     public static var appPack: String { "\(CharacterPack.active.id) \(CharacterPack.active.version)" }
@@ -202,7 +206,7 @@ public struct DeviceInfo: Equatable, Sendable {
             + (reset.map { Self.troubledResets.contains($0) ? ["device: it restarted after a \($0)"] : [] } ?? [])
             + (hasThePack ? [] : ["device: its firmware is built with the \(pack!) character pack, the app runs "
                                   + "\(Self.appPack): some of its faces won't match the app's moods"])
-            + (hasTheVoice ? [] : ["device: its card's voice is \(voice!), the app's \(Take.voiceVersion): "
+            + (hasTheVoice ? [] : ["device: its card's voice is \(voice!), the app's \(Recording.voiceVersion): "
                                    + "Boop says nothing until they match"])
     }
 }

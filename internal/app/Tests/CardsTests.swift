@@ -26,8 +26,8 @@ final class CardsTests: XCTestCase {
         let made = Card.make(.result, ["headline": "Blocked: needs token and VPN",
                                                      "detail": "integration tests need a token and the VPN"])
         let long = try XCTUnwrap(made)
-        XCTAssertEqual(long.text, "Blocked: needs token..", "cut at a word, marked as the board marks a cut")
-        XCTAssertEqual(Card.make(.result, ["headline": "Done; integration test failed"])?.text, "Done; integration test..")
+        XCTAssertEqual(long.text, "Blocked: needs token…", "cut at a word, marked as the board marks a cut")
+        XCTAssertEqual(Card.make(.result, ["headline": "Done; integration test failed"])?.text, "Done; integration test…")
         XCTAssertEqual(Card.make(.status, ["doing": "fixing “it”… now"])?.text, "fixing \"it\"... now", "as the board's fonts draw it")
         XCTAssertLessThanOrEqual(long.text.count, 24)
         XCTAssertLessThanOrEqual(long.detail?.count ?? 99, 28)
@@ -126,16 +126,16 @@ final class CardsTests: XCTestCase {
     func testTheGuessCountsDownAndRunsOver() {
         var cards = Cards()
         cards.status(status("running the tests", step: 2, of: 5, minutes: 2), for: "a", at: 0)
-        XCTAssertEqual(cards.shown("a", at: 0)?.small, "2 of 5 · 2 min left")
-        XCTAssertEqual(cards.shown("a", at: 59_000)?.small, "2 of 5 · 2 min left")
-        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5 · 1 min left")
-        XCTAssertEqual(cards.shown("a", at: 120_000)?.small, "2 of 5 · any minute now")
+        XCTAssertEqual(cards.shown("a", at: 0)?.small, "2 of 5, about 2 min left")
+        XCTAssertEqual(cards.shown("a", at: 59_000)?.small, "2 of 5, about 2 min left")
+        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5, about 1 min left")
+        XCTAssertEqual(cards.shown("a", at: 120_000)?.small, "2 of 5, any minute now")
         XCTAssertEqual(cards.shown("a", at: 120_000)?.over, false)
-        XCTAssertEqual(cards.shown("a", at: 300_000)?.small, "2 of 5 · 3 min over")
+        XCTAssertEqual(cards.shown("a", at: 300_000)?.small, "2 of 5, 3 min over")
         XCTAssertEqual(cards.shown("a", at: 300_000)?.over, true)
         // The same card again, as agents send it, doesn't restart the count.
         cards.status(status("running the tests", step: 2, of: 5, minutes: 2), for: "a", at: 60_000)
-        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5 · 1 min left")
+        XCTAssertEqual(cards.shown("a", at: 60_000)?.small, "2 of 5, about 1 min left")
         // With neither, there's no small line.
         cards.status(status("reading the code"), for: "b", at: 0)
         XCTAssertNil(cards.shown("b", at: 0)?.small)
@@ -360,7 +360,7 @@ final class CardsTests: XCTestCase {
         XCTAssertTrue(log.events.contains { $0.type == .card && $0["text"]?.string == words }, "but the transcript has it")
     }
 
-    // MARK: The agent's part in Boop's mind
+    // MARK: The agent's part in Boop's writer
 
     /// A result's offered lines, read of you and note are held to the
     /// checks a remembered line passes; one that fails is dropped, never cut.
@@ -388,7 +388,7 @@ final class CardsTests: XCTestCase {
         XCTAssertEqual(Card.make(.result, ["headline": "x", "recap": "Fixed the retry.\n Two tests failed first."], faces: faces)?.recap,
                        "Fixed the retry. Two tests failed first.")
         let longRecap = Card.make(.result, ["headline": "x", "recap": String(repeating: "word ", count: 100)], faces: faces)?.recap
-        XCTAssertTrue((longRecap?.count ?? 999) <= Card.recapMost && longRecap?.hasSuffix("..") == true, longRecap ?? "none")
+        XCTAssertTrue((longRecap?.count ?? 999) <= Card.recapMost && longRecap?.hasSuffix("…") == true, longRecap ?? "none")
         XCTAssertNil(Card.make(.result, ["headline": "x", "recap": "the key is \(String(repeating: "a1b2c3d4", count: 5))"], faces: faces)?.recap)
         XCTAssertNil(Card.make(.status, ["doing": "x", "recap": "Fixed the retry."], faces: faces)?.recap)
         XCTAssertEqual(Card.make(.result, Card.make(.result, ["headline": "x", "recap": "Fixed the retry."], faces: faces)!.args, faces: faces)?.recap,
@@ -425,7 +425,7 @@ final class CardsTests: XCTestCase {
         let won: [String: JSONValue] = ["outcome": "done", "length_ms": 120_000, "tools": 4, "checks_failed": 0]
         let failed: [String: JSONValue] = ["outcome": "failed", "length_ms": 120_000, "tools": 4]
         func pick(_ facts: [String: JSONValue], face: String = "proud", mood: String = "calm", room: Int = 40) -> String? {
-            MomentRule.offeredLine([proud, doubt], facts: facts, face: face, mood: mood, room: room)?.says
+            MomentRule.offeredLine([proud, doubt], facts: facts, face: face, mood: mood, room: room, manners: MomentRule.own)?.says
         }
         XCTAssertEqual(pick(won), "knew it all along")
         XCTAssertEqual(pick(won, face: "curious"), "sure it sticks this time?")
@@ -435,10 +435,10 @@ final class CardsTests: XCTestCase {
         bumpy["checks_failed"] = 2
         XCTAssertEqual(pick(bumpy), "sure it sticks this time?", "a bumpy win leans doubtful")
         XCTAssertEqual(pick(won, room: 18), "knew it all along", "a short sign takes only what fits")
-        XCTAssertNil(MomentRule.offeredLine([doubt], facts: won, face: "proud", mood: "calm", room: 18))
+        XCTAssertNil(MomentRule.offeredLine([doubt], facts: won, face: "proud", mood: "calm", room: 18, manners: MomentRule.own))
         XCTAssertNil(pick(["outcome": "done", "mode": "chat", "length_ms": 5_000, "tools": 0]), "a chat turn plays no finish")
         XCTAssertNil(pick(["outcome": "failed", "mode": "chat", "length_ms": 5_000, "tools": 1]), "nor a chat turn's failure")
-        XCTAssertNil(MomentRule.offeredLine([proud], facts: failed, face: "grumpy", mood: "calm", room: 40), "nothing fits: nothing")
+        XCTAssertNil(MomentRule.offeredLine([proud], facts: failed, face: "grumpy", mood: "calm", room: 40, manners: MomentRule.own), "nothing fits: nothing")
     }
 
     /// The brief names every argument, since an agent may call a tool before

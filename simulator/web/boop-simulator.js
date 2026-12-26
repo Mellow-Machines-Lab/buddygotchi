@@ -39,6 +39,13 @@ export const HEARTBEAT_MS = 8000;
 let compiled = null;
 // A timer of a worker's own, which answers each message after the ms it names (Board.awake).
 let ticker = null;
+/// A worker to ask, in ms, for the next of its messages: a hidden page's own timers come once a second.
+export function timer(then) {
+  ticker ??= URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'], { type: 'text/javascript' }));
+  const worker = new Worker(ticker);
+  worker.onmessage = then;
+  return worker;
+}
 
 /// One simulated board: the core, switched on and off, with its USB as
 /// lines in and out. A page can have several. It fires `power` (on or
@@ -49,13 +56,11 @@ export class Board extends EventTarget {
   #core; #usb; #env; #input; #timer = 0; #ticker = null; #waits = [];
   #audio = null; #soundAt = 0; #muted = false; #live = false; #resting = false; #quiet = 0;
 
-  // An optional local window sound, on this speaker's clock. The board
-  // always has first use of each buffer, including the tail of a voice.
-  backgroundSound = null;
-
   /// The picture the board last drew, for whoever shows it.
   frame = null;
   on = false;
+  /// It draws Boop alone (`power`).
+  bare = false;
   /// A hidden page's timers run once a second, and its board's loop with
   /// them: right for a tab nobody looks at. A board that's awake keeps its
   /// pace whether or not its page shows, on a worker's timer, which doesn't
@@ -91,15 +96,23 @@ export class Board extends EventTarget {
   /// Power: on is a new boot with nothing remembered, as on a board, but
   /// for the card, which stays in its slot. `id` is the board's own id,
   /// its hello's, so boards side by side differ (`b00p-0000` without one).
-  power(on, { id, manual = false } = {}) {
+  /// `frozen` starts its clock at 0, moved only by dbg.clock lines until
+  /// one lets it run, for this power-on and every one after; `say` is the
+  /// lines its first pass finds on its USB. `bare` draws Boop and what
+  /// it's at alone, with no words, no agents and no light of theirs.
+  power(on, { id, manual = false, frozen = false, bare = false, say = '' } = {}) {
     clearInterval(this.#timer);
     this.#ticker?.terminate();
     this.#ticker = null;
     this.#waits = [];
     if (on && id) this.#env('BOOP_SIM_ID', id);
+    if (on && frozen) this.#env('BOOP_SIM_FROZEN', '1');
+    if (on && bare) this.#env('BOOP_SIM_BARE', '1');
     this.#core._sim_power(on ? 1 : 0);
+    if (on && say) this.#usb(say);
     this.on = !!on;
     this.manual = manual;
+    this.bare = bare;
     this.frame = null;
     this.dispatchEvent(new CustomEvent('power', { detail: this.on }));
     if (!on) return;
@@ -109,18 +122,16 @@ export class Board extends EventTarget {
     if (manual) return this.#pass();
     // The board's loop: its lines, a frame when it drew one, its sound.
     if (this.awake && typeof Worker !== 'undefined') {
-      ticker ??= URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'], { type: 'text/javascript' }));
-      const next = this.#ticker = new Worker(ticker);
       // Each pass asks for the next, so none waits behind a slow one: for
       // when it's due, so the pace holds however long a pass or the
       // timer took, and never for several at once to catch up.
       let due = performance.now() + this.pace;
-      next.onmessage = () => {
+      const next = this.#ticker = timer(() => {
         this.#pass();
         const now = performance.now();
         due = Math.max(due + this.pace, now);
         next.postMessage(due - now);
-      };
+      });
       next.postMessage(this.pace);
     } else {
       this.#timer = setInterval(() => this.#pass(), this.pace);
@@ -139,6 +150,15 @@ export class Board extends EventTarget {
   send(line) {
     if (this.on) this.#usb((typeof line === 'string' ? line : JSON.stringify(line)) + '\n');
   }
+
+  /// What its face is doing to pass the time, by its name in the pack's
+  /// mac/passing.tsv, or null; and whether Boop is all there is on its
+  /// screen: no card in its hands, no list over it.
+  get passing() {
+    const at = this.on ? this.#core._sim_passing() : 0;
+    return at ? this.#core.UTF8ToString(at) : null;
+  }
+  get alone() { return !!this.#core._sim_alone(); }
 
   /// The finger, in the canvas's 320×240, and the BOOT button. The board
   /// sees a press however soon it's let go.
@@ -186,6 +206,9 @@ export class Board extends EventTarget {
   /// A board that's silent rests its audio (`#sound`), and is audible still.
   get audible() { return this.#live && !this.#muted; }
 
+  /// It makes a sound now, or did within the last second.
+  get sounding() { return this.audible && !this.#resting; }
+
   #say(line) { if (this.on) this.#input(line); }
   #clock() { return this.audible && !this.#resting ? this.#audio.currentTime : performance.now() / 1000; }
 
@@ -231,10 +254,6 @@ export class Board extends EventTarget {
       buffer ??= this.#audio.createBuffer(1, chunks * CHUNK, OUT_RATE);
       const out = buffer.getChannelData(0), samples = new Int16Array(core.HEAPU8.buffer, at, CHUNK);  // 16-bit
       for (let j = 0; j < CHUNK; j++) out[i * CHUNK + j] = samples[j] / 32768;
-    }
-    if (this.backgroundSound) {
-      const extra = this.backgroundSound(this.audible && !buffer ? this.#audio : null, chunks * CHUNK, OUT_RATE);
-      buffer ??= extra;
     }
     if (buffer) {
       this.#quiet = 0;

@@ -1,0 +1,10 @@
+{
+  "name": "Your manners get a remark, not an echo",
+  "area": "agents",
+  "case": "The person says please or thank you to an agent. Boop holds up a small remark of its own about it, and doesn't read the polite word back.",
+  "why": "2026-12-24, a real day: Boop held up the person's own please or thanks 11 times. sign-lines/everyday.md: [polite]",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "please add a footer to the page", "expect": {"sign": "so polite|manners|blushed|sweetie"}},
+    {"event": "turn finished", "at": "2m"}
+  ]
+}

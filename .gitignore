@@ -31,12 +31,6 @@ Package.resolved.bak
 # The landing page is a repo of its own, cloned here
 /landing/
 
-# The character's pack is here, in characters/boop/. Old clones of its
-# former repository, and what its builds and tools make:
-/characters/.repos/
-/characters/*/mac/mirror/board.js
-/characters/*/tools/facegen/build/
-
 # JavaScript
 node_modules/
 
@@ -60,18 +54,18 @@ tmp/
 # Packaging output
 build/
 
-# Next.js generated output
-.next/
 *.tsbuildinfo
+
+# The tests' generated main
 internal/app/Tests/GeneratedTestRunner.swift
 
-# The chosen character pack, staged for the builds, and the local choice
-# (characters/CHARACTER.md §2)
+# The character pack, staged for the builds (characters/CHARACTER.md §2), and
+# its voice file, which they make from its takes (§8)
 .character-build/
-.character
+/characters/boop/voice/
 
-# The studio page's data, which characters/charactergen.py writes for the packs here
-characters/studio/packs.js
+# The studio page's data, which characters/charactergen.py writes
+characters/studio/pack.js
 
 # The simulator, built for a browser (simulator/web/build.sh)
 simulator/web/dist/

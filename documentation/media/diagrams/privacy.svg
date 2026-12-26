@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the transcript, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
+<style>
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
+</style>
+<rect class="zone" x="8" y="30" width="300" height="318" rx="20"/>
+<text class="t" x="28" y="60">Your Mac</text>
+<rect class="n" x="24" y="78" width="268" height="58" rx="12"/>
+<text class="t" x="38" y="103">Stays here</text>
+<text class="s" x="38" y="121">your files, and what commands print</text>
+<rect class="n" x="24" y="146" width="268" height="46" rx="12"/>
+<text class="s" x="38" y="174">keystrokes, app names, titles, senders</text>
+<rect class="n" x="24" y="204" width="268" height="46" rx="12"/>
+<text class="s" x="38" y="232">the transcript, and all the rules</text>
+<rect class="n" x="24" y="262" width="268" height="46" rx="12"/>
+<text class="s" x="38" y="290">the sound of your voice</text>
+<text class="t" x="420" y="22">On after setup, unless you say no</text>
+<rect class="b" x="420" y="34" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="57">Your coding agents: a brief, with its notes about you</text>
+<path class="l lb" d="M308 52 L420 52"/>
+<path class="h hb" d="M420 52l-9 -5v10z"/>
+<rect class="b" x="420" y="78" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="101">Your Claude Code or Codex: the dream, once a night</text>
+<path class="l lb" d="M308 96 L420 96"/>
+<path class="h hb" d="M420 96l-9 -5v10z"/>
+<rect class="b" x="420" y="122" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="145">Your Claude Code or Codex: the writer (Lively)</text>
+<path class="l lb" d="M308 140 L420 140"/>
+<path class="h hb" d="M420 140l-9 -5v10z"/>
+<rect class="b" x="420" y="166" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="189">The world: name, level, time zone, a few counts</text>
+<path class="l lb" d="M308 184 L420 184"/>
+<path class="h hb" d="M420 184l-9 -5v10z"/>
+<rect class="b" x="420" y="210" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="233">Open-Meteo: a rough place, for the weather</text>
+<path class="l lb" d="M308 228 L420 228"/>
+<path class="h hb" d="M420 228l-9 -5v10z"/>
+<text class="t" x="420" y="286">Only if you do it yourself</text>
+<rect class="o" x="420" y="298" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="321">ElevenLabs: lines to speak, with your key</text>
+<path class="l d" d="M308 316 L420 316"/>
+<path class="h" d="M420 316l-9 -5v10z"/>
+<rect class="o" x="420" y="342" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="365">A bug report: you read it and send it</text>
+<path class="l d" d="M364 316 L364 360 L420 360"/>
+<path class="h" d="M420 360l-9 -5v10z"/>
+</svg>

@@ -1,0 +1,28 @@
+{
+  "name": "At work it plays along once, then means it, and a low Boop always does",
+  "area": "touch",
+  "case": "An agent works, and the person pokes Boop three times quickly, the first time today: a big mock huff, and its mood holds. An hour and a half later, still at work, they do it again: it is really cross, with a cross face and a fed-up word, and no grin. An hour and a half after that it plays again. No agent works a day later and the person has said something that hurt: the third poke is no joke.",
+  "why": "Which of the two a run gets comes from how Boop feels before it (`poked` in manners.md). 2026-12-25: at work it meant it 23 times in 24, and the owner wants both over a day.",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "turn started", "at": "20s", "prompt": "fix the login page", "brain": {"react.face": "none"}},
+    {"event": "poke", "at": "200s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "201s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "202s", "expect": {"react": "faint|mischievous|amused|surprised", "mood": "calm|focused", "said": "some"}, "brain": {"react.face": "mischievous", "mood": "calm"}},
+    {"event": "turn finished", "at": "5400s", "brain": {"react.face": "pleased"}},
+    {"event": "turn started", "at": "5500s", "prompt": "now the signup page", "brain": {"react.face": "none"}},
+    {"event": "poke", "at": "5600s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "5601s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "5602s", "expect": {"react": "annoyed|grumpy|angry", "mood": "cross", "said": "some"}, "brain": {"react.face": "grumpy", "mood": "cross"}},
+    {"event": "turn finished", "at": "10800s", "brain": {"react.face": "pleased"}},
+    {"event": "turn started", "at": "10900s", "prompt": "and the settings", "brain": {"react.face": "none"}},
+    {"event": "poke", "at": "11000s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "11001s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "11002s", "expect": {"react": "faint|mischievous|amused|surprised", "said": "some"}, "brain": {"react.face": "mischievous"}},
+    {"event": "turn finished", "at": "11100s", "brain": {"react.face": "pleased"}},
+    {"event": "said", "at": "90000s", "words": "you're useless, I hate you", "brain": {"react.face": "wounded", "mood": "sad"}},
+    {"event": "poke", "at": "90030s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "90031s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "90032s", "expect": {"react": "annoyed|grumpy|angry|sad|wounded", "mood": "cross|sad"}, "brain": {"react.face": "grumpy", "mood": "cross"}}
+  ]
+}

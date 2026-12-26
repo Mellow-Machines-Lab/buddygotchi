@@ -32,20 +32,21 @@ struct Look {
 // nothing and only keep a row of them from looking all the same. A fidget
 // takes the first steps of its pose's loop, at that loop's pace, and starts
 // and ends as the loop is there, so neither jumps.
-enum Clip : uint8_t { kLookRound = 5, kHop, kYawn, kWiggle, kTurnOver };
+enum Clip : uint8_t { kLookRound = 6, kHop, kYawn, kWiggle, kTurnOver };
 constexpr Look kLooks[] = {
     {140, 28},  // working: 7 a second, round in about 4 s
     {100, 12},  // asking: 10 a second, a hop every 1.2 s
     {300, 14},  // done: about 3 a second, a breath every 4.2 s
     {300, 14},  // failed
     {400, 10},  // idle: 2.5 a second, a slow breath every 4 s
+    {400, 10},  // waiting: the same, awake, its eyes to one side and the other
     {140, 14},  // looks round, while working
     {140, 14},  // two little hops, while working
     {140, 14},  // a yawn and a stretch, while working
     {140, 14},  // a wiggle, while working
     {400, 10},  // turns over in its sleep, while idle
 };
-constexpr int kPoses = 5, kClips = sizeof kLooks / sizeof kLooks[0];
+constexpr int kPoses = 6, kClips = sizeof kLooks / sizeof kLooks[0];
 // Every clip's pictures, one a step: firstOf(clip) is its first's place
 // among kPictures.
 constexpr int firstOf(int clip) { return clip ? firstOf(clip - 1) + kLooks[clip - 1].steps : 0; }
@@ -54,10 +55,10 @@ constexpr int kPictures = firstOf(kClips);
 // rounds running.
 constexpr uint32_t kFidgetEvery = 4;
 // Each clip's face: its mood, or asleep.
-constexpr int kMoods[kClips] = {slime::kFocused, slime::kSurprised, slime::kAffectionate, slime::kWounded,
-                                slime::kCalm,    slime::kCurious,   slime::kHappy,        slime::kSurprised,
-                                slime::kPleased, slime::kCalm};
-constexpr bool kAsleep[kClips] = {false, false, false, false, true, false, false, false, false, true};
+constexpr int kMoods[kClips] = {slime::kFocused,   slime::kSurprised, slime::kAffectionate, slime::kLonely,
+                                slime::kCalm,      slime::kCurious,   slime::kCurious,      slime::kHappy,
+                                slime::kSurprised, slime::kPleased,   slime::kCalm};
+constexpr bool kAsleep[kClips] = {false, false, false, false, true, false, false, false, false, false, true};
 // Slots are this far apart in their poses' loops, so a row of them working
 // doesn't bob in step.
 constexpr uint32_t kSlotPhaseMs = 370;
@@ -177,6 +178,13 @@ PaintControls controlsFor(int clip, int frame) {
       // Asleep, sunk a little lower: a slow breath.
       c.squash += -300 + 200 * wave(1) / 4096;
       break;
+    case int(MiniPose::kWaiting):
+      // Put off: sat down lower to wait, a slow breath, looking up for you
+      // to one side and the other.
+      c.squash += -260 + 160 * wave(1) / 4096;
+      c.gaze = 420 * wave(1) / 4096;
+      c.gazeUp = 320;
+      break;
     case kLookRound:
       // One side, then the other.
       c.gaze = 520 * wave(1) / 4096;
@@ -284,7 +292,7 @@ Minis* setUp(const Surface& panel) {
     s.own.pixels = reinterpret_cast<uint16_t*>(at), at += sprite;
     s.own.spans = reinterpret_cast<uint16_t*>(at), at += spans;
   }
-  // The pictures: about 760 KB on the AMOLED.
+  // The pictures: about 810 KB on the AMOLED.
   const size_t list = aligned(sizeof(Picture) * kPictures);
   if (auto* kept = static_cast<uint8_t*>(roomOf(list + kPictures * (sprite + spans)))) {
     m.pictures = new (kept) Picture[kPictures];

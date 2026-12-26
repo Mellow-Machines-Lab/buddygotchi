@@ -85,22 +85,21 @@ final class HarnessTests: XCTestCase {
     /// reached, as the tags count them, 0 short of the first (a minute),
     /// then 1 to 3 (`tier1` to `tier3`: a minute, 5 and 15).
     func testAFinishSaysHowLongItsTurnRan() {
-        XCTAssertEqual(Moment.turn(lengthMs: 0), 0)
-        XCTAssertEqual(Moment.turn(lengthMs: 59_999), 0)
-        XCTAssertEqual(Moment.turn(lengthMs: 60_000), 1)
-        XCTAssertEqual(Moment.turn(lengthMs: 5 * 60_000 - 1), 1)
-        XCTAssertEqual(Moment.turn(lengthMs: 5 * 60_000), 2)
-        XCTAssertEqual(Moment.turn(lengthMs: 15 * 60_000 - 1), 2)
-        XCTAssertEqual(Moment.turn(lengthMs: 15 * 60_000), 3)
-        XCTAssertEqual(Moment.turn(lengthMs: 60 * 60_000), 3)
-        XCTAssertEqual(Moment(anim: "task_complete", outcome: "success", turn: 3, variant: 1).args.json,
-                       #"{"outcome":"success","turn":3,"variant":1}"#)
+        XCTAssertEqual(Moment.tier(lengthMs: 0), 0)
+        XCTAssertEqual(Moment.tier(lengthMs: 59_999), 0)
+        XCTAssertEqual(Moment.tier(lengthMs: 60_000), 1)
+        XCTAssertEqual(Moment.tier(lengthMs: 5 * 60_000 - 1), 1)
+        XCTAssertEqual(Moment.tier(lengthMs: 5 * 60_000), 2)
+        XCTAssertEqual(Moment.tier(lengthMs: 15 * 60_000 - 1), 2)
+        XCTAssertEqual(Moment.tier(lengthMs: 15 * 60_000), 3)
+        XCTAssertEqual(Moment.tier(lengthMs: 60 * 60_000), 3)
+        XCTAssertEqual(Moment(anim: "task_complete", outcome: .success, variant: 1).args.json,
+                       #"{"outcome":"success","variant":1}"#)
     }
 
-    /// Onboarding's finishes: the first hook's stands out, held twice; the
-    /// finale's is big, held three times in a happy face, its first design.
-    func testOnboardingsFinishes() {
-        XCTAssertEqual(Runtime.Greeting.hello.reaction.args.json, #"{"outcome":"success","loops":2}"#)
+    /// Onboarding's finish is big, held three times in a happy face, its
+    /// first design.
+    func testOnboardingsFinish() {
         XCTAssertEqual(Runtime.Greeting.finale.reaction.args.json,
                        #"{"outcome":"success","variant":1,"mood":"happy","loops":3}"#)
     }
@@ -115,7 +114,6 @@ final class HarnessTests: XCTestCase {
     /// no handle. The move is the rule's too (`MomentRule.move`), played
     /// in the face.
     func testReact() throws {
-        try requireVoice()
         XCTAssertEqual(MomentOutput.replyFloor, 0.35)
         var queued: [(reaction: Moment, pending: Pending)] = []
         var sent: [Moment] { queued.map(\.reaction) }
@@ -138,7 +136,7 @@ final class HarnessTests: XCTestCase {
         }
         /// Runs `answers` at `now`, and checks the result is started with
         /// `message` and the handle its reaction was queued with.
-        func starts(_ answers: Answers, at now: Event, _ message: String, skit: String? = nil, touch: Bool = false, line: UInt = #line) {
+        func starts(_ answers: Answers, at now: Event, _ message: String, skit: String? = nil, touch: Bool = false, gold: Bool = false, line: UInt = #line) {
             let before = queued.count
             let result = react.run(answers, now: now, log: Self.log)
             XCTAssertEqual(queued.count, before + 1, "one reaction queued", line: line)
@@ -147,7 +145,9 @@ final class HarnessTests: XCTestCase {
             let said = queued.last?.reaction.say?.text ?? "?"
             var expected: [String: JSONValue] = ["takes": .array((queued.last?.reaction.say?.takes ?? []).map { .string($0.id) })]
             if let skit { expected["skit"] = .string(skit) }
+            for fact in ["wish", "wish_missed"] { expected[fact] = result?.facts[fact] }
             if touch { expected[MomentOutput.touchWordFact] = true }
+            if gold { expected[MomentOutput.goldFact] = true }
             if let reply = queued.last?.reaction.reply, MomentOutput.replyMoves.values.contains(reply) == false { expected["reply"] = .string(reply) }
             XCTAssertEqual(result, queued.last.map { q in
                 .started(message.replacingOccurrences(of: "SAID", with: said), q.pending, facts: expected)
@@ -165,16 +165,15 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(Set(queued.map { ObjectIdentifier($0.pending) }).count, 2, "a handle each")
         let grumbled = try XCTUnwrap(sent[0].say?.takes)
         XCTAssertEqual(grumbled.last?.kind, .word, "as big as the moment: medium is a word")
-        XCTAssertTrue(grumbled.allSatisfy { $0.moods.contains("grumpy") && $0.part == .reply && $0.meaning == "no" }, "in the face's mood")
+        XCTAssertTrue(grumbled.allSatisfy { $0.moods.contains("grumpy") && $0.says(.youSpoke) }, "in the face's mood")
         let upset = try XCTUnwrap(sent[1].say?.takes.last)
-        XCTAssertEqual([upset.part.rawValue, upset.meaning], ["skit", "upset"])
+        XCTAssertTrue(upset.says(.failed), upset.id)
         XCTAssertEqual(upset.kind, .phrase, "big: a phrase, and no swear with no failed checks")
         XCTAssertEqual(sent.map(\.mood), ["grumpy", "sad"], "each wears its face")
         XCTAssertEqual(sent.map(\.loops), [2, 3], "held as long as the moment is big")
         let failure = sent[1]
-        XCTAssertEqual([failure.anim, failure.outcome], ["task_complete", "failure"])
+        XCTAssertEqual([failure.anim, failure.outcome?.rawValue], ["task_complete", "failure"])
         XCTAssertEqual(failure.who, .init(agent: "codex", thread: "fix-nav"))
-        XCTAssertEqual(failure.turn, 2, "a finish says how long its turn ran: 9 minutes is tier2")
         XCTAssertEqual(react.run(["react.face": a("sulky")], now: poke, log: Self.log), nil, "not a face")
         // The moves, each a scene: a success or a failure is the face's
         // task_complete for that outcome, a wake
@@ -182,19 +181,20 @@ final class HarnessTests: XCTestCase {
         // about; the device picks the variation.
         XCTAssertEqual(Set(MomentOutput.scenes.keys), ["success", "failure", "wake up", "notice"], "each plays a scene")
         queued.removeAll()
-        facts = finished("done", minutes: 9)
+        facts = finished("done", minutes: 20)
         starts(["react.face": a("proud")], at: finish,
-               #"\#(creature) had a proud moment (big), playing a success, and said "SAID"."#, skit: "win")
+               #"\#(creature) had a proud moment (big), playing a success, and said "SAID"."#, skit: "win", gold: true)
         XCTAssertEqual(queued.last?.reaction.say?.takes.first?.kind, .phrase, "a proud phrase, at a big success")
         let success = try XCTUnwrap(queued.last?.reaction)
         XCTAssertEqual(MomentOutput.move(of: success), "success")
         let line = success.line(id: 7, play: .next)
-        XCTAssertTrue(line.hasPrefix(#"{"t":"do","id":7,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","turn":2,"who":{"agent":"codex","thread":"fix-nav"},"say":"#), line)
+        XCTAssertTrue(line.hasPrefix(#"{"t":"do","id":7,"name":"task_complete","play":"next","ttl":5000,"args":{"outcome":"success","who":{"agent":"codex","thread":"fix-nav"},"say":"#), line)
         XCTAssertTrue(line.hasSuffix(#","mood":"proud","loops":3}}"#), line)
         // A quick win borrows one win word without starting the skit.
         facts = finished("done", minutes: 0)
+        react.lastSaidAt = nil
         starts(["react.face": a("pleased")], at: finish, #"\#(creature) had a pleased moment (small), playing a success, and said "SAID"."#)
-        XCTAssertEqual(sent.last?.say?.takes.map(\.meaning), ["win"])
+        XCTAssertEqual(sent.last?.say?.takes.map { $0.says(.finished) }, [true])
         XCTAssertNil(sent.last?.invite)
         facts = finished("done", minutes: 2, tools: 0, kind: "answer")
         facts["mode"] = "chat"
@@ -213,7 +213,7 @@ final class HarnessTests: XCTestCase {
         facts["mode"] = "chat"
         starts(["react.face": a("sad")], at: finish, "\(creature) had a sad moment (small), playing a wince.")
         let winced = try XCTUnwrap(queued.last?.reaction)
-        XCTAssertEqual([winced.anim, winced.outcome], [nil, nil], "a chat turn's failure: a small wince, no failure's scene")
+        XCTAssertEqual([winced.anim, winced.outcome?.rawValue], [nil, nil], "a chat turn's failure: a small wince, no failure's scene")
         XCTAssertEqual(winced.reply, "wince")
         XCTAssertEqual(winced.say?.takes ?? [], [], "in silence: no skit's word")
         XCTAssertNil(winced.who, "naming nothing")
@@ -233,7 +233,7 @@ final class HarnessTests: XCTestCase {
         XCTAssertNil(queued.last?.reaction.outcome, "with no outcome of its own")
         facts = [:]
         // A poke gets its own word (`MomentRule.touchWord`).
-        starts(["react.face": a("happy")], at: poke, #"\#(creature) had a happy moment (small), and said "Hey!"."#, touch: true)
+        starts(["react.face": a("happy")], at: poke, #"\#(creature) had a happy moment (small), and said "SAID"."#, touch: true)
         XCTAssertNil(queued.last?.reaction.who, "a face for anything else names no turn")
         queued.removeAll()
         why = "something needs you"
@@ -267,7 +267,6 @@ final class HarnessTests: XCTestCase {
     /// Only the brain's reactions carry an expression; a
     /// rule's reaction never does.
     func testRuleReactionsCarryNoExpression() throws {
-        try requireVoice()
         XCTAssertEqual(Moment(anim: "wake_up").line(id: 1, play: .ifFree), #"{"t":"do","id":1,"name":"wake_up","play":"if_free"}"#)
         XCTAssertEqual(Moment(say: .done).line(id: 2, play: .next),
                        #"{"t":"do","id":2,"name":"react","play":"next","ttl":5000,"args":{"say":{"take":"word.success.done__happy"}}}"#)
@@ -362,8 +361,8 @@ final class HarnessTests: XCTestCase {
         XCTAssertEqual(change("wounded")?.message, "\(creature)'s mood changed: proud → sad.", "a face's name sets the mood it settles into")
     }
 
-    /// Each mood's file, which the mind reads, opens with its name, and
-    /// none gives minutes or moves: those are code's (`MoodMap`).
+    /// Each mood's file, which the writer reads, opens with its name, and
+    /// none gives minutes or moves: those are code's (`MoodRules`).
     func testEachMoodFileOpensWithItsNameAndGivesNoMinutes() throws {
         for mood in MoodOutput.moods.map(\.name) {
             let text = RuntimeTests.steering.mood(mood)

@@ -105,15 +105,17 @@ final class InviteTests: XCTestCase {
         return nil
     }
 
-    /// An offer: no word, a short wait, and nothing counted or lost, but
-    /// the very first invite, which is asked whole.
+    /// An offer: no word, a short wait, and nothing counted or lost but
+    /// the day's high fives; the very first invite is asked whole.
     func testAnOfferCountsForNothing() {
         let offer = Event.did("Boop had a happy moment", for: 1, action: MomentOutput.outputName, by: "brain",
                               facts: [InviteLedger.askedFact: "palm", InviteLedger.offerFact: true], at: 0)
         var went = ended(.missed)
         went.data[InviteLedger.offerFact] = true
         let before = fold([asked(.palm), ended(.answered)])
-        let after = fold([offer, went, offer, went, offer, went, offer, went], into: before)
+        var after = fold([offer, went, offer, went, offer, went, offer, went], into: before)
+        XCTAssertEqual([before.palmsToday, after.palmsToday], [1, 5], "a high five held up is one of the day's")
+        after.palmsToday = before.palmsToday
         XCTAssertEqual(after, before, "four offers that went by: no count, no miss")
         XCTAssertTrue(InviteLedger.ends(.missed, after: [offer]), "the board's end is still heard")
         let light = try! XCTUnwrap(asks(before.asking(InviteTests.win, label: { _ in "tap" }, xp: 3, offer: true)))
@@ -158,6 +160,7 @@ final class InviteTests: XCTestCase {
         let next = reader.open(day: "2026-11-05", carry: l)
         XCTAssertNotNil(asks(asking(next)), "the next Boop day")
         XCTAssertEqual([next.asked, next.askedToday], [10, 0])
+        XCTAssertEqual(next.palmsToday ?? 0, 0, "a new day has its high fives back")
         XCTAssertEqual(next.poses, l.poses)
         XCTAssertEqual(asking(InviteLedger(), Skit(id: "fix", slots: [.checkFixed])), .nothing, "no invite, nothing to ask")
     }
@@ -265,7 +268,7 @@ final class InviteTests: XCTestCase {
         let payoffMs: Int64 = 5000, spare: Int64 = 10_000
         let held = Int64(MomentOutput.sizes.map(\.loops).max() ?? 0)
         let loop = try FirmwareTables.gelLongestLoopMs()
-        let longestLine = Int64(max(Take.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
+        let longestLine = Int64(max(Recording.all.map(\.ms).max() ?? 0, Voice.maxSayMs))
         let bubble = try FirmwareTables.bubbleReadMs()
         let longestPlay = max(held * loop, loop + longestLine + bubble)
         XCTAssertGreaterThan(longestPlay, 15_000)
@@ -305,20 +308,20 @@ final class InviteTests: XCTestCase {
     /// Pins the `do`'s `invite`, after the ask, as the wire contract has it.
     func testTheMomentsArgs() {
         var m = Moment(mood: "happy", loops: 2, sign: "done")
-        m.invite = Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 4000, xp: 3)
+        m.thought = .init()
+        m.thought?.invite = Moment.Invite(skit: "win", Self.win.invite!, label: "tap", ms: 4000, xp: 3)
         XCTAssertEqual(m.args.json, #"{"sign":"done","invite":{"skit":"win","pose":"palm","touch":"tap","payoff":"highfive","label":"tap","ms":4000,"xp":3},"mood":"happy","loops":2}"#)
-        m.invite = Moment.Invite(skit: "upset", Self.upset.invite!, label: nil, ms: 30_000, xp: nil)
+        m.thought?.invite = Moment.Invite(skit: "upset", Self.upset.invite!, label: nil, ms: 30_000, xp: nil)
         XCTAssertEqual(m.args["invite"]?.object?.json, #"{"skit":"upset","pose":"back","touch":"stroke","payoff":"sigh","ms":30000}"#)
-        m.invite?.say = "sentence.payoff.better__calm"
+        m.thought?.invite?.say = "sentence.payoff.better__calm"
         XCTAssertEqual(m.args["invite"]?.object?.json,
                        #"{"skit":"upset","pose":"back","touch":"stroke","payoff":"sigh","ms":30000,"say":"sentence.payoff.better__calm"}"#)
     }
 
     /// Pins what a payoff says as your touch lands, in its sound's place
-    /// (`Asides.payoff`): the high five "Boom!", the stroke after a failure
+    /// (`MomentOutput.payoffWord`): the high five "Boom!", the stroke after a failure
     /// "Thanks. Better.", the purr nothing; on Quiet, the sound.
     @MainActor func testThePayoffsWord() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         XCTAssertEqual(rig.react.payoffWord(.highfive), "sentence.payoff.boom__happy")
         XCTAssertEqual(rig.react.payoffWord(.sigh), "sentence.payoff.better__calm")
@@ -327,8 +330,24 @@ final class InviteTests: XCTestCase {
         XCTAssertNil(rig.react.payoffWord(.highfive))
         rig.talk = .normal
         rig.inviting()
-        guard case .asks(let invite) = rig.react.invite(for: Self.win) else { XCTFail("a win invites"); return }
+        guard case .asks(let invite) = rig.react.invite(for: Self.win, mood: "calm") else { XCTFail("a win invites"); return }
         XCTAssertEqual(invite.say, "sentence.payoff.boom__happy")
+    }
+
+    /// Pins the pack's asks at a hello: the day's first and after hours
+    /// away, or a lonely Boop; none at the other returns.
+    func testAHelloAsksNowAndThen() {
+        let rig = InviteRig()
+        rig.inviting()
+        let hour: Int64 = 3_600_000
+        func asks(_ facts: Facts, mood: String = "calm") -> Bool {
+            if case .asks = rig.react.invite(for: Self.back, facts: facts, mood: mood) { return true }
+            return false
+        }
+        XCTAssertTrue(asks(["away_ms": .int(hour), TranscriptView.firstTodayFact: true]))
+        XCTAssertTrue(asks(["away_ms": .int(2 * hour)]))
+        XCTAssertFalse(asks(["away_ms": .int(2 * hour - 1)]), "back from lunch: its face is enough")
+        XCTAssertTrue(asks(["away_ms": .int(hour)], mood: "lonely"))
     }
 
     static let finish = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "Stop")
@@ -338,7 +357,6 @@ final class InviteTests: XCTestCase {
     /// skit's pose, touch and payoff, the pack's word, care's XP while it
     /// has room, and the record says the pose, and HISTORY reads it.
     func testAWinInvites() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
         let result = try XCTUnwrap(rig.run(Self.finish, Self.won))
@@ -392,7 +410,7 @@ final class InviteTests: XCTestCase {
         XCTAssertEqual(result.facts[InviteLedger.askedFact], "lean")
         XCTAssertEqual(result.facts[IdleBeat.fact], "musing")
         XCTAssertEqual(sent?.say?.takes, [], "no voice here: the lean alone")
-        // With its voice, it says so as it leans (`Asides.pet`).
+        // With its voice, it says so as it leans (`Fact.wantsPet`).
         if CharacterPack.active.name == "Boop" {
             let musing = IdleBeat.Candidate(.musing, signs: ["quiet day..."])
             var said: Moment?
@@ -404,9 +422,7 @@ final class InviteTests: XCTestCase {
             XCTAssertEqual(said?.say?.takes.count, 1)
             XCTAssertEqual(pet.part, .sentence)
             XCTAssertTrue(pet.moods.contains("calm"))
-            XCTAssertTrue(RuntimeTests.steering.signs.contains {
-                $0.tags == ["aside", Asides.pet] && $0.take == pet.meaning
-            })
+            XCTAssertTrue(pet.says(.wantsPet), pet.text)
             XCTAssertEqual(said?.invite?.pose.rawValue, "lean")
         }
         beat = IdleBeat.Candidate(.remembered, signs: ["api again"], remembered: nil)
@@ -419,7 +435,6 @@ final class InviteTests: XCTestCase {
     /// 10, with no ledger, or with nothing to ask it by; one blocked plays
     /// nothing at all. The Moment is then as it was.
     func testWhenNoInviteIsAsked() throws {
-        try requirePack("boop")
         // A rig of its own each time: the same takes, from the same seed.
         func played(_ setUp: (InviteRig) -> Void) -> (Moment?, OutputResult?) {
             let rig = InviteRig()
@@ -454,48 +469,39 @@ final class InviteTests: XCTestCase {
         XCTAssertNil(result?.facts[InviteLedger.askedFact])
     }
 
-    /// The invite rides the last Moment queued: after the agent's offered
-    /// line, so the pose comes after the line. That Moment waits behind the
-    /// finish as long as the finish may wait and play, and has a record of
-    /// its own, which says the invite and the line; the finish's says
-    /// neither, and HISTORY's line for the agent's has none of its words.
+    /// The agent's offered line and the invite are the finish's own: one
+    /// Moment and one record, the line held low once its words end and the
+    /// pose after it all. HISTORY has none of the agent's words.
     func testTheInviteFollowsTheAgentsLine() throws {
-        try requirePack("boop")
         let rig = InviteRig()
         rig.inviting()
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "all green", feeling: "happy")]
         rig.card = card
         let result = try XCTUnwrap(rig.run(Self.finish, Self.won))
-        XCTAssertEqual(rig.sent.map(\.sign), [nil, "all green"], "the finish, then the agent's line")
-        XCTAssertNil(rig.sent[0].invite)
-        XCTAssertEqual(rig.sent[1].invite?.pose, .palm)
-        XCTAssertEqual(rig.sent.map(BoopDevice.ttl), [BoopDevice.finishTTL, BoopDevice.behindFinishTTL])
-        XCTAssertNil(result.facts[InviteLedger.askedFact])
-        XCTAssertNil(result.facts["offered_line"])
-        XCTAssertFalse(result.message.contains("palm"), result.message)
-        let after = try XCTUnwrap(rig.react.following)
-        XCTAssertEqual(after.facts[InviteLedger.askedFact], "palm")
-        XCTAssertEqual(after.facts["offered_line"], true)
-        XCTAssertEqual(after.message, "After it, \(rig.react.pack.name) held up the agent's words, then held up a palm for a poke.")
-        XCTAssertFalse(after.message.contains("all green"))
+        XCTAssertEqual(rig.sent.count, 1, "one Moment")
+        let m = try XCTUnwrap(rig.sent.first)
+        XCTAssertEqual(m.outcome, .success)
+        XCTAssertEqual(m.sign, "all green")
+        XCTAssertTrue(m.low)
+        XCTAssertEqual(m.invite?.pose, .palm)
+        XCTAssertEqual(BoopDevice.ttl(m), BoopDevice.finishTTL)
+        XCTAssertEqual(result.facts[InviteLedger.askedFact], "palm")
+        XCTAssertEqual(result.facts["offered_line"], true)
+        XCTAssertTrue(result.message.contains(", and holding up the agent's words"), result.message)
+        XCTAssertTrue(result.message.hasSuffix(", then held up a palm for a poke."), result.message)
+        XCTAssertFalse(result.message.contains("all green"), result.message)
     }
 
-    /// Pins how long a Moment behind a finish may wait: the finish's own
-    /// 15 s, then 10 s for the gel's finish to play, its longest recipe,
-    /// its take and its bubble inside that; and the link still waits for
-    /// its `ended` within what the harness holds a reaction open.
-    func testBehindAFinishWaitsForIt() throws {
-        XCTAssertEqual(BoopDevice.behindFinishTTL, BoopDevice.finishTTL + 10_000)
+    /// Pins how long a finish may hold the board (`finishPlaysMs`), which a
+    /// Moment behind its invite waits out: the gel's longest recipe, its
+    /// take, its bubble and a sign after its name are inside it; and the link waits for its
+    /// `ended` within what the harness holds a reaction open.
+    func testAFinishPlaysInsideItsTime() throws {
         let gel = try FirmwareTables.gelLongestLoopMs(), bubble = try FirmwareTables.bubbleReadMs()
-        XCTAssertLessThan(gel + Int64(Voice.maxSayMs) + bubble,
-                          Int64(BoopDevice.behindFinishTTL - BoopDevice.finishTTL))
-        XCTAssertLessThan(Int64(BoopDevice.behindFinishTTL) + DeviceLink.answerGraceMs, MomentOutput.openForMs)
-        var m = Moment(mood: "happy", loops: 1, sign: "all green")
-        XCTAssertEqual(BoopDevice.ttl(m), BoopDevice.reactionTTL)
-        m.behindFinish = true
-        XCTAssertEqual(BoopDevice.ttl(m), BoopDevice.behindFinishTTL)
-        XCTAssertFalse(m.args.json.contains("behind"), "not sent")
+        let after = try FirmwareTables.lowSignMs()
+        XCTAssertLessThan(gel + Int64(Voice.maxSayMs) + bubble + after, Int64(BoopDevice.finishPlaysMs))
+        XCTAssertLessThan(Int64(BoopDevice.finishTTL + BoopDevice.finishPlaysMs) + DeviceLink.answerGraceMs, MomentOutput.openForMs)
     }
 
     /// With no `invites` in the board's hello, every Moment's `args` are
@@ -607,7 +613,6 @@ final class InviteTests: XCTestCase {
     /// an end of another invite than the one asked last is dropped; a
     /// stroke answering an invite soothes cross a level.
     func testThroughTheRuntime() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-inv-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -713,7 +718,6 @@ extension InviteTests {
     /// leaves it out, so the next is still the very first. (A Moment behind
     /// a finish, with its own record, is `RemarksTests.testThroughTheRuntime`'s.)
     func testASkippedMomentAsksNoInvite() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-skp-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -752,7 +756,7 @@ extension InviteTests {
             runtime.device(Self.hello)
             ended()
             win()
-            // The invite rides the last Moment queued: the aside behind the finish.
+            // The invite comes on the finish, whose sign is its aside.
             XCTAssertNotNil(transport.dos.last.flatMap(invite), "the invite rides the aside after the finish")
             XCTAssertEqual(records().last?[InviteLedger.askedFact]?.string, "palm")
             ended(last: 1, "skipped", why: "late")
@@ -782,13 +786,12 @@ extension InviteTests {
     /// the ring's gold after a win that invites isn't skipped late. Once
     /// the inviting `do` ends, a rule's Moment waits its own ttl again.
     func testAMomentQueuedBehindAnInviteWaitsForIt() throws {
-        try requirePack("boop")
         let face = try String(contentsOf: FirmwareTables.root.appendingPathComponent("firmware/src/render/face.h"), encoding: .utf8)
         let payoff = try XCTUnwrap(face.firstMatch(of: /kPayoffMs = (\d+), kShrugMs = (\d+)/))
         XCTAssertEqual(BoopDevice.payoffMs, Int(payoff.1), "the board's payoff")
         let shrug = try XCTUnwrap(Int(payoff.2))
         XCTAssertGreaterThan(BoopDevice.payoffMs, shrug, "longer than the shrug")
-        XCTAssertLessThanOrEqual(BoopDevice.behindFinishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs), Wire.maxTTL)
+        XCTAssertLessThanOrEqual(BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs), Wire.maxTTL)
 
         let dir = URL(fileURLWithPath: "/tmp/boop-bhi-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -813,13 +816,15 @@ extension InviteTests {
 
             clock.now += 1000
             var gold = Moment(mood: "happy", loops: 1)
-            gold.gold = Core.ringSign(daysInARow: 1)
-            runtime.playRule(gold)
+            gold.reflex?.gold = Core.ringSign(daysInARow: 1)
+            runtime.player.play(Moment(mood: "happy", loops: 1, sign: "hi!"))
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.finishTTL + BoopDevice.inviteHoldsMs(InviteLedger.firstWaitMs) - 1000,
-                           "the gold waits out the invite")
+                           "a Moment waits out the invite")
+            runtime.player.play(gold)
+            XCTAssertEqual(ttl(transport.dos.last), BoopDevice.goldTTL, "the gold waits longer still")
 
             if let id = inviting.map(FakeTransport.id) { runtime.device(FakeTransport.ended(id, "done")) }
-            runtime.playRule(gold)
+            runtime.player.play(Moment(mood: "happy", loops: 1, sign: "hi!"))
             XCTAssertEqual(ttl(transport.dos.last), BoopDevice.reactionTTL, "the invite is over")
         }
     }
@@ -836,13 +841,14 @@ extension InviteTests {
     var card: Card?
     var pack: CharacterPack = .active
     var talk = Talk.normal
+    var mood: String?
     /// Whose turn a finish names, nil for none.
     var who: Moment.Who?
     lazy var react: MomentOutput = {
         let react = MomentOutput(queue: { [unowned self] m, _ in sent.append(m) }, blocked: { [unowned self] in blocked },
                                  who: { [unowned self] _ in who }, pack: pack,
-                                 signs: RuntimeTests.steering.signs, talk: { [unowned self] in talk },
-                                 line: { [unowned self] _ in Line("", facts: facts) })
+                                 signs: RuntimeTests.steering.signs, manners: RuntimeTests.steering.manners, talk: { [unowned self] in talk },
+                                 line: { [unowned self] _ in Line("", facts: facts) }, moodID: { [unowned self] _ in mood })
         react.offered = { [unowned self] _ in card }
         return react
     }()
@@ -856,8 +862,10 @@ extension InviteTests {
 
     /// The react output's answer to `e`, whose line has `facts`, in `face`.
     @discardableResult
-    func run(_ e: Event, _ facts: InviteTests.Facts, face: String = "happy") -> OutputResult? {
+    func run(_ e: Event, _ facts: InviteTests.Facts, face: String = "happy", sign: String? = nil) -> OutputResult? {
         self.facts = facts
-        return react.run([MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])], now: e, log: Transcript.log().view(now: e.at))
+        var answers = [MomentOutput.emotionKey: Answer(choice: face, probabilities: [face: 1])]
+        answers[Signs.questionKey] = sign.map { Answer(choice: $0) }
+        return react.run(answers, now: e, log: Transcript.log().view(now: e.at))
     }
 }

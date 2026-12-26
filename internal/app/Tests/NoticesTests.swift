@@ -17,40 +17,71 @@ final class NoticesTests: XCTestCase {
         Notices.Moment(at: at ?? t0, wall: at ?? t0, time: time)
     }
 
-    func idle(_ agent: String = "claude", on place: String = "api", for ms: Int64) -> StatusReply.Agent {
-        StatusReply.Agent(agent: agent, places: [place], restingSince: t0 - ms)
+    func idle(_ name: String = "api", key: String? = nil, for ms: Int64) -> Notices.Thread {
+        Notices.Thread(key: key ?? "claude:" + name, agent: "claude", name: name, since: t0 - ms)
     }
 
     func due(_ m: Notices.Moment) -> Notices.Notice? { Notices.dueWaiting(m) }
 
     // MARK: Each notice's rule and rest
 
-    /// Pins `waiting`: from 15 min to an hour idle, the longest first, never
-    /// during a needs-you, resting per agent for the day.
+    /// Pins `waiting`: from 15 min to an hour at rest, the longest first,
+    /// never during a needs-you, resting per thread for the day, and at
+    /// most three a day.
     func testWaiting() {
         var m = moment()
-        m.agents = [idle(for: 14 * minute)]
+        m.resting = [idle(for: 14 * minute)]
         XCTAssertNil(due(m), "under 15 min")
-        m.agents = [idle(for: 61 * minute)]
+        m.resting = [idle(for: 61 * minute)]
         XCTAssertNil(due(m), "past the hour you've moved on")
-        m.agents = [idle(for: 17 * minute)]
+        m.resting = [idle(for: 17 * minute)]
         let first = due(m)
         XCTAssertEqual(first?.kind, .waiting)
-        XCTAssertEqual(first?.fact, "claude has sat idle on \"api\" for 17 min")
-        XCTAssertEqual(first?.agent, "claude")
-        m.agents.append(StatusReply.Agent(agent: "codex", places: ["blog"], needsYou: true))
+        XCTAssertEqual(first?.fact, "claude's turn on \"api\" ended 17 min ago, and nobody has been back to it since")
+        XCTAssertEqual(first?.thread, "api", "the thread, not its agent: they may all be Claude")
+        m.needsYou = true
         XCTAssertNil(due(m), "never during a needs-you")
-        m.agents = [idle(for: 17 * minute), idle("codex", on: "blog", for: 30 * minute)]
-        XCTAssertEqual(due(m)?.agent, "codex", "the one that sat longest")
-        m.shown = ["waiting:codex": t0 - 2 * hour]
-        XCTAssertEqual(due(m)?.agent, "claude", "per agent, not repeating")
-        m.shown["waiting:claude"] = t0 - 3 * hour
+        m.needsYou = false
+        m.resting = [idle(for: 17 * minute), idle("blog", for: 30 * minute)]
+        XCTAssertEqual(due(m)?.thread, "blog", "the one that sat longest")
+        m.shown = ["waiting:claude:blog": t0 - 2 * hour]
+        XCTAssertEqual(due(m)?.thread, "api", "each thread rests by itself")
+        m.shown["waiting:claude:api"] = t0 - 3 * hour
         XCTAssertNil(due(m), "both have rested today's")
-        m.agents = [idle(on: "api, renamed", for: 17 * minute)]
-        XCTAssertNil(due(m), "a retitled thread is the same agent")
-        m.shown = ["waiting:claude": t0 - 24 * hour]
-        m.agents = [idle(for: 17 * minute)]
+        m.resting = [idle("api, renamed", key: "claude:api", for: 17 * minute)]
+        XCTAssertNil(due(m), "a retitled thread is the same one")
+        m.resting = [idle("new", for: 17 * minute)]
+        XCTAssertNotNil(due(m))
+        m.shown["waiting:claude:docs"] = t0 - 3 * hour
+        XCTAssertNil(due(m), "three a day at most")
+        m.shown = ["waiting:claude:api": t0 - 24 * hour]
+        m.resting = [idle(for: 17 * minute)]
         XCTAssertNotNil(due(m), "a new day")
+    }
+
+    /// A long name is cut once, with one mark, and still told from another.
+    func testANoticesNameIsCutOnce() {
+        var m = moment()
+        m.resting = [idle("Checkout overflow fix", for: 17 * minute)]
+        XCTAssertEqual(due(m)?.thread, "Checkout\u{2026}")
+        m.names = ["Checkout overflow fix", "Checkout copy pass"]
+        XCTAssertEqual(due(m)?.thread, "Checko\u{2026}fix", "at a word")
+        let signs = Signs.notice(RuntimeTests.steering.signs, Notices.Kind.waiting.rawValue, thread: due(m)?.thread)
+        XCTAssertTrue(signs.contains("Checko\u{2026}fix: go see"), "\(signs)")
+        XCTAssertFalse(signs.contains { $0.contains("..") })
+    }
+
+    /// A thread that ended by asking you something says so, never that it's done.
+    func testANoticeSaysItAsked() {
+        var m = moment(), asked = idle("Checkout overflow fix", for: 17 * minute)
+        asked.asked = true
+        m.resting = [asked]
+        let notice = due(m)
+        XCTAssertEqual(notice?.asked, true)
+        XCTAssertTrue(notice?.fact.contains("ended with a question for them 17 min ago") == true, notice?.fact ?? "")
+        let signs = Signs.notice(RuntimeTests.steering.signs, Notices.Kind.waiting.rawValue, thread: notice?.thread, asked: true)
+        XCTAssertEqual(Set(signs), ["Checkout\u{2026} asked u", "Checkout\u{2026}: ur turn"])
+        XCTAssertTrue(signs.allSatisfy { $0.count <= Signs.maxLength })
     }
 
     func night(_ day: String, last: String = "01:30") -> DayDigest {
@@ -89,13 +120,12 @@ final class NoticesTests: XCTestCase {
     }
 
     func testTheLinesFit() throws {
-        try requirePack("boop")
         let lines = RuntimeTests.steering.signs
         for kind in Notices.Kind.allCases {
-            let pool = Signs.notice(lines, kind.rawValue, agent: "claude")
-            XCTAssertGreaterThanOrEqual(pool.count, 3, "\(kind): several lines each")
+            XCTAssertGreaterThanOrEqual(Signs.notice(lines, kind.rawValue, thread: "docs").count, 3, "\(kind): several lines each")
+            XCTAssertFalse(Signs.notice(lines, kind.rawValue, thread: String(repeating: "m", count: Notices.maxNameColumns)).isEmpty, "a long name has one")
         }
-        XCTAssertTrue(Signs.notice(lines, "waiting").isEmpty, "{agent} needs its agent")
+        XCTAssertTrue(Signs.notice(lines, "waiting").isEmpty, "{thread} needs its thread")
         XCTAssertTrue(lines.filter { $0.tags.first == "notice" }.allSatisfy { !Signs.offered([$0], reading: PromptReading(length: .sentence, kind: .fix, tone: .calm), calendar: []).contains($0.text) },
                       "a prompt's sign never offers one")
         XCTAssertEqual(Signs.replies(RuntimeTests.steering.replies, "bye", calendar: ["night"], turns: 23).contains("23 turns today"), true)
@@ -106,7 +136,6 @@ final class NoticesTests: XCTestCase {
 
     /// A run with the expect brain.
     func run(_ json: String) async throws -> Eval.Result {
-        try requirePack("boop")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notice-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -122,7 +151,7 @@ final class NoticesTests: XCTestCase {
     /// Pins what a doze holds up: an idle agent doesn't wake a sleeping Boop.
     func testADozeHoldsUpWaiting() {
         var m = moment()
-        m.agents = [idle(for: 20 * minute)]
+        m.resting = [idle(for: 20 * minute)]
         XCTAssertEqual(Notices.dueWaiting(m)?.kind, .waiting)
         m.dozing = true
         XCTAssertNil(Notices.dueWaiting(m), "a doze holds up waiting")
@@ -130,9 +159,9 @@ final class NoticesTests: XCTestCase {
 
     /// An agent sat idle is held up at an idle check-in: it comes first.
     func testWaitingComesAtAnIdleCheckIn() async throws {
-        let steps = #""start":"2026-11-04T14:00","steps":[\#(Self.turn),{"event":"wait","at":"35m","brain":{"react.sign":"claude's waiting"}}]"#
+        let steps = #""start":"2026-11-04T14:00","steps":[\#(Self.turn),{"event":"wait","at":"35m","brain":{"react.sign":"landing has news"}}]"#
         let open = try await run(steps)
-        XCTAssertEqual(open.timeline.last?.sign, "claude's waiting")
+        XCTAssertEqual(open.timeline.last?.sign, "landing has news")
     }
 
     /// Pins how a notice plays, so it's no quiet face: it looks up at you

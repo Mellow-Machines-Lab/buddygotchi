@@ -5,6 +5,7 @@
 
 #include "render/face.h"
 #include "render/font.h"
+#include "render/gel/card.h"
 #include "render/gel/fixed.h"
 #include "render/gel/frame.h"
 #include "render/gel/lane.h"
@@ -229,16 +230,16 @@ void paintItem(Raster& r, const Item& it, uint16_t lane) {
   }
 }
 
-int part(uint32_t ms) { return eased(int(std::min(ms, kSceneEaseMs)) * 4096 / int(kSceneEaseMs), 0); }
+int part(uint32_t ms) { return scenePart(ms); }
 
 }  // namespace
+
+int scenePart(uint32_t ms) { return eased(int(std::min(ms, kSceneEaseMs)) * 4096 / int(kSceneEaseMs), 0); }
 
 ScenePose mixPose(const ScenePose& from, const ScenePose& to, int u) {
   const auto mix = [u](int a, int b) { return a + int(int64_t(b - a) * u / 4096); };
   ScenePose p = to;
-  p.move.dx16 = mix(from.move.dx16, to.move.dx16), p.move.dy16 = mix(from.move.dy16, to.move.dy16);
-  p.move.scale = mix(from.move.scale, to.move.scale), p.move.squash = mix(from.move.squash, to.move.squash);
-  p.move.lean = mix(from.move.lean, to.move.lean);
+  p.move = mixPose(from.move, to.move, u);
   p.gazeX = mix(from.gazeX, to.gazeX), p.gazeY = mix(from.gazeY, to.gazeY);
   return p;
 }
@@ -263,7 +264,7 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   // The props come up as it starts and go before it plays again; whose it
   // is and the headline stay.
   const uint32_t whole = h.length + h.rest, into = c.sceneMs % whole, ms = playMs(h, c.sceneMs);
-  raster.fade = std::min(part(into), part(whole - into)) * 255 / 4096;
+  raster.fade = std::min(part(into), part(whole - into)) * c.shows / 4096;
   bool passed = false;
   for (int i = 0; i < h.items && r.more(); ++i) {
     const Item it = next(r, ms);
@@ -275,13 +276,9 @@ void paintScene(Surface& s, const CardShow& c, uint16_t lane, bool behind) {
   }
   if (behind) return;
   raster.alpha = 255;
-  raster.fade = c.sceneMs < whole ? part(c.sceneMs) * 255 / 4096 : 255;
-  const auto line = [&](const Font& f, const char* words, int y, uint16_t ink) {
-    const int room = s.width - 2 * (s.inset(y, y + f.h) + 6), w = std::min(stringWidth(f, words), room);
-    text(raster, f, (s.width - w) / 2, y, words, ink, room);
-  };
-  line(kLarge, c.agent, s.height * 8 / 410, lane);
-  line(kSign, c.headline, s.height * 36 / 410, rgb565(232, 242, 250));
+  raster.fade = c.sceneMs < whole ? part(c.sceneMs) * c.shows / 4096 : c.shows;
+  if (pressedItem() == Face::kPressCard) raster.fade = raster.fade * kPressedDim / 255;
+  if (!c.headless) paintCardHead(raster, c.agent, nullptr, c.headline, lane);
 }
 
 }  // namespace render::gel

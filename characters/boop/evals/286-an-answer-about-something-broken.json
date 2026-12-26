@@ -1,0 +1,17 @@
+{
+  "name": "An answer about something broken is a good answer",
+  "area": "finishes",
+  "case": "You ask Claude questions, and what it tells you is that things don't work: one from its head, one after a look at the code. There was nothing to finish: a small nod, a tilt or nothing, with no failure and no low mood.",
+  "always": true,
+  "why": "TranscriptView.messageRead: what says it's not done, in a turn that made nothing, only answers (MomentRule.answers)",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "does the app work offline?"},
+    {"event": "turn finished", "at": "20s", "message": "No, it doesn't work offline. The service worker only caches images.", "expect": {"move": "nod|fuller nod|relieved nod|none", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "5m", "prompt": "why is ci red?"},
+    {"event": "command", "at": "5m10s", "topic": "inspect"},
+    {"event": "command", "at": "6m10s", "topic": "inspect"},
+    {"event": "command", "at": "7m10s", "topic": "inspect"},
+    {"event": "command", "at": "8m10s", "topic": "inspect"},
+    {"event": "turn finished", "at": "9m", "message": "The build is still broken on main: the snapshot has last year in it.", "expect": {"move": "tilt|nod|fuller nod|relieved nod|none", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}}
+  ]
+}

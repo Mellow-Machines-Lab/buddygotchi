@@ -134,7 +134,7 @@ final class DaysTests: XCTestCase {
         XCTAssertEqual(moments(core.grew([.level(15)], at: now)).map(\.mood), ["proud"], "no level is a bigger one")
         let ring = moments(core.grew([.ringClosed], at: now))
         XCTAssertEqual(ring.map(\.gold), ["100 XP today"])
-        XCTAssertEqual(ring.map(\.mark), ["ring"])
+        XCTAssertEqual(ring.map(\.mark?.rawValue), ["ring"])
         XCTAssertEqual(ring.map(\.sign), [nil])
         XCTAssertEqual(Core.ringSign(daysInARow: 1), "100 XP today", "no days in a row to tell")
         XCTAssertEqual(Core.ringSign(daysInARow: 12), "100 XP today, day 12")
@@ -167,7 +167,7 @@ final class DaysTests: XCTestCase {
                        "\(creature) reached level 13. Today's ring is full: \(creature)'s done for the day.")
         XCTAssertEqual(BoopDevice.play(Moment(mood: "proud")), .ifFree)
         var gold = Moment(mood: "proud")
-        gold.gold = "level 2!"
+        gold.reflex?.gold = "level 2!"
         XCTAssertEqual(BoopDevice.play(gold), .next, "a level alone too")
     }
 

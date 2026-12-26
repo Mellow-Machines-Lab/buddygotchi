@@ -1,6 +1,25 @@
-// Desktop notification band. The host owns the calendar and the deadline.
+// The Windows companion's notification band (simulator/windows): on the Mac
+// Boop acts each alert out, as on a board. The host owns the calendar and the deadline.
 // Only the opaque token goes back. Neither string enters a board message.
-import { fit } from './crew.js';
+
+// Only the page knows the actual glyph widths. Keep a joined emoji, a
+// character with its marks, or a Hangul syllable intact at a cut.
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+function prefix(text, width, measure) {
+  let part = '';
+  for (const { segment } of graphemes.segment(text)) {
+    if (measure(part + segment) > width) break;
+    part += segment;
+  }
+  return part;
+}
+
+export function fit(name, width, measure, suffix = '') {
+  if (measure(name + suffix) <= width) return name + suffix;
+  const tail = '…' + suffix;
+  return prefix(name, width - measure(tail), measure).trimEnd() + tail;
+}
 
 const styles = {
   meeting:    { ink:'#99dcff' },
@@ -234,9 +253,9 @@ export class AgendaSign {
       return null;
     }
     cue.when = now;
-    // Let a work line or short board sound finish. Only a completely unplayed
+    // Let a short board sound finish. Only a completely unplayed
     // notification may wait, and only while its sign is still on screen.
-    if (foreground || this.crew.voices?.playing?.length) {
+    if (foreground) {
       if (cue.at) this.cue = null;
       return null;
     }

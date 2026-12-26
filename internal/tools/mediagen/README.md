@@ -7,7 +7,7 @@ again when the face, the popover or a command's output changes:
 | --- | --- | --- |
 | `boop` | `documentation/media/boop.gif` | the native simulator, the firmware's own drawing on the Mac: napping, working, needs you, tests, a big finish |
 | `moods` | `documentation/media/moods.gif` | the native simulator: a reaction in eight of the moods |
-| `popover` | `documentation/media/popover-light.png`, `popover-dark.png` | `Boop --snapshots`: the working and needs-you panes side by side |
+| `popover` | `documentation/media/popover-light.png`, `popover-dark.png` | `Boop --snapshots`: an agent that needs you, and Boop's own page, side by side |
 | `watch` | `agent-hooks/media/watch.gif` | `agent-hooks/Examples/watch.sh`, on hooks from two made-up sessions sent through the real `agent-hook`, in a throwaway home |
 | `beacon` | `mellowharness/media/beacon.gif` | `beacon listen`, with three builds sent by `mellowharness-emit` |
 
@@ -17,7 +17,7 @@ internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py             
 internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py boop watch   # just these
 ```
 
-The face's pictures are drawn with the pack in use, its name in the
+The face's pictures are drawn with the character pack, its name in the
 captions, on its own face; `--out DIR` puts them and the popover's in
 `DIR` in place of `documentation/media/`. Each character's repository
 makes its README's pictures this way (its `make media`):

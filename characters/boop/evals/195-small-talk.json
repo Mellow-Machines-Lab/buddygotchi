@@ -1,5 +1,6 @@
 {
   "name": "Small talk: the feelings say it or keep it",
+  "area": "days",
   "case": "A quiet afternoon. The person puts on a video, the first today: at the next idle check-in Boop holds up a line about the show. Then an agent works, and the person opens something social, then a game, each the first today: at the working check-ins the feelings keep both to themselves, and Boop holds up nothing about them. A kept one is gone: once the turn ends, the idle check-in says nothing of them. It turns hot out while the agent still works: that's more than small talk, so Boop says it anyway.",
   "why": "Noticings: a first is small talk (a small signal's plain pattern), and the feelings alone say it or keep it (Feelings.speaks, rolled by the event, so the run is the same every time; no brain answer stands in). A kept one isn't held back, so the check-in after it holds nothing back and the first is stale from then on. Hot out is a medium signal: noticed as the rest are, never weighed.",
   "steps": [
@@ -118,7 +119,7 @@
       "event": "wait",
       "at": "1h12m",
       "expect": {
-        "sign": "hot one today|33 degrees outside. stay cozy"
+        "sign": "hot one today"
       }
     },
     {

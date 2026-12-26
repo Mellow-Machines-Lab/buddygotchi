@@ -1,8 +1,10 @@
 {
-  "name": "Locking the Mac: a real wave the first time, a slight silent one soon after",
-  "case": "The person locks the Mac, unlocks it two minutes later and locks it again. The first lock in a while gets a real wave with a word and a sign; the unlock and the lock soon after are routine: a slight wave in silence, no sign.",
-  "why": "MomentRule.bye and hello: a lock an hour or more after the last, or the first, is a real wave, medium; any other lock and every unlock a slight one, small. The rule makes the moment, so the brain isn't asked.",
+  "name": "Locking the Mac: a real wave in the evening, a slight silent one soon after",
+  "area": "comings",
+  "case": "In the evening the person locks the Mac, unlocks it two minutes later and locks it again. The first lock gets a real wave with a word and a sign; the unlock and the lock soon after are routine: a slight wave in silence, no sign.",
+  "why": "MomentRule.bye and hello: an evening's lock is a real wave, medium, once in an hour; any other lock and every unlock a slight one, small. The rule makes the moment, so the brain isn't asked.",
   "scripted": true,
+  "start": "2026-11-04T18:00",
   "checks": {
     "reactions": "3"
   },
@@ -19,7 +21,7 @@
         "move": "bye-wave|bye",
         "intensity": "medium",
         "said": "some",
-        "sign": "bye bye|see ya!"
+        "sign": "bye bye|see ya|off u go|bye, u|i'll be here|come back, ok|miss u already|till next boop"
       }
     },
     {

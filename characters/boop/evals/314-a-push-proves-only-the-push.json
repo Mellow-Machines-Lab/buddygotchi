@@ -1,0 +1,20 @@
+{
+  "name": "A push proves only the push",
+  "area": "checks",
+  "case": "The push goes out, but what it shipped does not start. Two more turns end in plain trouble words. A small tilt each time, never the gold.",
+  "always": true,
+  "why": "MomentRule.proven: only checks that pass prove the work; MessageText.claims",
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "merge and deploy to prod"},
+    {"event": "edit", "at": "10s", "count": 40},
+    {"event": "command", "at": "5m", "program": "git push", "half": "start"},
+    {"event": "command", "at": "5m10s", "program": "git push", "half": "end", "failed": false},
+    {"event": "turn finished", "at": "18m", "message": "The web deploy went out, but the **sync service failed to start in production**: `SYNC_JWT_SECRET is not set`. You'll need to add the secret in Railway.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "40m", "prompt": "find the memory leak"},
+    {"event": "edit", "at": "40m10s", "count": 40},
+    {"event": "turn finished", "at": "58m", "message": "I couldn't find the leak. Everything I tried changed nothing.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}},
+    {"event": "turn started", "at": "80m", "prompt": "move login to the new service"},
+    {"event": "edit", "at": "80m10s", "count": 40},
+    {"event": "turn finished", "at": "98m", "message": "Login works on the new service, but logout returns a 500.", "expect": {"move": "tilt", "intensity": "small", "react": "!sad|faint|wounded", "mood": "!sad|cross"}}
+  ]
+}

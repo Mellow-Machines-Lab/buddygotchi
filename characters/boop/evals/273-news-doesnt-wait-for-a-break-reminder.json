@@ -1,0 +1,16 @@
+{
+  "name": "The news doesn't wait for a break reminder",
+  "area": "days",
+  "case": "The person has been at the Mac for over an hour, and Boop says so at a quiet moment. A few minutes later it starts to rain, and Boop says that too.",
+  "why": "NoticingRules: `long` and `longer` are break reminders (`Pattern.reminds`), one a Boop day, and they start no `everyMs` for the news.",
+  "scripted": true,
+  "here": true,
+  "start": "2026-11-04T10:00",
+  "checks": {"signs_seen": "an hour straight. break with me?|that's an hour. stretch?|you haven't moved in an hour|wiggle your toes. i'll wait|up, up. your chair needs a break|one little stretch? for me?"},
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "signal", "at": "1m", "name": "stretch", "phase": "start"},
+    {"event": "wait", "at": "1h15m"},
+    {"event": "signal", "at": "1h16m", "name": "rain", "phase": "start", "expect": {"sign": "some"}}
+  ]
+}

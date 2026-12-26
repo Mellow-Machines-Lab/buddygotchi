@@ -191,7 +191,7 @@ class StubFace : public render::Face {
 
   // A finish's design for the outcome asked for; else the variation asked
   // for, if it has it, else one it didn't play last.
-  uint8_t pick(SceneState s, Mood mood, int wanted, Outcome o, linkkit::Rng& rng, int, int) const override {
+  uint8_t pick(SceneState s, Mood mood, int wanted, Outcome o, linkkit::Rng& rng, int) const override {
     if (s == SceneState::kTaskComplete && o != Outcome::kNone) return o == Outcome::kFailure ? 1 : 0;
     const int n = variants(mood, s);
     if (wanted >= 1 && wanted <= n) return uint8_t(wanted - 1);

@@ -4,9 +4,9 @@ import MellowHarness
 /// Boop's own beat at an idle check-in: the one thing it may hold up
 /// there. Code deals it: of the three kinds, the first in `Kind`'s order
 /// that has something due, under one cap. Only while Boop may start
-/// something of its own (`Core.mayBeOwnBeat`); dozed off, nothing. The brain is
+/// something of its own (`Core.mayBeOwnBeat`) and you're on no call; dozed off, nothing. The brain is
 /// only asked whether to hold it up, or nothing
-/// (`MomentOutput.questions`). A remembered line goes on the low sign.
+/// (`Decision.sign`). A remembered line goes on the low sign.
 ///
 /// In a long working stretch a working check-in may deal one too, under
 /// the same cap and in the same order, but no musing (`atWork`): the
@@ -19,7 +19,7 @@ public enum IdleBeat {
     /// | --- | --- | --- | --- |
     /// | waiting | The notice that an agent has sat idle a while | a Boop day for each agent | yes |
     /// | remembered | A remembered line (`Memory.Felt`) | 14 days for each line | no |
-    /// | musing | An `[idle]` line of `signs.md` | not the sign shown last | no |
+    /// | musing | An `[idle]` line of `sign-lines/everyday.md` | until half of those that fit had their turn (`Signs.musings`) | no |
     public enum Kind: String, CaseIterable, Sendable {
         case waiting, remembered, musing
 
@@ -31,13 +31,15 @@ public enum IdleBeat {
         var atWork: Bool { self != .musing }
     }
 
-    /// What's due: its kind, the signs for it (a musing's are a few to
-    /// choose among; any other shows one), and what its kind carries.
+    /// What's due: its kind, the signs for it, a few to choose among
+    /// where the pack has them, and what its kind carries.
     public struct Candidate {
         public var kind: Kind
         public var signs: [String]
         public var notice: Notices.Notice?
         public var remembered: Memory.Felt?
+        /// Its signs call you (`missed`), after hours with no touch or word.
+        public var reaches = false
 
         public init(_ kind: Kind, signs: [String], notice: Notices.Notice? = nil, remembered: Memory.Felt? = nil) {
             self.kind = kind
@@ -47,14 +49,32 @@ public enum IdleBeat {
         }
     }
 
-    /// The one cap: at most one idle beat an hour, and this many a Boop day.
-    public static let everyMs: Int64 = 60 * 60_000
-    public static let perDay = 4
-    /// The most musings offered to choose among.
-    public static let musingsOffered = 3
+    /// The one cap: how far apart idle beats are, and the most a Boop day.
+    /// Far enough apart that a long day alone still has one in the evening,
+    /// near enough that a thread's hour of news (`Notices.waitingMs`) isn't missed.
+    public static let everyMs: Int64 = 75 * 60_000
+    public static let perDay = 8
+    /// The most signs offered to choose among.
+    public static let mostOffered = 5
 
     /// The fact a Moment's record carries when it showed an idle beat: its kind.
     public static let fact = "beat"
+
+    /// Left alone, Boop keeps itself busy and tries for you only now and
+    /// then: a sign that calls you (an `[idle missed]` line, once you've
+    /// given it no touch or word for `missedMs`), a whim that looks for you
+    /// (`Whims.Whim.looks`) or the ask for a pet. One of them in
+    /// `reachEveryMs`, by the pack's `[ask look reached]` and
+    /// `[ask quiet reached]` (`Manners`).
+    public static let missedMs: Int64 = 2 * 60 * 60_000
+    public static let reachEveryMs: Int64 = 2 * 60 * 60_000
+    /// The fact of a Moment that tried.
+    public static let reachFact = "reach"
+
+    /// Whether Boop tried for you within `reachEveryMs` of `at`.
+    public static func reached(_ log: LogView, at: Int64) -> Bool {
+        log.lastDid(MomentOutput.outputName) { $0["ok"]?.bool == true && $0[reachFact]?.bool == true }.map { at - $0.at < reachEveryMs } ?? false
+    }
 
     /// When each idle beat in `log` was shown.
     public static func shownAt(_ log: LogView) -> [Int64] {
@@ -87,11 +107,10 @@ public enum IdleBeat {
     /// `stretchMs` (from the working stretch's start), at least
     /// `workStretchMs`; Boop may start something of its own (`mayStart`:
     /// you're at the Mac, nothing needs you, not listening, awake, and no
-    /// Moment started or ended in the last `afterMomentMs`); not Quiet,
-    /// not on a call.
-    public static func atWork(stretchMs: Int64?, mayStart: Bool, quiet: Bool, onCall: Bool) -> Bool {
+    /// Moment started or ended in the last `afterMomentMs`); not Quiet.
+    public static func atWork(stretchMs: Int64?, mayStart: Bool, quiet: Bool) -> Bool {
         guard let stretchMs, stretchMs >= workStretchMs else { return false }
-        return mayStart && !quiet && !onCall
+        return mayStart && !quiet
     }
 
     /// Every candidate `offer` has, whatever the order and the cap: for a

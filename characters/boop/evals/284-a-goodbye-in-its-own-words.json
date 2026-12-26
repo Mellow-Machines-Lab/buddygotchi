@@ -1,0 +1,12 @@
+{
+  "name": "A bye gets a goodbye sign",
+  "area": "comings",
+  "case": "The person says bye in the afternoon, with nothing at work. Boop waves and holds up one of its goodbyes.",
+  "why": "sign-lines/replies.md: [bye].",
+  "start": "2026-11-04T15:00",
+  "here": true,
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "5m", "words": "bye boop", "expect": {"move": "bye", "sign": "bye|see ya|off u go|i'll be here|come back, ok|miss u already|till next boop"}}
+  ]
+}

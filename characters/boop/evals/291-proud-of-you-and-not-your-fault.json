@@ -1,0 +1,17 @@
+{
+  "name": "Proud of you, and never your fault",
+  "area": "talk",
+  "case": "You ask Boop for a kind word. It is proud of you on any day it isn't cross, and nothing is ever your fault.",
+  "why": "words.md: [mood ...] are you proud names every mood but cross, and \"is it my fault\" is a [no]",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "are you proud of me?", "expect": {"move": "yes"}},
+    {"event": "turn started", "at": "2m", "prompt": "Fix the login tests"},
+    {"event": "command", "at": "3m", "topic": "tests", "failed": true},
+    {"event": "turn failed", "at": "6m"},
+    {"event": "said", "at": "7m", "words": "is it my fault?", "expect": {"move": "no"}},
+    {"event": "said", "at": "8m", "words": "are you proud of us?", "expect": {"move": "no", "mood": "cross"}},
+    {"event": "said", "at": "30m", "words": "you're stupid and useless", "expect": {"move": "ouch", "mood": "sad"}},
+    {"event": "said", "at": "31m", "words": "are you still proud of me?", "expect": {"move": "yes"}}
+  ]
+}

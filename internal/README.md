@@ -8,10 +8,9 @@ everything here is for agents, tests and CI, starting from
 
 Everything in the repo that doesn't ship. What ships is in `app/` (the Mac
 app and its library, BoopKit), `firmware/` (the board's firmware, its
-generated assets and the scripts that build it, the Mac's mirror of the
-board among them, built into the character pack's `mac/mirror/`), and three packages of
+generated assets and the scripts that build it), and three packages of
 their own, each with its own tests beside its code
-([the wiki](../documentation/wiki.html#shape)): `agent-hooks/` (the hook client
+([the architecture](../documentation/architecture.md#shape)): `agent-hooks/` (the hook client
 and its library), `mellowharness/` (the brain's harness, `mellowharness-emit` and
 its example, Beacon) and `linkkit/` (the device link: its Swift host and
 the C++ device library the firmware builds). This folder has Boop's
@@ -19,20 +18,21 @@ tests, evals, dev tools and skills.
 
 | Path | What it is |
 | --- | --- |
-| `app/Boop/` | `Headless.swift` and `Snapshots.swift`: the sources of `Boop --headless` and `Boop --snapshots`, which are compiled into the shipped `Boop` target |
+| `app/Boop/` | `Headless.swift`, `Snapshots.swift` and `Walk.swift`: the sources of `Boop --headless`, `Boop --snapshots` and `Boop --walk`, which are compiled into the shipped `Boop` target |
 | `app/BoopDevKit/` | A library for `boopdev` and the tests: the harness evals (`Eval/`, [EVALS.md](EVALS.md)) and the character pack check (`PackCheck.swift`, `boopdev check`) |
 | `app/BoopDev/` | `boopdev`, the developer CLI ([VERIFICATION.md](VERIFICATION.md) §2) |
 | `app/Tests/` | Boop's Swift unit tests (`BoopTests`) and their fixtures. The packages' tests are in each package, under `swift test` (`agent-hooks/Tests/`, `mellowharness/Tests/`, `linkkit/Tests/`); the hook fixtures are agent-hooks' (`agent-hooks/Tests/AgentHooksTests/Fixtures/`), and only the pipeline check's are here (`Fixtures/hooks/e2e/`) |
 | `app/TestSupport/XCTestShim/` | A stand-in XCTest for Command Line Tools, which has none |
 | `app/tools/` | `gen-test-runner.py`, which writes the tests' `main` for the shim (`make -C internal build` runs it) |
 | `firmware/test/` | The engine's firmware unit tests. The simulator scenarios and their golden pictures are Boop's pack's (`characters/boop/tests/scenarios-gel/`, `golden-gel/`). LinkKit's device library tests in its own project (`linkkit/device/test/`) |
-| `firmware/voice_file.h` | The voice file read from the chosen character pack's `voice/voice.bin`, for the firmware's tests, which have no SD card |
+| `firmware/voice_file.h` | The voice file read from the character pack's `voice/voice.bin`, for the firmware's tests, which have no SD card |
 | `firmware/bench/` | The gel's frame-time bench (`bench.sh`): `boopctl perf --scenes`' scenes in the simulator's board on the Mac, each stage's time a frame, to compare a change with the build before ([VERIFICATION.md](VERIFICATION.md) L2) |
 | `firmware/stub_face.h` | A small face for the engine's firmware tests (`testface::StubFace`): plain tables for its designs' timing and a bank of two clips, so the tests test the engine and not a pack's art |
 | `firmware/wrapped_face.h` | The stub face with what the engine's tests need on top: the context it was last given, an agents' drawer as the gel's works, and with a flag a face that draws natively or one that draws invites, so the device's rules are tested whatever the pack |
-| `tools/` | `dev.sh` (the root `make dev`: the debug app on its own folder; with `TOOLS=1` the Character Studio and the dashboard beside it), `appicon` (draws the app's placeholder icon, `app/Boop/AppIcon.icns`, until a designed one replaces it), `boopctl` (the board over USB, the simulator and the Mac's mirror of the board checked against it, the live dashboard, and a day's summary from the debug logs), `fontgen` (the device's fonts), `mediagen` (the READMEs' GIFs and the popover's picture, each from a real run, into `documentation/media/`, the packages' `media/` and a character repository's) and the `webcam/` recorder |
-| `characters/` | The tests of `characters/charactergen.py` (`make -C internal tools-test`, and CI): the studio lists the board's states, each once; every pack here passes the studio's rules; those rules on small made-up packs (a studio entry is optional, states match the board's, declared files exist, a preview wears only the pack's moods, and the data's paths are from the page); a pack's rig/ (every pack here clean, a bad edit failing with its file and key, the tables written as its files say); the studio's data, a board for each face among it, which a pack's own entry for it adds to; the gaps `--check` prints; and `--stage` takes the chosen pack's own files only, with the two headers it makes |
-| `skills/` | `doctor`, `release`, `test-pass` (a run of [TESTPASS.md](TESTPASS.md), testing only), `nightly` (test, fix and test again, in rounds) and `webcam-verify`, linked from `.claude/skills/` and `.codex/skills/` |
+| `tools/` | `dev.sh` (the root `make dev`: the debug app on its own folder, opened as Boop Dev.app, which `dev-app.sh` puts together and `dev-cert.sh`'s certificate signs; with `TOOLS=1` the Character Studio and the dashboard beside it), `appicon` (draws the app's placeholder icon, `app/Boop/AppIcon.icns`, until a designed one replaces it), `net/` (teaches Boop's feelings from the pack's words, [README](tools/net/README.md)), `boopctl` (the board over USB, the simulator and the Mac's mirror of the board checked against it, the live dashboard, and a day's summary from the debug logs), `behaviour.py` (what Boop does in every eval scenario, against its recording, [EVALS.md](EVALS.md) §6), `fontgen` (the device's fonts), `mediagen` (the READMEs' GIFs and the popover's picture, each from a real run, into `documentation/media/`, the packages' `media/` and a character repository's) and the `webcam/` recorder |
+| `tools/tests/` | The docs' tests: links, code names, and that the guides' pages are fresh; and the `tune` skill's tool on a made-up day |
+| `characters/` | The tests of `characters/charactergen.py` (`make -C internal tools-test`, and CI): the studio lists the board's states, each once; Boop's pack passes the studio's rules; those rules on small made-up packs (a studio entry is optional, states match the board's, declared files exist, a preview wears only the pack's moods, and the data's paths are from the page); a pack's rig/ (Boop's clean, a bad edit failing with its file and key, the tables written as its files say); the studio's data, a board for each face among it, which a pack's own entry for it adds to; the gaps `--check` prints; and `--stage` takes the pack's own files only, with the two headers it makes |
+| `skills/` | `doctor`, `release`, `test-pass` (a run of [TESTPASS.md](TESTPASS.md), testing only), `nightly` (test, fix and test again, in rounds), `tune` (a day of real use read for what Boop got wrong, with fixes for the owner to accept; its `tune.py` and `play.py` are beside it) and `webcam-verify`, linked from `.claude/skills/` and `.codex/skills/` |
 | `world/` | The world's server, which every buddy that joins the world talks to: a Hono app for Vercel Functions on Postgres, with its tests on PGlite and the wire's fixtures, which the Mac's tests share ([world/README.md](world/README.md)). It's TypeScript, with its own `npm test`, and nothing else here depends on it |
 
 ## How it's wired
@@ -70,11 +70,10 @@ tests, evals, dev tools and skills.
 - **Firmware.** `firmware/platformio.ini` points its `test_dir` at
   `../.character-build/firmware-test`, which `characters/charactergen.py
   --stage` fills with links to the suites here (`firmware/test/test_*`)
-  and the chosen pack's own (`tests/firmware/test_*`). The
+  and the pack's own (`tests/firmware/test_*`). The
   `native` env's `build_src_filter` adds the hosted board,
-  `firmware/src/board/hosted/`, which the Mac's mirror of the board runs
-  too (`[hosted]`, which `firmware/tools/wasm.sh` reads for the
-  WebAssembly builds), and the simulator's core on it, `simulator/core/`
+  `firmware/src/board/hosted/` (`[hosted]`, which
+  `firmware/tools/wasm.sh` reads for the WebAssembly build), and the simulator's core on it, `simulator/core/`
   (the filter is relative to `firmware/src/`). Both envs link LinkKit's
   device library, `linkkit/device/`, through `lib_deps`
   (`symlink://../linkkit/device`), so the tests and the simulator run the

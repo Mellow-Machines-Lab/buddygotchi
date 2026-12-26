@@ -77,6 +77,7 @@ enum class Gesture : uint8_t {
   kPeekaboo,
   kCount
 };
+bool gestureFromName(const char* name, Gesture& g);
 const char* gestureName(Gesture g);  // "handoff", "stroke", ...
 
 // The host fact a variation is for, when it's for one: task_complete's
@@ -101,20 +102,12 @@ const char* attnKindName(AttnKind k);         // the wire's name; null for kNone
 enum class Chat : uint8_t { kNone, kLean, kWondering, kWaiting, kBored };
 Chat chatFromName(const char* name);  // "chat_lean" … "chat_bored"; kNone otherwise
 const char* chatName(Chat c);         // the wire's name; null for kNone
-// The tier the turn a finish is for reached (its `turn`), as the tags count
-// them (render/tags.h): 0 short of the first, then 1 to kTurnTiers for tier1
-// to tier5 (the Mac sends up to 3); kNoTurn when the Mac doesn't say.
-constexpr int kNoTurn = -1, kTurnTiers = 5;
 
 struct SceneShow {
   Mood mood = kStartupMood;
   SceneState state = SceneState::kIdle;
   uint8_t variant = 0;  // from 0; one out of range draws the first
   uint32_t t = 0;       // ms since the scene started
-  // A blink, or the blink that hides a change of design: the first pack's
-  // closed eyes instead of its open ones, and a flip-book's own blink step
-  // in place of the step showing.
-  bool eyesShut = false;
   bool mouthOpen = false;  // talking: a small "o" on the mouth, instead of it
   int16_t dy = 0;          // the face pressed down
 };

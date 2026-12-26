@@ -34,7 +34,7 @@ final class SignTests: XCTestCase {
 
     /// Pins `Signs.maxYourWords`: at most three of the six are your words,
     /// so a named or frustrated prompt with two or three phrases still
-    /// gets its tagged captions, as the pack's signs.md fills them.
+    /// gets its tagged captions, as the pack's sign-lines/everyday.md fills them.
     func testYourWordsLeaveRoomForTaggedCaptions() {
         let pack = TaggedLine.parse("""
             - [frustrated] {words} :(
@@ -68,7 +68,37 @@ final class SignTests: XCTestCase {
         let deploy = PromptReading(length: .words, kind: .deploy)
         XCTAssertEqual(Signs.offered(lines, reading: deploy, calendar: ["friday", "day"]), ["on a FRIDAY?", "plain caption"])
         XCTAssertEqual(Signs.offered(lines, reading: deploy, calendar: ["day"]), ["plain caption"])
-        XCTAssertEqual(Signs.offered([], reading: deploy, calendar: []), [], "a pack with no signs.md holds up none")
+        XCTAssertEqual(Signs.offered([], reading: deploy, calendar: []), [], "a pack with no sign-lines/everyday.md holds up none")
+    }
+
+    /// On a special day's hello the pack's `[special]` lines say what Boop
+    /// may hold up, by its mood: Boop's own let the day go by in a low one,
+    /// and a pack with other lines does otherwise, with no code of its own.
+    func testTheLinesSayHowASpecialDayIsGreeted() throws {
+        let poke = Event(at: 0, source: .device, type: .poke, specificType: "input"), log = Transcript.log().view(now: 0)
+        func held(_ mood: String, _ signs: [TaggedLine]) -> String? {
+            var sent: Moment?
+            let facts: [String: JSONValue] = [TranscriptView.firstTodayFact: true, TranscriptView.daySignFact: "happy holidays!"]
+            let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false }, signs: signs,
+                                     line: { _ in Line("", facts: facts) }, moodID: { _ in mood })
+            var answers: Answers = [MomentOutput.emotionKey: Answer(choice: "curious")]
+            // The rules take any line offered: "none" is there for a model.
+            if let q = react.questions(now: poke, log: log).first(where: { $0.key == Signs.questionKey }) {
+                XCTAssertEqual(q.options.first?.name, "none")
+                answers[Signs.questionKey] = Answer(choice: q.options[1].name)
+            }
+            _ = react.run(answers, now: poke, log: log)
+            XCTAssertEqual(sent?.greeting, true, "\(mood): still the day's hello")
+            return sent?.sign
+        }
+        let own = try Steering(directory: CharacterPackTests.repo.appendingPathComponent("characters/boop/steering")).signs
+        for mood in ["calm", "happy", "proud", "focused"] { XCTAssertEqual(held(mood, own), "happy holidays!", mood) }
+        for mood in ["sad", "cross", "lonely"] {
+            XCTAssertNil(held(mood, own), mood)
+            XCTAssertEqual(held(mood, TaggedLine.parse("- [special] {day}")), "happy holidays!", "no low line: the plain one")
+            XCTAssertEqual(held(mood, TaggedLine.parse("- [special] {day}\n- [special low] oh. today.")), "oh. today.")
+        }
+        XCTAssertNil(held("calm", []), "a pack with no line for it")
     }
 
     /// Only a prompt's reading gets the sign question, and the sign the brain
@@ -95,7 +125,7 @@ final class SignTests: XCTestCase {
         XCTAssertNil(queued.last?.sign, "only an offered caption")
     }
 
-    /// Every caption in Boop's signs.md fits a sign once filled in
+    /// Every caption in Boop's sign-lines/everyday.md fits a sign once filled in
     /// with a short phrase, in the board's fonts (printable ASCII), and
     /// its tags are ones a reading or the calendar can have: the calendar
     /// signs hear is `Core.calendar`, never the board's or the tiers' tags,
@@ -104,44 +134,47 @@ final class SignTests: XCTestCase {
         let pack = "boop"
         var tags: [String] = PromptReading.Kind.allCases.map(\.rawValue)
         tags += PromptReading.Tone.allCases.map(\.rawValue)
-        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "world", "notice"]
+        tags += PromptReading.Length.allCases.map(\.rawValue) + ["named", "idle", "quiet", "busy", "world", "notice", "special"] + MomentOutput.momentTags
         tags += Notices.Kind.allCases.map(\.rawValue) + World.GestureKind.allCases.map(\.rawValue)
-        tags += ["invite"] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
+        tags += ["invite", "asked", Signs.missedTag] + Skit.Invite.Touch.allCases.map(\.rawValue) + ["remark"]
         tags += Remarks.all + Days.calendarTags
         let known = Set(tags)
-        let file = CharacterPackTests.repo.appendingPathComponent("characters/\(pack)/steering/signs.md")
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/\(pack)/steering/sign-lines/everyday.md")
         let signs = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertGreaterThan(signs.count, 10, pack)
         // Boop's asides (`[aside …]`) and noticings (`[noticing …]`) are held
-        // low, up to 40: `AsidesTests` and `NoticingsTests` check them.
-        for line in signs where line.tags.first != "aside" && line.tags.first != Noticings.fact {
+        // low, up to 40: `AsidesTests` and `NoticingsTests` check them. So is
+        // the `[lost]` line, which `Signs.lost` gives only if it fits.
+        XCTAssertNotNil(Signs.lost(signs), "your words with no answer are told so")
+        XCTAssertNil(Signs.lost([TaggedLine(tags: ["lost"], text: String(repeating: "x", count: LiveLines.asked + 1))]))
+        for line in signs where !["aside", "lost", NoticingRules.fact].contains(line.tags.first) {
             let filled = line.text.replacingOccurrences(of: "{words}", with: "ok").replacingOccurrences(of: "{WORDS}", with: "OK")
-                .replacingOccurrences(of: "{turns}", with: "12").replacingOccurrences(of: "{thread}", with: "api")
-                .replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")
+                .replacingOccurrences(of: "{day}", with: "happy valentine's").replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")
             XCTAssertLessThanOrEqual(filled.count, Signs.maxLength, "\(pack): \(line.text)")
             XCTAssertTrue(filled.unicodeScalars.allSatisfy { (32...126).contains($0.value) }, "\(pack): \(line.text)")
             XCTAssertTrue(Set(line.tags).isSubset(of: known), "\(pack): \(line.tags)")
         }
     }
 
-    /// Pins `Signs.maxPhrase`: every line of Boop's `replies.md` fits a
+    /// Pins `Signs.maxPhrase`: every line of Boop's `sign-lines/replies.md` fits a
     /// sign in the board's fonts once filled with the longest phrase of
     /// what you said, its first tag a reply (not `status`, which holds up
-    /// the agents' facts; `dunno` too, a huh at a question), any more the
-    /// calendar's or the moment's.
+    /// the agents' facts; `dunno` and `listen` too, which a huh plays as), any
+    /// more the calendar's, the moment's or a tag of `words.md`'s.
     func testThePacksRepliesFit() throws {
-        let replies = Set(MomentOutput.replies.map(\.name)).subtracting(["status"]).union(["dunno"])
-        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/replies.md")
+        let replies = Set(MomentOutput.replies.map(\.name)).subtracting(["status"]).union(["dunno", "listen"])
+        let file = CharacterPackTests.repo.appendingPathComponent("characters/boop/steering/sign-lines/replies.md")
         let lines = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertEqual(Set(lines.compactMap(\.tags.first)), replies, "a line or more for every reply")
         XCTAssertEqual(Signs.maxPhrase, 12)
+        let known = CharacterPack.active.saidWords.tags.union(Days.calendarTags + MomentOutput.momentTags)
         let longest = String(repeating: "x", count: Signs.maxPhrase)
         for line in lines {
             let filled = line.text.replacingOccurrences(of: "{words}", with: longest).replacingOccurrences(of: "{turns}", with: "123")
             XCTAssertLessThanOrEqual(filled.count, Signs.maxLength, line.text)
             XCTAssertNotNil(Signs.drawn(filled), line.text)
             XCTAssertFalse(filled.contains("{"), "only {words} and {turns}: \(line.text)")
-            XCTAssertTrue(Set(line.tags.dropFirst()).isSubset(of: Days.calendarTags + MomentOutput.momentTags), "\(line.tags)")
+            XCTAssertTrue(Set(line.tags.dropFirst()).isSubset(of: known), "\(line.tags)")
         }
     }
 

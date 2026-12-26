@@ -1,0 +1,12 @@
+{
+  "name": "A calm Boop greets a holiday once",
+  "area": "days",
+  "case": "It is December 24 and Boop is calm. The person pokes it for the first time that day, and it holds up a sign for the holiday. The next poke is only a poke.",
+  "why": "steering/sign-lines/everyday.md: the [special] lines say what Boop holds up on a special day, and the low one has no words",
+  "start": "2026-12-24T14:00",
+  "mood": "calm",
+  "steps": [
+    {"event": "poke", "at": "0s", "expect": {"sign": "happy holidays!"}},
+    {"event": "poke", "at": "2m", "expect": {"sign": "none"}}
+  ]
+}

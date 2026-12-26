@@ -2,8 +2,8 @@
 // every timing checked to the millisecond.
 #include <unity.h>
 
-#include "voice_file.h"  // internal/firmware/
-#include "stub_face.h"  // internal/firmware/
+#include "voice_file.h"    // internal/firmware/
+#include "stub_face.h"     // internal/firmware/
 #include "wrapped_face.h"  // internal/firmware/
 
 #include <algorithm>
@@ -133,7 +133,6 @@ static void test_needs_you_alerts_once() {
   r.at(1000 + testface::loopMs(render::Mood::kHappy, SceneState::kNeedsYou) + 500);
   SceneShow first = r.b.show(r.t);
   TEST_ASSERT_TRUE(first.state == SceneState::kNeedsYou);
-  first.eyesShut = false;
   for (uint32_t t = 20000; t <= 300000; t += 10000) {
     r.at(t);
     r.state(attn());  // the same needs-you: the performance doesn't play again
@@ -209,14 +208,12 @@ static void test_answering_on_the_mac_goes_back() {
   TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
   TEST_ASSERT_TRUE(onFace(r.b, r.t));
   TEST_ASSERT_TRUE(r.b.show(r.t).state == SceneState::kWorking);
-  TEST_ASSERT_FALSE(r.b.show(r.t).eyesShut);
   TEST_ASSERT_EQUAL(0u, r.b.reactionSeq());
 }
 
 // While something needs you, no animation plays and no
 // `say` shows.
 static void test_needs_you_wins_over_reactions() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("working"));
   r.react(SceneState::kTaskComplete);
@@ -259,7 +256,6 @@ static void test_changes_mid_motion_start_the_new_design() {
       r.state(attn());
       SceneShow s = r.b.show(r.t);
       TEST_ASSERT_TRUE(s.state == SceneState::kNeedsYou);
-      TEST_ASSERT_FALSE(s.eyesShut);
       TEST_ASSERT_EQUAL_UINT32(0, s.t);
     }
   }
@@ -269,7 +265,8 @@ static void test_changes_mid_motion_start_the_new_design() {
 // after a message, when an unchanged picture is drawn again too.
 static void drawFace(Rig& r, std::vector<uint8_t>& px, bool dirty) {
   render::Canvas c{px.data()};
-  r.b.face().draw(c, nullptr, r.b.show(r.t), r.t, r.b.bubble(r.t), r.b.caption(r.t), r.b.sign(r.t), r.b.done(r.t), r.b.strip(r.t), dirty);
+  r.b.face().draw(c, nullptr, r.b.show(r.t), r.t, r.b.bubble(r.t), r.b.caption(r.t), r.b.sign(r.t), r.b.done(r.t),
+                  r.b.strip(r.t), dirty);
 }
 // A brain's reaction: a `say` with a mood, held for
 // `loops` loops of the design it's drawn in.
@@ -283,7 +280,7 @@ static ReactionIn reaction(render::Mood mood, int loops = 2) {
 // An animation from the Mac, of `loops`, in the mood `mood` if it's given
 // one (else Boop's), with a `say` when `take` names one.
 static ReactionIn animated(SceneState a, int variant = 0, const char* take = nullptr, bool expr = false,
-                         render::Mood mood = render::Mood::kHappy, int loops = 1) {
+                           render::Mood mood = render::Mood::kHappy, int loops = 1) {
   ReactionIn m;
   m.anim = a, m.variant = uint8_t(variant), m.loops = loops;
   m.said = take != nullptr, m.take = voice::takeIndex(take);
@@ -296,7 +293,6 @@ static ReactionIn animated(SceneState a, int variant = 0, const char* take = nul
 // they come round again at 49.7 days: resting, then asleep, with no old `say`
 // or press dip.
 static void test_no_app_holds_for_weeks() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("working"));
   r.at(1000);
@@ -321,7 +317,6 @@ static void test_no_app_holds_for_weeks() {
   SceneShow s = r.b.show(r.t);
   TEST_ASSERT_TRUE(s.state == SceneState::kAsleep);
   TEST_ASSERT_FALSE(s.mouthOpen);
-  TEST_ASSERT_FALSE(s.eyesShut);
   TEST_ASSERT_EQUAL_INT(0, s.dy);
   TEST_ASSERT_FALSE(r.b.strip(r.t).noApp);
   r.state(base("idle"));
@@ -354,7 +349,6 @@ static void test_push_to_talk_listens_then_waits() {
   TEST_ASSERT_EQUAL(seq, r.b.reactionSeq());  // the same reaction
   const SceneShow after = r.b.show(r.t);
   TEST_ASSERT_TRUE(after.state == held.state && after.variant == held.variant && after.t == held.t);
-  TEST_ASSERT_FALSE(after.eyesShut);  // no blend
 }
 
 // Listening holds until the reply. Another animation (a
@@ -362,7 +356,6 @@ static void test_push_to_talk_listens_then_waits() {
 // Any reaction with a `say` is the reply: it ends listening, then plays as
 // it would have, its finish and its face included.
 static void test_listening_holds_until_the_reply() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.talkOn();
@@ -467,7 +460,6 @@ static void test_listening_plays_while_something_needs_you() {
 // stop_listening (empty) ends listening and does nothing
 // else. It never ends a finish, a poke or a `say`.
 static void test_the_empty_reaction_ends_only_listening() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.react(SceneState::kListening);  // from the Mac: its own mic is on
@@ -647,7 +639,6 @@ static void test_a_cheer_plays_its_loops() {
 // take's length, and the mouth is an "o" while the take is loud (its mouth
 // frames, voice::mouthOpen), shut once it's said.
 static void test_a_take_moves_the_mouth() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   ReactionIn m;
@@ -671,7 +662,6 @@ static void test_a_take_moves_the_mouth() {
 // A `say` of two takes shows both words, speaks for both
 // and the gap between them, and moves the mouth for each.
 static void test_a_say_of_two_takes() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   ReactionIn m;
@@ -698,7 +688,6 @@ static uint32_t firstOpen(const char* id) {
 // face is showing and doesn't change it. The bubble stays for the take
 // and 1.2 s to read.
 static void test_a_say_alone_plays_over_the_face() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("working"));
   r.at(1000);
@@ -742,7 +731,6 @@ static void test_a_say_alone_plays_over_the_face() {
 // on under it. While something needs you, or with no app, it's skipped.
 static std::string ended(Rig& r);
 static void test_a_face_alone_plays_its_loops() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.at(1000);
@@ -801,7 +789,6 @@ static ReactionIn expressive(render::Mood mood, const char* take = kGo, int loop
 }
 
 static void test_an_expression_holds_its_loops() {
-  NEEDS_VOICE_PACK();
   Rig r;
   Model m = base("working");  // happy, the working design's clock from 0
   r.state(m);
@@ -845,7 +832,8 @@ static void test_an_expression_holds_its_loops() {
   // A `say` longer than its loop: the face holds as long as it plays.
   r.at(6 * loop);
   r.state(m);
-  ReactionIn in = expressive(render::Mood::kExcited, "sentence.upset.all-that__sad");  // "All that work, and it broke", 2424 ms
+  ReactionIn in =
+      expressive(render::Mood::kExcited, "sentence.upset.all-that__sad");  // "All that work, and it broke", 2424 ms
   onReaction(r.b, in, r.t);
   const uint32_t end = r.t + 2424 + Behaviour::kBubbleReadMs;
   TEST_ASSERT_TRUE(end - r.t > loopMs(render::Mood::kExcited, SceneState::kWorking));
@@ -935,7 +923,6 @@ static void test_an_expression_over_the_cheer_and_across_a_look_change() {
 }
 
 static void test_an_expression_ends_with_its_reaction() {
-  NEEDS_VOICE_PACK();
   render::Mood e;
   // A new `say` without a mood replaces the `say`, and the expression.
   Rig r;
@@ -1024,7 +1011,10 @@ static void test_a_reason_is_the_lanes_caption() {
   ReactionIn stroked = expressive(render::Mood::kAffectionate, nullptr);
   std::snprintf(stroked.reason, sizeof stroked.reason, "%s", "stroked");
   stroked.key = 1;
-  auto lane = [&] { const char* s = r.b.caption(r.t); return std::string(s ? s : "-"); };
+  auto lane = [&] {
+    const char* s = r.b.caption(r.t);
+    return std::string(s ? s : "-");
+  };
   onReaction(r.b, stroked, r.t);
   TEST_ASSERT_EQUAL_STRING("stroked", lane().c_str());
   TEST_ASSERT_NULL(r.b.bubble(r.t));  // alone, never as a bubble
@@ -1048,7 +1038,6 @@ static void test_a_reason_is_the_lanes_caption() {
 // A spoken reaction shows its words in the bubble and its reason as the
 // caption under it, both at once.
 static void test_a_spoken_reaction_shows_its_words_and_its_caption() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.at(1000);
@@ -1065,7 +1054,6 @@ static void test_a_spoken_reaction_shows_its_words_and_its_caption() {
 // lasts kSignMinMs past its words, as a face with one row for both shows the
 // bubble first.
 static void test_a_spoken_reactions_caption_outlasts_its_words() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));
   r.at(1000);
@@ -1194,20 +1182,21 @@ static void test_a_sign_shows_while_its_reaction_plays() {
   TEST_ASSERT_EQUAL_STRING("-", sign().c_str());
   TEST_ASSERT_EQUAL_STRING("2 done", ended(r).c_str());
 
-  // A short `say` (638 ms, and 1.2 s to read it) holds it 2.5 s, after
-  // its bubble has gone.
+  // After a `say` (638 ms, and 1.2 s to read it), which has the same place,
+  // once its bubble has gone, for 2.5 s.
   if (voice::takeIndex(kGo) >= 0) {
     r.at(20000);
     r.state(base("idle"));
     ReactionIn brief = holding("oops", 3);
     brief.said = true, brief.take = voice::takeIndex(kGo);
     onReaction(r.b, brief, r.t);
-    r.at(20000 + kGoMs + Behaviour::kBubbleReadMs);
+    TEST_ASSERT_EQUAL_STRING("-", sign().c_str());
+    for (int i = 0; i < 400 && sign() == "-"; ++i) r.at(r.t + 10);
     TEST_ASSERT_NULL(r.b.bubble(r.t));
+    const uint32_t up = r.t;
+    r.at(up + Behaviour::kSignMinMs - 20);
     TEST_ASSERT_EQUAL_STRING("oops", sign().c_str());
-    r.at(20000 + Behaviour::kSignMinMs - 1);
-    TEST_ASSERT_EQUAL_STRING("oops", sign().c_str());
-    r.at(20000 + Behaviour::kSignMinMs);
+    r.at(up + Behaviour::kSignMinMs + 20);
     TEST_ASSERT_EQUAL_STRING("-", sign().c_str());
   }
 
@@ -1235,7 +1224,6 @@ static void test_a_sign_shows_while_its_reaction_plays() {
 }
 
 static void test_a_waited_reaction_says_how_it_ended() {
-  NEEDS_VOICE_PACK();
   Rig r;
   r.state(base("idle"));  // the idle design's clock from 0
   r.at(1000);
@@ -1493,7 +1481,8 @@ static void test_each_look_shows_its_design_in_the_mood() {
   TEST_ASSERT_TRUE(s.state == SceneState::kTaskComplete);
   TEST_ASSERT_TRUE(s.mood == render::Mood::kProud);
   TEST_ASSERT_EQUAL_UINT32(500, s.t);
-  r.at(1000 + loopMs(render::Mood::kProud, SceneState::kTaskComplete));  // the finish is over: back to working, still proud
+  r.at(1000 +
+       loopMs(render::Mood::kProud, SceneState::kTaskComplete));  // the finish is over: back to working, still proud
   s = r.b.show(r.t);
   TEST_ASSERT_TRUE(s.state == SceneState::kWorking);
   TEST_ASSERT_TRUE(s.mood == render::Mood::kProud);
@@ -1518,7 +1507,6 @@ static void test_taps_poke_and_a_run_spams() {
   TEST_ASSERT_TRUE(s.state == SceneState::kPoked);
   TEST_ASSERT_TRUE(s.mood == render::Mood::kHappy);
   TEST_ASSERT_EQUAL_UINT32(0, s.t);
-  TEST_ASSERT_FALSE(s.eyesShut);
   uint32_t left;
   r.b.reaction(r.t, left);
   TEST_ASSERT_EQUAL_UINT32(loopMs(render::Mood::kHappy, SceneState::kPoked), left);  // once
@@ -1653,8 +1641,8 @@ static void test_a_cheer_names_whose_turn_in_the_strip() {
   in.whoThread = "fix-nav";
   onReaction(r.b, in, r.t);
   render::Strip strip = r.b.strip(r.t);
-  TEST_ASSERT_EQUAL_STRING("codex", strip.doneAgent);
-  TEST_ASSERT_EQUAL_STRING("fix-nav", strip.doneThread);
+  TEST_ASSERT_EQUAL_STRING("Codex", strip.doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Fix nav", strip.doneThread);
   TEST_ASSERT_TRUE(strip.doneOutcome == render::Outcome::kSuccess);  // the first finish is a success
   TEST_ASSERT_NULL(strip.agent);
   TEST_ASSERT_EQUAL(1, strip.busy);
@@ -1662,12 +1650,12 @@ static void test_a_cheer_names_whose_turn_in_the_strip() {
   r.b.reaction(r.t, left);
   const uint32_t end = r.t + left;
   r.at(end - 1);
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   r.at(end);
   TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
-  TEST_ASSERT_EQUAL_STRING("fix-nav", r.b.strip(r.t).doneThread);  // lingering
+  TEST_ASSERT_EQUAL_STRING("Fix nav", r.b.strip(r.t).doneThread);  // lingering
   r.at(end + Behaviour::kFinishLingerMs - 1);
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   r.at(end + Behaviour::kFinishLingerMs);
   TEST_ASSERT_NULL(r.b.strip(r.t).doneAgent);  // gone after its linger
   onReaction(r.b, in, r.t);
@@ -1678,12 +1666,13 @@ static void test_a_cheer_names_whose_turn_in_the_strip() {
   TEST_ASSERT_NULL(r.b.strip(r.t).doneAgent);
   // A failure, and a reply.
   in.variant = 1;  // the failed finish
-  TEST_ASSERT_TRUE(testface::outcomeOf(SceneState::kTaskComplete, 1, render::Outcome::kNone) == render::Outcome::kFailure);
+  TEST_ASSERT_TRUE(testface::outcomeOf(SceneState::kTaskComplete, 1, render::Outcome::kNone) ==
+                   render::Outcome::kFailure);
   onReaction(r.b, in, r.t);
   TEST_ASSERT_TRUE(r.b.strip(r.t).doneOutcome == render::Outcome::kFailure);
   in.anim = SceneState::kReplyReady, in.variant = 0;
   onReaction(r.b, in, r.t);
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   TEST_ASSERT_TRUE(r.b.strip(r.t).doneOutcome == render::Outcome::kNone);
   in.anim = SceneState::kWakeUp;  // not a finish: nobody's named
   onReaction(r.b, in, r.t);
@@ -1753,16 +1742,16 @@ static void test_the_lane_fades_as_the_strip_comes_and_goes() {
   onReaction(r.b, in, r.t);
   uint32_t left, start = r.t;
   r.b.reaction(r.t, left);
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   TEST_ASSERT_EQUAL(0, r.b.strip(r.t).opacity);
   r.at(start + left);
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   TEST_ASSERT_EQUAL(1000, r.b.strip(r.t).opacity);
   r.at(start + left + Behaviour::kFinishLingerMs);
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   TEST_ASSERT_EQUAL(1000, r.b.strip(r.t).opacity);
   r.at(start + left + Behaviour::kFinishLingerMs + kFade / 2);
-  TEST_ASSERT_EQUAL_STRING("fix-nav", r.b.strip(r.t).doneThread);
+  TEST_ASSERT_EQUAL_STRING("Fix nav", r.b.strip(r.t).doneThread);
   TEST_ASSERT_INT_WITHIN(5, 500, r.b.strip(r.t).opacity);
   // No app: the plug from the moment the Mac's silence turns into it.
   const uint32_t gone = 3000 + Behaviour::kNoAppMs;
@@ -1824,7 +1813,8 @@ static void test_the_lane_is_the_same_whatever_the_draw_cadence() {
           dirty = true;
         }
         r.at(t);
-        r.b.face().draw(c, nullptr, r.b.show(t), t, r.b.bubble(t), r.b.caption(t), r.b.sign(t), r.b.done(t), r.b.strip(t), dirty);
+        r.b.face().draw(c, nullptr, r.b.show(t), t, r.b.bubble(t), r.b.caption(t), r.b.sign(t), r.b.done(t),
+                        r.b.strip(t), dirty);
         dirty = false;
         for (uint32_t shot : shots)
           if (shot == t) {
@@ -1862,7 +1852,7 @@ static void test_the_lane_is_the_same_whatever_the_draw_cadence() {
 // down: no longer named, it leaves in kDoneLeaveMs. A new needs-you takes
 // it at once.
 static void test_a_face_for_a_finished_turn_marks_it() {
-  static_assert(Behaviour::kFinishLingerMs == 5000, "a finished turn stays marked 5 s after its reaction");
+  static_assert(Behaviour::kFinishLingerMs == 800, "a finished turn stays marked 0.8 s after its reaction");
   static_assert(Behaviour::kDoneLeaveMs == 400, "taken down, it leaves in 400 ms");
   Rig r;
   r.at(1000);
@@ -1874,11 +1864,11 @@ static void test_a_face_for_a_finished_turn_marks_it() {
   const uint32_t start = r.t;
   onReaction(r.b, in, r.t);
   render::DoneShow d = r.b.done(r.t);
-  TEST_ASSERT_EQUAL_STRING("claude", d.agent);
-  TEST_ASSERT_EQUAL_STRING("fix-nav", d.thread);
+  TEST_ASSERT_EQUAL_STRING("Claude", d.agent);
+  TEST_ASSERT_EQUAL_STRING("Fix nav", d.thread);
   TEST_ASSERT_TRUE(d.outcome == render::Outcome::kNone);  // a face has no outcome of its own
   TEST_ASSERT_EQUAL(-1, d.leftMs);
-  TEST_ASSERT_EQUAL_STRING("claude", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Claude", r.b.strip(r.t).doneAgent);
   TEST_ASSERT_EQUAL_UINT32(5, r.b.finishShown(r.t));
   uint32_t end;
   TEST_ASSERT_TRUE(r.b.nextEnd(r.t, r.t + 60000, end));  // its face's loop
@@ -1886,11 +1876,14 @@ static void test_a_face_for_a_finished_turn_marks_it() {
   TEST_ASSERT_EQUAL(-1, r.b.done(r.t).leftMs);
   TEST_ASSERT_EQUAL_UINT32(end - 1 - start, r.b.done(r.t).ms);
   r.at(end);
-  TEST_ASSERT_EQUAL(int(Behaviour::kFinishLingerMs), r.b.done(r.t).leftMs);
-  r.at(end + Behaviour::kFinishLingerMs - 1);
+  // It stays its linger, or until its name has been up long enough to read.
+  const uint32_t stays = uint32_t(r.b.done(r.t).leftMs);
+  TEST_ASSERT_TRUE(stays >= Behaviour::kFinishLingerMs);
+  TEST_ASSERT_TRUE(stays <= Behaviour::kLowSignMinMs);
+  r.at(end + stays - 1);
   TEST_ASSERT_EQUAL(1, r.b.done(r.t).leftMs);
-  TEST_ASSERT_EQUAL_STRING("fix-nav", r.b.strip(r.t).doneThread);
-  r.at(end + Behaviour::kFinishLingerMs);
+  TEST_ASSERT_EQUAL_STRING("Fix nav", r.b.strip(r.t).doneThread);
+  r.at(end + stays);
   TEST_ASSERT_FALSE(r.b.done(r.t).shows());
   TEST_ASSERT_EQUAL_UINT32(0, r.b.finishShown(r.t));  // the strip fades out with it
   // A face naming nothing takes the next one down.
@@ -1911,7 +1904,7 @@ static void test_a_face_for_a_finished_turn_marks_it() {
   ReactionIn finish = in;
   finish.expr = false, finish.anim = SceneState::kTaskComplete, finish.whoThread = "landing", finish.key = 7;
   onReaction(r.b, finish, r.t);
-  TEST_ASSERT_EQUAL_STRING("landing", r.b.done(r.t).thread);
+  TEST_ASSERT_EQUAL_STRING("Landing", r.b.done(r.t).thread);
   TEST_ASSERT_EQUAL(-1, r.b.done(r.t).leftMs);
   // A new needs-you takes it at once.
   r.state(attn());
@@ -1936,7 +1929,7 @@ static void test_a_face_for_another_agents_finish_carries_its_outcome() {
   onReaction(r.b, in, r.t);
   TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
   const render::DoneShow d = r.b.done(r.t);
-  TEST_ASSERT_EQUAL_STRING("docs", d.thread);
+  TEST_ASSERT_EQUAL_STRING("Docs", d.thread);
   TEST_ASSERT_TRUE(d.outcome == render::Outcome::kSuccess);
   TEST_ASSERT_EQUAL(7, d.xp);
   TEST_ASSERT_FALSE(d.whole);
@@ -1960,7 +1953,7 @@ static void test_a_tap_on_a_named_finish_opens_its_thread() {
   r.at(r.t + 100);
   r.b.tap(r.t, r.rng);
   TEST_ASSERT_EQUAL(SceneState::kTaskComplete, r.anim());
-  TEST_ASSERT_EQUAL_STRING("fix-nav", r.b.strip(r.t).doneThread);
+  TEST_ASSERT_EQUAL_STRING("Fix nav", r.b.strip(r.t).doneThread);
   TEST_ASSERT_EQUAL_STRING("", ended(r).c_str());
   r.at(r.t + 100);
   r.b.tap(r.t, r.rng);
@@ -2011,7 +2004,7 @@ static void test_a_finish_linger_ends_when_the_face_is_taken() {
   in.key = 10, in.id = 10, in.whoAgent = "codex", in.whoThread = "landing";
   onReaction(r.b, in, r.t);  // a newer finish: its own turn
   TEST_ASSERT_EQUAL_UINT32(10, r.b.finishShown(r.t));
-  TEST_ASSERT_EQUAL_STRING("landing", r.b.strip(r.t).doneThread);
+  TEST_ASSERT_EQUAL_STRING("Landing", r.b.strip(r.t).doneThread);
   uint32_t left;
   r.b.reaction(r.t, left);
   r.at(r.t + left + 100);
@@ -2047,7 +2040,7 @@ static void test_press_shows_within_20ms() {
   const SceneShow before = r.b.show(500);
   r.b.pressDown(500);
   TEST_ASSERT_EQUAL_INT(before.dy + Behaviour::kPressPx, r.b.show(500).dy);  // at once
-  TEST_ASSERT_TRUE(r.b.pressEasing(516));  // and the redraw cap lets it through
+  TEST_ASSERT_TRUE(r.b.pressEasing(516));                                    // and the redraw cap lets it through
 }
 
 // ---- What the agents are doing, the rules' reactions and the finish -----------
@@ -2080,7 +2073,7 @@ static void test_an_act_shows_in_workings_place() {
   m.act = SceneState::kAnalyzing;
   r.state(m);
   s = r.b.show(r.t);
-  TEST_ASSERT_TRUE(s.state == SceneState::kAnalyzing && s.t == 0 && !s.eyesShut);
+  TEST_ASSERT_TRUE(s.state == SceneState::kAnalyzing && s.t == 0);
   // None: working's.
   m.act = SceneState::kWorking;
   r.state(m);
@@ -2112,7 +2105,7 @@ static void test_a_rules_reaction_plays_once() {
       TEST_ASSERT_FALSE(onReaction(r.b, in, r.t));  // no `say`
       SceneShow s = r.b.show(r.t);
       TEST_ASSERT_TRUE(s.state == a && s.mood == mood && s.variant == in.variant);
-      TEST_ASSERT_TRUE(s.t == 0 && !s.eyesShut);
+      TEST_ASSERT_TRUE(s.t == 0);
       const uint32_t loop = loopMs(mood, a, in.variant);
       r.at(1000 + loop - 1);
       TEST_ASSERT_EQUAL(a, r.anim());
@@ -2120,7 +2113,7 @@ static void test_a_rules_reaction_plays_once() {
       r.at(1000 + loop);
       TEST_ASSERT_EQUAL(SceneState::kNone, r.anim());
       s = r.b.show(r.t);
-      TEST_ASSERT_TRUE(s.state == SceneState::kTerminal && !s.eyesShut);
+      TEST_ASSERT_TRUE(s.state == SceneState::kTerminal);
       app::PlayedOut e;
       TEST_ASSERT_FALSE(r.b.takePlayedOut(e));
     }
@@ -2132,7 +2125,6 @@ static void test_a_rules_reaction_plays_once() {
 // design, drawn in the brain's mood, on its own clock, which ends when it
 // would have.
 static void test_a_face_plays_over_a_rules_reaction() {
-  NEEDS_VOICE_PACK();
   for (SceneState a : {SceneState::kWakeUp, SceneState::kPoked}) {
     Rig r;
     r.state(base("working"));
@@ -2242,7 +2234,6 @@ static void test_what_shows_first() {
 // resting on its last frame, rather than the `say` being hurried. The
 // expression holds as long. A `say` on its own starts at once.
 static void test_a_finishs_say_waits_for_its_voice_window() {
-  NEEDS_VOICE_PACK();
   using render::Mood;
   Rig r;
   Model m = base("idle");
@@ -2250,7 +2241,7 @@ static void test_a_finishs_say_waits_for_its_voice_window() {
   r.state(m);
   r.at(1000);
   ReactionIn in;
-  in.anim = SceneState::kTaskComplete, in.variant = 1;  // the failed finish
+  in.anim = SceneState::kTaskComplete, in.variant = 1;                         // the failed finish
   in.said = true, in.take = voice::takeIndex("sentence.upset.all-that__sad");  // "All that work, and it broke", 2424 ms
   in.expr = true, in.mood = Mood::kGrumpy, in.key = 5;
   const uint32_t voice = testface::voiceMs(Mood::kGrumpy, SceneState::kTaskComplete, 1);
@@ -2301,7 +2292,7 @@ static void test_a_finishs_say_waits_for_its_voice_window() {
   const uint32_t at = r.t;
   r.at(at + reply + line);
   TEST_ASSERT_NULL(r.b.bubble(r.t));
-  TEST_ASSERT_EQUAL_STRING("codex", r.b.strip(r.t).doneAgent);
+  TEST_ASSERT_EQUAL_STRING("Codex", r.b.strip(r.t).doneAgent);
   r.at(at + replyLoop);
   TEST_ASSERT_EQUAL_STRING("6 done", ended(r).c_str());
   // Tapped before its `say`: the poke replaces the finish, which was cut,
@@ -2661,6 +2652,42 @@ static void test_the_work_streams_newest_word() {
   TEST_ASSERT_FALSE(s.accepts(24100));
 }
 
+// While an agent needs you, or a finish names whose turn it was, a gesture
+// takes nothing down: only the body feels it (Face::felt), and not while
+// Boop listens to you.
+static void test_a_gesture_while_it_asks_is_only_felt() {
+  struct Feels : testface::StubFace {
+    int felts = 0;
+    void felt(render::Gesture) override { ++felts; }
+  };
+  auto face = std::make_unique<Feels>();
+  Feels* feels = face.get();
+  Behaviour b{std::move(face)};
+  app::Rng rng;
+  b.reset(0, rng);
+  b.advance(1000, rng);
+  b.onState(attn(), 1000);
+  b.gesture(render::Gesture::kDizzy, 1100);
+  uint32_t left;
+  TEST_ASSERT_EQUAL(SceneState::kNone, b.reaction(1100, left));
+  TEST_ASSERT_TRUE(b.look(1100) == SceneState::kNeedsYou);
+  TEST_ASSERT_EQUAL_INT(1, feels->felts);
+  b.talkOn(1200, rng);
+  b.gesture(render::Gesture::kDizzy, 1300);
+  TEST_ASSERT_EQUAL_INT(1, feels->felts);
+
+  b.reset(0, rng);
+  b.advance(1000, rng);
+  b.onState(base("idle"), 1000);
+  ReactionIn in;
+  in.anim = SceneState::kTaskComplete, in.whoAgent = "claude", in.whoThread = "fix-nav", in.key = 9, in.id = 9;
+  onReaction(b, in, 1000);
+  feels->felts = 0;
+  b.gesture(render::Gesture::kPickup, 1100);
+  TEST_ASSERT_EQUAL(SceneState::kTaskComplete, b.reaction(1100, left));
+  TEST_ASSERT_EQUAL_INT(1, feels->felts);
+}
+
 // Pins that a gesture leaves the brain's finish alone: a stroke, a tickle
 // or the board picked up while a finish names whose turn it was (playing
 // or lingering) neither cuts it nor stops a tap opening its thread; only
@@ -2714,24 +2741,24 @@ static void test_a_greeting_plays_whole_then_the_work_stream() {
     greet(r, false);
     TEST_ASSERT_TRUE(r.b.signUp(r.t));
   }
-  if (voicefile::open()) {  // Words: as they end, for as long as a sign is read, the face held.
+  {  // Words: as they end, for as long as a sign is read, the face held.
     Rig r;
     r.at(1000);
     r.state(base("idle"));
     greet(r, true);
     TEST_ASSERT_FALSE(r.b.signUp(r.t));
     TEST_ASSERT_TRUE(r.b.signPending(r.t));
-    r.at(1000 + kGoMs - 1);
+    r.at(1000 + kGoMs + Behaviour::kBubbleReadMs - 1);
     TEST_ASSERT_FALSE(r.b.signUp(r.t));
-    r.at(1000 + kGoMs);
+    r.at(1000 + kGoMs + Behaviour::kBubbleReadMs);
     TEST_ASSERT_TRUE(r.b.signUp(r.t));
     TEST_ASSERT_EQUAL_STRING("had a dream", r.b.sign(r.t).text);
     render::Mood mood;
-    r.at(1000 + kGoMs + Behaviour::kSignMinMs - 1);
+    r.at(1000 + kGoMs + Behaviour::kBubbleReadMs + Behaviour::kSignMinMs - 1);
     TEST_ASSERT_TRUE(r.b.signUp(r.t));
     TEST_ASSERT_TRUE(r.b.expression(r.t, mood));
     TEST_ASSERT_TRUE(r.b.greetingOn(r.t));
-    r.at(1000 + kGoMs + Behaviour::kSignMinMs);
+    r.at(1000 + kGoMs + Behaviour::kBubbleReadMs + Behaviour::kSignMinMs);
     TEST_ASSERT_FALSE(r.b.signUp(r.t));
     TEST_ASSERT_FALSE(r.b.greetingOn(r.t));
     app::PlayedOut out;
@@ -2784,14 +2811,14 @@ static void test_a_greeting_plays_whole_then_the_work_stream() {
   }
 }
 
-// A low sign (ReactionIn::low): held in the lane for Behaviour::kLowSignMinMs,
-// once its words end, the whole line kept, and not a reply's: it doesn't show
-// over needs you.
-static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
-  TEST_ASSERT_EQUAL_size_t(41, app::kSignTextBytes);
-  const char* line = "you stay up very late on fridays, boss!!";
-  TEST_ASSERT_EQUAL_size_t(40, std::strlen(line));
-  if (!voicefile::open()) return;
+// A line (Behaviour::isLine): a low sign with a take under it. What is read is
+// the sign, from the start and past the take's end, the whole line kept, and
+// the take's words never show beside it. Not a reply's, it doesn't show over
+// needs you; a reply's does.
+static void test_a_line_shows_from_the_start_and_is_kept_whole() {
+  TEST_ASSERT_EQUAL_size_t(51, app::kSignTextBytes);
+  const char* line = "you stay up very late on fridays, boss. bed? now!!";
+  TEST_ASSERT_EQUAL_size_t(50, std::strlen(line));
   Rig r;
   r.at(1000);
   r.state(base("idle"));
@@ -2801,15 +2828,17 @@ static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
   std::snprintf(in.sign, sizeof(in.sign), "%s", line);
   std::snprintf(in.clip, sizeof(in.clip), "remember");
   in.said = true, in.take = voice::takeIndex(kGo);
+  TEST_ASSERT_TRUE(Behaviour::isLine(in));
   onReaction(r.b, in, r.t);
-  TEST_ASSERT_FALSE(r.b.signUp(r.t));
-  r.at(1000 + kGoMs);
   TEST_ASSERT_TRUE(r.b.sign(r.t).low);
   TEST_ASSERT_EQUAL_STRING(line, r.b.sign(r.t).text);
-  TEST_ASSERT_EQUAL_INT32(Behaviour::kLowSignMinMs, r.b.sign(r.t).leftMs);
-  r.at(1000 + kGoMs + Behaviour::kLowSignMinMs - 1);
+  TEST_ASSERT_NOT_NULL(r.b.bubble(r.t));
+  TEST_ASSERT_NULL(r.b.words(r.t));
+  const int32_t left = r.b.sign(r.t).leftMs;
+  TEST_ASSERT_TRUE(left >= int32_t(Behaviour::kLowSignMinMs));
+  r.at(1000 + uint32_t(left) - 1);
   TEST_ASSERT_TRUE(r.b.signUp(r.t));
-  r.at(1000 + kGoMs + Behaviour::kLowSignMinMs);
+  r.at(1000 + uint32_t(left));
   TEST_ASSERT_FALSE(r.b.signUp(r.t));
   TEST_ASSERT_NULL(r.b.sign(r.t).text);
   // Over needs you it doesn't show, unlike a reply's.
@@ -2823,6 +2852,10 @@ static void test_a_low_sign_waits_for_its_words_and_holds_a_long_line() {
   std::snprintf(alone.sign, sizeof(alone.sign), "%s", line);
   std::snprintf(alone.clip, sizeof(alone.clip), "remember");
   TEST_ASSERT_NOT_NULL(n.b.admit(alone, n.t));
+  std::strcpy(alone.reply, "answer");
+  TEST_ASSERT_NULL(n.b.admit(alone, n.t));
+  onReaction(n.b, alone, n.t);
+  TEST_ASSERT_EQUAL_STRING(line, n.b.sign(n.t).text);
 }
 
 // A finish with a sign of its own held low (the pack's aside, "The tests:
@@ -2861,7 +2894,28 @@ static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
   TEST_ASSERT_TRUE(r.b.done(t).leftMs <= int(Behaviour::kDoneLeaveMs));
   r.at(t + Behaviour::kDoneLeaveMs);
   TEST_ASSERT_FALSE(r.b.done(r.t).shows());
-  // With no sign of its own: its name's sign, and the 5 s linger, as ever.
+  // One that goes with the name (a remark): one card, the name with its XP
+  // and the remark under it, and no second sign after.
+  Rig named;
+  named.at(1000);
+  named.state(base("idle"));
+  ReactionIn remark = in;
+  remark.after = true;
+  std::strcpy(remark.sign, "that was fast");
+  onReaction(named.b, remark, named.t);
+  named.at(named.t + 100);
+  TEST_ASSERT_TRUE(named.b.done(named.t).signMs >= 0);
+  TEST_ASSERT_EQUAL(7, named.b.done(named.t).xp);
+  TEST_ASSERT_EQUAL_STRING("that was fast", named.b.done(named.t).note);
+  uint32_t up = 0;
+  while (named.b.done(named.t).shows()) {
+    TEST_ASSERT_NULL(named.b.sign(named.t).text);
+    if (named.b.done(named.t).signMs >= 0) up += 16;
+    named.at(named.t + 16);
+  }
+  TEST_ASSERT_TRUE_MESSAGE(up + 200 >= Behaviour::kLowSignMinMs, "time to read it");
+  TEST_ASSERT_TRUE_MESSAGE(up <= Behaviour::kFinishCardMs + 16, "and no longer");
+  // With no sign of its own: its name's sign.
   Rig plain;
   plain.at(1000);
   plain.state(base("idle"));
@@ -2880,7 +2934,7 @@ static void test_a_finishs_own_low_sign_stands_in_for_its_name() {
 // asleep with no plug, until a touch shows the plug; awake, the plug shows
 // at the same 30 s as ever; the Mac's next state ends it.
 static void test_a_finishs_sign_lifts_as_its_words_end() {
-  TEST_ASSERT_EQUAL_UINT32(5000, Behaviour::kFinishLingerMs);
+  TEST_ASSERT_EQUAL_UINT32(800, Behaviour::kFinishLingerMs);
   TEST_ASSERT_EQUAL_UINT32(3000, Behaviour::kFinishSignByMs);
   TEST_ASSERT_EQUAL_size_t(52, app::kThreadBytes);
   const auto finish = [](Rig& r, const char* take) {
@@ -2900,7 +2954,7 @@ static void test_a_finishs_sign_lifts_as_its_words_end() {
     r.at(r.t + 500);
     TEST_ASSERT_EQUAL_INT32(500, r.b.done(r.t).signMs);
   }
-  if (voicefile::open()) {
+  {
     {  // Short words: as they end.
       Rig r;
       r.at(1000);
@@ -2917,7 +2971,7 @@ static void test_a_finishs_sign_lifts_as_its_words_end() {
       TEST_ASSERT_TRUE(r.b.done(t).signMs >= 0 && r.b.done(t).signMs <= 16);
     }
   }
-  if (voicefile::open()) {  // The latest: kFinishSignByMs, the words going on.
+  {  // The latest: kFinishSignByMs, the words going on.
     Rig r;
     r.at(1000);
     r.state(base("idle"));
@@ -3111,9 +3165,10 @@ static void test_no_app_is_silent_and_wears_no_tags() {
 
 int main() {
   UNITY_BEGIN();
-  if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
+  if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_listening_hides_an_act_and_it_resumes);
   RUN_TEST(test_the_work_streams_newest_word);
+  RUN_TEST(test_a_gesture_while_it_asks_is_only_felt);
   RUN_TEST(test_a_gesture_leaves_a_named_finish_alone);
   RUN_TEST(test_no_app_is_silent_and_wears_no_tags);
   RUN_TEST(test_a_sleeping_boop_gets_no_plug_until_touched);
@@ -3122,7 +3177,7 @@ int main() {
   RUN_TEST(test_a_face_for_another_agents_finish_carries_its_outcome);
   RUN_TEST(test_a_greeting_plays_whole_then_the_work_stream);
   RUN_TEST(test_a_greeting_whose_sign_is_lost_is_not_told);
-  RUN_TEST(test_a_low_sign_waits_for_its_words_and_holds_a_long_line);
+  RUN_TEST(test_a_line_shows_from_the_start_and_is_kept_whole);
   RUN_TEST(test_needs_you_alerts_once);
   RUN_TEST(test_a_different_needs_you_with_the_same_names_alerts);
   RUN_TEST(test_tap_during_needs_you_is_only_the_dip_and_stays_amber);
@@ -3183,4 +3238,3 @@ int main() {
   RUN_TEST(test_the_macs_return_gets_a_small_hello);
   return UNITY_END();
 }
-

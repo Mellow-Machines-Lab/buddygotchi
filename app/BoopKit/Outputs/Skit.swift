@@ -3,13 +3,13 @@ import MellowHarness
 
 /// One kind of moment that has takes of its own and always speaks: the
 /// pack's `skits` in `character.json` (characters/CHARACTER.md §8), each the
-/// slots of the rules' reading (`RulesBrain.Slot`) it plays at. Its takes
+/// slots of the rules' reading (`RulesDecision.Slot`) it plays at. Its takes
 /// are the voice's, part `skit`, its id their meaning. It may have a clip
 /// of the pack's, which its Moment plays as its face starts, and an invite:
 /// after it plays, Boop asks for one touch, and the touch pays off.
 public struct Skit: Equatable, Sendable {
     public let id: String
-    public let slots: [RulesBrain.Slot]
+    public let slots: [RulesDecision.Slot]
     /// The pack's clip its Moment plays as its face starts (`Moment.clip`),
     /// before any invite, or nil for the face alone.
     public let clip: String?
@@ -29,7 +29,7 @@ public struct Skit: Equatable, Sendable {
         !name.isEmpty && name.utf8.count <= bytes && name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
     }
 
-    public init(id: String, slots: [RulesBrain.Slot], clip: String? = nil, invite: Invite? = nil) {
+    public init(id: String, slots: [RulesDecision.Slot], clip: String? = nil, invite: Invite? = nil) {
         self.id = id
         self.slots = slots
         self.clip = clip
@@ -42,9 +42,9 @@ public struct Skit: Equatable, Sendable {
     public struct Invite: Equatable, Sendable {
         /// A palm held up, a lean in, its back turned to you, its nose
         /// pressed to the glass, or both arms up.
-        public enum Pose: String, CaseIterable, Sendable { case palm, lean, back, nose, up }
+        public enum Pose: String, Codable, CaseIterable, Sendable { case palm, lean, back, nose, up }
         /// A tap (on the Mac a poke), a stroke, or a lift off the desk.
-        public enum Touch: String, CaseIterable, Sendable {
+        public enum Touch: String, Codable, CaseIterable, Sendable {
             case tap, stroke, lift
 
             /// The touch it is on the Mac.
@@ -58,7 +58,7 @@ public struct Skit: Equatable, Sendable {
         }
         /// A high five, a purr, a sigh of relief, a giggle, a wiggle in
         /// your hand.
-        public enum Payoff: String, CaseIterable, Sendable { case highfive, purr, sigh, giggle, wiggle }
+        public enum Payoff: String, Codable, CaseIterable, Sendable { case highfive, purr, sigh, giggle, wiggle }
 
         public let pose: Pose
         public let touch: Touch
@@ -94,8 +94,8 @@ public enum Skits {
     /// no slot and no takes, only the invite, which the board ends by this id.
     public static let quiet = Skit(id: "quiet", slots: [], invite: Skit.Invite(pose: .lean, touch: .stroke, payoff: .purr))
 
-    /// A check failing plays its skit from this one in a row: the first
-    /// two are no drama yet.
+    /// A check failing plays its skit at this one in a row: the first two
+    /// are no drama yet, and those after it are the same news again.
     public static let checkFailingFrom = 3
     /// A failed turn swears with this many failed checks on the way.
     public static let swearsAtChecksFailed = 2
@@ -107,22 +107,26 @@ public enum Skits {
     ///
     /// | The slot | It plays | It swears |
     /// | --- | --- | --- |
-    /// | `checkFailing` | from the 3rd failed check in a row (`failed_before` 2 or more) | always |
+    /// | `checkFailing` | at the 3rd failed check in a row (`failed_before` 2) | always |
     /// | `failed`, `failedVeryLong`, `gaveUp` | always | with 2 or more failed checks in the turn (`checks_failed`) |
+    /// | `checkFixed` | but at a small one: a single failure's, after another fix in the turn | never |
     /// | Any other the pack's skits list | always | never |
     /// | One no skit lists | no | |
     /// | A finish that names no thread: chat's, or a question back | no | |
-    public static func play(slot: RulesBrain.Slot, facts: [String: JSONValue], swears: Bool, in skits: [Skit]) -> Play? {
+    public static func play(slot: RulesDecision.Slot, facts: [String: JSONValue], swears: Bool, in skits: [Skit]) -> Play? {
         // A finish that names no thread (a chat turn's nod or wince, a
         // question's tilt) is the move alone, in silence.
         if MomentRule.finish(facts) != nil, !MomentRule.namesTurn(facts) { return nil }
         guard let skit = skits.first(where: { $0.slots.contains(slot) }) else { return nil }
         switch slot {
         case .checkFailing:
-            guard (facts["failed_before"]?.int ?? 0) >= Int64(checkFailingFrom - 1) else { return nil }
+            guard facts["failed_before"]?.int == Int64(checkFailingFrom - 1) else { return nil }
             return Play(skit: skit, swears: swears)
         case .failed, .failedVeryLong, .gaveUp:
             return Play(skit: skit, swears: swears && (facts["checks_failed"]?.int ?? 0) >= Int64(swearsAtChecksFailed))
+        // A small fix (`MomentRule.size`) is its face alone.
+        case .checkFixed where (facts["failed_before"]?.int ?? 0) < MomentRule.hardFrom && (facts["fixes_before"]?.int ?? 0) > 0:
+            return nil
         default:
             return Play(skit: skit, swears: false)
         }

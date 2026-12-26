@@ -7,14 +7,6 @@ import MellowHarness
 /// tests. MellowHarness keeps the line itself; this
 /// adds what Boop worked out about it.
 public struct ViewEvent: Equatable, Sendable {
-    /// What the rules did about it by the end of the input that made it.
-    public struct Did: Equatable, Sendable {
-        public var message: String
-        /// `rule`, `brain` or `dashboard`.
-        public var by: String
-        public var seq: Int
-    }
-
     /// The `seq` of the event it is.
     public var id: Int
     public var type: Event.Kind
@@ -32,7 +24,6 @@ public struct ViewEvent: Equatable, Sendable {
     public var about: String?
     /// For logs, evals and tests; the brain never sees them.
     public var facts: [String: JSONValue] = [:]
-    public var did: [Did] = []
 
     /// The raw event that made it.
     public var seq: Int { from.last ?? 0 }
@@ -62,8 +53,10 @@ public struct ViewEvent: Equatable, Sendable {
 /// runs), which a fold of the log keeps (`Fold`), caught up to whatever
 /// event it's asked about, so its answer depends on the log alone. Its
 /// sessions are agent-hooks' `SessionTracker`, as the core's are, fed the
-/// same events and run to the same times, so the two agree; the fold adds
-/// only what each turn did. The rest look back at the log. Touched only on
+/// same events and run to the same times, so the two agree (the tests hold
+/// them to it at every event); the fold adds only what each turn did. It
+/// is a table of its own so that a line can be worked out again from the
+/// log, at any event: the core's knows only now. The rest look back at the log. Touched only on
 /// the runtime's queue.
 public final class TranscriptView {
     /// What a thread's turn did, which the session table doesn't keep:
@@ -84,9 +77,10 @@ public final class TranscriptView {
         var topicStates: [(topic: String, state: String)] = []
         /// A topic that passed after failing this turn.
         var comeback: String?
-        /// The latest such pass: its event, when, and the Moment that
-        /// answered it, while that Moment hasn't failed to play.
-        var fix: (seq: Int, at: Int64, did: Int?)?
+        /// This turn's latest such pass, or push that went out: its event,
+        /// when, and the Moment that answered it, while that Moment hasn't
+        /// failed to play.
+        var cheered: (seq: Int, at: Int64, did: Int?, push: Bool)?
         /// This turn's latest topic, and its last check and whether it failed.
         var topic: String?
         var check: (topic: String, failed: Bool)?
@@ -94,6 +88,12 @@ public final class TranscriptView {
         var failRuns: [String: InARow] = [:]
         /// This turn's failed checks, which a failed finish counts.
         var checksFailed = 0
+        /// This turn's checks that passed after failing.
+        var fixes = 0
+        /// How this turn's last push came out (`pushFailedFact`, `pushOutFact`).
+        var push: Bool?
+        /// Whether the thread's last push failed, in whichever turn.
+        var pushDown = false
         /// Quick wins in a row on the thread, across turns: finishes done
         /// in under `quickWinMs`.
         var wins = InARow()
@@ -102,11 +102,15 @@ public final class TranscriptView {
         var failsInARow = 0
         /// The calls that climb the work stream's failure ladder.
         var failing = InARow()
+        /// Whether your prompt for this turn sounded fed up (`fedUpFact`).
+        var fedUp = false
         /// This turn's working check-ins.
         var checkIns = 0
         /// The work stream's moments that hit Boop this turn
         /// (`WorkStream.hits`), and how many of them a line has said.
         var hits: [String] = []
+        /// How long this turn has waited on you: no work of its own.
+        var waitedMs: Int64 = 0
         var hitsSaid = 0
     }
 
@@ -141,31 +145,41 @@ public final class TranscriptView {
         /// The sessions, and what each one's turn did.
         var sessions: SessionTracker
         var counts: [String: Counts] = [:]
-        /// The runs of pokes and of shakes going on.
-        var pokes = InARow(), shakes = InARow()
+        /// The runs of pokes, of tickles and of shakes going on.
+        var pokes = InARow(), tickles = InARow(), shakes = InARow()
         /// The away you haven't come back from, paired as the memory
         /// reader pairs it.
         var away = AwayAndBack()
-        /// The newest dream not yet told (a `dream` event): the first line
-        /// that's yours while you're at the Mac tells it.
+        /// The newest dream not yet told (a `dream` event): the day's first
+        /// hello tells it (`told`).
         var untold: Event?
+        /// When the day's first hello came: one cut short may tell its
+        /// dream once more for `retellMs`.
+        var firstHelloAt: Int64?
+        /// When a line last began to tell it, played through or not.
+        var toldAt: Int64?
         /// The line that's telling it, until the moment it brought has
-        /// played: its event, when it came, and the moment's `did`, once one
-        /// started.
-        var telling: (seq: Int, at: Int64, did: Int?)?
+        /// played: its event, the moment's `did`, once one started, and
+        /// whether it's the second try.
+        var telling: (seq: Int, did: Int?, again: Bool)?
         /// The Boop day you last showed up on.
         var shownUp: String?
         /// The Boop day whose hello a request that needs you held off.
         var helloOwed: String?
+        /// Your coming back, when a request held its hello off: it plays
+        /// once nothing needs you.
+        var backOwed: (line: Line, at: Int64)?
         /// Since when it lies face down, from the touch until anything
         /// that says it doesn't (`faceDown(_:)`); nil face up.
         var faceDownSince: Int64?
         /// The last agent event, poke, thing you said or coming back.
         var lastActivityAt: Int64?
         /// When the screen last locked, for the next lock's line, and
-        /// whether it's locked now.
+        /// whether it's locked now; and when you last came to the Mac, by
+        /// an unlock or back from an away.
         var lastLockAt: Int64?
         var locked = false
+        var cameAt: Int64?
         /// The last event folded, and whether the last agent event had a
         /// line: a request it answered says so only when it didn't.
         var at = 0
@@ -174,24 +188,29 @@ public final class TranscriptView {
         /// session: its line, which the reading's adds to.
         var unread: [String: Line] = [:]
         /// The sessions whose "needs you" shows. When the last clears,
-        /// bring back one missed finish, preferring work over a chat.
+        /// bring back one missed finish, a failure before a win.
         /// Keep the time and the kind shown. By the time an answer
         /// arrives the session tracker has cleared its askers.
-        var showing: [String: (at: Int64, kind: StateSnapshot.Attention.Kind?)] = [:]
-        var missed: (key: String, line: Line)?
+        var showing: [String: (at: Int64, kind: BoardState.Attention.Kind?)] = [:]
+        var missed: (key: String, line: Line, at: Int64)?
         /// The latest finish that could wake the brain, by the events that
         /// carry it, and its moment once made (`finishPlayed`): cut or
         /// refused while another's request shows, it's `missed` too.
-        var finish: (seqs: Set<Int>, did: Int?, key: String, line: Line)?
+        var finish: (seqs: Set<Int>, did: Int?, key: String, line: Line, at: Int64)?
         /// The turns that finished while you were away, for your coming back
         /// (`Notices.whileAway`).
         var whileAway: [(agent: String, thread: String, failed: Bool)] = []
+        /// The gold rushes that played on a Boop day.
+        var golds: (day: String, count: Int) = ("", 0)
         /// The threads with a prompt on Boop's day `promptedDay`.
         var promptedDay: String?
         var promptedToday: Set<String> = []
         /// Each session's latest check or finished turn, by how it came
         /// out, for what Boop says when you ask (`StatusReply`).
         var results: [String: StatusReply.Result] = [:]
+        /// Each session's latest result of each check, by topic: a turn's
+        /// own result takes the place of the check in `results`, not here.
+        var checks: [String: [String: StatusReply.Result]] = [:]
         /// What your latest prompt to each session asked for, its reading's
         /// kind, for "what's it doing?" (`StatusReply`).
         var asked: [String: PromptReading.Kind] = [:]
@@ -208,7 +227,7 @@ public final class TranscriptView {
 
     /// The personality's settings: how often the working check-in comes
     /// and which tool uses wake the brain.
-    public private(set) var rules: Personality.Rules
+    public let rules: Personality.Rules
     let place: (String) -> Place
     var fold: Fold
     /// How many times the fold started over, asked about an event it had
@@ -227,9 +246,6 @@ public final class TranscriptView {
     /// The idle check-in's schedule: the activity it follows, and when it's
     /// next due, drawn after that activity and after each check-in.
     var idleBeat: (after: Int64, due: Int64)?
-    /// The working check-in's wait in place of the personality's, or nil
-    /// for the personality's: the runtime's, while the mind says the work lines.
-    var workPace: () -> ClosedRange<Int>? = { nil }
     var reactSeen = 0
     var rng: SplitMix64
 
@@ -261,19 +277,12 @@ public final class TranscriptView {
     /// go from glad to miffed to grumpy.
     public static let answersRunFrom = 3
     /// For this long after the last agent event, poke, thing you said or
-    /// coming back, while a session is open and you're at the Mac, the
+    /// coming back, or your last key or mouse where that is known
+    /// (`lastInputAt`), while you're at the Mac, the
     /// idle check-in comes at the personality's `idle_heartbeat` pace
     /// instead: an idle check-in, so Boop has something to fidget at
     /// while you're around.
     public static let idleWindowMs: Int64 = 2 * 60 * 60 * 1000
-    /// A new personality's settings, from the next event on. The working
-    /// check-in starts its wait again at the new pace.
-    public func setRules(_ rules: Personality.Rules) {
-        self.rules = rules
-        nextWorkBeatAt = nil
-        idleBeat = nil
-    }
-
     // MARK: - Registration
 
     /// Each kind's `wake`: what you said goes ahead
@@ -302,7 +311,7 @@ public final class TranscriptView {
     /// The kinds the rules answer with a Moment of their own and no pass
     /// (`MomentOutput.ruled`): your lock and unlock, another buddy's
     /// gesture, and a signal (one that's news only right away at once with
-    /// its noticing, the rest at the next check-in, `Noticings`). The working check-in is
+    /// its noticing, the rest at the next check-in, `NoticingRules`). The working check-in is
     /// theirs too, of a kind the idle one shares (`ruledCheckIn`).
     public static let ruled = ["lock_start", "lock_end", "world"] + signals
     public static let ruledCheckIn = "heartbeat"
@@ -421,7 +430,7 @@ public final class TranscriptView {
     /// already fetched (`LogView.signals`).
     public func derived(_ e: Event, _ log: LogView, signals: [Event]? = nil) -> Derived.Facts? {
         if let known = derivedFacts[e.seq], e.seq != 0 { return known }
-        guard let facts = Derived.facts(e, log, signals: signals, time: time, rest: rest(e.specificType)) else { return nil }
+        guard let facts = Derived.facts(e, log, signals: signals, time: time) else { return nil }
         guard e.seq != 0 else { return facts }
         // What has aged out of the log ages out of here, now and then:
         // once it holds twice what it kept last time, at least `derivedKept`.
@@ -433,9 +442,9 @@ public final class TranscriptView {
         return facts
     }
 
-    /// Whether a signal's end, by its name, is a rest, whose derived
-    /// facts count what had you during it: the app's to say.
-    public var rest: (String) -> Bool = { _ in false }
+    /// When you last touched the Mac, or nil while nothing has said so
+    /// (`Core.lastInputAt`): the app's to say.
+    public var lastInputAt: () -> Int64? = { nil }
 
     /// How many signals' derived facts are kept before the old are let go.
     static let derivedKept = 512
@@ -470,11 +479,12 @@ public final class TranscriptView {
         if e.type == .dream {
             fold.at = max(fold.at, e.seq)
             fold.untold = e
+            fold.toldAt = nil
             fold.telling = nil
             return nil
         }
         played(e)
-        reactedToFix(e)
+        reactedToWin(e)
         finishPlayed(e)
         return hello(foldLine(e), e)
     }
@@ -517,14 +527,13 @@ public final class TranscriptView {
     ///   poke (not BOOT's), a stroke, a hold, a swipe, a finger held on
     ///   the needs-you screen, a row picked in the drawer, an invite
     ///   answered.
-    /// Not a shake: the Mac reads a thump on the desk as one
-    /// (`Touch.read`), and the sensor feels both face down. Not BOOT, on
+    /// Not a shake or a thump, which the sensor feels face down too. Not BOOT, on
     /// the board's edge, nor push-to-talk on it. The board's tilt never
     /// reaches the Mac.
     static func turnedUp(_ e: Event) -> Bool {
         switch e.type {
         case .poke?: e["src"]?.string != Core.buttonSource
-        case .gesture?: e.specificType != Touch.shake.rawValue
+        case .gesture?: ![.shake, .thump].contains(Touch(rawValue: e.specificType))
         case .press?: e.specificType == Core.drawerPick
         case .invite?: Touch.answering(e) != nil
         default: false
@@ -537,8 +546,9 @@ public final class TranscriptView {
     /// (`firstTodayFact`): that hello plays whole, and the narration leads
     /// with the day's count, and is marked again while Boop feels close to
     /// you (`closeFact`). And at most one extra, the first that's there:
-    /// on that first time, a special day's sign (`daySignFact`); else the
-    /// dream not yet told (`told`); else what happened while you were away,
+    /// on that first time, a special day's words (`daySignFact`), which
+    /// the pack's steering says or lets go by (`Signs.specialDay`); else the
+    /// dream (`told`); else what happened while you were away,
     /// which your coming back's line already carries (`noticedFact`).
     ///
     /// A request that needs you holds the screen, so no hello plays: the
@@ -548,11 +558,13 @@ public final class TranscriptView {
         let today = time.boopDay(e.at)
         let first = fold.shownUp != today
         fold.shownUp = today
+        if first { fold.firstHelloAt = e.at }
         if holdsScreen() {
             if first {
                 fold.helloOwed = today
                 line.facts[Self.firstTodayFact] = true
             }
+            if e.type == .presence, MomentRule.backSpeaks(line.facts) { fold.backOwed = (line, e.at) }
             return line
         }
         let owed = fold.helloOwed == today
@@ -568,6 +580,8 @@ public final class TranscriptView {
         if first, let sign = daySign(e.at) {
             line.facts[Self.daySignFact] = .string(sign)
             line.facts[Self.noticedFact] = nil
+            // The day had its one extra: at lunch a dream is old news.
+            fold.untold = nil
             return line
         }
         return told(line, e)
@@ -577,9 +591,17 @@ public final class TranscriptView {
     /// from the core's calendar.
     var daySign: (Int64) -> String? = { _ in nil }
 
+    /// Whether Boop is in an upset mood now: the runtime sets it, from the
+    /// transcript's mood.
+    var upset: () -> Bool = { false }
+
     /// Whether a request that needs you holds the screen: the pipeline
     /// sets it, from the core.
     var holdsScreen: () -> Bool = { false }
+
+    /// The agent the screen follows at a time: the pipeline sets it, from
+    /// the core.
+    var front: (Int64) -> String? = { _ in nil }
 
     /// Whether Boop feels close to you now, or adores you: the pipeline
     /// sets it, from the core's closeness.
@@ -590,7 +612,7 @@ public final class TranscriptView {
     public static let closeFact = "close"
 
     /// A line's facts: it's the first time you show up today, and the
-    /// special day's sign that hello holds up.
+    /// special day's words that hello may hold up.
     public static let firstTodayFact = "first_today", daySignFact = "day_sign"
 
     /// A line's fact: this first hello of the day comes later than you did,
@@ -598,62 +620,87 @@ public final class TranscriptView {
     /// day starts.
     public static let owedFact = "hello_owed"
 
+    /// The fact on your coming back's line when it comes with your answer
+    /// to the request that held it off.
+    static let backFact = "back_owed"
+
+    /// Whether the line with `facts` at `e` is you back at the Mac.
+    static func comesBack(_ e: Event, _ facts: [String: JSONValue]) -> Bool {
+        (e.type == .presence && e.phase == .end) || facts[backFact] == true
+    }
+
     /// Whether `e` is you showing up: back at the Mac, or a touch.
     static func showsUp(_ e: Event) -> Bool { (e.type == .presence && e.phase == .end) || Yours.touch(e) }
 
-    /// How long a line that tells the dream waits for its moment to start
-    /// before another may tell it: past a pass's deadline. A moment that
-    /// started ends by itself, within `MomentOutput.openForMs`.
-    static let tellingWaitMs: Int64 = 60_000
+    /// How long after the day's first hello another may still tell the
+    /// dream that one didn't get to.
+    static let retellMs: Int64 = 60 * 60_000
 
-    /// Follows the moment that tells the dream: played through, or until
-    /// your touch cut it (which `Reactions` reads as done, as you saw it
-    /// begin), the dream has been told; failed (cut by a needs-you, refused,
-    /// never sent), it's still to tell.
+    /// How long after a hello began to tell the dream another may try
+    /// again: past the run of pokes that cut it short, and past a pass's
+    /// deadline.
+    static let retellAfterMs: Int64 = 10 * 60_000
+
+    /// Follows the moment that tells the dream: played through, or cut
+    /// short a second time, the dream is behind it. Cut short the first
+    /// time (by your next poke's answer, a needs-you), refused or never
+    /// sent, it's still to tell.
     func played(_ e: Event) {
         guard e.fromHarness, e.action == MomentOutput.outputName, let telling = fold.telling, let about = e.about else { return }
         if e.kind == Event.did, about == telling.seq {
             if e["ok"]?.bool == true { fold.telling?.did = e.seq } else { fold.telling = nil }
         } else if e.kind == Event.ended, about == telling.did {
-            if e["outcome"]?.string == "done" { fold.untold = nil }
+            if e["outcome"]?.string == "done" || telling.again { fold.untold = nil }
             fold.telling = nil
         }
     }
 
-    /// How soon after a fix a finish is still the same win: the Moment that
-    /// answered the fix is on the face, or only just gone.
-    static let fixJustNowMs: Int64 = 60_000
+    /// How soon after a fix or a push a finish is still the same win: the
+    /// Moment that answered it is on the face, or only just gone.
+    static let cheeredJustNowMs: Int64 = 60_000
 
-    /// Follows the Moment that answers a check passing after failing, as
-    /// `played` follows the telling's: made, it stands for that win, unless
-    /// it failed to play (cut by a needs-you, refused, never sent).
-    func reactedToFix(_ e: Event) {
+    /// Counts a big win's Moment, and follows the Moment that answers a check passing after failing, or a
+    /// push, as `played` follows the telling's: made, it stands for that
+    /// win, unless it failed to play (cut by a needs-you, refused, never sent).
+    func reactedToWin(_ e: Event) {
         guard e.fromHarness, e.action == MomentOutput.outputName, let about = e.about else { return }
+        if e.kind == Event.did, e[MomentOutput.goldFact]?.bool == true, e["ok"]?.bool != false {
+            let today = time.boopDay(e.at)
+            fold.golds = (today, (fold.golds.day == today ? fold.golds.count : 0) + 1)
+        }
         for (key, c) in fold.counts {
-            guard let fix = c.fix else { continue }
-            if e.kind == Event.did, about == fix.seq {
-                fold.counts[key]?.fix?.did = e["ok"]?.bool == true ? e.seq : nil
-            } else if e.kind == Event.ended, about == fix.did, e["outcome"]?.string != "done" {
-                fold.counts[key]?.fix?.did = nil
+            guard let win = c.cheered else { continue }
+            if e.kind == Event.did, about == win.seq {
+                fold.counts[key]?.cheered?.did = e["ok"]?.bool == true ? e.seq : nil
+            } else if e.kind == Event.ended, about == win.did, e["outcome"]?.string != "done" {
+                fold.counts[key]?.cheered?.did = nil
             }
         }
     }
 
-    /// Tells the dream not yet told the first time you show up after it
-    /// was dreamed: your coming back or, with none, your first touch (a
-    /// poke or a care gesture). Never a prompt (it has its own sign), a
-    /// word to the buddy (its reply's sign), an agent's event or a
-    /// check-in, so it never plays to an empty room. It stays untold until
-    /// the moment has played (`played`): a brain that failed or a needs-you
-    /// doesn't lose it, and your next showing up tells it. Its facts say
-    /// which dream, for the memory to mark it told, the reason and the
-    /// dream's signs.
+    /// Tells the dream not yet told at the day's first hello: your coming
+    /// back or, with none, your first touch (a poke or a care gesture).
+    /// Never a prompt (it has its own sign), a word to the buddy (its
+    /// reply's sign), an agent's event or a check-in, so it never plays to
+    /// an empty room. It stays untold until the moment has played
+    /// (`played`): cut short, by your next poke or a needs-you, it gets one
+    /// more try, at a later showing up: `retellAfterMs` on at the earliest,
+    /// within `retellMs` of the first, and never while Boop is upset. A
+    /// dream is no answer to a run of pokes. Its facts say which dream, for
+    /// the memory to mark it told, the reason and the dream's signs.
     func told(_ line: Line, _ e: Event) -> Line {
         var line = line
-        guard let dream = fold.untold,
-              let about = (dream["about"] ?? dream["weekday"])?.string, let sentence = dream["sentence"]?.string else { return line }
-        if let telling = fold.telling, telling.did != nil || e.at - telling.at < Self.tellingWaitMs { return line }
-        fold.telling = (e.seq, e.at, nil)
+        // One dreamed since the day's first hello waits for the next day's.
+        guard let dream = fold.untold, let helloAt = fold.firstHelloAt, helloAt >= dream.at else { return line }
+        guard e.at - helloAt <= Self.retellMs else {
+            fold.untold = nil
+            return line
+        }
+        guard let about = (dream["about"] ?? dream["weekday"])?.string, let sentence = dream["sentence"]?.string else { return line }
+        if fold.telling?.did != nil { return line }
+        if let last = fold.toldAt, e.at - last < Self.retellAfterMs || upset() { return line }
+        fold.telling = (e.seq, nil, fold.toldAt != nil)
+        fold.toldAt = e.at
         let told = EventLine.dreamed(about: about, sentence: sentence, name: name)
         line.notes.append(told)
         line.facts["dream_day"] = dream["day"] ?? .null
@@ -688,7 +735,7 @@ public final class TranscriptView {
                 fold.unread[a.key] = line
                 return nil
             }
-            if let line, a.kind == .turn, a.phase == .end { noteMissed(line, key: a.key, seq: e.seq) }
+            if let line, a.kind == .turn, a.phase == .end { noteMissed(line, key: a.key, e) }
             return line
         }
         advance(to: e.at)
@@ -706,7 +753,7 @@ public final class TranscriptView {
             noteActivity(e.at)
             if e.specificType == Core.dismissGesture { return Line(EventLine.dismissed(name: name), facts: ["gesture": .string(e.specificType)]) }
             if Touch(e) == .shake { return shake(e) }
-            return Touch(e)?.line(name: name).map { Line($0, facts: ["gesture": .string(e.specificType)]) }
+            return (Touch.Way(e).map { $0.line(name: name) + "." } ?? Touch(e)?.line(name: name)).map { Line($0, facts: ["gesture": .string(e.specificType)]) }
         case .said?: return talk(e)
         case .invite?:
             guard let end = Moment.Invite.End(rawValue: e.specificType),
@@ -719,8 +766,8 @@ public final class TranscriptView {
         case .checkIn?: return checkIn(e)
         case .needsYou?: return needs(e)
         case .heard?:
-            guard let heard = MindPage.Heard(rawValue: e.specificType) else { return nil }
-            return Line(EventLine.heard(heard, at: (e["at"]?.string).flatMap(MindPage.Target.init(rawValue:)), name: name),
+            guard let heard = WriterAnswer.Heard(rawValue: e.specificType) else { return nil }
+            return Line(EventLine.heard(heard, at: (e["at"]?.string).flatMap(WriterAnswer.Target.init(rawValue:)), name: name),
                         facts: ["heard": .string(heard.rawValue)])
         case .growth?:
             let level = e["level"]?.int.map(Int.init), ring = e["ring"]?.bool == true
@@ -739,10 +786,19 @@ public final class TranscriptView {
             guard let key = e["session"]?.string, let s = fold.sessions.sessions[key] else { return nil }
             let t = Thread(s), agent = t.agent.rawValue, thread = threadLine(t)
             let pack = CharacterPack.active
+            var again: Int64 = 0
+            if e.phase == .end, e.specificType == "push" {
+                let out = MomentOutput.pushed(e)
+                fold.counts[key]?.cheered = out ? (e.seq, e.at, nil, true) : nil
+                fold.counts[key]?.push = out
+                if out { fold.counts[key]?.check = nil }
+                if out, fold.counts[key]?.pushDown == true { again = 1 }
+                fold.counts[key]?.pushDown = MomentOutput.pushFailed(e)
+            }
             let text = e.phase == .start
-                ? EventLine.actStarted(agent: agent, kind: e.specificType, thread: thread, name: name, pack: pack)
-                : EventLine.actEnded(agent: agent, kind: e.specificType, thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
-            return Line(text, facts: ["act": .string(e.specificType), "thread": threadFacts(t)])
+                ? EventLine.actStarted(agent: agent, kind: WorkStream.actNamed(e), thread: thread, name: name, pack: pack)
+                : EventLine.actEnded(agent: agent, kind: WorkStream.actNamed(e), thread: thread, passed: e["passed"]?.bool ?? true, name: name, pack: pack)
+            return Line(text, facts: ["act": .string(e.specificType), "thread": threadFacts(t), "failed_before": .int(again)])
         // A signal's line reads the log (`signal(_:_:)`).
         case .signal?, .listen?, .dream?, .memory?, .link?, .card?, .noted?, nil: return nil
         }
@@ -797,6 +853,7 @@ public final class TranscriptView {
         let t = Thread(s)
         var c = fold.counts[key] ?? Counts()
         defer { fold.counts[key] = c }
+        if let since = before?.needsSince, s.needsSince == nil { c.waitedMs += max(0, now - since) }
 
         switch step {
         case .turnStart:
@@ -836,9 +893,15 @@ public final class TranscriptView {
                 break
             }
             if let topic { c.topic = topic }
+            // A red check speaks for the turn only until the agent does more
+            // than look: from there it is old news.
+            if case .callEnded = change, c.check?.failed == true, a.failed != true, topic != Topic.inspect,
+               [.edit, .shell].contains(ToolKind.of(a.tool)) { c.check = nil }
             if let topic, let failed = a.failed, TranscriptView.checks.contains(topic) {
                 c.check = (topic, failed)
-                fold.results[key] = StatusReply.Result(topic: topic, outcome: failed ? "failed" : "passed", at: now)
+                let result = StatusReply.Result(topic: topic, outcome: failed ? "failed" : "passed", at: now)
+                fold.results[key] = result
+                fold.checks[key, default: [:]][topic] = result
             }
             return line
         case .turnEnd, .turnFailed, .turnStopped:
@@ -858,6 +921,8 @@ public final class TranscriptView {
             guard t.turn > 0 else { return nil }
             let outcome: String
             switch step {
+            // Cut off, the turn couldn't go on: nothing went wrong in it.
+            case .turnFailed where a.error.map(MomentRule.cutOffErrors.contains) == true: outcome = "stopped"
             case .turnFailed: outcome = "failed"
             case .turnStopped: outcome = "stopped"
             default: outcome = check?.failed == true ? "failed" : "done"
@@ -866,14 +931,20 @@ public final class TranscriptView {
             c.failsInARow = outcome == "failed" ? c.failsInARow + 1 : 0
             // Only work waits for you, and counts in a run of quick wins:
             // a chat turn is neither.
-            let mode = c.calls.mode(turn: started, at: now)
+            // Waiting on you is no work: neither the mode nor the length has it.
+            let worked = max(0, now - started - c.waitedMs)
+            let mode = c.calls.mode(turn: started, at: started + worked)
             c.ended = mode
             if mode == .work {
-                if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), outcome == "failed")) }
-                if outcome == "done", now - started < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
+                if fold.away.since != nil { fold.whileAway.append((t.agent.rawValue, threadLine(t), step == .turnFailed || outcome == "failed")) }
+                if outcome == "done", c.push != false, worked < Self.quickWinMs { c.wins.add(.quickWins, at: now) } else { c.wins.reset() }
             }
             var line = turnEnded(t, c, outcome: outcome, mode: mode, error: step == .turnFailed ? a.error : nil,
-                                 lengthMs: max(0, now - started), at: now)
+                                 lengthMs: worked, at: now)
+            if elsewhere { line.facts[Core.elsewhere] = true }
+            if c.fedUp { line.facts[Self.fedUpFact] = true }
+            if let out = c.push { line.facts[out ? Self.pushOutFact : Self.pushFailedFact] = true }
+            if fold.golds.day == time.boopDay(now), fold.golds.count > 0 { line.facts[Self.goldsTodayFact] = .int(Int64(fold.golds.count)) }
             if let hits = newHits(&c, name: name) { line.notes.append(hits) }
             return line
         case .sessionStart, .sessionEnd, .needsYou, .subagentStart, .subagentEnd:
@@ -891,12 +962,16 @@ public final class TranscriptView {
         c.linesRemoved = 0
         c.topicStates = []
         c.comeback = nil
-        c.fix = nil
+        c.cheered = nil
         c.check = nil
         c.checksFailed = 0
+        c.fixes = 0
+        c.push = nil
+        c.fedUp = false
         c.checkIns = 0
         c.hits = []
         c.hitsSaid = 0
+        c.waitedMs = 0
     }
 
     /// A finished tool call: counted for the turn, and a line when it's
@@ -909,6 +984,7 @@ public final class TranscriptView {
         if failed != true { c.linesAdded += a.linesAdded ?? 0; c.linesRemoved += a.linesRemoved ?? 0 }
 
         var failedBefore = 0
+        let fixesBefore = c.fixes
         var notable = false
         var rung = 0
         if WorkStream.climbs(a) {
@@ -927,7 +1003,8 @@ public final class TranscriptView {
                     if failedBefore > 0 {
                         notable = true
                         c.comeback = topic
-                        c.fix = (fold.at, a.at, nil)
+                        c.fixes += 1
+                        c.cheered = (fold.at, a.at, nil, false)
                     }
                 }
                 setTopic(&c, topic, failed ? "failing" : "passing")
@@ -945,7 +1022,7 @@ public final class TranscriptView {
         var facts: [String: JSONValue] = [
             "thread": threadFacts(t), "tool": .string(category), "tool_name": .of(a.tool),
             "tool_use_id": .of(a.toolUseID), "topic": .of(topic), "result": .string(result),
-            "error": .of(a.error), "failed_before": .int(Int64(failedBefore)),
+            "error": .of(a.error), "failed_before": .int(Int64(failedBefore)), "fixes_before": .int(Int64(fixesBefore)),
         ]
         if rung > 0 { facts["failing"] = .int(Int64(rung)) }
         if elsewhere { facts[Core.elsewhere] = true }
@@ -979,23 +1056,24 @@ public final class TranscriptView {
     func turnEnded(_ t: Thread, _ c: Counts, outcome: String, mode: TurnMode, error: String?, lengthMs: Int64, at now: Int64) -> Line {
         var topicFacts: [String: JSONValue] = [:]
         for (topic, state) in c.topicStates { topicFacts[topic] = .string(state) }
-        let reactedToFix = outcome == "done" && c.fix?.did != nil && now - (c.fix?.at ?? now) < Self.fixJustNowMs
+        let cheered = c.cheered.flatMap { outcome == "done" && $0.did != nil && now - $0.at < Self.cheeredJustNowMs ? $0 : nil }
         let text = EventLine.turnEnd(agent: t.agent.rawValue, turn: t.turn, thread: threadLine(t), outcome: outcome,
                                      lengthMs: lengthMs, tools: c.tools, failedChecks: c.checksFailed,
                                      quickWins: c.wins.count,
-                                     linesGone: c.linesRemoved - c.linesAdded, reactedToFix: reactedToFix ? name : nil)
+                                     linesGone: c.linesRemoved - c.linesAdded, justAfter: cheered.map { ($0.push ? "push" : "fix", name) })
         return Line(text, facts: ["thread": threadFacts(t), "outcome": .string(outcome), "mode": .string(mode.rawValue), "error": .of(error),
                             "length": .string(Band.length(ms: lengthMs)), "length_ms": .int(lengthMs),
                             "tools": .int(Int64(c.tools)), "tools_failed": .int(Int64(c.toolsFailed)),
                             "lines_added": .int(Int64(c.linesAdded)), "lines_removed": .int(Int64(c.linesRemoved)),
                             "checks_failed": .int(Int64(c.checksFailed)), "wins_in_a_row": .int(Int64(c.wins.count)),
-                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(reactedToFix),
+                            "topics": .object(topicFacts), "comeback": .of(c.comeback), "reacted_to_fix": .bool(cheered?.push == false),
+                            "reacted_to_push": .bool(cheered?.push == true),
                             Self.failsInARowFact: .int(Int64(c.failsInARow))])
     }
 
     /// A finish's fact: its thread's failed turns in a row, this one
     /// included; 0 for a finish that didn't fail. The rules' aside
-    /// (`Asides.routine`) and the mind (`MindPage.moment`) both read it.
+    /// (`Asides.routine`) and the writer (`WriterAnswer.moment`) both read it.
     public static let failsInARowFact = "fails_in_a_row"
 
     /// The thread's facts.
@@ -1017,13 +1095,28 @@ public final class TranscriptView {
     /// A prompt's fact: your first on its thread today.
     public static let firstHereTodayFact = "first_here_today"
 
+    /// A finish's fact: the prompt it answers sounded fed up, so its cheer
+    /// is a modest one (`steering/manners.md`, `fedup`).
+    public static let fedUpFact = "fed_up"
+    /// A finish's fact: its turn's last push failed, which Boop reacted to
+    /// already, and the turn is no win (`MomentRule.partly`).
+    public static let pushFailedFact = "push_failed"
+    /// A finish's fact: its turn's last push went out, so the turn made
+    /// something (`MomentRule.made`).
+    public static let pushOutFact = "push_out"
+    /// A finish's fact: how many gold rushes Boop's day had before it, none for no fact.
+    public static let goldsTodayFact = "golds_today"
+
     /// Your prompt's reading, under its turn's thread: what you asked for,
     /// how long and how you sound, and your words for a sign as a note.
     func promptRead(_ e: Event) -> Line? {
         guard let reading = PromptReading(facts: e.data) else { return nil }
         noteActivity(e.at)
         let key = Self.about(e, facts: nil)
-        if let key { fold.asked[key] = reading.kind }
+        if let key {
+            fold.asked[key] = reading.kind
+            fold.counts[key]?.fedUp = reading.tone == .frustrated || reading.tone == .shouting
+        }
         let t = key.flatMap { fold.sessions.sessions[$0] }.map(Thread.init)
         var facts = e.data.merging(["thread": t.map(threadFacts) ?? .null]) { a, _ in a }
         if let t {
@@ -1042,18 +1135,25 @@ public final class TranscriptView {
     /// added to its notes. None for a finish the fold didn't line.
     func messageRead(_ e: Event) -> Line? {
         guard let key = Self.about(e, facts: nil), var finish = fold.unread.removeValue(forKey: key),
-              let reading = MessageReading(facts: e.data) else { return nil }
-        // A give-up is never a win, though the turn ended "done": it counts
-        // in no run of quick wins, and the run starts again.
-        if reading.kind == .stuck, let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
+              var reading = MessageReading(facts: e.data) else { return nil }
+        finish.facts["message"] = .object(reading.facts)
+        if MomentRule.answers(finish.facts) {
+            reading.kind = .answer
+            finish.facts["message"] = .object(reading.facts)
+        }
+        // Work that didn't come out, or only partly, is never a win, though
+        // the turn ended "done": it counts in no run of quick wins, and the
+        // run starts again. "Did it work?" gets a give-up as a turn that stopped.
+        if reading.kind == .stuck, fold.results[key]?.outcome == "done" { fold.results[key]?.outcome = "stopped" }
+        if MomentRule.partly(finish.facts), let wins = finish.facts["wins_in_a_row"]?.int, wins > 0 {
             fold.counts[key]?.wins.reset()
             finish.facts["wins_in_a_row"] = .int(0)
             finish.text = finish.text.replacingOccurrences(of: EventLine.inARow(Int(wins), "quick win"), with: "")
         }
         let line = Line(EventLine.finished(finish.text, saying: reading),
                         notes: finish.notes + (EventLine.itsWords(reading.phrases).map { [$0] } ?? []),
-                        facts: finish.facts.merging(["message": .object(reading.facts)]) { _, b in b })
-        noteMissed(line, key: key, seq: e.seq)
+                        facts: finish.facts)
+        noteMissed(line, key: key, e)
         return line
     }
 
@@ -1072,25 +1172,40 @@ public final class TranscriptView {
         fold.finish = nil
     }
 
-    /// The most recent work result takes precedence over a nod, a
-    /// question back or a stopped turn. Keep at most one for the speaker.
-    private func workResult(_ line: Line?) -> Bool {
-        guard let facts = line?.facts, MomentRule.namesTurn(facts) else { return false }
-        return MomentRule.finish(facts) != .stopped
+    /// What a finish is worth while only one is kept for the speaker: a
+    /// failure, then a win, then a nod, a question back or a stopped turn.
+    /// Of two alike, the newest.
+    private func worth(_ line: Line?) -> Int {
+        guard let facts = line?.facts, MomentRule.namesTurn(facts) else { return 0 }
+        switch MomentRule.finish(facts) {
+        case .failure?: return 2
+        case .success?: return 1
+        default: return 0
+        }
     }
+
+    /// Holds the finish `f` until nothing needs you, unless one worth more
+    /// is held that's still news then (`isNews`).
+    private func hold(_ f: (key: String, line: Line, at: Int64)) {
+        if let held = fold.missed, Self.isNews(held.at, at: f.at), worth(held.line) > worth(f.line) { return }
+        fold.missed = f
+    }
+
+    /// Whether something held from `at` is still worth playing at `now`:
+    /// past that the row has shown it, and it's old news.
+    static func isNews(_ at: Int64, at now: Int64) -> Bool { now - at < StatusReply.recentMs }
 
     /// A finish `line` of the session `key`, from the event `seq`: kept if
     /// another's "needs you" shows, as it can't wake the brain now; else
     /// followed until its moment has played (`finishPlayed`).
-    func noteMissed(_ line: Line, key: String, seq: Int) {
+    func noteMissed(_ line: Line, key: String, _ e: Event) {
         if fold.showing.keys.contains(where: { $0 != key }) {
-            if !workResult(line), workResult(fold.missed?.line) { return }
-            fold.missed = (key, line)
-            // A work finish already playing may still report that the
-            // request cut it short. Give it priority over an incidental nod.
-            if workResult(line) || !workResult(fold.finish?.line) { fold.finish = nil }
+            hold((key, line, e.at))
+            // One already playing may still report that the request cut it
+            // short: worth more, it takes this one's place then.
+            if worth(line) >= worth(fold.finish?.line) { fold.finish = nil }
         } else {
-            fold.finish = ((fold.finish?.key == key ? fold.finish?.seqs ?? [] : []).union([seq]), nil, key, line)
+            fold.finish = ((fold.finish?.key == key ? fold.finish?.seqs ?? [] : []).union([e.seq]), nil, key, line, e.at)
         }
     }
 
@@ -1113,7 +1228,7 @@ public final class TranscriptView {
         } else {
             return
         }
-        if failed, fold.showing.keys.contains(where: { $0 != finish.key }) { fold.missed = (finish.key, finish.line) }
+        if failed, fold.showing.keys.contains(where: { $0 != finish.key }) { hold((finish.key, finish.line, finish.at)) }
         fold.finish = nil
     }
 
@@ -1123,14 +1238,18 @@ public final class TranscriptView {
     func poke(_ e: Event) -> Line {
         let now = e.at
         noteActivity(now)
-        // One Boop asked for is no part of a run that wears on it.
+        let way = Touch.Way(e)
+        // One Boop asked for is no part of a run that wears on it, nor is a
+        // tickle, which has a run of its own.
         let asked = e["asked"]?.bool == true
-        let count = asked ? 1 : fold.pokes.add(.pokes, at: now)
+        let tickles = way == .tickle ? fold.tickles.add(.tickles, at: now) : 0
+        let count = asked || tickles > 0 ? 1 : fold.pokes.add(.pokes, at: now)
         // The first poke of a run wakes Boop; the rest find it awake.
-        let asleep = count == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
-        return Line(EventLine.poke(inARow: count, name: name, asleep: asleep),
-                    facts: ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep),
-                            "tickle": .bool(e["tickle"]?.bool == true)].merging(asked ? ["asked": true] : [:]) { $1 })
+        let asleep = max(count, tickles) == 1 && (e["asleep"]?.bool ?? fold.sessions.sessions.isEmpty)
+        var facts: [String: JSONValue] = ["in_a_row": .int(Int64(count)), "seconds": .int(Int64(fold.pokes.seconds)), "asleep": .bool(asleep)]
+        if tickles > 0 { facts[Touch.Way.ticklesFact] = .int(Int64(tickles)) }
+        if asked { facts["asked"] = true }
+        return Line(EventLine.poke(inARow: max(count, tickles), way: way, name: name, asleep: asleep), facts: facts)
     }
 
     /// A shake, with how many came in a row.
@@ -1149,8 +1268,10 @@ public final class TranscriptView {
     /// (held by the runtime's `Reactions` and react's `keepOpen`,
     /// `heldByPokes`).
     public func pokesAnswered(_ e: Event, _ log: LogView) -> Bool {
+        // A tickle is no part of it: each gets its giggle.
+        guard Touch.Way(e) != .tickle else { return false }
         var run: [Event] = [e]
-        for p in log.all(Event.kind(.poke, nil)).reversed() where p.seq < e.seq {
+        for p in log.all(Event.kind(.poke, nil)).reversed() where p.seq < e.seq && Touch.Way(p) != .tickle {
             guard run.last!.at - p.at < Self.inARowMs else { break }
             run.append(p)
         }
@@ -1160,7 +1281,8 @@ public final class TranscriptView {
         guard let reaction = log.lastDid(MomentOutput.outputName, where: {
             $0["open"]?.bool == true && $0.about.map(answering.contains) == true
         }) else { return false }
-        guard log.ended(reaction.seq) == nil else { return false }
+        // A play-act answers one poke: the next is one too many.
+        guard log.ended(reaction.seq) == nil, reaction[MomentOutput.playedFact]?.bool != true else { return false }
         return log.count(Event.did, since: reaction) { $0.action == MoodOutput.outputName && $0["ok"]?.bool == true } == 0
     }
 
@@ -1207,7 +1329,13 @@ public final class TranscriptView {
     func talk(_ e: Event) -> Line? {
         guard let words = e["words"]?.string, let line = EventLine.said(words, to: name) else { return nil }
         noteActivity(e.at)
-        return Line(line, facts: ["words": .string(words), "by": .string(e.specificType)])
+        var facts: [String: JSONValue] = ["words": .string(words), "by": .string(e.specificType)]
+        // What the pack's table needs to read them by (`RulesDecision.Words`).
+        let places = fold.sessions.sessions.values.flatMap { [$0.project, $0.workspace, $0.name].compactMap { $0 } }
+        let names = StatusReply.naming(words, places.filter { $0.lowercased() != name.lowercased() })
+        if !names.isEmpty { facts[RulesDecision.Words.namesFact] = .array(names.sorted().map { .string($0) }) }
+        if !fold.showing.isEmpty { facts[RulesDecision.Words.waitsFact] = true }
+        return Line(line, facts: facts)
     }
 
     // MARK: Here and away
@@ -1229,6 +1357,7 @@ public final class TranscriptView {
             return Line(EventLine.away, facts: ["why": .string(e.specificType), "since": .int(since)])
         case .back(let ms?)?:
             noteActivity(e.at)
+            fold.cameAt = e.at
             var facts: [String: JSONValue] = ["away": .string(Band.away(ms: ms)), "away_ms": .int(ms)]
             if let noticed = Notices.whileAway(fold.whileAway) { facts[Self.noticedFact] = .string(noticed) }
             fold.whileAway = []
@@ -1239,7 +1368,8 @@ public final class TranscriptView {
     }
 
     /// The Mac's screen locked or unlocked. A lock says how long since the
-    /// last, and an unlock how long it was locked; an unlock ending an away
+    /// last and how long you were there (`stayedFact`), and an unlock how
+    /// long it was locked; an unlock ending an away
     /// has no line, so no pass: the back that follows at your first touch is
     /// the one reaction. An unlock is you, so it's activity.
     func lock(_ e: Event) -> Line? {
@@ -1247,9 +1377,13 @@ public final class TranscriptView {
         if e.phase == .start {
             let sinceLast = fold.lastLockAt.map { max(0, e.at - $0) }
             fold.lastLockAt = e.at
-            return Line(EventLine.locked(sinceLastMs: sinceLast), facts: sinceLast.map { ["since_last_ms": .int($0)] } ?? [:])
+            var facts: [String: JSONValue] = [:]
+            facts["since_last_ms"] = sinceLast.map { .int($0) }
+            facts[Self.stayedFact] = fold.cameAt.map { .int(max(0, e.at - $0)) }
+            return Line(EventLine.locked(sinceLastMs: sinceLast), facts: facts)
         }
         noteActivity(e.at)
+        fold.cameAt = e.at
         guard fold.away.since == nil, let since = e["since"]?.int else { return nil }
         let ms = max(0, e.at - since)
         return Line(EventLine.unlocked(afterMs: ms), facts: ["locked_ms": .int(ms)])
@@ -1276,7 +1410,7 @@ public final class TranscriptView {
     /// emit: while threads work, once the personality's wait has passed
     /// with no reaction from Boop; while none works and you're at the Mac,
     /// an idle one at the personality's pace, for `idleWindowMs` after the
-    /// last agent event, poke, thing you said or coming back.
+    /// last agent event, poke, thing you said, coming back or touch of the Mac.
     public func checkIn(at now: Int64, _ log: LogView) -> Event? {
         catchUp(log)
         // Boop started a reaction: the working check-in starts its wait
@@ -1289,35 +1423,29 @@ public final class TranscriptView {
         }
         let working = !working(at: now).isEmpty
         if working, let own = rules.workCheckInMs {
-            let gap = workPace() ?? own
             guard let due = nextWorkBeatAt else {
-                nextWorkBeatAt = now + Int64(rng.int(in: gap))
+                nextWorkBeatAt = now + Int64(rng.int(in: own))
                 return nil
             }
             guard now >= due else { return nil }
-            nextWorkBeatAt = now + Int64(rng.int(in: gap))
-            return Event(at: now, source: .clock, type: .checkIn, specificType: "working")
+            nextWorkBeatAt = now + Int64(rng.int(in: own))
+            return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .working))
         }
         nextWorkBeatAt = nil
         guard !working, let last = fold.lastActivityAt else { return nil }
         // An idle check-in, at the personality's pace: you're at the Mac,
-        // and it's within `idleWindowMs` of the last activity. With no
-        // session open it comes `noAgentsGapTimes` as far apart, which spares
-        // The brain. Once you're away, or it's been quiet longer than that, as over
-        // a night or a weekend, none comes: moods fade by the clock
-        // (`MoodOutput.fade`), and nothing reads the time of day.
-        guard let idle = rules.idleCheckInMs, fold.away.since == nil, now - last < Self.idleWindowMs else { return nil }
-        let times = fold.sessions.sessions.isEmpty ? Self.noAgentsGapTimes : 1
-        let gap = (idle.lowerBound * times)...(idle.upperBound * times)
-        if idleBeat?.after != last { idleBeat = (last, last + Int64(rng.int(in: gap))) }
+        // it isn't locked, and it's within `idleWindowMs` of the last
+        // activity, or of your hands: a day at the Mac with no agent is
+        // quiet, not empty. Once you're away, or it's been quiet longer
+        // than that, as over a night or a weekend, none comes: moods fade
+        // by the clock (`MoodOutput.fade`), and nothing reads the time of day.
+        guard let idle = rules.idleCheckInMs, fold.away.since == nil, !fold.locked,
+              now - max(last, lastInputAt() ?? last) < Self.idleWindowMs else { return nil }
+        if idleBeat?.after != last { idleBeat = (last, last + Int64(rng.int(in: idle))) }
         guard let beat = idleBeat, now >= beat.due else { return nil }
-        idleBeat = (last, now + Int64(rng.int(in: gap)))
-        return Event(at: now, source: .clock, type: .checkIn, specificType: "check_in")
+        idleBeat = (last, now + Int64(rng.int(in: idle)))
+        return Event(at: now, source: .clock, type: .checkIn, row: CheckInRow(specificType: .checkIn))
     }
-
-    /// How many times the personality's gap an idle check-in waits with no
-    /// session open.
-    public static let noAgentsGapTimes = 2
 
     /// Whether you're away from the Mac, as the presence events say.
     public var away: Bool { fold.away.since != nil }
@@ -1325,12 +1453,16 @@ public final class TranscriptView {
     func checkIn(_ e: Event) -> Line? {
         let now = e.at
         let working = working(at: now)
-        if let s = working.min(by: { ($0.turn.startedAt ?? now, $0.order) < ($1.turn.startedAt ?? now, $1.order) }) {
+        // The agent the screen follows, whose name the caption shows under;
+        // with it at rest, the one at it longest.
+        let front = front(now)
+        if let s = working.first(where: { $0.key == front })
+            ?? working.min(by: { ($0.turn.startedAt ?? now, $0.order) < ($1.turn.startedAt ?? now, $1.order) }) {
             let t = Thread(s)
-            let ms = max(0, now - (s.turn.startedAt ?? now))
             // Each check-in on a turn is counted: the rule's Moment for
             // it goes by its rung of a round (`MomentRule.checkIn`).
             var c = fold.counts[s.key] ?? Counts()
+            let ms = max(0, now - (s.turn.startedAt ?? now) - c.waitedMs)
             c.checkIns += 1
             let hits = newHits(&c, name: name)
             fold.counts[s.key] = c
@@ -1373,8 +1505,18 @@ public final class TranscriptView {
             // A finish nothing could react to while this showed: now that
             // nothing needs you, it's what the brain hears, so it gets its
             // finish, whose thread a tap opens.
-            if fold.showing.isEmpty, let missed = fold.missed {
-                fold.missed = nil
+            let back = fold.backOwed, missed = fold.missed
+            if fold.showing.isEmpty { (fold.backOwed, fold.missed) = (nil, nil) }
+            // You came back to the request: your hello, held off by it, and
+            // what it has to say of the finishes while you were away.
+            if fold.showing.isEmpty, let back, Self.isNews(back.at, at: e.at) {
+                fold.helloOwed = nil
+                noteActivity(e.at)
+                var line = back.line
+                line.facts[Self.backFact] = true
+                return greeted(&line, e, first: line.facts[Self.firstTodayFact] != nil)
+            }
+            if fold.showing.isEmpty, let missed, Self.isNews(missed.at, at: e.at) {
                 noteActivity(e.at)
                 return Line(missed.line.text, notes: missed.line.notes + [EventLine.finishedWhileYouWereBusy],
                             facts: missed.line.facts.merging([Self.missedFact: true]) { _, b in b })
@@ -1385,6 +1527,9 @@ public final class TranscriptView {
             // verified answer can get a neutral one.
             let quick = shown.map { e.at - $0.at < MomentRule.quickMs } ?? false
             var facts: [String: JSONValue] = ["thread": threadFacts(t), "quick": .bool(quick)]
+            if let shown { facts[Self.waitedFact] = .int(e.at - shown.at) }
+            // Faster than a hand: something on the Mac answered, not you.
+            if let shown, e.at - shown.at < Self.instantMs { facts[Self.instantFact] = true }
             if e["requires_user_input"]?.bool == true, let kind = shown?.kind {
                 facts[Self.answerKindFact] = .string(kind.rawValue)
             }
@@ -1414,6 +1559,16 @@ public final class TranscriptView {
         return thread(facts)
     }
 
+    /// What a Moment at `e` is about, one Moment to each: `e` itself, or for
+    /// the reading of an agent's last message, the turn's end it was read
+    /// from, so a finish told by both is one thing.
+    static func key(_ e: Event, _ log: LogView) -> Int {
+        guard e.type == .lastMessage,
+              let turn = log.events.last(where: { $0.seq < e.seq && $0.type == .turn && $0.agent == e.agent && $0.session == e.session }),
+              turn.phase == .end else { return e.seq }
+        return turn.seq
+    }
+
     /// The session the line's `thread` fact names.
     static func thread(_ facts: [String: JSONValue]?) -> String? {
         guard let t = facts?["thread"]?.object, let agent = t["agent"]?.string.flatMap(Agent.init(rawValue:)),
@@ -1426,17 +1581,24 @@ public final class TranscriptView {
     /// The dream's own line, on the line of the moment that tells it.
     public static let dreamToldFact = "dream_told"
 
+    /// A lock's fact: how long since you came to the Mac.
+    static let stayedFact = "stayed_ms"
+
     /// The fact on a finish brought back once nothing needs you.
     static let missedFact = "while_needed"
     /// What the person was asked for, never which answer they picked.
     static let answerKindFact = "answer_kind"
+    /// The fact on an answer of how long its request had waited, in ms.
+    static let waitedFact = "waited_ms"
+    /// The fact on an answer that came within `instantMs` of its request.
+    static let instantFact = "instant"
+    static let instantMs: Int64 = 1500
 
-    /// The thread `key` names: its agent, its name as its agent's app shows
-    /// it once an event brought one, else as its lines name it (its
-    /// workspace, else its project), and where it opens on the Mac.
+    /// The thread `key` names: its agent, what Boop calls it
+    /// (`SessionTracker.Session.called`), and where it opens on the Mac.
     public func who(about key: String, _ log: LogView) -> (agent: String, thread: String, opens: ThreadRef)? {
         catchUp(log)
-        return fold.sessions.sessions[key].map { ($0.agent.rawValue, StateSnapshot.boardName($0.name) ?? Thread($0).name, $0.thread) }
+        return fold.sessions.sessions[key].map { ($0.agent.rawValue, $0.called, $0.thread) }
     }
 
     /// Each session's latest check or finished turn, caught up to `log`:
@@ -1444,6 +1606,12 @@ public final class TranscriptView {
     public func results(_ log: LogView) -> [String: StatusReply.Result] {
         catchUp(log)
         return fold.results
+    }
+
+    /// Each session's latest result of each check, by topic, caught up to `log`.
+    public func checks(_ log: LogView) -> [String: [String: StatusReply.Result]] {
+        catchUp(log)
+        return fold.checks
     }
 
     /// What your latest prompt to each session asked for, caught up to

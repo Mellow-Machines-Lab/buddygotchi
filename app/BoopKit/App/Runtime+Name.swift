@@ -3,7 +3,8 @@ import Foundation
 extension Runtime {
     /// Gives the one Boop a new name, as Settings' Rename asks: in
     /// `IDENTITY.md`, through the memory store, with the time kept in
-    /// `settings.json`, since a rename waits a week (`BuddyName`). This
+    /// `settings.json`, since a rename waits a week (`BuddyName`), but not
+    /// while setup is still open: there you may go back and change it. This
     /// runtime goes on under the old name: the app starts a new one, which
     /// reads the new name everywhere it lives (the buddy's pack, the
     /// brain's prompt, the board's `state.buddy`, the popover) and sends it
@@ -18,7 +19,8 @@ extension Runtime {
         let new = BuddyName.trimmed(name)
         guard new != self.name else { return .success(false) }
         let wall = options.wallClock()
-        if BuddyName.nextRename(after: settings.renamed, at: wall) != nil {
+        let settingUp = AppSettings.load(from: options.stateDir).onboarding != nil
+        if !settingUp, BuddyName.nextRename(after: settings.renamed, at: wall) != nil {
             return .failure(Refusal("\(self.name) was renamed less than a week ago"))
         }
         do {
@@ -29,7 +31,7 @@ extension Runtime {
             options.log("name: can't write the new name: \(error)")
             return .failure(Refusal("the new name couldn't be saved"))
         }
-        saveSettings { $0.renamed = wall }
+        if !settingUp { saveSettings { $0.renamed = wall } }
         options.log("name: renamed \(self.name) to \(new), from the next start")
         return .success(true)
     }

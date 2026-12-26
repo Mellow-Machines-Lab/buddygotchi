@@ -1,0 +1,3 @@
+# Searches skip what is made from other files.
+documentation/product.html
+documentation/architecture.html

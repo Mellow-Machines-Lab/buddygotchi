@@ -1,0 +1,16 @@
+{
+  "name": "Nobody came back to a turn that failed: Boop never says it is done",
+  "area": "agents",
+  "case": "Claude's turn on the landing page fails, and the person stays at the Mac but doesn't go back to it. Within the hour Boop holds up a sign that sends them there, and none that says it is done.",
+  "why": "sign-lines: [notice waiting]. A notice is about any turn that ended, so its words fit a failed one too.",
+  "here": true,
+  "checks": {
+    "signs_seen": "landing has news|peek at landing|landing: go see"
+  },
+  "steps": [
+    {"event": "turn started", "at": "0s", "workspace": "landing", "prompt": "write the FAQ page"},
+    {"event": "edit", "at": "10s", "workspace": "landing"},
+    {"event": "turn failed", "at": "6m", "workspace": "landing"},
+    {"event": "wait", "at": "1h5m"}
+  ]
+}

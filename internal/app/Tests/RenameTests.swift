@@ -26,7 +26,7 @@ final class RenameTests: XCTestCase {
         XCTAssertTrue(BuddyName.valid("Mochi"))
         XCTAssertFalse(BuddyName.valid("   "), "no name")
         XCTAssertNil(BuddyName.issue("   "), "an empty field is no problem to say")
-        XCTAssertEqual(BuddyName.issue("Mo·chi"), "Names can't use “·” or “:”.")
+        XCTAssertEqual(BuddyName.issue("Mo·chi"), "Names can’t use “·” or “:”.")
         XCTAssertNotNil(BuddyName.issue("Mochi: the second"))
         XCTAssertNotNil(BuddyName.issue(String(repeating: "x", count: 24)))
         XCTAssertNil(BuddyName.issue(String(repeating: "é", count: 23)), "23 characters, not 23 bytes")

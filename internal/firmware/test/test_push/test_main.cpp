@@ -500,7 +500,7 @@ static void test_an_unchanged_lane_isnt_sent_again() {
 
 int main() {
   UNITY_BEGIN();
-  if (!voicefile::open()) std::printf("no voice file: the chosen character pack has none\n");
+  if (!voicefile::open()) return std::puts("no voice file: characters/boop/voice/voice.bin"), 1;
   RUN_TEST(test_bands_turn_the_surface_a_quarter);
   RUN_TEST(test_a_frame_sends_what_either_frame_wrote);
   RUN_TEST(test_the_top_lines_band_goes_out_while_the_pair_differs);

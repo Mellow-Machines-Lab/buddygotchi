@@ -28,17 +28,19 @@ final class IdleBeatTests: XCTestCase {
         XCTAssertNil(IdleBeat.due(room: true, quiet: false) { IdleBeat.Candidate($0, signs: []) }, "one with no sign isn't one")
     }
 
-    /// Pins the one cap: at most one idle beat an hour, four a Boop day.
+    /// Pins the one cap: idle beats an hour and a quarter apart, eight a
+    /// Boop day, so a day alone from nine still has one in the evening.
     func testTheOneCap() {
-        XCTAssertEqual(IdleBeat.everyMs, hour)
-        XCTAssertEqual(IdleBeat.perDay, 4)
-        let noon = 12 * hour
+        XCTAssertEqual(IdleBeat.everyMs, hour * 5 / 4)
+        XCTAssertEqual(IdleBeat.perDay, 8)
+        let noon = 12 * hour, apart = IdleBeat.everyMs
+        XCTAssertGreaterThanOrEqual(apart * Int64(IdleBeat.perDay - 1), 8 * hour)
         func room(_ ago: [Int64]) -> Bool { IdleBeat.room(ago.map { noon - $0 }, now: noon, sameDay: { _ in true }) }
         XCTAssertTrue(room([]))
-        XCTAssertFalse(room([hour - 1]), "one an hour")
-        XCTAssertTrue(room([hour, 2 * hour, 3 * hour]))
-        XCTAssertFalse(room([hour, 2 * hour, 3 * hour, 4 * hour]), "four a day")
-        XCTAssertTrue(IdleBeat.room([noon - 2 * hour, noon - 3 * hour, noon - 4 * hour, noon - 5 * hour], now: noon, sameDay: { $0 > noon - 3 * hour }),
+        XCTAssertFalse(room([apart - 1]), "too soon")
+        XCTAssertTrue(room((1...7).map { $0 * apart }))
+        XCTAssertFalse(room((1...8).map { $0 * apart }), "eight a day")
+        XCTAssertTrue(IdleBeat.room((1...8).map { noon - $0 * apart }, now: noon, sameDay: { $0 > noon - 3 * hour }),
                       "yesterday's don't count")
     }
 
@@ -67,29 +69,73 @@ final class IdleBeatTests: XCTestCase {
         XCTAssertEqual(sent?.sign, "pet me?")
         XCTAssertEqual(result?.facts[IdleBeat.fact], "remembered")
 
-        beat = IdleBeat.Candidate(.musing, signs: ["pet me?", "a", "b", "c", "d"])
-        XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none", "a", "b", "c"],
+        beat = IdleBeat.Candidate(.musing, signs: ["pet me?", "a", "b", "c", "d", "e", "f"])
+        XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none", "a", "b", "c", "d", "e"],
                        "a few musings, without the sign held up last")
-        XCTAssertEqual(IdleBeat.musingsOffered, 3)
+        XCTAssertEqual(IdleBeat.mostOffered, 5)
+
+        // A notice has more than one way to say it too.
+        beat = IdleBeat.Candidate(.waiting, signs: Signs.notice(RuntimeTests.steering.signs, "waiting", thread: "api"))
+        XCTAssertGreaterThan(beat.signs.count, 2)
+        XCTAssertEqual(react.questions(now: checkIn, log: log).last?.options.map(\.name), ["none"] + beat.signs)
+    }
+
+    /// The musings that fit take turns: half of them rest once shown, the
+    /// same event offers the same few, and another starts elsewhere.
+    func testTheMusingsTakeTurns() {
+        let lines = TaggedLine.parse((0..<20).map { "- [idle] thought \($0)" }.joined(separator: "\n") + "\n- [idle night] owl\n- [remark] no")
+        func offered(_ shown: [String] = [], roll: UInt64 = 1) -> [String] { Signs.musings(lines, tags: ["day"], turns: 0, shown: shown, roll: roll) }
+        XCTAssertEqual(offered().count, Signs.maxOffered)
+        XCTAssertEqual(offered(), offered())
+        XCTAssertGreaterThan(Set((1...20).flatMap { offered(roll: $0) }).count, 15, "no line is out of reach")
+        var shown: [String] = []
+        for roll in 1...30 {
+            let next = offered(shown, roll: UInt64(roll))[0]
+            XCTAssertFalse(shown.suffix(10).contains(next), next)
+            shown = shown.filter { $0 != next } + [next]
+        }
+        XCTAssertGreaterThan(shown.count, 10)
+        XCTAssertEqual(Signs.musings(TaggedLine.parse("- [idle] only"), tags: [], turns: 0, shown: ["only"]), ["only"], "one line can't rest")
+    }
+
+    /// Left alone for hours, Boop tries for you with a line that calls you,
+    /// and not again for two hours, whatever way it tried: a sign, a look or
+    /// an ask for a pet.
+    func testItTriesForYouNowAndThen() {
+        let lines = TaggedLine.parse("- [idle] boop.\n- [idle missed] psst\n- [idle missed] hi. just me")
+        XCTAssertEqual(Signs.musings(lines, tags: ["day"], turns: 0), ["boop."])
+        XCTAssertEqual(Set(Signs.musings(lines, tags: ["day", Signs.missedTag], turns: 0)), ["psst", "hi. just me"])
+        let hour: Int64 = 3_600_000
+        XCTAssertEqual([IdleBeat.missedMs, IdleBeat.reachEveryMs], [2 * hour, 2 * hour])
+        let log = Transcript.log()
+        _ = log.append(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule", facts: ["sign": "boop."], at: hour), now: hour)
+        XCTAssertFalse(IdleBeat.reached(log.view(now: hour), at: hour))
+        _ = log.append(Event.did("", for: nil, action: MomentOutput.outputName, by: "rule", facts: [IdleBeat.reachFact: true], at: hour), now: hour)
+        XCTAssertTrue(IdleBeat.reached(log.view(now: 3 * hour - 1), at: 3 * hour - 1))
+        XCTAssertFalse(IdleBeat.reached(log.view(now: 3 * hour), at: 3 * hour))
+        for tag in ["quiet", "look"] {
+            XCTAssertEqual(MomentRule.own.way(.ask, [tag, MomentOutput.reachedTag], mood: "lonely"), "no", tag)
+            XCTAssertEqual(MomentRule.own.way(.ask, [tag], mood: "lonely"), "yes", tag)
+        }
+        XCTAssertEqual(MomentRule.own.way(.ask, ["win", MomentOutput.reachedTag], mood: "happy"), "yes", "a win's ask is no try")
     }
 
     /// Pins the gate at a working check-in (`IdleBeat.atWork`): a working
     /// stretch of 5 minutes or more (tier2), Boop free to start something
     /// of its own (no Moment in the last minute among it: the runtime's
-    /// one guard), not Quiet, not on a call.
+    /// one guard), not Quiet.
     func testTheGateAtWork() {
         let minute: Int64 = 60_000
         XCTAssertEqual(IdleBeat.workStretchMs, 5 * minute)
         XCTAssertEqual(IdleBeat.afterMomentMs, minute)
-        func gate(_ stretch: Int64? = 5 * 60_000, mayStart: Bool = true, quiet: Bool = false, onCall: Bool = false) -> Bool {
-            IdleBeat.atWork(stretchMs: stretch, mayStart: mayStart, quiet: quiet, onCall: onCall)
+        func gate(_ stretch: Int64? = 5 * 60_000, mayStart: Bool = true, quiet: Bool = false) -> Bool {
+            IdleBeat.atWork(stretchMs: stretch, mayStart: mayStart, quiet: quiet)
         }
         XCTAssertTrue(gate())
         XCTAssertFalse(gate(5 * minute - 1), "under 5 minutes of work")
         XCTAssertFalse(gate(nil), "no working stretch")
         XCTAssertFalse(gate(mayStart: false), "away, something needs you, listening, asleep, or a Moment in the last minute")
         XCTAssertFalse(gate(quiet: true))
-        XCTAssertFalse(gate(onCall: true))
     }
 
     /// At work the same order, under the same cap, but no musing: an idle

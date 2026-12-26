@@ -1,4 +1,4 @@
-// The weekly league (documentation/wiki.html#growth): the week's XP, its order, the
+// The weekly league (documentation/product.md#growth): the week's XP, its order, the
 // week closing once with its medals, a buddy's profile, and seeds.
 
 import assert from "node:assert/strict";

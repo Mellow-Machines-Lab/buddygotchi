@@ -1,0 +1,356 @@
+<!-- Boop's signs: what it may hold up on a sign when it reacts to your prompt (Signs, the react.sign question), and, tagged [idle], its idle musings: held up at an idle check-in when nothing else is due (IdleBeat), never on Quiet, asking nothing: [idle quiet] before 10 turns today, [idle busy] from then on; small pet thoughts, true at any hour unless a calendar tag (morning, day, evening, friday) says when, and half of those that fit rest while the others have their turn. [idle missed] calls you, gently: you gave Boop no touch or word for 2 hours at the Mac, and it hasn't tried in the last 2. Tagged [notice waiting], what it may hold up for a thread that finished a while ago and that you haven't gone back to (Notices): at an idle check-in, as the idle beat, by name, {thread} being its name. With asked, for one that ended by asking you something. Never say it waits: that word is for an agent that needs your OK. Nor that it is done: its turn ended, and may have failed. Tagged [special], what it holds up at the first hello of a special day (a holiday, a milestone, its birthday), {day} being the day's own words (happy holidays!, day 50!): more tags are the calendar's, or the moment's as in replies.md (low: Boop is cross, sad or lonely), and a low line beats the plain ones. A [special] line with no words holds up nothing: Boop lets the day go by. Tagged [world], with the gesture's kind ([world boop], [world wave], [world heart], [world cheer]), what it holds up when another buddy reaches out from the world, its kind's first: code picks one (MomentRule.world), no brain. Tagged [invite tap], [invite stroke] and [invite lift], the word the board shows by the place to touch when a skit invites that touch, until you know it (InviteLedger), the first of each. Tagged [lost], the first of them: what Boop holds low, with no sound, when you said something and your agent tool gave no answer in time, twice; up to 44 characters, never what could pass for an answer. Tagged [remark fast], [remark slow], [remark run], [remark five], [remark ten], [remark best], [remark lateOne], [remark first], [remark early], [remark late], [remark soon] and [remark longBreak], what it holds up for a remark, how now differs from your usual (Remarks): code picks one, no brain; {n} is the run, or today's wins. Tagged [aside win], [aside upset], [aside fix] or [aside oops], with what is true after ([aside upset check], [aside win hard], [aside win partly] for a win with a part missing…), Boop's aside: one short sentence about what just happened, held low after it where Boop doesn't say a sentence aloud (Asides): code picks one of the rows with the most tags that hold and fit, no brain; {what} is the check (the tests), or for a turn what the agent said it was doing (writing the report), its result's headline, its last work act, the thread or the project, so a row must read well with a phrase like writing the report, the tests or Fix Safari export; {n} the failures; up to 50 characters filled, in two rows of 26, each sentence with a capital. A row may name the check it's for (tests, build, deploy) or the calendar's night: it fits only then. Tagged [aside still_cross] and [aside still_sad], what Boop shows when your stroke or your words helped an upset a step and it holds: with tip, the first time in that upset, a row that says what would help, and touch or words for what you just did (so a tip after a stroke points to words, and after words to a stroke); tagged [aside made_up], with cross or sad, what it shows when your stroke or your words ended the upset; and in all of these yours, when the upset was your own doing (pokes, a shake, rude words) and not a failure's: only then is there something to forgive. Tagged [aside cut_off], with the error's class (auth, you're signed out of it; rate_limit, overloaded, api_error, timeout, network), what it holds up when an agent's turn is cut off from outside, {what} being the agent. Tagged [noticing <report> <pattern>], with any more tags each a value of the report's facts ([noticing focus long code]), the line Boop holds low when it notices something of your day (Noticings): the report is a signal's name and the pattern one of burst, again, late, ended_long, many, ended, first, started, arrived, longer, long and quiet; code picks one of the rows with the most tags that hold, each row at most once a Boop day, no brain, and a pattern with no row never plays; {n} is the count the pattern counts (the last 10 minutes for burst, this hour for again, today for many) or the report's own number (the degrees for hot and cold, the percent left for a limit); {back} and {gone} are when a limit starts over and when it runs out; up to 50 characters filled, in two rows of 26, written as said, with no capitals added. A remark's or a noticing's row may name the recording of its own words in its brackets, take=<id>, which is said with it; what Boop says at any other moment is found by its label (recordings.jsonl). A line may start with tags in brackets, every one of which the prompt's reading must have: its kind (fix, feature, cleanup, refactor, tests, deploy, docs, question, carry_on, other), its tone (calm, frustrated, rushed, polite, playful, shouting, careful), its length (words, sentence, paragraph, essay), named (you said its name, the one you gave it), and the calendar's (morning, night, friday, party…, characters/CHARACTER.md §9). {words} is one of your phrases as you wrote it, {WORDS} the same in capitals: such a line is offered once for each. Your words come first, at most three, then tagged captions, then the rest; at most six, each at most 18 characters, printable ASCII only. Read-only at runtime; the app bundles a copy. -->
+- [frustrated] {words} :(
+- [frustrated] {words}?!
+- [frustrated] {words}. again.
+- [shouting] {WORDS}!!
+- [polite] so polite <3
+- [polite] manners!
+- [polite] claude blushed
+- [polite] what a sweetie
+- [rushed] {words}!!
+- [rushed] {words}?! eek
+- [careful] {words}...
+- [playful] {words} haha
+- [named] me?!
+- [named] you rang?
+- [fix frustrated] bug, again
+- [fix] bug hunt
+- [fix] who broke it?
+- [fix night] bugs at night?
+- [feature] new thing!
+- [feature] ooh, shiny
+- [feature] another one?!
+- [cleanup] bye bye code
+- [cleanup] delete it all
+- [refactor] tidy time
+- [tests] tests! tests!
+- [deploy] ship it?
+- [deploy] yolo
+- [deploy friday] on a FRIDAY?
+- [docs] docs...
+- [question] hmm?
+- [question] good q
+- [carry_on] onward!
+- [essay] reading...
+- {words}
+- [idle quiet day] quiet day...
+- [idle busy] busy day...
+- [idle busy] so many turns
+- [idle] hm hm hmmm...
+- [idle] boop.
+- [idle] do i have feet?
+- [idle] i'm very round
+- [idle] i ate a pixel
+- [idle] thinking of soup
+- [idle] i can hear wifi
+- [idle] practicing winks
+- [idle] do fish nap?
+- [idle] i named the dust
+- [idle] jiggle jiggle
+- [idle] why is up up?
+- [idle] i licked the glass
+- [idle day] snack o'clock?
+- [idle evening] cozy o'clock
+- [idle] i spy... a cable
+- [idle] 1, 2, um... lost
+- [idle] i blinked. twice
+- [idle] my shadow waved
+- [idle] is water just goo?
+- [idle] do bugs have bugs?
+- [idle] clouds are goo too
+- [idle] i'm 90% wiggle
+- [idle] guarding ur cable
+- [idle] socks. why?
+- [idle friday] friday wiggle
+- [idle missed] psst. nothing
+- [idle missed] hi. just me
+- [idle missed] u still here?
+- [idle missed] i did a wiggle
+- [idle missed] it's me. ur blob
+- [notice waiting] {thread} has news
+- [notice waiting] peek at {thread}
+- [notice waiting] {thread}: go see
+- [notice waiting asked] {thread} asked u
+- [notice waiting asked] {thread}: ur turn
+- [special] {day}
+- [special low]
+- [world boop] boop back!
+- [world boop] who was that?
+- [world wave] hi, friend!
+- [world wave] *waves back*
+- [world heart] aww, a heart
+- [world heart] <3 <3
+- [world cheer] we shipped!
+- [world cheer] thanks, all!
+- [world] hi, world!
+- [world] a friend!
+- [lost] lost my train of thought. ask me again?
+- [invite tap] tap
+- [invite stroke] pet me
+- [invite lift] pick me up
+- [remark fast take=win.quick] that was fast
+- [remark slow take=win.took-a-while] long one, phew
+- [remark run take=win.on-a-roll] {n} in a row
+- [remark five take=win.five] 5 today!
+- [remark ten take=win.ten] 10 today!
+- [remark best take=win.best-day] {n} today, best yet
+- [remark lateOne take=win.late-one] late one. i'm here
+- [remark first take=win.first-one] first one today
+- [remark early take=back.early] you're early
+- [remark late take=back.late] there you are
+- [remark soon take=back.already] back already
+- [remark longBreak take=back.missed-you] missed you
+- [aside win] Yay, {what}, done!
+- [aside win] Ta-da! {what}, finished.
+- [aside win] Tick! {what}, done.
+- [aside win] {what}, wrapped up.
+- [aside win] {what}: done and dusted.
+- [aside win] {what}: nailed it.
+- [aside win night] {what}, done. Bedtime.
+- [aside win] That's a wrap on {what}!
+- [aside win] Look! {what}, all done.
+- [aside win] {what}: done. Nice one.
+- [aside win] {what}: done!
+- [aside win long] Phew. {what}, done at last!
+- [aside win long] Big one! {what}, done.
+- [aside win long] Finally! {what}, done.
+- [aside win long] Long haul. {what}, done!
+- [aside win hard] {what} fought back. Done!
+- [aside win hard] Bumpy road. {what}, done.
+- [aside win hard] {n} fails, then {what}: done.
+- [aside win hard] {what}, done the hard way.
+- [aside win hard] {what}: done, finally.
+- [aside win partly] {what}: most of it.
+- [aside win partly] Most of {what}. Close!
+- [aside win partly] {what}: nearly there.
+- [aside win partly glum] {what}: most of it.
+- [aside win glum] {what}, done. Good.
+- [aside win glum] Mm. {what}, done.
+- [aside win glum] {what}, done. That helps.
+- [aside upset] Aw. {what} went wrong.
+- [aside upset] Oh no. {what} didn't work.
+- [aside upset] Aw. {what} hit a wall.
+- [aside upset] Hmm. {what} went sideways.
+- [aside upset] Ouch. {what} fell apart.
+- [aside upset] No luck with {what}. Aw.
+- [aside upset] So much for {what}. Hmph.
+- [aside upset long] All that, and no luck with {what}.
+- [aside upset long] So much work on {what}. Aw.
+- [aside upset long] Long one. {what} fell apart.
+- [aside upset again] {n} flops with {what}. Go look.
+- [aside upset again] Strike {n}: {what}. Go peek.
+- [aside upset again] {what}: {n} tries, 0 wins.
+- [aside upset again] Flop {n}: {what}. Bold plan.
+- [aside upset again] {what}, take {n}. Nope.
+- [aside upset stuck] Aw. {what}: stuck.
+- [aside upset stuck] Gave up on {what}. Aw.
+- [aside upset stuck] {what} won this round.
+- [aside upset swear] Oh shit. {what} went wrong.
+- [aside upset swear] Damn it. So much for {what}.
+- [aside upset swear] Well, crap. {what} fell apart.
+- [aside upset swear] Crap. No luck with {what}.
+- [aside upset check] Oh man, {what} failed again.
+- [aside upset check] {what}, {n} in a row. Ugh.
+- [aside upset check] {what}: red, red, red.
+- [aside upset check] Not {what} again! Grr.
+- [aside upset check] {what}: {n}. Agent: 0.
+- [aside upset check] {n} tries. {what} won. Cute.
+- [aside upset check swear] Dammit, {what} failed again.
+- [aside upset check swear] Oh, crap. {what}, again.
+- [aside upset check swear] Shit. {what}, {n} times now.
+- [aside fix] Phew. {what}, fixed.
+- [aside fix tests] Phew. The tests pass!
+- [aside fix tests] Green again. Phew.
+- [aside fix hard tests] Finally! The tests pass.
+- [aside fix build] Yes! It builds.
+- [aside fix hard build] Finally. It builds!
+- [aside fix] {what}: green again.
+- [aside fix] Yes! Fixed {what}.
+- [aside fix] Ahh. {what}, all good now.
+- [aside fix] Nice save on {what}.
+- [aside fix] {what}: red no more. Phew.
+- [aside fix hard] {n} fails, then {what}: fixed!
+- [aside fix hard] Finally. {what}, fixed.
+- [aside cut_off auth] {what} can't get in
+- [aside cut_off rate_limit] {what} hit its limit
+- [aside cut_off overloaded] {what}: too busy. Aw.
+- [aside cut_off api_error] {what} got cut off. Aw.
+- [aside cut_off timeout] {what} heard nothing back
+- [aside cut_off network] {what} lost the line
+- [aside oops] Uh oh. {what} failed.
+- [aside oops build] Uh oh. The build broke.
+- [aside oops] Oops. {what}: nope.
+- [aside oops] Hmm, {what} said no.
+- [aside oops] Eek. {what} went red.
+- [aside oops] Bonk. {what} fell over.
+- [aside oops] {what} failed. Hm.
+- [aside oops again] {what} failed again.
+- [aside oops again build] The build broke again.
+- [aside oops again] Uh oh, {what} again.
+- [aside oops again] Twice now. {what} failed.
+- [aside oops again] Again, {what}. Hmm.
+- [aside oops again] {what}: still no.
+- [aside oops more] {what}: {n}. Agent: 0.
+- [aside oops more] Still red: {what}. Bold plan.
+- [aside oops more] {n} now. {what} can do this all day.
+- [aside oops more] {what}. Yep, still red.
+- [aside still_cross tip touch yours] You'll need more. Try saying sorry.
+- [aside still_cross tip touch yours] Hmmph. Try saying sorry.
+- [aside still_cross tip touch yours] Not enough. Say sorry.
+- [aside still_cross tip touch] A bit better. Kind words help.
+- [aside still_cross tip words] Hmmph. A pat would help too.
+- [aside still_cross tip words] Not yet. Pet me too.
+- [aside still_cross] Hmmph. You'll need more than that.
+- [aside still_cross] Hmmph. Not yet.
+- [aside still_cross] Still mad. Keep going.
+- [aside still_cross] Mm. A bit better. Still mad.
+- [aside still_cross] Nope. Still grumpy.
+- [aside still_cross] Mm. That helps a little.
+- [aside still_sad tip touch] Sniff. Say something nice.
+- [aside still_sad tip touch] A bit better. Kind words help.
+- [aside still_sad tip words] Mm. A cuddle would help.
+- [aside still_sad tip words] Sniff. Pet me too.
+- [aside still_sad] Sniff. A little better.
+- [aside still_sad] Still sad. Stay a bit.
+- [aside still_sad] Mm. That helps a little.
+- [aside made_up cross yours] Fine. I forgive you.
+- [aside made_up cross yours] Okay, okay. Friends again.
+- [aside made_up cross yours] Hmph. All right. We're good.
+- [aside made_up cross] Mm. All better now.
+- [aside made_up cross] Thanks. I needed that.
+- [aside made_up cross] Okay. I feel better.
+- [aside made_up sad] Mm. All better now.
+- [aside made_up sad] Thanks. I needed that.
+- [aside made_up sad] Okay. I feel better.
+
+<!-- Shared voice collection. The take and its short sign belong to the same event. -->
+- [noticing mail many take=noticing.mail-many-1] busy day? so much mail!
+- [noticing mail many take=noticing.mail-many-2] {n} messages today. popular!
+- [noticing mail many take=noticing.mail-many-3] your inbox is on fire
+- [noticing mail burst take=noticing.mail-burst-1] someone really wants you
+- [noticing mail burst take=noticing.mail-burst-3] they're all writing at once
+- [noticing mail burst take=noticing.mail-many-3] your inbox is on fire
+- [noticing mail quiet take=noticing.mail-quiet-1] quiet inbox today. nice
+- [noticing mail quiet take=noticing.mail-quiet-2] no mail. peaceful
+- [noticing mail quiet take=noticing.mail-quiet-3] nobody's bugging you today
+- [noticing app again take=noticing.app-again-1] back there again? that's {n}
+- [noticing app again social take=noticing.app-again-2] scrolling again, huh
+- [noticing app again take=noticing.app-again-3] {n} visits this hour. i'm counting
+- [noticing focus long code take=noticing.app-long-1] deep in the code today
+- [noticing focus long writing take=noticing.app-long-2] an hour of writing. look at you
+- [noticing focus long take=noticing.app-long-3] you're really in it
+- [noticing app late video take=noticing.app-late-1] movie night? i'm watching too
+- [noticing app late video take=noticing.app-late-2] late show. scoot over
+- [noticing app late game take=noticing.app-late-3] one more game? it's late
+- [noticing app first design take=noticing.app-first-design-1] ooh, design time
+- [noticing app first design take=noticing.app-first-design-2] making something pretty?
+- [noticing app first design take=noticing.app-first-design-3] drawing? show me
+- [noticing app first photos take=noticing.app-first-photos-1] photos! show me too
+- [noticing app first photos take=noticing.app-first-photos-2] ooh, pictures
+- [noticing app first photos take=noticing.app-first-photos-3] any of me in there?
+- [noticing app first music take=noticing.app-first-music-1] what are we listening to?
+- [noticing app first music take=noticing.app-first-music-2] music time!
+- [noticing app first music take=noticing.app-first-music-3] play something good
+- [noticing app first video take=noticing.app-first-video-1] what are we watching?
+- [noticing app first video take=noticing.app-first-video-2] movie? i'm in
+- [noticing app first video take=noticing.app-first-video-3] ooh, a show
+- [noticing app first game take=noticing.app-first-game-1] game time? can i watch?
+- [noticing app first game take=noticing.app-first-game-2] ooh, playing?
+- [noticing app first game take=noticing.app-first-game-3] i'll cheer for you
+- [noticing app first code take=noticing.app-first-code-1] building something?
+- [noticing app first code take=noticing.app-first-code-2] code time. let's go
+- [noticing app first code take=noticing.app-first-code-3] what are we making?
+- [noticing app first terminal take=noticing.app-first-terminal-1] the serious window
+- [noticing app first terminal take=noticing.app-first-terminal-2] typing spells again?
+- [noticing app first terminal take=noticing.app-first-terminal-3] ooh, hacker mode
+- [noticing app first writing take=noticing.app-first-writing-1] writing something?
+- [noticing app first writing take=noticing.app-first-writing-2] got an idea?
+- [noticing app first writing take=noticing.app-first-writing-3] ooh, words
+- [noticing app first chat take=noticing.app-first-chat-1] who are we talking to?
+- [noticing app first chat take=noticing.app-first-chat-2] saying hi to someone?
+- [noticing app first chat take=noticing.app-first-chat-3] chat time
+- [noticing app first meeting take=noticing.app-first-meeting-1] meeting time? i'll be quiet
+- [noticing app first meeting take=noticing.app-first-meeting-2] going on a call?
+- [noticing app first meeting take=noticing.app-first-meeting-3] say hi for me
+- [noticing app first mail take=noticing.app-first-mail-1] checking the mail?
+- [noticing app first mail take=noticing.app-first-mail-2] any good mail?
+- [noticing app first mail take=noticing.app-first-mail-3] mail time
+- [noticing app first calendar take=noticing.app-first-calendar-1] what's the plan today?
+- [noticing app first calendar take=noticing.app-first-calendar-2] checking the schedule?
+- [noticing app first calendar take=noticing.app-first-calendar-3] busy week?
+- [noticing app first learning take=noticing.app-first-learning-1] learning something? nice
+- [noticing app first learning take=noticing.app-first-learning-2] practice time! you got this
+- [noticing app first learning take=noticing.app-first-learning-3] ooh, study time
+- [noticing app first numbers take=noticing.app-first-numbers-1] number time
+- [noticing app first numbers take=noticing.app-first-numbers-2] counting things?
+- [noticing app first numbers take=noticing.app-first-numbers-3] ooh, spreadsheets. serious
+- [noticing app first social take=noticing.app-first-social-1] just a quick scroll?
+- [noticing app first social take=noticing.app-first-social-2] five minutes, right?
+- [noticing app first social take=noticing.app-first-social-3] social time
+- [noticing app first agents] checking on the crew?
+- [noticing app first agents] who are we bossing around?
+- [noticing app first agents] say hi to the robots for me
+- [noticing app first browser] what are we looking up?
+- [noticing app first browser] ooh, the internet
+- [noticing app first browser] down a rabbit hole?
+- [noticing stretch long take=noticing.stretch-long-1] an hour straight. break with me?
+- [noticing stretch long take=noticing.stretch-long-2] that's an hour. stretch?
+- [noticing stretch long take=noticing.stretch-long-3] you haven't moved in an hour
+- [noticing stretch long] wiggle your toes. i'll wait
+- [noticing stretch long] up, up. your chair needs a break
+- [noticing stretch long] one little stretch? for me?
+- [noticing stretch longer take=noticing.stretch-longer-1] two hours now. please?
+- [noticing stretch longer take=noticing.stretch-longer-2] still going? i'm worried
+- [noticing stretch longer take=noticing.stretch-longer-3] two hours. your turn to rest
+- [noticing meeting ended_long take=noticing.meeting-ended-long-1] long meeting. you made it
+- [noticing meeting ended_long take=noticing.meeting-ended-long-2] that ran an hour. phew
+- [noticing meeting ended_long take=noticing.meeting-ended-long-3] meeting's over. breathe
+- [noticing meeting many take=noticing.meeting-many-1] {n} meetings down. long day
+- [noticing meeting many take=noticing.meeting-many-2] {n} meetings today. wow
+- [noticing meeting many take=noticing.meeting-many-3] meeting day, huh
+- [noticing free started take=noticing.free-arrived-1] nothing on the calendar. yours!
+- [noticing free started take=noticing.free-arrived-2] free afternoon. nice
+- [noticing free started take=noticing.free-arrived-3] no meetings till tomorrow
+- [noticing rain started take=noticing.rain-started-1] it just started raining
+- [noticing rain started take=noticing.rain-started-2] raining out there. stay in
+- [noticing rain started take=noticing.rain-started-3] hear that? rain
+- [noticing hot started take=noticing.hot-started-1] hot one today
+- [noticing cold started take=noticing.cold-started-1] it's freezing out. brr
+- [noticing cold started take=noticing.cold-started-2] {n} degrees outside. stay cozy
+- [noticing snow started take=noticing.snow-started-1] it's snowing!
+- [noticing snow started take=noticing.snow-started-3] snow! look outside
+
+<!-- Your own alerts, told on the board: `{n}` is the minutes left. They say what kind it is, never a title or a name. Give each kind a row without `{n}`: a kind with none is not told. -->
+- [noticing claude_fast started] we're flying through claude
+- [noticing claude_fast started] claude runs out {gone} at this pace
+- [noticing claude_fast started] {n}% of claude left. slow down?
+- [noticing claude_low started] claude has {n}% left. easy now
+- [noticing claude_low started] only {n}% of claude left
+- [noticing claude_low started] claude's almost out. {n}% left
+- [noticing claude_out ended] claude's back! where were we?
+- [noticing claude_out ended] claude's back. i missed it
+- [noticing claude_out ended] we have claude again!
+- [noticing codex_fast started] we're flying through codex
+- [noticing codex_fast started] codex runs out {gone} at this pace
+- [noticing codex_fast started] {n}% of codex left. slow down?
+- [noticing codex_low started] codex has {n}% left. easy now
+- [noticing codex_low started] only {n}% of codex left
+- [noticing codex_low started] codex is almost out. {n}% left
+- [noticing codex_out ended] codex is back! where were we?
+- [noticing codex_out ended] codex is back. i missed it
+- [noticing codex_out ended] we have codex again!
+- [noticing mail_alert asked] you've got mail
+- [noticing mail_alert asked] psst. new mail
+- [noticing mail_alert asked] something landed in your inbox
+- [noticing calendar_alert asked meeting] a meeting's coming up
+- [noticing calendar_alert asked meeting] meeting in {n} min. ready?
+- [noticing calendar_alert asked meeting] {n} min till your meeting
+- [noticing calendar_alert asked reminder] you asked me to remind you
+- [noticing calendar_alert asked reminder] psst. your reminder's due
+- [noticing calendar_alert asked invitation] ooh, you're invited
+- [noticing calendar_alert asked invitation] an invitation came for you
+- [noticing calendar_alert asked cancelled] something got cancelled
+- [noticing calendar_alert asked cancelled] one less thing on the calendar
+- [noticing calendar_alert asked briefing] you've got plans today
+- [noticing calendar_alert asked briefing] want to see what's on today?
+- [noticing rain ended take=noticing.rain-ended-2] it cleared up out there

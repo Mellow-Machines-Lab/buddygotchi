@@ -72,6 +72,10 @@ public struct Narration: Equatable, Sendable {
     /// screen doesn't show.
     public static func of(_ e: Event, line: Line?, untouchedMs: Int64? = nil, name: String = CharacterPack.active.name) -> Narration? {
         func fit(_ options: String...) -> String? { Self.fit(options, name: name) }
+        // The board has said so already, in these words (`Touch.Way`).
+        func way(_ e: Event) -> Narration? {
+            Touch.Way(e).map { Narration(cause: $0.narration.cause, fact: fit($0.narration.fact)) }
+        }
         let facts = line?.facts ?? [:]
         // The line that tells the dream: the dream is the reason.
         if let told = facts[TranscriptView.dreamToldFact]?.string { return Narration(cause: told, fact: facts["dream_fact"]?.string) }
@@ -82,11 +86,12 @@ public struct Narration: Equatable, Sendable {
         // event brought it (a turn's end, its reading, or needs you
         // clearing over a finish you missed).
         if let outcome = facts["outcome"]?.string { return finish(outcome, facts, agent: agent, on: on) }
-        switch e.type {
-        case .presence? where e.phase == .end:
+        if TranscriptView.comesBack(e, facts) {
             guard case .int(let ms)? = facts["away_ms"] else { return nil }
             let span = Self.span(ms: ms)
             return Narration(cause: "You came back after \(span.words) away.", fact: fit("you were away \(span.short)", "away \(span.short)"))
+        }
+        switch e.type {
         case .presence?:
             return Narration(cause: "You stepped away.", fact: fit("you stepped away"))
         case .lock?:
@@ -95,6 +100,7 @@ public struct Narration: Equatable, Sendable {
         case .poke?:
             let count = facts["in_a_row"]?.int ?? 1
             if facts["asleep"]?.bool == true { return Narration(cause: "You poked it while it slept.", fact: fit("you woke {name}")) }
+            if let way = way(e) { return way }
             return count > 1 ? Narration(cause: "You poked it \(count) times in a row.", fact: fit("poked \(count) times"))
                 : Narration(cause: "You poked it.", fact: fit("you poked {name}"))
         case .gesture?:
@@ -102,6 +108,7 @@ public struct Narration: Equatable, Sendable {
                 return Narration(cause: "You shook it \(count) times in a row.", fact: fit("shaken \(count) times"))
             }
             if e.specificType == Core.dismissGesture { return Narration(cause: "You held a finger on the needs-you screen to dismiss it.") }
+            if let way = way(e) { return way }
             return Touch(e)?.narration.map { n in Narration(cause: n.cause, fact: n.fact.flatMap { fit($0) }) }
         case .said?:
             // The sign answers what you said: the board needs no fact.
@@ -123,7 +130,7 @@ public struct Narration: Equatable, Sendable {
                                                    by: e["from_name"]?.string, held: e["held"]?.bool == true, name: name),
                              fact: Self.fit(World.facts(kind, count: count), name: name))
         case .press?:
-            return Narration(cause: e.specificType == Core.drawerPick ? "You opened a thread from its drawer." : "You pressed its button.")
+            return Narration(cause: e.specificType == Core.drawerPick ? "You opened a thread from the list." : "You pressed its button.")
         case .prompt?:
             guard let reading = PromptReading(facts: e.data) else { return nil }
             return Narration(cause: asked(reading, agent: agent, on: on),
@@ -137,8 +144,8 @@ public struct Narration: Equatable, Sendable {
         case .subagent?:
             return e.phase == .start ? Narration(cause: "\(agent) started a helper\(on).") : Narration(cause: "A helper of \(agent)'s finished\(on).")
         case .act?:
-            return e.phase == .start ? act(e.specificType, agent: agent, on: on, name: name)
-                : actEnded(e.specificType, passed: e["passed"]?.bool ?? true, on: on, name: name)
+            return e.phase == .start ? act(WorkStream.actNamed(e), agent: agent, on: on, name: name)
+                : actEnded(WorkStream.actNamed(e), passed: e["passed"]?.bool ?? true, on: on, name: name)
         case .tool?:
             return check(facts, agent: agent, on: on, name: name)
         case .checkIn?:
@@ -170,7 +177,7 @@ public struct Narration: Equatable, Sendable {
         "link start": "log-only: the board's own screen shows it", "link end": "log-only",
         "dream": "Boop's own, and wakes no pass: the telling has its reason",
         "memory": "Boop's own, and wakes no pass",
-        "heard": "the mind's reading of your words, and wakes no pass: its line is the Moment",
+        "heard": "the writer's reading of your words, and wakes no pass: its line is the Moment",
         "noted": "log-only: a note for the next dream, and no news now",
         "last_message": "its finish says how the turn went (`outcome`)",
         "tool start": "the work stream: the strip's word, never a Moment",
@@ -187,12 +194,9 @@ public struct Narration: Equatable, Sendable {
     /// sat idle for 20 min."
     public static func noticed(_ fact: String) -> String { "It noticed \(fact)." }
 
-    /// Why a noticing plays (`Noticings`), from what it noticed of your
+    /// Why a noticing plays (`NoticingRules`), from what it noticed of your
     /// day: "Boop noticed mail arrived: 4 today, 3 in the last 10 minutes."
-    public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(lowered(what))" }
-
-    /// `sentence` with its first letter small, to follow other words.
-    static func lowered(_ sentence: String) -> String { sentence.prefix(1).lowercased() + sentence.dropFirst() }
+    public static func noticing(_ what: String, name: String) -> String { "\(name) noticed \(what.lowercasedFirst)" }
 
     /// With what's noticed at its moment after the cause, on the Mac; the
     /// board's words stay as they were.
@@ -206,6 +210,7 @@ public struct Narration: Equatable, Sendable {
         switch kind {
         case "tests": Narration(cause: "\(agent) is running the tests\(on).", fact: fit(["\(agent) runs tests", "tests running"], name: name))
         case "build": Narration(cause: "\(agent) is building\(on).", fact: fit(["\(agent) builds", "building"], name: name))
+        case "deploy": Narration(cause: "\(agent) is deploying\(on).", fact: fit(["\(agent) deploys", "deploying"], name: name))
         default: Narration(cause: "\(agent) is pushing\(on).", fact: fit(["\(agent) pushes", "pushing"], name: name))
         }
     }
@@ -217,6 +222,8 @@ public struct Narration: Equatable, Sendable {
         case ("tests", false): Narration(cause: "The tests\(on) failed.", fact: fit(["tests failed"], name: name))
         case ("build", true): Narration(cause: "The build\(on) passes.", fact: fit(["build passes"], name: name))
         case ("build", false): Narration(cause: "The build\(on) failed.", fact: fit(["build failed"], name: name))
+        case ("deploy", true): Narration(cause: "The deploy\(on) went out.", fact: fit(["deploy went out", "deployed"], name: name))
+        case ("deploy", false): Narration(cause: "The deploy\(on) failed.", fact: fit(["deploy failed"], name: name))
         case (_, true): Narration(cause: "The push\(on) went out.", fact: fit(["push went out", "pushed"], name: name))
         default: Narration(cause: "The push\(on) failed.", fact: fit(["push failed"], name: name))
         }
@@ -252,17 +259,31 @@ public struct Narration: Equatable, Sendable {
     }
 
     /// A turn's end: how it went, by its outcome and what its last
-    /// message said. No fact: the finish's sign names the thread.
+    /// message said. Mostly no fact: the finish's sign names the thread.
     static func finish(_ outcome: String, _ facts: [String: JSONValue], agent: String, on: String) -> Narration {
         let message = facts["message"]?.object?["kind"]?.string.flatMap(MessageReading.Kind.init(rawValue:))
         let length = facts["length_ms"]?.int.map { Band.length(ms: $0) }
         let wins = facts["wins_in_a_row"]?.int ?? 0
+        switch MomentRule.cutOff(facts) {
+        case MomentRule.signedOutError?: return Narration(cause: "\(agent) can't get into its account\(on).")
+        case "rate_limit"?: return Narration(cause: "\(agent) hit its limit\(on).")
+        case "overloaded"?: return Narration(cause: "\(agent)'s servers were too busy\(on).")
+        case "network"?: return Narration(cause: "\(agent) lost its connection\(on).")
+        case "timeout"?: return Narration(cause: "\(agent)'s servers didn't answer\(on).")
+        case .some: return Narration(cause: "\(agent)'s servers had an error\(on).")
+        case nil: break
+        }
+        // Its sign names nothing, as it's no win yet, so the lane says why it looks at you.
+        if facts[TranscriptView.pushFailedFact]?.bool == true, outcome == "done" { return Narration(cause: "\(agent)'s push\(on) didn't go out.", fact: "the push didn't go") }
+        // Read from its words, which may be read wrong: this is true either way.
+        if message == .stuck, outcome == "done" { return Narration(cause: "\(agent) stopped there\(on).", fact: "stopped there") }
+        if MomentRule.doneOverRed(facts) { return Narration(cause: "\(agent) is done\(on), with a check still red.", fact: "a check is red") }
+        if message == .partly, MomentRule.partly(facts) { return Narration(cause: "\(agent) got only part of it working\(on).", fact: "not all done yet") }
         switch outcome {
-        case "failed": return Narration(cause: "\(agent)'s turn\(on) failed.")
+        case "failed" where MomentRule.finish(facts) == .failure: return Narration(cause: "\(agent)'s turn\(on) failed.")
         case "stopped": return Narration(cause: "\(agent)'s turn\(on) was stopped.")
         default: break
         }
-        if message == .stuck { return Narration(cause: "\(agent) gave up\(on).") }
         if message == .question { return Narration(cause: "\(agent) has a question for you\(on).") }
         if let topic = facts["comeback"]?.string { return Narration(cause: "\(agent) got the \(topic) passing\(on).") }
         if wins > 1 { return Narration(cause: "\(agent) finished \(wins) quick turns in a row\(on).") }
@@ -323,8 +344,11 @@ public struct Narration: Equatable, Sendable {
     /// for none.
     static func place(_ thread: [String: JSONValue]?) -> String? {
         guard let thread else { return nil }
-        if let w = thread["workspace"]?.string, !w.isEmpty, !looksLikeAnID(w) { return w }
-        return thread["project"]?.string.flatMap { $0 == "unknown" || $0.isEmpty ? nil : $0 }
+        return place(workspace: thread["workspace"]?.string, project: thread["project"]?.string ?? "")
+    }
+    static func place(workspace: String?, project: String) -> String? {
+        if let w = workspace, !w.isEmpty, !looksLikeAnID(w) { return w }
+        return project == "unknown" || project.isEmpty ? nil : project
     }
 
     /// Whether a name reads as an id, not a name: a part of it, split at
@@ -340,11 +364,11 @@ public struct Narration: Equatable, Sendable {
     public static let maxQuote = 160
 
     /// `words` on one line, at most `maxQuote` characters and a "…", ending
-    /// at a word (the board's rule for its own text, `StateSnapshot.cutAt`).
+    /// at a word (the board's rule for its own text, `BoardState.cutAt`).
     static func keep(_ words: String) -> String {
         let flat = Array(words.split(whereSeparator: \.isWhitespace).joined(separator: " "))
         guard flat.count > maxQuote else { return String(flat) }
-        return String(flat[..<StateSnapshot.cutAt(flat, maxQuote)]) + "…"
+        return String(flat[..<BoardState.cutAt(flat, maxQuote)]) + "…"
     }
 
     /// The board's caption: the first of `options`, longest first, that
@@ -376,17 +400,17 @@ public struct Narration: Equatable, Sendable {
 }
 
 extension Narration {
-    /// While music plays (`StateSnapshot.music`), for the popover and the
+    /// While music plays (`BoardState.music`), for the popover and the
     /// menu bar: what the board's jam shows.
-    public static func music(name: String) -> String { "\(name) likes your music." }
+    public static let music = "Likes your music"
 
     /// Boop's energy in a few warm words for the popover, under its mood,
     /// when it isn't normal (`Energy`, the `state`'s `energy`): what the
     /// board's lids and tempo show.
-    public static func energy(_ energy: String?, name: String) -> String? {
+    public static func energy(_ energy: String?) -> String? {
         switch energy.flatMap(Energy.init(rawValue:)) {
-        case .tired?: "\(name)'s getting sleepy."
-        case .bright?: "\(name)'s wide awake."
+        case .tired?: "Getting sleepy"
+        case .bright?: "Wide awake"
         default: nil
         }
     }

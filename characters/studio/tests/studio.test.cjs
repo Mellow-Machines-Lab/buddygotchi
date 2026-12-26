@@ -9,10 +9,10 @@ const assert=require('node:assert/strict'),{test}=require('node:test'),fs=requir
 const {spawn,execFileSync}=require('node:child_process');
 const studio=path.resolve(__dirname,'..'),repo=path.resolve(studio,'../..');
 const L=require(path.join(studio,'logic.js'));
-// charactergen's, as it writes them for the page (packs.js): the acts the board draws while working, and Boop's pack.
+// charactergen's, as it writes them for the page (pack.js): the acts the board draws while working, and Boop's pack.
 const python=code=>JSON.parse(execFileSync('python3',['-c',`import json,sys;sys.path.insert(0,${JSON.stringify(path.join(repo,'characters'))});import charactergen as gen;${code}`],{encoding:'utf8',maxBuffer:64<<20}));
 const acts=python('print(json.dumps(gen.firmware_acts()))');
-const data=python('p=gen.CHARACTERS/"boop";print(json.dumps(gen.studio_data([p],p)))'),boop=data.packs.boop;
+const data=python('print(json.dumps(gen.studio_data(gen.PACK)))'),boop=data.pack;
 const pack=path.join(repo,'characters/boop'),character=JSON.parse(fs.readFileSync(path.join(pack,'character.json'),'utf8'));
 const dist=path.join(repo,'simulator/web/dist'),unbuilt=fs.existsSync(path.join(dist,'boop-sim.wasm'))?false:'the simulator isn\'t built: simulator/web/build.sh';
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'moments.json'),'utf8')).moments;

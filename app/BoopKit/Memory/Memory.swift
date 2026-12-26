@@ -77,7 +77,7 @@ public final class Memory: @unchecked Sendable {
     weak var harness: Harness?
     let note: (String) -> Void
     let time: LocalTime
-    /// The dream's model and its prompt (the pack's `dream.md`), the memory
+    /// The dream's model and its prompt (the pack's `memory/nightly-instructions.md`), the memory
     /// files and the queue the dream's write lands on (the harness's): with
     /// none, no written memory.
     let writer: (@Sendable () -> DreamModel?)?
@@ -209,12 +209,11 @@ public final class Memory: @unchecked Sendable {
         keep(days)
         files.removeNotes(read ? night.notes : [:], today: night.day)
         if let h = harness {
-            func ids(_ xs: [Int]) -> JSONValue { .array(xs.map { .string("m\($0)") }) }
-            h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, specificType: "night",
-                         data: ["day": .string(night.day), "kept": ids(report.kept), "added": ids(report.added),
-                                "dropped": ids(report.dropped), "day_line": .bool(report.day), "read": .bool(read),
-                                "ms": .int(Int64(night.ms)),
-                                "refused": .array(report.refused.map { .object(["line": .string($0.line), "why": .string($0.why)]) })]))
+            func ids(_ xs: [Int]) -> [String] { xs.map { "m\($0)" } }
+            let row = MemoryRow(day: night.day, kept: ids(report.kept), added: ids(report.added), dropped: ids(report.dropped),
+                                dayLine: report.day, read: read, ms: night.ms,
+                                refused: report.refused.map { .init(line: $0.line, why: $0.why) })
+            h.emit(Event(at: h.clock.now(), source: .boop, type: .memory, row: row))
         }
         note("memory: the dream's write for \(night.day)\(read ? "" : " (no answer)"): \(report.added.count) added, "
              + "\(report.dropped.count) dropped, \(report.kept.count) kept, \(report.refused.count) refused")
@@ -265,7 +264,7 @@ public final class Memory: @unchecked Sendable {
     }
 
     /// A note left for the next dream goes into the day's notes: the
-    /// mind's or an agent's (`noted`), and what an agent's result card
+    /// writer's or an agent's (`noted`), and what an agent's result card
     /// asked Boop to remember.
     func keepNote(_ e: Event) {
         guard let files else { return }
@@ -305,7 +304,8 @@ public final class Memory: @unchecked Sendable {
         }
     }
 
-    /// A line shown isn't offered again for this many days.
+    /// A note brought up isn't again for this many days, whatever the line
+    /// or the note's words the nightly write gives it since.
     public static let feltAgainDays = 14
 
     func keep(_ days: MemoryStore.Days) {
@@ -314,7 +314,7 @@ public final class Memory: @unchecked Sendable {
     }
 
     /// What Boop may bring up at `ms`: the lines that fit the low sign
-    /// (`NoteRules.signMax` characters), those shown longest ago first, none shown in `feltAgainDays`. When one comes is the idle
+    /// (`NoteRules.signMax` characters), those of the notes brought up longest ago first, none in `feltAgainDays`. When one comes is the idle
     /// beat's (`IdleBeat`).
     public func felt(at ms: Int64) -> [Felt] {
         guard let files else { return [] }
@@ -322,30 +322,36 @@ public final class Memory: @unchecked Sendable {
         guard !signs.isEmpty else { return [] }
         let shown = feltShown(), today = time.boopDay(ms)
         guard let now = LocalTime.dayNumber(today) else { return [] }
-        func age(_ line: String) -> Int { shown[line].flatMap(LocalTime.dayNumber).map { now - $0 } ?? .max }
-        return files.written().notes.compactMap { n in
-            signs[n.text].flatMap { $0.isEmpty || $0.count > NoteRules.signMax || age($0) < Self.feltAgainDays ? nil : Felt(line: $0, note: n.text) }
-        }.sorted { age($0.line) > age($1.line) }
+        func age(_ note: String) -> Int {
+            shown.filter { $0.key == note || DreamWrite.rewords($0.key, note) }.compactMap { LocalTime.dayNumber($0.value) }.max().map { now - $0 } ?? .max
+        }
+        return files.written().notes.compactMap { n -> (felt: Felt, age: Int)? in
+            guard let line = signs[n.text], !line.isEmpty, line.count <= NoteRules.signMax else { return nil }
+            let age = age(n.text)
+            return age < Self.feltAgainDays ? nil : (Felt(line: line, note: n.text), age)
+        }.sorted { $0.age > $1.age }.map(\.felt)
     }
 
-    /// When each line was last shown (`felt`, in the key-value store).
+    /// The day each note was last brought up (`felt`, in the key-value store).
     func feltShown() -> [String: String] {
         store.string("felt").flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
     }
 
-    /// Keeps a line shown once its moment has played through, as a dream
-    /// is told: the react output's `did` names the line, and a moment cut
+    /// Keeps a note brought up once its moment has played through, as a
+    /// dream is told: the react output's `did` names it, and a moment cut
     /// short leaves it to offer again.
     func recordFelt(_ e: Event) {
         guard e.kind == Event.ended, e.action == MomentOutput.outputName, e["outcome"]?.string == "done",
-              let line = e.about.flatMap({ harness?.log.event($0) })?["felt"]?.string else { return }
-        keepShown(line, at: e.at)
+              let note = e.about.flatMap({ harness?.log.event($0) })?["felt"]?.string else { return }
+        keepShown(note, at: e.at)
     }
 
-    func keepShown(_ line: String, at ms: Int64) {
-        var shown = feltShown()
-        shown[line] = time.boopDay(ms)
-        keepJSON(shown, as: "felt", "the line shown")
+    func keepShown(_ note: String, at ms: Int64) {
+        let today = time.boopDay(ms), now = LocalTime.dayNumber(today) ?? 0
+        // Past its rest a note is as good as never brought up, so those go.
+        var shown = feltShown().filter { LocalTime.dayNumber($0.value).map { now - $0 < Self.feltAgainDays } ?? false }
+        shown[note] = today
+        keepJSON(shown, as: "felt", "the note brought up")
     }
 
     // MARK: What it noticed
@@ -384,11 +390,11 @@ public final class Memory: @unchecked Sendable {
         keepJSON(shown, as: "notices", "the notice")
     }
 
-    /// Keeps what the mind's line just brought up, by its facts
+    /// Keeps what the writer's line just brought up, by its facts
     /// (`MomentOutput.Withheld.brings`): its Moment is the core's own, with
     /// no `ended` in the log to wait for.
     func keepBrought(_ facts: [String: JSONValue], at ms: Int64) {
-        if let line = facts["felt"]?.string { keepShown(line, at: ms) }
+        if let note = facts["felt"]?.string { keepShown(note, at: ms) }
         if let key = facts["notice_key"]?.string { keepNotice(key, at: ms) }
     }
 
@@ -568,7 +574,7 @@ public final class Memory: @unchecked Sendable {
 
     /// Forgets what's behind the notes you asked Boop to forget, so the next
     /// dream's write can't make them again: the span's journal and counts,
-    /// the digests', and the line shown for each note gone. What it counts
+    /// the digests', and that each note gone was brought up. What it counts
     /// of its care stays (`MemoryReader.Tallies.forgotten`). Call it with
     /// `MEMORY.md` already as you left it.
     public func forgetAboutYou() {
@@ -579,9 +585,9 @@ public final class Memory: @unchecked Sendable {
         guard let files else { return }
         digestsKept = nil
         do { try files.forgetLearned() } catch { note("memory: can't write the digests: \(error)") }
-        let lines = Set(files.days().signs.values)
-        let shown = feltShown().filter { lines.contains($0.key) }
-        keepJSON(shown, as: "felt", "the line shown")
+        let notes = Set(files.written().notes.map(\.text))
+        let shown = feltShown().filter { notes.contains($0.key) }
+        keepJSON(shown, as: "felt", "the notes brought up")
     }
 
     func told(_ day: String) {

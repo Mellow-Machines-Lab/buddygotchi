@@ -1,0 +1,25 @@
+{
+  "name": "A coffee gets a small wave, the end of the day a real one",
+  "area": "comings",
+  "case": "The person comes to the Mac before noon and locks it half an hour later for a coffee: a small silent wave. After more than three hours of work a lock gets a real goodbye. In the evening they lock again, which gets the real goodbye, and once more ten minutes later: a small wave, since Boop has just said it.",
+  "why": "The pack's manners: `[lock evening]`, `[lock night]` and `[lock long]` are real waves, `[lock waved]` and a plain `[lock]` slight.",
+  "scripted": true,
+  "start": "2026-11-04T11:00",
+  "here": true,
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "away", "at": "1m"},
+    {"event": "back", "at": "31m"},
+    {"event": "wait", "at": "59m"},
+    {"event": "lock", "at": "60m", "expect": {"said": "none", "intensity": "small", "sign": "none"}},
+    {"event": "unlock", "at": "65m"},
+    {"event": "wait", "at": "4h19m"},
+    {"event": "lock", "at": "4h20m", "expect": {"said": "some", "intensity": "medium"}},
+    {"event": "unlock", "at": "4h40m"},
+    {"event": "wait", "at": "6h4m"},
+    {"event": "lock", "at": "6h5m", "expect": {"said": "some", "intensity": "medium"}},
+    {"event": "unlock", "at": "6h7m"},
+    {"event": "wait", "at": "6h14m"},
+    {"event": "lock", "at": "6h15m", "expect": {"said": "none", "intensity": "small", "sign": "none"}}
+  ]
+}

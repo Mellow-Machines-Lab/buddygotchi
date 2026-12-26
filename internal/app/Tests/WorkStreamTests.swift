@@ -43,7 +43,7 @@ final class WorkStreamTests: XCTestCase {
         return sent
     }
 
-    /// A word that comes forward says what the strip says, cut to 14
+    /// A word that comes forward says what the screen says, cut to 14
     /// bytes at a word; a big edit lands as its file and lines.
     func testEachCallsWord() {
         let rig = CoreRig(workStream: true)
@@ -198,6 +198,7 @@ final class WorkStreamTests: XCTestCase {
             if first {
                 rig.send(end)  // the pipeline ends the act first
             } else {
+                rig.coreAlone = true
                 rig.core.handle(end)  // the core ends it with the call
             }
             rig.now += WorkStream.thinkingMs
@@ -354,7 +355,7 @@ final class WorkStreamTests: XCTestCase {
         rig.send(.turnStart)
         rig.now += 1000
         let first = states(rig.send(call(rig, "1", program: "grep")))
-        XCTAssertEqual(first.last?.calls, [StateSnapshot.Call(slot: 1, count: 1, word: "searching")])
+        XCTAssertEqual(first.last?.calls, [BoardState.Call(slot: 1, count: 1, word: "searching")])
         XCTAssertTrue(first.last!.jsonLine.contains(#""calls":[[1,1,"searching"]]"#), first.last!.jsonLine)
         XCTAssertFalse(first.last!.calls.contains { $0.word.contains("landing") }, "no project's name in a lane")
         XCTAssertEqual(first.last!.watchName, "landing", "the agent the screen follows has its name, on the strip's chip")
@@ -404,7 +405,7 @@ final class WorkStreamTests: XCTestCase {
             rig.now += 300
         }
         // Every lane, not only the front agent's that `state` sends (R3A-1).
-        func lanes() -> [StateSnapshot.Call] { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now) }
+        func lanes() -> [BoardState.Call] { rig.core.stream.calls(Set(rig.core.stream.lanes.keys), at: rig.now) }
         XCTAssertEqual(lanes().map(\.slot), [0, 1, 2, 3], "four lanes, no slot twice")
         rig.send(.turnEnd, session: "s2")
         rig.now += 300
@@ -417,9 +418,9 @@ final class WorkStreamTests: XCTestCase {
     /// many tags, fits the board's 512 bytes with room to spare.
     func testAFullStateFitsTheBoard() {
         let lanes = (0..<WorkStream.maxLanes).map {
-            StateSnapshot.Call(slot: $0, count: 999, word: String(repeating: "w", count: WorkStream.maxDoingBytes))
+            BoardState.Call(slot: $0, count: 999, word: String(repeating: "w", count: WorkStream.maxDoingBytes))
         }
-        let s = StateSnapshot(doing: "working", activity: "analyzing", mood: "determined", attn: nil, working: 12, idle: 9,
+        let s = BoardState(doing: "working", activity: "analyzing", mood: "determined", attn: nil, working: 12, idle: 9,
                               helpers: 20, vol: 10, when: ["evening", "friday", "halloween", "tier3", "pal", "legend", "reading"],
                               todo: .init(done: 99, total: 99), calls: lanes)
         XCTAssertLessThan(s.jsonLine.utf8.count, 440, s.jsonLine)
@@ -498,6 +499,17 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(fail("8"), [], "a new climb")
     }
 
+    /// A deploy plays a push's act, and every word calls it a deploy.
+    func testADeployIsCalledADeploy() {
+        let pack = CharacterPack.active
+        XCTAssertEqual(EventLine.actEnded(agent: "claude", kind: "deploy", thread: "\"api\"", passed: false, name: "Boop", pack: pack),
+                       "claude's deploy failed on \"api\". Boop flinches: the screen says deploy failed.")
+        XCTAssertEqual(Narration.actEnded("deploy", passed: true, on: " on api", name: "Boop").cause, "The deploy on api went out.")
+        XCTAssertEqual(Narration.act("deploy", agent: "claude", on: "", name: "Boop").cause, "claude is deploying.")
+        XCTAssertEqual(WorkStream.actNamed(Event(at: 0, source: .boop, type: .act, row: ActRow(specificType: "push", session: "claude/a", words: "deploy"))), "deploy")
+        XCTAssertEqual(WorkStream.actNamed(Event(at: 0, source: .boop, type: .act, row: ActRow(specificType: "push", session: "claude/a", words: "git push"))), "push")
+    }
+
     /// The act a shell call plays out, by its topic and program; a pull
     /// request only when it creates or merges one.
     func testWhichCallsAreActs() {
@@ -552,9 +564,9 @@ final class WorkStreamTests: XCTestCase {
             return rig.views[before...].filter(\.wakesBrain).map(\.line)
         }
         XCTAssertEqual(woke("1", program: "git push"), [], "the start")
-        XCTAssertEqual(woke("1", program: "git push", failed: false), [#"claude's push went through on "landing", and the turn goes on. Boop hops: the strip says push passed."#])
+        XCTAssertEqual(woke("1", program: "git push", failed: false), [#"claude's push went through on "landing", and the turn goes on. Boop hops: the screen says push passed."#])
         XCTAssertEqual(woke("2", program: "git push"), [])
-        XCTAssertEqual(woke("2", program: "git push", failed: true), [#"claude's push failed on "landing". Boop flinches: the strip says push failed."#])
+        XCTAssertEqual(woke("2", program: "git push", failed: true), [#"claude's push failed on "landing". Boop flinches: the screen says push failed."#])
         XCTAssertEqual(woke("3", topic: "tests", program: "make test"), [])
         XCTAssertEqual(woke("3", topic: "tests", program: "make test", failed: false), [], "a check passing is no news")
     }
@@ -655,7 +667,10 @@ final class WorkStreamTests: XCTestCase {
         XCTAssertEqual(turn { rig.send(.turnFailed, error: "context_limit") }, ["context full drop"])
         XCTAssertEqual(turn { rig.send(.turnFailed, error: "rate_limit") }, ["rate limit drop"])
         XCTAssertEqual(turn { rig.send(.turnFailed, error: "overloaded") }, ["overloaded drop"])
-        XCTAssertEqual(turn { rig.send(.turnFailed, error: "api_error") }, ["failed drop"])
+        XCTAssertEqual(turn { rig.send(.turnFailed, error: "other") }, ["failed drop"])
+        for error in ["api_error", "network", "timeout"] {
+            XCTAssertEqual(turn { rig.send(.turnFailed, error: error) }, ["stopped drop"], "cut off, not failed")
+        }
         XCTAssertEqual(turn { rig.send(.turnStopped) }, ["stopped drop"])
         rig.now += 10_000
         rig.send(.turnStart)

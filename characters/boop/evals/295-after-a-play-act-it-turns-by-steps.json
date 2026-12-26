@@ -1,0 +1,15 @@
+{
+  "name": "After a play-act the next pokes wear it down a step at a time",
+  "area": "touch",
+  "case": "Nothing is going on, and the person pokes Boop six times quickly. The third gets a big mock huff. The fourth is the first it means: a put-out face, never an angry one. The fifth makes it crosser, and the sixth angry.",
+  "why": "2026-12-25: the pokes it had laughed at still counted, so one poke after \"You got me giggling!\" it was as cross as it gets (MoodOutput.played).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "poke", "at": "60s", "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "61s", "brain": {"react.face": "annoyed"}},
+    {"event": "poke", "at": "62s", "expect": {"react": "faint|mischievous|amused|surprised", "said": "some", "mood": "calm"}, "brain": {"react.face": "mischievous", "mood": "calm"}},
+    {"event": "poke", "at": "63s", "expect": {"react": "annoyed|grumpy", "said": "some", "mood": "cross"}, "brain": {"react.face": "annoyed", "mood": "cross"}},
+    {"event": "poke", "at": "64s", "expect": {"react": "annoyed|grumpy|side_eye", "mood": "cross"}, "brain": {"react.face": "grumpy"}},
+    {"event": "poke", "at": "65s", "expect": {"react": "grumpy|angry", "mood": "cross"}, "brain": {"react.face": "angry"}}
+  ]
+}

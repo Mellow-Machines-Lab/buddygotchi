@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 92" role="img" aria-label="Four pokes in a row make Boop angry. One stroke brings it down a level, to grumpy. Sorry brings it down two, to calm.">
+<style>
+svg { --page: #fffdf8; --card: #f3efe6; --ink: #211d19; --dim: #6f6a63; --line: #d9d2c4; --boop: #2a86e8; --boop-soft: #dcecfd; --amber: #b97800; --amber-soft: #fff0cf; --good: #3f8a4d; }
+@media (prefers-color-scheme: dark) { svg { --page: #16181c; --card: #23262c; --ink: #ece8e0; --dim: #a29d95; --line: #3a3e46; --boop: #6cb4ff; --boop-soft: #16304a; --amber: #ffb52e; --amber-soft: #3a2c0c; --good: #7cc487; } }
+.n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.bg { fill: var(--page); }
+.zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.t { fill: var(--ink); font: 14.5px ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif; font-weight: 700; }
+.s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.d { stroke-dasharray: 5 5; }
+.lb { stroke: var(--boop); }
+.la { stroke: var(--amber); }
+.h { fill: var(--dim); stroke: none; }
+.hb { fill: var(--boop); }
+.ha { fill: var(--amber); }
+.dot { fill: var(--amber); }
+.dotb { fill: var(--boop); }
+</style>
+<rect class="n" x="4" y="24" width="116" height="58" rx="12"/>
+<text class="t" x="62" y="57.5" text-anchor="middle">Calm</text>
+<rect class="a" x="232" y="24" width="126" height="58" rx="12"/>
+<text class="t" x="295" y="49" text-anchor="middle">Angry</text>
+<text class="s" x="295" y="67" text-anchor="middle">very cross</text>
+<rect class="a" x="462" y="24" width="126" height="58" rx="12"/>
+<text class="t" x="525" y="49" text-anchor="middle">Grumpy</text>
+<text class="s" x="525" y="67" text-anchor="middle">cross</text>
+<rect class="b" x="680" y="24" width="116" height="58" rx="12"/>
+<text class="t" x="738" y="49" text-anchor="middle">Calm</text>
+<text class="s" x="738" y="67" text-anchor="middle">not yet happy</text>
+<path class="l" d="M120 53 L232 53"/>
+<path class="h" d="M232 53l-9 -5v10z"/>
+<text class="s" x="176" y="43" text-anchor="middle">four pokes</text>
+<path class="l lb" d="M358 53 L462 53"/>
+<path class="h hb" d="M462 53l-9 -5v10z"/>
+<text class="s" x="410" y="43" text-anchor="middle">a stroke</text>
+<path class="l lb" d="M588 53 L680 53"/>
+<path class="h hb" d="M680 53l-9 -5v10z"/>
+<text class="s" x="634" y="43" text-anchor="middle">&quot;sorry&quot;</text>
+</svg>

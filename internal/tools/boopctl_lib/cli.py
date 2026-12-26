@@ -239,27 +239,21 @@ MIRROR_SMOKE = ["states", "moods", "stream", "finish", "gestures"]
 
 
 def cmd_mirror(args: argparse.Namespace) -> int:
-    """The gel face's scenarios on the firmware's two WebAssembly builds the
-    Mac app carries, under Node, and on the native simulator, each shot the
-    same on all three, pixel for pixel: MIRROR_SMOKE's five unless some are
-    named or --all asks for every one. The builds are the Mac's mirror of
-    the board (the pack's mac/mirror/board.js) and the board on the screen,
-    Boop's body for anyone without a board (simulator/web/dist/boop-sim.js,
-    the simulator's core for a page). They and the simulator are one source
-    built three times, so five scenarios across the states, the faces, the
+    """The gel face's scenarios on the firmware's WebAssembly build, the Boop
+    the Mac app shows on the screen and in its own windows
+    (simulator/web/dist/boop-sim.js), under Node, and on the native
+    simulator, each shot the same on both, pixel for pixel: MIRROR_SMOKE's
+    five unless some are named or --all asks for every one. They are one
+    source built twice, so five scenarios across the states, the faces, the
     work stream, a finish and the touches are enough to catch a build that
     differs; `boopctl run` checks the simulator's shots against the real
-    board's. Neither build has a card here, so the simulator's is an empty one."""
-    builds = {
-        "mirror": (REPO / "characters" / "boop" / "mac" / "mirror" / "board.js", "firmware/tools/mirror.sh"),
-        "screen": (REPO / "simulator" / "web" / "dist" / "boop-sim.js", "simulator/web/build.sh"),
-    }
-    for side, (board, script) in builds.items():
-        if not board.is_file():
-            raise DeviceError(f"no {side} at {board.relative_to(REPO)}: build it with {script}")
-    programs: dict[str, str | list[str]] = {"native": str(SIM_PROGRAM)}
-    for side, (board, _) in builds.items():
-        programs[side] = ["node", str(Path(__file__).with_name("wasm_board.mjs")), str(board)]
+    board's. The page's build has no card here, so the simulator's is an
+    empty one."""
+    page = REPO / "simulator" / "web" / "dist" / "boop-sim.js"
+    if not page.is_file():
+        raise DeviceError(f"no {page.relative_to(REPO)}: build it with simulator/web/build.sh")
+    programs: dict[str, str | list[str]] = {
+        "native": str(SIM_PROGRAM), "mac": ["node", str(Path(__file__).with_name("wasm_board.mjs")), str(page)]}
     build_sim()
     failures = differ = shots = 0
     with tempfile.TemporaryDirectory() as card:
@@ -271,18 +265,18 @@ def cmd_mirror(args: argparse.Namespace) -> int:
                 with Sim(program, name=f"the {side} board") as sim:
                     failures += len(scenario.play(sim, path, out[side]))
             for png in sorted(out["native"].glob("*.png")):
-                for side in builds:
-                    theirs = out[side] / png.name
-                    n = diff(png, theirs, theirs.with_suffix(".diff.png")) if theirs.exists() else 1
-                    shots, differ = shots + 1, differ + bool(n)
-                    print(("same  " if not n else f"DIFF  ({n} px) ") + f"{theirs} vs {png}")
-    print(f"{shots} shots, {failures} expect failures, {differ} differ between the simulator and the mirror or the board on the screen")
+                theirs = out["mac"] / png.name
+                n = diff(png, theirs, theirs.with_suffix(".diff.png")) if theirs.exists() else 1
+                shots, differ = shots + 1, differ + bool(n)
+                print(("same  " if not n else f"DIFF  ({n} px) ") + f"{theirs} vs {png}")
+    print(f"{shots} shots, {failures} expect failures, {differ} differ between the simulator and the Boop the Mac app shows")
     return 1 if failures or differ or not shots else 0
 
 
 # hello's fields that say which body it is and how it started, not what it
 # can do: a board names itself, its firmware, its boot and its card's voice.
-HELLO_ITS_OWN = {"board", "boot", "fw", "id", "reset", "voice"}
+# Live speech too (`streams`): the frozen simulator has no speaker, so it names none.
+HELLO_ITS_OWN = {"board", "boot", "fw", "id", "reset", "streams", "voice"}
 
 
 def hello_differs(board: dict, sim: dict) -> list[str]:
@@ -296,12 +290,7 @@ def hello_differs(board: dict, sim: dict) -> list[str]:
 def cmd_run(args: argparse.Namespace) -> int:
     failures = differ = 0
     with Device(args.port) as dev:
-        if dev.request({"t": "dbg.state"}).get("face_down"):
-            # Face down is do not disturb: no Moments, no bar, so every shot
-            # with one would differ from the simulator's for no fault of the code.
-            print("boopctl: the board says it's face down (dbg.state's imu); stand it screen up and run again",
-                  file=sys.stderr)
-            return 2
+        dev.stand_up()
         paths = pick(args.scenario)
         _, sim_dirs = sim_all(paths)
         # What it can do, as it tells the Mac: the simulator's says the same.
@@ -383,6 +372,23 @@ def profile_fields(line: bytes) -> dict[str, float] | None:
     return fields
 
 
+def frame_times(line: bytes) -> list[tuple[int, int]]:
+    """A `gel_frames` line's frames, each its time from the one before and
+    its drawing, in tenths of a ms; none for any other line."""
+    text = line.decode(errors="replace").strip()
+    if not text.startswith("gel_frames "):
+        return []
+    pairs = [part.partition("/")[::2] for part in text.split()[1:]]
+    return [(int(gap), int(draw)) for gap, draw in pairs if gap.isdigit() and draw.isdigit()]
+
+
+def frame_summary(frames: list[tuple[int, int]]) -> dict:
+    """How long frames were, p50, p95 and the worst, in ms: from one to the
+    next (`frame_ms`), and drawing (`draw_ms`)."""
+    return {key: [nearest_rank([f[i] / 10 for f in frames], pct) for pct in (50, 95, 100)]
+            for i, key in enumerate(("frame_ms", "draw_ms"))}
+
+
 def perf_scenes(args: argparse.Namespace) -> int:
     """Plays each of PERF_SCENES for --seconds and averages the one-second
     samples a profiling build prints (amoled206_profile),
@@ -402,6 +408,7 @@ def perf_scenes(args: argparse.Namespace) -> int:
             if args.only and name not in args.only:
                 continue
             samples: list[dict[str, float]] = []
+            frames: list[tuple[int, int]] = []
             start = time.monotonic()
             next_state = next_do = next_line = 0.0
             sends = repeats = 0
@@ -427,6 +434,8 @@ def perf_scenes(args: argparse.Namespace) -> int:
                 line = dev.read_line(time.monotonic() + 0.1)
                 fields = profile_fields(line) if line else None
                 if fields is None:
+                    if line and len(samples) > 1:  # not the first second's, as below
+                        frames += frame_times(line)
                     continue
                 if line.startswith(b"gel_profile"):
                     samples.append(fields)
@@ -441,7 +450,7 @@ def perf_scenes(args: argparse.Namespace) -> int:
             def mean(key: str) -> int:
                 return round(sum(x.get(key, 0) for x in samples) / len(samples))
 
-            scene = {"samples": len(samples),
+            scene = {"samples": len(samples), **frame_summary(frames),
                      "fps_mean": round(sum(x["fps_milli"] for x in samples) / len(samples) / 1000, 1),
                      "fps_min": round(min(x["fps_milli"] for x in samples) / 1000, 1),
                      **{k: mean(k) for k in ("draw_us", "push_us", "wait_us", "push_px", "engine_us", "sync_us",
@@ -482,6 +491,12 @@ def _finish(state_mood: str = "happy", **args) -> tuple[dict, list]:
             [(1, do("task_complete", outcome="success", mood=state_mood, **args))])
 
 
+CARD = {"a": 0, "g": "claude", "k": "s", "t": "fixing the overflow", "d": "2 of 5, about 4 min left", "n": [2, 5],
+        "at": [1, 1]}
+LIST = [[12, "w", 0, "claude", "Fix the lane colours", "buddygotchi"], [13, "n", 1, "claude", "Shipping", "agenthooks"],
+        [17, "w", 2, "claude", "Docs site", "buddygotchi"], [15, "w", 3, "codex", "dotfiles", ""],
+        [16, "i", -1, "claude", "Prompt cache", "mellowharness"], [18, "w", 1, "codex", "Hero copy", "landing"]]
+
 PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
     ("idle", _at(DAY), [], 15),
     # PERF_SCENES's, here too for a board a Mac is talking to.
@@ -490,6 +505,8 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
     # A work act: its low sign rising, then its result.
     ("act", {**ON_THE_DESK, "wact": ["tests", "running tests"]},
      [(8, {**ON_THE_DESK, "wact": ["tests", "pass", "p"]})], 12),
+    # What Boop says, on the sign in its hands, over its desk and the row.
+    ("sign", AGENTS, [(t, do("react", mood="happy", sign="almost there now")) for t in (2, 7)], 12),
     ("night-working", _at(["night", "tier3"], "working", "happy"), [], 15),
     ("bar", _at(DAY, xp=40), [(2, _at(DAY, xp=50))], 8),
     # Driven by dbg.imu and dbg.touch: this board can't be tilted by a tool.
@@ -497,6 +514,32 @@ PERF_PLAYS: list[tuple[str, dict, list[tuple[float, dict]], int]] = [
      [(1, {"t": "dbg.imu", "ax": -300, "ay": 0, "az": 954}), (5, {"t": "dbg.imu", "ax": 300, "ay": 0, "az": 954}),
       (9, {"t": "dbg.imu", "ax": 0, "ay": 0, "az": 1000}), (11, {"t": "dbg.imu", "off": True})], 12),
     ("lean", _at(DAY), [(1, {"t": "dbg.touch", "x": 160, "y": 120, "ms": 12000})], 14),
+    # What comes and goes over the work: a tap on the body, an agent joining,
+    # a card, a face's change, and the agents' list pulled up.
+    ("touch", WORKING, [(t, {"t": "dbg.touch", "x": 160, "y": 120, "ms": 100}) for t in (2, 4, 6, 8)], 10),
+    ("join", {**AGENTS, "pips": AGENTS["pips"][:10], "crewn": 5},
+     [(t, AGENTS if t % 4 else {**AGENTS, "pips": AGENTS["pips"][:10], "crewn": 5}) for t in (2, 4, 6, 8)], 10),
+    ("card", {**WORKING, "calls": [[0, 1, "grep"]]},
+     [(t, {**WORKING, "calls": [[0, 1, "grep"]], **({"card": CARD} if t % 4 else {})}) for t in (2, 4, 6, 8)], 10),
+    ("mood", WORKING, [(t, {**WORKING, "mood": MOODS[t // 2 % 2]}) for t in (2, 4, 6, 8)], 10),
+    # Not AGENTS: with their pips it's past a message's 512 bytes, and dropped.
+    ("list", {**WORKING, "busy": 5, "idle": 1, "list": LIST, "unlisted": 14},
+     [(t, {"t": "dbg.touch", "x": 160, "y": 232, "to_x": 160, "to_y": 40, "ms": 320}) for t in (2,)], 10),
+    # What goes by a fade: a finish a request cuts short, what's under the
+    # list in the first of its way, the top line as another agent comes to the
+    # front, and the lane's words as the row gives way to today's. And six
+    # agents with a request put off, which has a small Boop of its own.
+    ("cut", WORKING, [step for t in (1, 6) for step in (
+        (t, do("task_complete", outcome="success", mood="happy", loops=3)),
+        (t + 1.5, {**WORKING, "attn": {"id": 5100 + t, "agent": "codex", "project": "perf"}}),
+        (t + 3.5, WORKING))], 11),
+    ("nudge", AGENTS, [(t, {"t": "dbg.touch", "x": 160, "y": 232, "to_x": 160, "to_y": 200, "ms": 1500})
+                       for t in (2, 5, 8)], 11),
+    ("swipe", AGENTS, [step for t in (2, 4, 6, 8) for step in (
+        (t, {"t": "dbg.touch", "x": 250, "y": 228, "to_x": 90, "to_y": 212, "ms": 400}),
+        (t + 0.5, {**AGENTS, "watch": t // 2 % 2 * 2}))], 10),
+    ("put-off", {**AGENTS, "pips": "w0l1w2w3d-w1"}, [], 14),
+    ("words", AGENTS, [(t, AGENTS if t % 4 else {**WORKING, "today": [3, 45]}) for t in (2, 4, 6, 8)], 10),
     ("finish-little", *_finish(loops=1), 8),
     ("finish-confetti", *_finish(loops=2), 8),
     ("finish-gold", *_finish(loops=3), 10),
@@ -535,12 +578,15 @@ def perf_plays(args: argparse.Namespace) -> int:
     ok = True
     plays = [play for play in PERF_PLAYS if not args.only or play[0] in args.only]
     with Device(args.port) as dev:
+        dev.stand_up()
+        mac = dev.request({"t": "dbg.ping"}).get("ble") == "conn"
         for name, state, steps, seconds in plays:
             await_mac_state(dev)
             dev.request({"t": "dbg.reset"})
             dev.request({"t": "dbg.clock", "run": True})
             before = dev.request({"t": "dbg.state"})["rx"]
             samples: list[dict[str, float]] = []
+            frames: list[tuple[int, int]] = []
             sent_states = sent_dos = last_heard = 0
             start = time.monotonic()
             next_state, todo, holding = 0.0, list(steps), {**state, "vol": 0}
@@ -561,11 +607,15 @@ def perf_plays(args: argparse.Namespace) -> int:
                 line = dev.read_line(time.monotonic() + 0.05)
                 fields = profile_fields(line) if line else None
                 if fields is None:
+                    if line and len(samples) > 1:  # the first second has the reset in it
+                        frames += frame_times(line)
                     continue
                 if line.startswith(b"gel_profile"):
                     samples.append(fields)
                 elif samples:
                     samples[-1].update(fields)
+                    if not mac:  # asking costs the board a late frame
+                        continue
                     rx = dev.request({"t": "dbg.state"})["rx"]
                     heard = rx["state"] - before["state"] - sent_states
                     samples[-1]["mac"] = heard > last_heard
@@ -584,11 +634,13 @@ def perf_plays(args: argparse.Namespace) -> int:
                      "fps_min": round(min(x["fps_milli"] for x in samples) / 1000, 1),
                      "fps_min_clean": min((round(x["fps_milli"] / 1000, 1) for x in clean), default=None),
                      "seconds_clean": len(clean),
+                     **frame_summary(frames),
                      "fps_mean": round(sum(x["fps_milli"] for x in samples) / len(samples) / 1000, 1),
                      **{k: most(k) for k in ("draw_us", "push_us", "wait_us", "push_px", "engine_us", "body_us", "art_us", "layers_us",
                                              "props_us", "clear_us", "lane_us", "stream_us", "behind_us", "front_us",
                                              "hands_us")},
                      "internal_min": min(x["internal_min"] for x in samples),
+                     "psram_free": min(x["psram_free"] for x in samples),
                      "audio_write_errors": most("audio_write_errors"),
                      "mac_states": after["state"] - before["state"] - sent_states,
                      "mac_dos": after["do"] - before["do"] - sent_dos}
@@ -622,6 +674,7 @@ def cmd_perf(args: argparse.Namespace) -> int:
     samples = []
     working = {"t": "state", "base": "working", "busy": 1, "vol": 0}  # muted: a missing vol is 6
     with Device(args.port) as dev:
+        dev.stand_up()
         simulated = dev.request({"t": "dbg.ping"}).get("sha") == "sim"
         dev.request({"t": "dbg.clock", "run": True})
         dev.send(working)
@@ -714,6 +767,7 @@ def cmd_latency(args: argparse.Namespace) -> int:
     device: dict[str, list[float]] = {k: [] for k in LATENCY_BUDGETS}
     lost = 0
     with Device(args.port) as dev:
+        dev.stand_up()
         face = dev.request({"t": "hello"}).get("face", "gel")
         dev.request({"t": "dbg.reset"})
         dev.request({"t": "dbg.clock", "run": True})
@@ -724,12 +778,15 @@ def cmd_latency(args: argparse.Namespace) -> int:
         seen = {k: 0 for k in LATENCY_BUDGETS}
         order = [k for _ in range(args.rounds) for k in ("boot", "touch", "state", "do")]
         rng.shuffle(order)
-        states = 0
+        states, touched = 0, 0.0
         for stimulus in order:
             kinds = ["press", "tap"] if stimulus in ("boot", "touch") else [stimulus]
             message = latency_stimulus(stimulus, states, rng)
             states += stimulus == "state"
             time.sleep(rng.uniform(0, 0.1))  # anywhere in the board's frame
+            if stimulus == "touch":  # too soon after the last, it's that one's bounce (TouchGesture::kBounceMs)
+                time.sleep(max(0.0, touched + 0.5 - time.monotonic()))
+                touched = time.monotonic()
             sent = time.monotonic() * 1000
             if message["t"].startswith("dbg."):
                 dev.request(message)
@@ -887,6 +944,7 @@ def cmd_soak(args: argparse.Namespace) -> int:
             Path(args.out).write_text(json.dumps({**heap_report(samples), **extra, "series": samples}, indent=1))
 
     with Device(args.port) as dev:
+        dev.stand_up()
         start = time.monotonic()
 
         # The CH340 now and then drops bytes over a long run: a debug
@@ -1315,7 +1373,7 @@ def build_parser() -> argparse.ArgumentParser:
                                     "goes on where a cut-off copy stopped; about 11 KB/s, so minutes, where a card "
                                     "reader takes seconds (copy the file to the card's boop/voice.bin)")
     p.add_argument("--voice", default=str(VOICE_FILE), metavar="FILE",
-                   help="the voice file (default: the chosen character pack's voice/voice.bin)")
+                   help="the voice file (default: the character pack's voice/voice.bin)")
     p.add_argument("--force", action="store_true", help="copy even when the card has this version")
     p.add_argument("--fresh", action="store_true", help="start again rather than go on from an earlier copy")
     p.set_defaults(func=cmd_card)
@@ -1324,8 +1382,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--accept", action="store_true", help="copy the pinned pictures into the goldens, and remove any golden whose "
                                                           "shot isn't pinned (after looking!)")
     p.set_defaults(func=cmd_sim)
-    p = sub.add_parser("mirror", help="play the gel scenarios on the Mac's mirror of the board, the board on the screen "
-                                      "and the simulator, and check every shot is the same, pixel for pixel")
+    p = sub.add_parser("mirror", help="play the gel scenarios on the Boop the Mac app shows and on the simulator, "
+                                      "and check every shot is the same, pixel for pixel")
     p.add_argument("scenario", nargs="*", help="names or paths (default: five, MIRROR_SMOKE)")
     p.add_argument("--all", action="store_true", help="every gel scenario, not the five")
     p.set_defaults(func=cmd_mirror)

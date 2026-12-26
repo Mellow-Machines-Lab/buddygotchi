@@ -17,6 +17,8 @@ constexpr int kMiniLightSide = 5, kMiniLightLow = 5;
 
 // Once a frame: the lane slot whose light the big Boop has, -1 for none.
 void noteLight(int slot, uint32_t now);
+// None, at once: the face starts again.
+void resetLight();
 // The big one's: on the black round its foot, and up on the foot itself. Once
 // a frame, whether there's any to draw, and its inks made if there is; then
 // its rows [from, to), once the body is drawn in them and in row `to`, and

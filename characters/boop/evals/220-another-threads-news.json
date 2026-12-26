@@ -1,0 +1,19 @@
+{
+  "name": "Another thread's news stays in the row until it matters",
+  "area": "agents",
+  "case": "The person works with claude on \"api\" while claude works on \"billing\". Billing's tests fail twice: the row shows it, and Boop doesn't react. They fail a third time in a row: that comes to the stage. Later claude on \"api\" waits for a yes while \"docs\" finishes and then \"billing\" fails. The person answers after two minutes: of the two that waited, the failure plays.",
+  "why": "SpeakingRules.takesStage: another agent's news that stays in the row makes no Moment of a check and moves no mood; a third failure in a row takes the stage (MomentOutput.playsWhole). TranscriptView.noteMissed: behind a request a failure is kept over a win",
+  "steps": [
+    {"event": "turn started", "at": "0s", "session": "s2", "workspace": "billing", "prompt": "fix the invoices"},
+    {"event": "turn started", "at": "10s", "session": "s1", "workspace": "api", "prompt": "add the search route"},
+    {"event": "command", "at": "1m", "session": "s2", "workspace": "billing", "topic": "tests", "failed": true, "expect": {"intensity": "none", "mood": "calm"}},
+    {"event": "command", "at": "2m", "session": "s2", "workspace": "billing", "topic": "tests", "failed": true, "expect": {"intensity": "none", "mood": "calm"}},
+    {"event": "command", "at": "3m", "session": "s2", "workspace": "billing", "topic": "tests", "failed": true, "expect": {"react": "!none", "intensity": "medium|small|big", "mood": "cross|sad"}},
+    {"event": "turn started", "at": "20m", "session": "s3", "workspace": "docs", "prompt": "write the readme"},
+    {"event": "command", "at": "21m", "session": "s3", "workspace": "docs"},
+    {"event": "needs you", "at": "22m", "session": "s1", "workspace": "api"},
+    {"event": "turn finished", "at": "23m", "session": "s3", "workspace": "docs"},
+    {"event": "turn failed", "at": "23m30s", "session": "s2", "workspace": "billing"},
+    {"event": "answered", "at": "24m", "session": "s1", "workspace": "api", "expect": {"move": "failure"}}
+  ]
+}

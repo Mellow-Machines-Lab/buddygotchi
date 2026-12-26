@@ -1,0 +1,16 @@
+{
+  "name": "Every stroke and hold of a calm Boop shows",
+  "area": "touch",
+  "case": "The person strokes and holds a calm Boop, over and over. Each time its face warms: never the calm face it already had.",
+  "why": "One in four strokes got the calm face and no word, so the kindest touch showed nothing (RulesDecision.faces).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "gesture", "at": "20s", "kind": "stroke", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}},
+    {"event": "gesture", "at": "40s", "kind": "hold", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}},
+    {"event": "gesture", "at": "1m", "kind": "stroke", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}},
+    {"event": "gesture", "at": "80s", "kind": "hold", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}},
+    {"event": "gesture", "at": "2m", "kind": "stroke", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}},
+    {"event": "gesture", "at": "3m", "kind": "hold", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}},
+    {"event": "gesture", "at": "4m", "kind": "hold", "expect": {"react": "affectionate|pleased|happy", "mood": "calm"}, "brain": {"react.face": "affectionate"}}
+  ]
+}

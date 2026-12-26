@@ -57,11 +57,27 @@ final class ShowBoardTests: XCTestCase {
         XCTAssertEqual(ShowPicture.decode(bytes), picture)
     }
 
-    /// The board holds a show up from when it comes until 30 s after its
-    /// turn ends; another waiting takes its place after 8 s; the screen
+    /// An SVG's words have soft edges, in greys, and a lane's colour none;
+    /// a picture too busy for them goes with hard ones.
+    func testAPicturesWordsHaveSoftEdges() throws {
+        let words = ##"<svg viewBox="0 0 420 190"><text x="20" y="60" font-size="18" fill="#e8e6e0">all 214 tests pass</text></svg>"##
+        let show = Show(headline: "Tests pass", svg: words)
+        let greys = Set(UInt8(7)...12).union([15])
+        let soft = try XCTUnwrap(ShowPicture.indices(show))
+        XCTAssertGreaterThan(soft.filter { greys.contains($0) }.count, 100)
+        let hard = try XCTUnwrap(ShowPicture.indices(show, smooth: false))
+        XCTAssertTrue(hard.allSatisfy { $0 <= 6 })
+        let lane = Show(headline: "Tests pass", svg: words.replacingOccurrences(of: "#e8e6e0", with: "currentColor"))
+        let coloured = try XCTUnwrap(ShowPicture.indices(lane))
+        XCTAssertTrue(coloured.allSatisfy { $0 == 0 || $0 == 6 })
+    }
+
+    /// The board holds a show up once its turn has ended, a second after
+    /// its finish starts, for 15 s; you prompting its agent again takes it
+    /// down; another waiting takes its place after 8 s; the screen
     /// follows a show's agent while it's up.
     func testTheBoardHoldsAShowUp() throws {
-        XCTAssertEqual([Core.boardShowMs, Core.boardShowLeastMs], [30_000, 8_000])
+        XCTAssertEqual([Core.boardShowMs, Core.boardShowLeastMs], [15_000, 8_000])
         let rig = CoreRig(workStream: true)
         rig.send(.turnStart, session: "a", project: "api")
         rig.send(.turnStart, session: "b", project: "web")
@@ -72,23 +88,33 @@ final class ShowBoardTests: XCTestCase {
         rig.core.boardShows = []
         rig.core.queueBoardShow(Show(headline: "api is 2x faster", svg: svg), key: a, agent: "claude", working: true, at: rig.now)
         rig.wait(1000)
+        XCTAssertNil(rig.state.show, "its turn still works: the finish is the news")
+        XCTAssertTrue(rig.core.hasBoardShow)
+        rig.wait(60_000)
+        XCTAssertNil(rig.state.show)
+        rig.send(.turnEnd, session: "a", project: "api")
+        XCTAssertNil(rig.state.show, "the finish first")
+        rig.wait(1_000)
         XCTAssertEqual(rig.state.show?.headline, "api is 2x faster")
         XCTAssertEqual(rig.core.watched(at: rig.now), a, "a show takes the screen")
         XCTAssertTrue(rig.state.jsonLine.contains(#""show":{"i":"#), rig.state.jsonLine)
-        rig.wait(60_000)
-        XCTAssertNotNil(rig.state.show, "held while its turn works")
-        rig.send(.turnEnd, session: "a", project: "api")
-        rig.wait(29_000)
+        rig.wait(14_000)
         XCTAssertNotNil(rig.state.show)
         rig.wait(2_000)
-        XCTAssertNil(rig.state.show, "30 s after its turn ended")
-        // Its agent quits right after: the show keeps its 30 s.
+        XCTAssertNil(rig.state.show, "15 s up")
+        // You prompt its agent again: last turn's goes.
+        rig.core.queueBoardShow(Show(headline: "old", svg: svg), key: a, agent: "claude", working: false, at: rig.now)
+        rig.wait(1_000)
+        XCTAssertEqual(rig.state.show?.headline, "old")
+        rig.send(.turnStart, session: "a", project: "api")
+        XCTAssertNil(rig.state.show, "you moved on")
+        // Its agent quits right after: the show keeps its time.
         rig.core.queueBoardShow(Show(headline: "bye", svg: svg), key: a, agent: "claude", working: true, at: rig.now)
         rig.send(.turnEnd, session: "a", project: "api")
         rig.send(.sessionEnd, session: "a", project: "api")
-        rig.wait(20_000)
+        rig.wait(10_000)
         XCTAssertEqual(rig.state.show?.headline, "bye", "its session has gone")
-        rig.wait(11_000)
+        rig.wait(7_000)
         XCTAssertNil(rig.state.show)
         // Two at once: the first 8 s, then the next.
         let b = try XCTUnwrap(rig.core.sessions.values.first { $0.id == "b" }).key
@@ -100,7 +126,7 @@ final class ShowBoardTests: XCTestCase {
         XCTAssertEqual(rig.state.show?.headline, "two")
     }
 
-    /// A show's 30 s pass only while the board can hold it up: not under a
+    /// A show's time passes only while the board can hold it up: not under a
     /// Moment of the Mac's (`Core.boardBusy`, the finish and its invite that
     /// follow a turn), nor while something needs you, which both cover it.
     func testAShowSpendsItsTimeOnlyWhileTheBoardIsFree() throws {
@@ -116,17 +142,17 @@ final class ShowBoardTests: XCTestCase {
         rig.wait(40_000)
         XCTAssertEqual(rig.state.show?.headline, "api is 2x faster", "no time spent under a Moment")
         rig.core.boardBusy = false
-        rig.wait(10_000)
-        XCTAssertNotNil(rig.state.show, "10 s of its 30 spent")
+        rig.wait(5_000)
+        XCTAssertNotNil(rig.state.show, "5 s of its 15 spent")
         rig.send(.needsYou, session: "b", tool: "Bash")
         XCTAssertNil(rig.state.show, "left out while something needs you")
         rig.wait(40_000)
         rig.send(.turnEnd, session: "b", project: "web")
-        XCTAssertNotNil(rig.state.show, "back, with 20 s left: none spent under needs you")
-        rig.wait(19_000)
+        XCTAssertNotNil(rig.state.show, "back, with 10 s left: none spent under needs you")
+        rig.wait(9_000)
         XCTAssertNotNil(rig.state.show)
         rig.wait(2_000)
-        XCTAssertNil(rig.state.show, "its 30 s up")
+        XCTAssertNil(rig.state.show, "its 15 s up")
     }
 
     /// The picture goes as a blob once, and again after 6 s when it hasn't

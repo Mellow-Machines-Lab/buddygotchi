@@ -40,12 +40,6 @@ struct Fx: Equatable, ExpressibleByArrayLiteral {
     func contains(where predicate: (CoreEffect) -> Bool) -> Bool { effects.contains(where: predicate) }
 }
 
-extension ViewEvent {
-    /// What the rules did about it, as far as the view event has it when
-    /// it's made: a poke has its wiggle.
-    var reaction: String? { did.first { $0.by == "rule" }?.message }
-}
-
 /// Drives a pipeline (a core and a view) with a virtual clock. Starts
 /// 2026-10-14 14:00 UTC, a Wednesday afternoon, with today already started.
 final class CoreRig {
@@ -175,6 +169,11 @@ final class CoreRig {
     /// Every event sent, in order.
     var sent: [Event] = []
 
+    /// What the rules did about the first event of `fx`.
+    func ruled(_ fx: Fx) -> [String] {
+        fx.views.first.map { pipeline.done(about: $0.id).filter { $0.by == "rule" }.map(\.message) } ?? []
+    }
+
     /// A poke from the device.
     @discardableResult
     func poke() -> Fx { note(Fx(pipeline.poke(at: now))) }
@@ -220,9 +219,13 @@ final class CoreRig {
         return fx
     }
 
+    /// A test that hands the core events the log never gets.
+    var coreAlone = false
+
     func note(_ fx: Fx) -> Fx {
         log += fx.effects
         views += fx.views
+        if !coreAlone { XCTAssertEqual(pipeline.tablesDiffer, [], "the core's sessions and the view's, at \(now)") }
         return fx
     }
 
@@ -234,13 +237,31 @@ final class CoreRig {
         return send(.turnEnd, agent, session: session)
     }
 
-    var state: StateSnapshot { core.snapshot(at: now) }
+    var state: BoardState { core.snapshot(at: now) }
     /// The popover's list, as `[agent, project, status]`.
     var sessions: [[String]] { core.sessionList(at: now).map { [$0.agent, $0.project, $0.status.rawValue] } }
     /// The rule actions recorded, by name, in order.
     var ruleActions: [String] {
         pipeline.transcript.events.filter { $0.isAction && $0["by"]?.string == "rule" }
             .map { $0.actionName + ($0.actionPhase.map { " " + $0.rawValue } ?? "") }
+    }
+}
+
+extension Pipeline {
+    /// How the core's table of sessions, which hears each event as it comes,
+    /// differs from the view's, which reads them all from the log: the
+    /// rules and the decisions must see the same agents doing the same.
+    var tablesDiffer: [String] {
+        let ours = core.sessions, theirs = threads
+        func says(_ s: SessionTracker.Session?) -> String {
+            guard let s else { return "none" }
+            return "\(s.project) \(s.workspace ?? "-") turn \(s.turn.number) since \(s.turn.startedAt ?? 0) working \(s.working) "
+                + "needs \(s.needsSince ?? 0) pending \(s.pendingSince ?? 0) calls \(s.calls.keys.sorted()) helpers \(s.helpers.sorted())"
+        }
+        return Set(ours.keys).union(theirs.keys).sorted().compactMap { key in
+            let (a, b) = (says(ours[key]), says(theirs[key]))
+            return a == b ? nil : "\(key): core \(a); view \(b)"
+        }
     }
 }
 
@@ -284,14 +305,14 @@ func tempDir(_ prefix: String) -> URL {
     return dir
 }
 
-func states(_ fx: Fx) -> [StateSnapshot] { states(fx.effects) }
+func states(_ fx: Fx) -> [BoardState] { states(fx.effects) }
 
 /// The threads the rules opened on the Mac.
 func opened(_ fx: Fx) -> [ThreadRef] {
     fx.effects.compactMap { if case .open(let t) = $0 { return t } else { return nil } }
 }
 
-func states(_ fx: [CoreEffect]) -> [StateSnapshot] {
+func states(_ fx: [CoreEffect]) -> [BoardState] {
     fx.compactMap { if case .state(let s) = $0 { return s } else { return nil } }
 }
 
@@ -319,7 +340,7 @@ final class CoreAgentWorkTests: XCTestCase {
         XCTAssertEqual(states(fx).last?.working, 1)
         XCTAssertEqual(lined(fx), [#"claude started turn 1 on "landing"."#])
         XCTAssertEqual(woke(fx), [], "a turn's start is a line, never a pass")
-        XCTAssertNil(events(fx).first?.reaction, "a turn start's reaction is in the log, not HISTORY")
+        XCTAssertEqual(rig.ruled(fx), [], "a turn start's reaction is in the log, not HISTORY")
     }
 
     /// No rule celebrates a finish, whatever its length.
@@ -335,7 +356,7 @@ final class CoreAgentWorkTests: XCTestCase {
         let fx = rig.turn(1_200_000)
         XCTAssertEqual(finished(fx), ["done"], "one size")
         XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": done, a very long turn, no tool calls."#])
-        XCTAssertNil(events(fx).first?.reaction, "no rule cheers")
+        XCTAssertEqual(rig.ruled(fx), [], "no rule cheers")
         XCTAssertEqual(events(fx).first?.facts["length_ms"], .int(1_200_000))
     }
 
@@ -399,8 +420,8 @@ final class CoreAgentWorkTests: XCTestCase {
             XCTAssertNil(states(fx).last?.attn, asker)
             XCTAssertEqual(rig.state.doing, "idle", asker)
             XCTAssertEqual(rig.sessions, [["claude", "landing", "idle"]], asker)
-            XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": stopped, a long turn, no tool calls."#],
-                           "\(asker): the notice answered the request before the stop applied")
+            XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": stopped, a very short turn, no tool calls."#],
+                           "\(asker): the minute it waited was no work, and the notice answered the request before the stop applied")
             XCTAssertEqual(workCheckIns(rig.wait(10 * 60_000)), [], "\(asker): no working check-in")
         }
         for askers in [["a1"], ["", "a1"], ["a1", "a2"]] {
@@ -715,25 +736,31 @@ final class CoreAgentWorkTests: XCTestCase {
         let fx = rig.send(.turnFailed)
         XCTAssertEqual(rig.state.doing, "idle")
         XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": failed, a long turn, no tool calls."#])
-        XCTAssertNil(events(fx).first?.reaction, "the rules did nothing")
+        XCTAssertEqual(rig.ruled(fx), [], "the rules did nothing")
     }
 
-    /// A turn whose last test, build or deploy command
-    /// failed is a failed turn: no finish, and the brain hears it
-    /// as failed.
+    /// A turn whose last test, build or deploy command failed is a failed
+    /// turn: no finish, and the brain hears it as failed. Looking around
+    /// after it changes nothing. Work after it does: the red is old news.
     func testATurnThatLeavesItsTestsFailingFails() {
         let rig = CoreRig()
         rig.send(.turnStart)
         rig.send(.activity, tool: "Bash", topic: "tests", failed: false)
         rig.send(.activity, tool: "Bash", topic: "tests", failed: true)
-        rig.send(.activity, tool: "Edit", topic: "docs", failed: false)  // not a check
         rig.send(.activity, tool: "Read", failed: false)
         rig.send(.activity, tool: "Bash", topic: "tests")  // no result: PreToolUse, or Codex
         rig.wait(60_000)
-        let fx = rig.send(.turnEnd)
-        XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": failed, a long turn, 4 tool calls, after a failed check."#])
-        XCTAssertEqual(events(fx).first?.facts["topics"], .object(["tests": "failing", "docs": "edited"]))
+        var fx = rig.send(.turnEnd)
+        XCTAssertEqual(woke(fx), [#"claude finished turn 1 on "landing": failed, a long turn, 3 tool calls, after a failed check."#])
+        XCTAssertEqual(events(fx).first?.facts["topics"], .object(["tests": "failing"]))
         XCTAssertEqual(events(fx).first?.facts["tools_failed"], .int(1))
+        rig.send(.turnStart)
+        rig.send(.activity, tool: "Bash", topic: "tests", failed: true)
+        rig.send(.activity, tool: "Edit", topic: "docs", failed: false)
+        rig.wait(60_000)
+        fx = rig.send(.turnEnd)
+        XCTAssertEqual(woke(fx), [#"claude finished turn 2 on "landing": done, a long turn, 2 tool calls, after a failed check."#])
+        XCTAssertEqual(events(fx).first?.facts["topics"], .object(["tests": "failing", "docs": "edited"]), "still told, so the win is small")
     }
 
     func testATurnWhoseLastCheckPassedCheers() {
@@ -763,8 +790,8 @@ final class CoreAgentWorkTests: XCTestCase {
         rig.wait(3000)
         let fx = rig.send(.turnFailed, error: "rate_limit")
         let failed = events(fx).first
-        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": failed, a very short turn, no tool calls."#)
-        XCTAssertEqual(failed?.facts["outcome"], "failed")
+        XCTAssertEqual(failed?.line, #"claude finished turn 1 on "landing": stopped, a very short turn, no tool calls."#, "a limit cut it off: it didn't fail")
+        XCTAssertEqual(failed?.facts["outcome"], "stopped")
         XCTAssertEqual(failed?.facts["error"], "rate_limit")
     }
 }
@@ -777,7 +804,7 @@ final class CoreNeedsYouTests: XCTestCase {
         rig.send(.turnStart, project: "jetpack")
         let fx = rig.send(.needsYou, project: "jetpack", tool: "Bash")
         let attn = states(fx).last?.attn
-        XCTAssertEqual(attn, StateSnapshot.Attention(agent: "claude", project: "jetpack", more: 0, id: 1, kind: .approve))
+        XCTAssertEqual(attn, BoardState.Attention(agent: "claude", project: "jetpack", more: 0, id: 1, kind: .approve))
         XCTAssertEqual(states(fx).last?.waiting, 1)
         XCTAssertEqual(rig.sessions, [["claude", "jetpack", "waiting"]])
         XCTAssertEqual(woke(fx), [], "needs you never wakes the brain")
@@ -1241,13 +1268,13 @@ final class CoreNeedsYouTests: XCTestCase {
         var ask = rig.event(.needsYou, project: "landing", tool: "Bash")
         ask.data["name"] = "Thread name on \"needs you\" screen, with a sign on it"
         rig.send(ask)
-        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a..")
-        XCTAssertTrue(rig.state.jsonLine.contains(#""project":"landing","name":"Thread name on \"needs you\" screen, with a..","more":0"#))
+        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a…")
+        XCTAssertTrue(rig.state.jsonLine.contains(#""project":"landing","name":"Thread name on \"needs you\" screen, with a…","more":0"#))
         XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.name, "Thread name on \"needs you\" screen, with a sign on it",
                        "the popover shows it whole")
         rig.send(.activity, tool: "Bash")  // approved
         rig.send(.needsYou, tool: "Edit")  // a request that brings no name
-        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a..", "the session keeps it")
+        XCTAssertEqual(rig.state.attn?.name, "Thread name on \"needs you\" screen, with a…", "the session keeps it")
         rig.send(.needsYou, session: "s2", project: "jetpack", tool: "Bash")
         rig.send(.activity)  // s1 answered: s2 is shown
         XCTAssertEqual(rig.state.attn?.project, "jetpack")
@@ -1279,9 +1306,9 @@ final class CoreNeedsYouTests: XCTestCase {
         rig.send(.needsYou, .claude, session: "a", project: "jetpack", tool: "Bash")
         rig.wait(1000)
         rig.send(.needsYou, .claude, session: "b", project: "landing", tool: "Edit")
-        XCTAssertEqual(rig.state.attn, StateSnapshot.Attention(agent: "claude", project: "jetpack", more: 1, id: 1, kind: .approve))
+        XCTAssertEqual(rig.state.attn, BoardState.Attention(agent: "claude", project: "jetpack", more: 1, id: 1, kind: .approve))
         rig.send(.activity, session: "a")
-        XCTAssertEqual(rig.state.attn, StateSnapshot.Attention(agent: "claude", project: "landing", more: 0, id: 2, kind: .approve))
+        XCTAssertEqual(rig.state.attn, BoardState.Attention(agent: "claude", project: "landing", more: 0, id: 2, kind: .approve))
     }
 
     /// "a different request becomes the one shown: one
@@ -1485,9 +1512,9 @@ final class CoreYouAndBoopTests: XCTestCase {
         rig.wait(1000)
         rig.send(.turnStart, session: "b")
         list(1, 4, session: "b")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "b's, the front agent's (prompted last)")
+        XCTAssertEqual(rig.state.todo, BoardState.Todo(done: 1, total: 4), "b's, the front agent's (prompted last)")
         list(3, 7, session: "a")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 1, total: 4), "a's turn is longer, but not in front (R3A-1)")
+        XCTAssertEqual(rig.state.todo, BoardState.Todo(done: 1, total: 4), "a's turn is longer, but not in front (R3A-1)")
         XCTAssertTrue(rig.state.jsonLine.contains(#""todo":{"done":1,"total":4}"#), rig.state.jsonLine)
         rig.send(.needsYou, session: "b", tool: "Bash")
         XCTAssertNil(rig.state.todo, "not while something needs you")
@@ -1499,7 +1526,7 @@ final class CoreYouAndBoopTests: XCTestCase {
         rig.send(.turnEnd, session: "c")
         rig.send(.activity, session: "c", subagent: "h1", tool: "Bash")
         XCTAssertEqual(rig.state.working, 1, "its helper works on")
-        XCTAssertEqual(rig.state.todo, StateSnapshot.Todo(done: 2, total: 5), "though its turn's start isn't known")
+        XCTAssertEqual(rig.state.todo, BoardState.Todo(done: 2, total: 5), "though its turn's start isn't known")
         rig.wait(9 * 60_000, every: 60_000)
         rig.send(.turnStart, session: "d")
         XCTAssertNil(rig.state.todo, "d, in front, has no list; c's is not its (R3A-1)")
@@ -1545,7 +1572,7 @@ final class CoreYouAndBoopTests: XCTestCase {
     /// will take: a plan to read when Claude asks to leave plan mode, a
     /// question when it asks for input, else a call to allow.
     func testARequestSaysWhatItAsks() {
-        typealias Kind = StateSnapshot.Attention.Kind
+        typealias Kind = BoardState.Attention.Kind
         XCTAssertEqual(Kind.of(asking: "permission", tools: ["Bash"]), .approve)
         XCTAssertEqual(Kind.of(asking: "permission", tools: ["ExitPlanMode"]), .plan)
         XCTAssertEqual(Kind.of(asking: "input", tools: [""]), .question)
@@ -2175,15 +2202,6 @@ final class CorePersonalityTests: XCTestCase {
         XCTAssertEqual(beats(reacting: true), 0, "a reaction every 30 s")
     }
 
-    /// A new personality applies from the next event, with no restart.
-    func testANewPersonalityAppliesAtOnce() {
-        let rig = CoreRig(rules: Personality.Rules(workCheckInMs: nil))
-        rig.send(.turnStart)
-        XCTAssertEqual(workCheckIns(rig.wait(300_000)), [], "no working check-in")
-        rig.view.setRules(Personality.Rules(workCheckInMs: 30_000...60_000))
-        XCTAssertFalse(workCheckIns(rig.wait(61_000)).isEmpty, "a working check-in within 60 s")
-    }
-
     /// A personality file's front matter, and its
     /// defaults for anything missing or unreadable.
     func testFrontMatter() {
@@ -2215,7 +2233,7 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(step.waking, [], "no brain wakes")
         rig.send(.turnStart)
         rig.send(.needsYou, tool: "Bash")
-        XCTAssertEqual(rig.core.greet(Moment(anim: "task_complete", outcome: "success"), at: rig.now), [])
+        XCTAssertEqual(rig.core.greet(Moment(anim: "task_complete", outcome: .success), at: rig.now), [])
     }
 
     /// Asleep with no sessions, whatever the time; a session's start
@@ -2351,6 +2369,11 @@ final class CoreRulesTests: XCTestCase {
         alone.core.lock(false, at: alone.now)
         alone.core.awayFromMac = true
         XCTAssertEqual(alone.state.doing, "asleep", "away, it sleeps")
+        // Back after a day: awake, before the Mac's own idle time says so.
+        alone.wait(24 * 3600 * 1000, every: 3600 * 1000)
+        alone.core.along.music = false
+        alone.core.presence(away: false, at: alone.now)
+        XCTAssertEqual(alone.state.doing, "idle", "you're back: it's awake")
     }
 
     func testNoSessionsIsAsleep() {
@@ -2456,20 +2479,20 @@ final class CoreRulesTests: XCTestCase {
     func testNamesAreClippedToTheDevicesFields() {
         let rig = CoreRig()
         rig.send(.needsYou, session: "s", project: "a-really-long-project-name-number-1-for-the-sign-too", tool: "Bash")
-        // A cut project name ends in "..", within the sign's 47 bytes.
-        XCTAssertEqual(rig.state.attn?.project, "a-really-long-project-name-number-1-for-the-s..")
+        // A cut project name ends in "…", within the sign's 47 bytes.
+        XCTAssertEqual(rig.state.attn?.project, "a-really-long-project-name-number-1-for-the-…")
         XCTAssertEqual(rig.state.attn?.project.utf8.count, 47)
         XCTAssertEqual(rig.sessions.first?[1], "a-really-long-project-name-number-1-for-the-sign-too", "the popover shows it whole")
         XCTAssertLessThanOrEqual(rig.state.jsonLine.utf8.count, 512, "a line is at most 512 bytes (linkkit/SPEC.md §2)")
-        XCTAssertEqual(StateSnapshot.clip("ünïcödé-ünïcödé-ünïcödé"), "ünïcödé-ünïcödé")
-        XCTAssertEqual(StateSnapshot.clip("ünïcödé-ünïcödé-ünïcödé", marked: true), "ünïcödé-ünïcöd..")
-        XCTAssertEqual(StateSnapshot.clip("a-23-byte-project-name!", marked: true), "a-23-byte-project-name!", "one that fits isn't marked")
+        XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé"), "ünïcödé-ünïcödé")
+        XCTAssertEqual(BoardState.clip("ünïcödé-ünïcödé-ünïcödé", marked: true), "ünïcödé-ünïcö…")
+        XCTAssertEqual(BoardState.clip("a-23-byte-project-name!", marked: true), "a-23-byte-project-name!", "one that fits isn't marked")
         // What goes to the board is what its fonts draw: curly quotes, dashes
-        // and an ellipsis plain, emoji (with their joiners) left out, never "?".
-        XCTAssertEqual(StateSnapshot.clip("Don\u{2019}t break it \u{2014} again\u{2026}", marked: true, max: 47),
-                       "Don't break it - again...")
-        XCTAssertEqual(StateSnapshot.clip("\u{2728} Fix nav \u{1F469}\u{200D}\u{1F4BB} now \u{2714}\u{FE0F}", marked: true), "Fix nav now")
-        XCTAssertEqual(StateSnapshot.clip("v2 #3 * 10", marked: true), "v2 #3 * 10", "digits and marks below U+2000 stay")
+        // plain, a last ellipsis as one glyph, emoji (with their joiners) left out, never "?".
+        XCTAssertEqual(BoardState.clip("Don\u{2019}t break it \u{2014} again\u{2026}", marked: true, max: 47),
+                       "Don't break it - again…")
+        XCTAssertEqual(BoardState.clip("\u{2728} Fix nav \u{1F469}\u{200D}\u{1F4BB} now \u{2714}\u{FE0F}", marked: true), "Fix nav now")
+        XCTAssertEqual(BoardState.clip("v2 #3 * 10", marked: true), "v2 #3 * 10", "digits and marks below U+2000 stay")
         // Finder names folders decomposed (e and U+0301), which the device
         // draws as "e?": the Mac sends names precomposed, before measuring
         // them. Swift's == can't tell the two apart.
@@ -2478,31 +2501,31 @@ final class CoreRulesTests: XCTestCase {
         XCTAssertEqual(finder.state.attn.map { Array($0.project.utf8) }, [0x63, 0x61, 0x66, 0xC3, 0xA9])
         XCTAssertEqual(finder.sessions.first?[1], "cafe\u{301}", "the popover shows it as it came")
         let resume = "re\u{301}sume\u{301}-re\u{301}sume\u{301}-re\u{301}sume\u{301}"
-        XCTAssertEqual(Array(StateSnapshot.clip(resume, marked: true).utf8), Array("r\u{E9}sum\u{E9}-r\u{E9}sum\u{E9}-r\u{E9}..".utf8), "23 bytes")
+        XCTAssertEqual(Array(BoardState.clip(resume, marked: true).utf8), Array("r\u{E9}sum\u{E9}-r\u{E9}sum\u{E9}-r…".utf8), "22 bytes")
     }
 
     /// A cut name is cut where the board cuts its own text (render::cutAt,
     /// pinned with these examples in the firmware's test_face): at the end
     /// of its last word within the room, after the last "·", when that
     /// keeps at least half the room, else mid-word; never ending on a space
-    /// or a "·"; and "..", within the bytes.
+    /// or a "·"; and "…", within the bytes.
     func testACutNameEndsAtAWordAsTheBoardsTextDoes() {
-        // Cut to the room of `most` characters: their bytes, then "..".
+        // Cut to the room of `most` characters: their bytes, then "…".
         func cut(_ text: String, _ most: Int) -> String {
-            StateSnapshot.clip(text, marked: true, max: String(text.prefix(most)).utf8.count + 2)
+            BoardState.clip(text, marked: true, max: String(text.prefix(most)).utf8.count + 3)
         }
-        XCTAssertEqual(cut("still broken after all", 16), "still broken..")
-        XCTAssertEqual(cut("what does the turn do", 14), "what does the..", "no space before the ..")
-        XCTAssertEqual(cut("a supercalifragilistic", 16), "a supercalifragi..", "\"a\" is under half: mid-word")
-        XCTAssertEqual(cut("claude · a-very-long-project", 16), "claude · a-very-..", "not \"claude..\"")
-        XCTAssertEqual(cut("claude · Make the device answer", 17), "claude · Make the..")
-        XCTAssertEqual(cut("hello · world", 7), "hello..", "not \"hello ·..\"")
-        XCTAssertEqual(cut("anything", 0), "..")
+        XCTAssertEqual(cut("still broken after all", 16), "still broken…")
+        XCTAssertEqual(cut("what does the turn do", 14), "what does the…", "no space before the …")
+        XCTAssertEqual(cut("a supercalifragilistic", 16), "a supercalifragi…", "\"a\" is under half: mid-word")
+        XCTAssertEqual(cut("claude · a-very-long-project", 16), "claude · a-very-…", "not \"claude…\"")
+        XCTAssertEqual(cut("claude · Make the device answer", 17), "claude · Make the…")
+        XCTAssertEqual(cut("hello · world", 7), "hello…", "not \"hello ·…\"")
+        XCTAssertEqual(cut("anything", 0), "…")
         // As the Mac sends a thread's name: at a word, within the sign's 47 bytes.
-        let thread = StateSnapshot.clip("Make the device answer when something needs you right away", marked: true,
-                                        max: StateSnapshot.maxSignBytes)
-        XCTAssertEqual(thread, "Make the device answer when something needs..")
-        XCTAssertLessThanOrEqual(thread.utf8.count, StateSnapshot.maxSignBytes)
+        let thread = BoardState.clip("Make the device answer when something needs you right away", marked: true,
+                                        max: BoardState.maxSignBytes)
+        XCTAssertEqual(thread, "Make the device answer when something needs…")
+        XCTAssertLessThanOrEqual(thread.utf8.count, BoardState.maxSignBytes)
     }
 
     func testSnapshotsGoOutOnlyWhenSomethingChanged() {
@@ -2614,7 +2637,7 @@ final class CoreFuzzTests: XCTestCase {
         let sessions: [(Agent, String, String)] = [(.claude, "a", "landing"), (.claude, "b", "landing"),
                                                    (.codex, "c", "jetpack")]
         let tools = ["Bash", "Read", "Agent", "mcp__x__ask"]
-        var lastAttn: StateSnapshot.Attention?
+        var lastAttn: BoardState.Attention?
         var calls = 0, shown = 0, finishes = 0, acts = 0, shots = 0
         var trail: [String] = []  // the last calls, for a failure's message
         for step in 0..<20_000 {

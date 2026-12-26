@@ -218,20 +218,25 @@ struct Raster {
   void ring(int x, int y, int w, int h, int radius, int line, uint16_t ink);
 
   void text(const char* value, int cx, int cy, uint16_t ink, const Font& font) {
-    const int w = std::max(1, int(font.w) * s.width / 502), h = std::max(1, int(font.h) * s.height / 410);
-    const int len = int(std::strlen(value)), rowBytes = (font.w + 1) / 2, old = alpha;
-    int x = cx - len * w / 2, y = cy - h / 2;
-    touch(x, y, x + len * w, y + h);
+    const int len = int(std::strlen(value)), old = alpha;
+    const bool own = s.width == 502 && s.height == 410;
+    const auto across = [&](int px) { return own ? px : px * s.width / 502; };
+    const int h = std::max(1, int(font.h) * s.height / 410), total = stringWidth(font, value);
+    const int x0 = cx - across(total) / 2, y = cy - h / 2;
+    touch(x0 - across(font.pad), y, x0 + across(total + font.pad) + 1, y + h);
     // At the font's own size each cell's coverage (0–15) is a pixel's
     // alpha, and a glyph is cut to the bounds once, not pixel by pixel.
     int alphaOf[16];
     for (int c = 0; c < 16; ++c) alphaOf[c] = old * c / 15;
     const int rowFrom = std::max({0, -y, bounds.y0 - y}), rowTo = std::min({h, bottom() - y, bounds.y1 - y});
-    for (int i = 0; i < len; ++i, x += w) {
+    for (int i = 0, pen = 0; i < len; ++i) {
       unsigned char ch = value[i];
       int g = ch >= 32 && ch <= 126 ? ch - 32 : '?' - 32;
-      const auto* src = font.data + g * rowBytes * font.h;
-      if (w == font.w && h == font.h) {
+      const auto* src = font.data + font.starts[g];
+      const int cell = cellOf(font, g), rowBytes = (cell + 1) / 2, w = std::max(1, across(cell));
+      const int x = x0 + across(pen) - across(font.pad);
+      pen += advanceOf(font, g);
+      if (own) {
         const int colFrom = std::max({0, -x, bounds.x0 - x}), colTo = std::min({w, s.width - x, bounds.x1 - x});
         for (int yy = rowFrom; yy < rowTo; ++yy) {
           const uint8_t* cells = src + yy * rowBytes;
@@ -250,7 +255,7 @@ struct Raster {
         for (int xx = 0; xx < w; ++xx) {
           int sum = 0, count = 0;
           for (int sy = yy * font.h / h; sy < (yy + 1) * font.h / h; ++sy)
-            for (int sx = xx * font.w / w; sx < (xx + 1) * font.w / w; ++sx) {
+            for (int sx = xx * cell / w; sx < (xx + 1) * cell / w; ++sx) {
               int b = src[sy * rowBytes + sx / 2];
               sum += sx & 1 ? b & 15 : b >> 4;
               ++count;

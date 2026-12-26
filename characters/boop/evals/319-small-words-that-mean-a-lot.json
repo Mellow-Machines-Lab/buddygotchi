@@ -1,0 +1,15 @@
+{
+  "name": "Phew, yikes, lunch",
+  "area": "talk",
+  "case": "Short words that say how you are get an answer that fits, never \"come again?\". An agent on fire is praise, prod on fire is trouble. Terrified is cared for.",
+  "why": "words.md: phew, yikes, lunch, on fire and the [set worn] row",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "1m", "words": "phew", "expect": {"move": "thanks"}},
+    {"event": "said", "at": "2m", "words": "yikes", "expect": {"move": "comfort"}},
+    {"event": "said", "at": "3m", "words": "codex is on fire today", "expect": {"move": "thanks"}},
+    {"event": "said", "at": "4m", "words": "prod is on fire", "expect": {"move": "comfort"}},
+    {"event": "said", "at": "5m", "words": "we launch on thursday and I'm terrified", "expect": {"move": "comfort"}},
+    {"event": "said", "at": "6m", "words": "lunch", "expect": {"move": "bye"}}
+  ]
+}

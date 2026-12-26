@@ -2,13 +2,19 @@ import Foundation
 import MellowHarness
 
 /// What you do to the board with a finger or a hand, which it answers at
-/// once: seven touches. A poke is the `poke` event; the rest are the
+/// once: eight touches. A poke is the `poke` event; the rest are the
 /// `gesture` event, by its `specific_type`. The board finds more kinds than
-/// these and plays each its own way; the Mac reads them as the seven
-/// (`read`). One table for each touch: whether it's care, the line the
+/// these and plays each its own way; the Mac reads them as the eight
+/// (`read`) and keeps the board's name beside (`Way`), whose own table
+/// says what sets that way apart.
+/// One table for each touch: whether it's care, the line the
 /// brain reads and the narration.
 public enum Touch: String, CaseIterable, Sendable {
-    case poke, stroke, hold, shake, pickup, swipe, facedown
+    case poke, stroke, hold, shake, thump, pickup, swipe, facedown
+
+    /// A touch done in a way the board has its own name for. Its table, below,
+    /// has its words; the rules give a tickle and a ruffle a row of their own.
+    public enum Way: String, Codable, Sendable { case nose, tickle, ruffle }
 
     /// The touch the board's gesture `wire` is (`ev gesture`'s `did`,
     /// render::Gesture's names and the app's `lean`, `swipe` and
@@ -19,7 +25,8 @@ public enum Touch: String, CaseIterable, Sendable {
     /// | `stroke`, `ruffle` (a stroke the wrong way) | stroke |
     /// | `lean` (a finger kept still) | hold |
     /// | `nose`, `tickle` (a poke with a place) | poke |
-    /// | `dizzy`, `startle` (a thump on the desk) | shake |
+    /// | `dizzy` | shake |
+    /// | `startle` (a thump on the desk, no rough handling) | thump |
     /// | `pickup`; `putdown` | pick-up; its end |
     /// | `swipe` | swipe |
     /// | `facedown`; `peekaboo` | face down; its end |
@@ -31,7 +38,8 @@ public enum Touch: String, CaseIterable, Sendable {
         case "ruffle": (.stroke, false)
         case "lean": (.hold, false)
         case "nose", "tickle": (.poke, false)
-        case "dizzy", "startle": (.shake, false)
+        case "dizzy": (.shake, false)
+        case "startle": (.thump, false)
         case "putdown": (.pickup, true)
         case "peekaboo": (.facedown, true)
         default: Touch(rawValue: wire).map { ($0, false) }
@@ -60,11 +68,11 @@ public enum Touch: String, CaseIterable, Sendable {
     }
 
     /// Care: the person touching the buddy itself. Never the drawer's
-    /// swipe or turning it over.
+    /// swipe, turning it over or a thump on the desk.
     public var isCare: Bool {
         switch self {
         case .poke, .stroke, .hold, .pickup, .shake: true
-        case .swipe, .facedown: false
+        case .thump, .swipe, .facedown: false
         }
     }
 
@@ -84,6 +92,7 @@ public enum Touch: String, CaseIterable, Sendable {
         case .stroke: "You stroked \(name)."
         case .hold: "You held a finger still on \(name), and it leaned into it."
         case .swipe: "You swiped \(name), a quick stroke."
+        case .thump: "Something thumped the desk by \(name)."
         case .pickup: "You picked \(name) up."
         case .facedown: "You turned \(name) face down."
         }
@@ -100,10 +109,69 @@ public enum Touch: String, CaseIterable, Sendable {
         case .stroke: ("You stroked it.", "you stroked {name}")
         case .hold: ("You held a finger on it.", "you held {name}")
         case .shake: ("You shook it.", "you shook {name}")
+        case .thump: ("Something thumped the desk.", "a thump nearby")
         case .pickup: ("You picked it up.", "you picked {name} up")
         case .facedown: ("You turned it face down.", "you turned {name} over")
         case .swipe: ("You swiped it.", nil)
         case .poke: nil
+        }
+    }
+}
+
+extension Touch {
+    /// What the person did in the touch `e`, by its line's `facts`, as the
+    /// writer is told it.
+    public static func told(_ e: Event, facts: [String: JSONValue], name: String) -> String? {
+        if let way = Way(e) { return way.told(name: name, again: (facts[Way.ticklesFact]?.int ?? facts["in_a_row"]?.int ?? 1) > 1) }
+        return Touch(e).map { touch in
+            switch touch {
+            case .poke: (facts["in_a_row"]?.int ?? 1) > 1 ? "the person keeps poking \(name)" : "the person poked \(name), once, to say hi"
+            case .stroke, .hold: "the person is stroking \(name)"
+            case .shake: "the person is shaking \(name)"
+            case .thump: "something thumped the desk by \(name)"
+            case .pickup: "the person just picked \(name) up"
+            case .swipe: "the person swiped across \(name)"
+            case .facedown: "the person turned \(name) face down"
+            }
+        }
+    }
+}
+
+extension Touch.Way {
+    /// The way `e` was done, or nil for a plain touch and any other event.
+    public init?(_ e: Event) {
+        guard Touch(e) != nil, let way = e["way"]?.string else { return nil }
+        self.init(rawValue: way)
+    }
+
+    /// How many tickles came in a row, in a tickle's line's facts. They are
+    /// no pokes in a row: those wear on it.
+    static let ticklesFact = "tickles"
+
+    /// The brain's line for it, in place of its touch's.
+    public func line(name: String) -> String {
+        switch self {
+        case .nose: "You booped \(name) on the nose"
+        case .tickle: "You tickled \(name)"
+        case .ruffle: "You stroked \(name) the wrong way, and it bristled"
+        }
+    }
+
+    /// What the person did, as the writer is told it.
+    func told(name: String, again: Bool) -> String {
+        switch self {
+        case .nose: again ? "the person keeps booping \(name) on the nose" : "the person booped \(name) on the nose, once, to say hi"
+        case .tickle: again ? "the person keeps tickling \(name), and it can't stop laughing" : "the person is tickling \(name)"
+        case .ruffle: "the person ruffled \(name), a stroke the wrong way, to tease it"
+        }
+    }
+
+    /// Its own cause and caption, in the board's words, in place of its touch's.
+    public var narration: (cause: String, fact: String) {
+        switch self {
+        case .nose: ("You booped its nose.", "you booped {name}")
+        case .tickle: ("You tickled it.", "you tickled {name}")
+        case .ruffle: ("You stroked it the wrong way.", "you ruffled {name}")
         }
     }
 }

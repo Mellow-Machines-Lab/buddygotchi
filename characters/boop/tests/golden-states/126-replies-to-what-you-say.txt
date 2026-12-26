@@ -7,7 +7,7 @@ Boop did nothing on its own.
 === pass 2
 HISTORY (oldest first; indented lines add to the line above)
 just now: You said to Boop: "hi boop"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yup". (in progress)
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Certo!". (in progress)
 
 NOW (14:00)
 You said to Boop: "are you listening to me?"
@@ -15,9 +15,9 @@ Boop did nothing on its own.
 === pass 3
 HISTORY (oldest first; indented lines add to the line above)
 just now: You said to Boop: "hi boop"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yup". (in progress)
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Certo!". (in progress)
 just now: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 
 NOW (14:00)
 You said to Boop: "hey, how's it going?"
@@ -25,11 +25,11 @@ Boop did nothing on its own.
 === pass 4
 HISTORY (oldest first; indented lines add to the line above)
 1 min ago: You said to Boop: "hi boop"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yup". (in progress)
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Certo!". (in progress)
 just now: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 just now: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 
 NOW (14:01)
 You said to Boop: "are you awake?"
@@ -38,11 +38,11 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 1 min ago: You said to Boop: "hi boop"
 1 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 1 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 just now: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 
 NOW (14:01)
 You said to Boop: "can you hear me?"
@@ -51,13 +51,13 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 2 min ago: You said to Boop: "hi boop"
 1 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 1 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 1 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 just now: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 
 NOW (14:02)
 You said to Boop: "great work today"
@@ -66,15 +66,15 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 2 min ago: You said to Boop: "hi boop"
 2 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 2 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 1 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 1 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 just now: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 
 NOW (14:02)
 You said to Boop: "we shipped it!"
@@ -83,17 +83,17 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 3 min ago: You said to Boop: "hi boop"
 2 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 2 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 2 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 1 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 1 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 just now: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 
 NOW (14:03)
 You said to Boop: "wish me luck"
@@ -102,17 +102,17 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 3 min ago: You said to Boop: "hi boop"
 3 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 3 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 2 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 2 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 1 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 1 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 just now: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 
@@ -123,21 +123,21 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 4 min ago: You said to Boop: "hi boop"
 3 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 3 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 3 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 2 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 2 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 1 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 1 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 just now: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 
 NOW (14:04)
 You said to Boop: "you're so annoying"
@@ -146,23 +146,23 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 4 min ago: You said to Boop: "hi boop"
 4 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 4 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 3 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 3 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 2 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 2 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 1 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 1 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 just now: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 
 NOW (14:04)
 You said to Boop: "sorry boop, I didn't mean it"
@@ -171,25 +171,25 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 5 min ago: You said to Boop: "hi boop"
 4 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 4 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 4 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 3 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 3 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 2 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 2 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 1 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 1 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 just now: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 
 NOW (14:05)
 You said to Boop: "my cat is sick"
@@ -198,27 +198,27 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 5 min ago: You said to Boop: "hi boop"
 5 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 5 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 4 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 4 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 3 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 3 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 2 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 2 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 1 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 1 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 just now: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 
 NOW (14:05)
 You said to Boop: "I'm exhausted"
@@ -227,29 +227,29 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 6 min ago: You said to Boop: "hi boop"
 5 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 5 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 5 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 4 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 4 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 3 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 3 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 2 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 2 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 1 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 1 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 just now: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 
 NOW (14:06)
 You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
@@ -258,31 +258,31 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 6 min ago: You said to Boop: "hi boop"
 6 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 6 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 5 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 5 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 4 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 4 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 3 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 3 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 2 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 2 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 1 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 1 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 just now: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 
 NOW (14:06)
 You said to Boop: "what's the capital of France?"
@@ -291,33 +291,33 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 7 min ago: You said to Boop: "hi boop"
 6 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 6 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 6 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 5 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 5 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 4 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 4 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 3 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 3 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 2 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 2 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 1 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 1 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 just now: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 
 NOW (14:07)
 You said to Boop: "will it rain tomorrow?"
@@ -326,35 +326,35 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 7 min ago: You said to Boop: "hi boop"
 7 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 7 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 6 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 6 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 5 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 5 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 4 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 4 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 3 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 3 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 2 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 2 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 1 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 1 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 just now: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 
 NOW (14:07)
 You said to Boop: "glorp fizzle banana sprocket"
@@ -363,37 +363,37 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 8 min ago: You said to Boop: "hi boop"
 7 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 7 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 7 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 6 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 6 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 5 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 5 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 4 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 4 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 3 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 3 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 2 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 2 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 1 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 1 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 just now: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 
 NOW (14:08)
 You said to Boop: "go to sleep, little guy"
@@ -402,39 +402,39 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 8 min ago: You said to Boop: "hi boop"
 8 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 8 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 7 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 7 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 6 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 6 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 5 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 5 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 4 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 4 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 3 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 3 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 2 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 2 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 1 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 1 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 just now: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 
 NOW (14:08)
 You said to Boop: "shh, be quiet"
@@ -443,41 +443,41 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: You said to Boop: "hi boop"
 8 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 8 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 8 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 7 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 7 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 6 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 6 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 5 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 5 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 4 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 4 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 3 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 3 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 2 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 2 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 1 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 1 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 just now: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 
 NOW (14:09)
 You said to Boop: "dance for me!"
@@ -486,43 +486,43 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 9 min ago: You said to Boop: "hi boop"
 9 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 9 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 8 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 8 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 7 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 7 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 6 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 6 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 5 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 5 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 4 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 4 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 3 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 3 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 2 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 2 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 1 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 1 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 just now: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 
 NOW (14:09)
 You said to Boop: "roll over"
@@ -531,45 +531,45 @@ Boop did nothing on its own.
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "hi boop"
 9 min ago: You said to Boop: "are you listening to me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mhm Okay".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
 9 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 9 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 8 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 8 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 7 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 7 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 6 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 6 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 5 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 5 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 4 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 4 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 3 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 3 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 2 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 2 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 1 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 1 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 just now: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 
 NOW (14:10)
 You said to Boop: "tell claude yes"
@@ -577,45 +577,45 @@ Boop did nothing on its own.
 === pass 23
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "hey, how's it going?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mmm hmm! Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You know it".
 9 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 9 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 8 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 8 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 7 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 7 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 6 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 6 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 5 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 5 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 4 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 4 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 3 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 3 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 2 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 2 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 1 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 1 min ago: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 just now: You said to Boop: "tell claude yes"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yep".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Yes, exactly!".
 
 NOW (14:10)
 You said to Boop: "can you approve it for me?"
@@ -623,45 +623,45 @@ Boop did nothing on its own.
 === pass 24
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "are you awake?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Right you are".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Right you are".
 9 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 9 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 8 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 8 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 7 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 7 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 6 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 6 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 5 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 5 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 4 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 4 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 3 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 3 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 2 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 2 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 1 min ago: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 1 min ago: You said to Boop: "tell claude yes"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yep".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Yes, exactly!".
 just now: You said to Boop: "can you approve it for me?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You bet".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Certo!".
 
 NOW (14:11)
 You said to Boop: "is claude done yet?"
@@ -669,45 +669,45 @@ Boop did nothing on its own.
 === pass 25
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "can you hear me?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Indeed!".
 9 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 9 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 8 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 8 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 7 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 7 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 6 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 6 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 5 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 5 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 4 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 4 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 3 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 3 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 2 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 2 min ago: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 1 min ago: You said to Boop: "tell claude yes"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yep".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Yes, exactly!".
 1 min ago: You said to Boop: "can you approve it for me?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You bet".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Certo!".
 just now: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Indeed!".
 
 NOW (14:11)
 You said to Boop: "are the agents working?"
@@ -715,45 +715,45 @@ Boop did nothing on its own.
 === pass 26
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "great work today"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 9 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 9 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 8 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 8 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 7 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 7 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 6 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 6 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 5 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 5 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 4 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 4 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 3 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 3 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 2 min ago: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 2 min ago: You said to Boop: "tell claude yes"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yep".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Yes, exactly!".
 1 min ago: You said to Boop: "can you approve it for me?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You bet".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Certo!".
 1 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Indeed!".
 just now: You said to Boop: "are the agents working?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Of course".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
 
 NOW (14:12)
 You said to Boop: "how many agents are running?"
@@ -761,45 +761,45 @@ Boop did nothing on its own.
 === pass 27
 HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "we shipped it!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Mm-hm! Yep".
 9 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 9 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 8 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 8 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 7 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 7 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 6 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 6 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 5 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 5 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 4 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 4 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 3 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 3 min ago: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 2 min ago: You said to Boop: "tell claude yes"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yep".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Yes, exactly!".
 2 min ago: You said to Boop: "can you approve it for me?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You bet".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Certo!".
 1 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Indeed!".
 1 min ago: You said to Boop: "are the agents working?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Of course".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
 just now: You said to Boop: "how many agents are running?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Naturally, naturally".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 
 NOW (14:12)
 You said to Boop: "okay, see you later"
@@ -809,43 +809,43 @@ HISTORY (oldest first; indented lines add to the line above)
 10 min ago: You said to Boop: "wish me luck"
   Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Sure".
 9 min ago: You said to Boop: "I love you so much, boop"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Got it".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yes".
 9 min ago: You said to Boop: "you're so annoying"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Of course".
 8 min ago: You said to Boop: "sorry boop, I didn't mean it"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Uh-huh Yep".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Jawohl!".
 8 min ago: You said to Boop: "my cat is sick"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "You bet".
 7 min ago: You said to Boop: "I'm exhausted"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "Naturally, naturally".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Sure thing".
 7 min ago: You said to Boop: "why did the chicken cross the road? to get to the other side, haha"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Okay".
 6 min ago: You said to Boop: "what's the capital of France?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes yes".
 6 min ago: You said to Boop: "will it rain tomorrow?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Indeed!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Naturally, naturally".
 5 min ago: You said to Boop: "glorp fizzle banana sprocket"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm! Okay".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm!".
 5 min ago: You said to Boop: "go to sleep, little guy"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm Yes".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yuh huh!".
 4 min ago: You said to Boop: "shh, be quiet"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Certo!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mhm".
 4 min ago: You said to Boop: "dance for me!"
-  Boop had a proud moment (big), replying yes, holding up a sign: "yep!", and said "Yes, exactly!".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Mm-hm".
 3 min ago: You said to Boop: "roll over"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "mhm!", and said "Mm-hm Sure".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Uh-huh".
 3 min ago: You said to Boop: "tell claude yes"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yep".
+  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Yes, exactly!".
 2 min ago: You said to Boop: "can you approve it for me?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "You bet".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "yep!", and said "Yuh huh! Certo!".
 2 min ago: You said to Boop: "is claude done yet?"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Yup".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Indeed!".
 1 min ago: You said to Boop: "are the agents working?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "uh-huh", and said "Of course".
+  Boop had a proud moment (big), replying yes, holding up a sign: "yes yes!", and said "You know it".
 1 min ago: You said to Boop: "how many agents are running?"
-  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Naturally, naturally".
+  Boop had a proud moment (medium), replying yes, holding up a sign: "uh-huh", and said "Yup".
 just now: You said to Boop: "okay, see you later"
-  Boop had a proud moment (medium), replying yes, holding up a sign: "yes yes!", and said "Mmm hmm! Jawohl!".
+  Boop had a proud moment (big), replying yes, holding up a sign: "mhm!", and said "Right you are".
 
 NOW (14:13)
 You said to Boop: "good night boop"

@@ -9,10 +9,6 @@
 namespace render::gel {
 namespace {
 
-uint16_t inkOf(Outcome o) {
-  return o == Outcome::kSuccess ? rgb565(kSageRgb) : o == Outcome::kFailure ? rgb565(kClayRgb) : rgb565(kEyeRgb);
-}
-
 uint32_t isqrt(uint32_t v) {
   uint32_t root = 0, bit = 1u << 30;
   while (bit > v) bit >>= 2;
@@ -37,9 +33,9 @@ LowSign finishSign(const DoneShow& d) {
   sign.mark = d.outcome == Outcome::kSuccess   ? LowSign::Mark::kTick
               : d.outcome == Outcome::kFailure ? LowSign::Mark::kCross
                                                : LowSign::Mark::kDots;
-  sign.ink = inkOf(d.outcome);
   sign.ms = uint32_t(d.signMs);
-  sign.leftMs = d.leftMs;
+  sign.leftMs = d.signLeftMs;
+  sign.note = d.note;
   sign.oneLine = true;
   if (d.outcome == Outcome::kSuccess) sign.xp = d.xp;
   return sign;
@@ -55,7 +51,6 @@ GoldShow goldShow(const SignShow& s) {
                 : s.goldMark == GoldMark::kSilver ? LowSign::Mark::kSilver
                 : s.goldMark == GoldMark::kBronze ? LowSign::Mark::kBronze
                                                   : LowSign::Mark::kStar;
-  g.sign.ink = rgb565(kGoldRgb);
   g.sign.ms = ms;
   g.sign.leftMs = s.goldLeftMs;
   g.sign.oneLine = true;
@@ -123,7 +118,13 @@ void paintGlow(Surface& s, int peak, uint16_t ink, int from, int to) {
       s.touch(0, y, w, y + 1);
       continue;
     }
-    const int band = std::min(w / 2, edge + kGlowPx + 1);
+    // Past a corner's arc the light's inner edge is an arc too.
+    int inner = edge + kGlowPx;
+    if (ey16 < r16) {
+      const int cy = r16 - ey16, ri = r16 - reach;
+      inner = cy < ri ? (r16 - int(isqrt(uint32_t(ri * ri - cy * cy)))) / 16 : radius;
+    }
+    const int band = std::min(w / 2, inner + 1);
     for (int x = 0; x < band; ++x) {
       const int a = alphaAt(x, ey16);
       blend(row + x, dithered(a, x, y)), blend(row + w - 1 - x, dithered(a, w - 1 - x, y));

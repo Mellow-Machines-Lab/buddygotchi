@@ -16,7 +16,7 @@ final class RemarksTests: XCTestCase {
     /// day's wins, today's, the run this win made, your best run before
     /// it, and the skits since a remark.
     func usual(turns: Int = 10, firsts: Int = 5, breaks: Int = 5, days: [Int] = [2, 2, 2, 2, 2], today: Int = 2, run: Int64 = 1,
-               best: Int64 = 0, since: Int? = nil, stops: [Int] = []) -> Normals.Usual {
+               since: Int? = nil, stops: [Int] = []) -> Normals.Usual {
         var u = Normals.Usual()
         u.turnsMs = Array(repeating: 20 * 60_000, count: turns)
         u.firstMinutes = Array(repeating: 240, count: firsts)
@@ -24,7 +24,6 @@ final class RemarksTests: XCTestCase {
         u.winsADay = days
         u.winsToday = today
         u.run = run
-        u.bestRun = best
         u.skitsSinceRemark = since
         u.stopMinutes = stops
         return u
@@ -66,17 +65,11 @@ final class RemarksTests: XCTestCase {
         XCTAssertNil(pick(win(minutes: 9, tools: 0), usual()), "no calls: not a turn your usual counts")
     }
 
-    /// Pins `run`: the 3rd win in a row, or a new best run of 4 or more,
-    /// your usual's own run of wins (`Normals.run`), never the view's quick
-    /// wins in a row, which count chat turns.
+    /// Pins `run`: the 3rd, 5th, 10th or 25th win in a row, your usual's own
+    /// run of wins (`Normals.run`), never the view's quick wins in a row,
+    /// which count chat turns.
     func testRun() {
-        XCTAssertEqual([Remarks.runAt, Remarks.bestRunFrom], [3, 4])
-        XCTAssertEqual(pick(win(), usual(run: 3, best: 9)), "run")
-        XCTAssertNil(pick(win(), usual(run: 2)))
-        XCTAssertEqual(pick(win(), usual(run: 4, best: 3)), "run", "a new best")
-        XCTAssertNil(pick(win(), usual(run: 4, best: 4)), "the same best isn't new")
-        XCTAssertNil(pick(win(), usual(run: 5, best: 6)))
-        XCTAssertEqual(pick(win(), usual(run: 7, best: 6)), "run")
+        XCTAssertEqual((1...30).filter { pick(win(), usual(run: $0)) == "run" }, [3, 5, 10, 25], "a few marks, never each win")
         XCTAssertEqual(pick(win(), usual(turns: 2, firsts: 0, breaks: 0, days: [], run: 3)), "run", "it needs nothing kept but a usual")
         XCTAssertNil(pick(win(inARow: 3), usual(run: 1)), "two chat turns and a win: one win")
     }
@@ -98,11 +91,25 @@ final class RemarksTests: XCTestCase {
         XCTAssertNil(Remarks.number("fast", usual: usual()))
     }
 
-    /// Pins `first`: today's first win, a turn your usual counts.
+    /// Pins `first`: today's first win, a turn your usual counts, over
+    /// the run it makes.
     func testFirst() {
         XCTAssertEqual(pick(win(), usual(today: 1)), "first")
+        XCTAssertEqual(pick(win(), usual(today: 1, run: 5)), "first", "the 5th in a row, since yesterday")
         XCTAssertNil(pick(win(), usual(today: 2)))
         XCTAssertNil(pick(win(tools: 0), usual(today: 1)), "no calls: not a win")
+    }
+
+    /// Pins the rest: "first one today" isn't said each morning. The next
+    /// remark that fits takes its place, and one with a number, whose words
+    /// change, needs none.
+    func testARemarkRests() {
+        XCTAssertEqual(Remarks.restDays, 2)
+        var u = usual(today: 1)
+        u.remarkedLately = ["first", "run"]
+        XCTAssertNil(pick(win(), u))
+        u.run = 5
+        XCTAssertEqual(pick(win(), u), "run", "5 in a row, after 3")
     }
 
     /// Pins `lateOne`: a win an hour or more past the hour you usually
@@ -115,7 +122,7 @@ final class RemarksTests: XCTestCase {
         XCTAssertEqual(pick("win", win(), usual(stops: stops), minutes: 840), "lateOne")
         XCTAssertNil(pick("win", win(), usual(stops: stops), minutes: 839))
         XCTAssertNil(pick("win", win(), usual(stops: [780, 780, 780, 780]), minutes: 900), "no usual hour yet")
-        XCTAssertEqual(pick("win", win(), usual(today: 1, stops: stops), minutes: 840), "lateOne", "over the day's first")
+        XCTAssertEqual(pick("win", win(), usual(today: 1, stops: stops), minutes: 840), "first", "the day's first is the news, whatever the hour")
     }
 
     /// Pins `early` and `late`: the first time you show up today, 45
@@ -144,7 +151,7 @@ final class RemarksTests: XCTestCase {
 
     /// Pins the order: when two fit, the first in the table wins.
     func testTheFirstThatFitsWins() {
-        XCTAssertEqual(Remarks.all, ["fast", "slow", "run", "five", "ten", "best", "lateOne", "first", "early", "late", "soon", "longBreak"])
+        XCTAssertEqual(Remarks.all, ["fast", "slow", "first", "run", "five", "ten", "best", "lateOne", "early", "late", "soon", "longBreak"])
         XCTAssertEqual(pick(win(minutes: 9), usual(today: 5, run: 3)), "fast")
         XCTAssertEqual(pick(win(minutes: 41), usual(today: 5, run: 3)), "slow")
         XCTAssertEqual(pick(win(), usual(today: 5, run: 3)), "run")
@@ -230,41 +237,43 @@ final class RemarksTests: XCTestCase {
         return e
     }
 
-    /// A `win` far faster than your usual shows `fast` as a low Moment after
-    /// the finish, in the face Boop shows, waiting behind it as long as the
-    /// finish may; its own record says it, and HISTORY's line for it holds
-    /// up its sign. The invite rides that last Moment.
-    func testAFastWinsRemarkIsALowMomentAfter() throws {
-        try requirePack("boop")
+    /// A `win` far faster than your usual shows `fast` on the finish itself,
+    /// held low once its words end: one Moment, whose record has the remark
+    /// and the invite, which HISTORY's line says too.
+    func testAFastWinsRemarkIsItsLowSign() throws {
         let rig = rig()
         rig.inviting()
+        // Said aloud, the bubble has it and no sign repeats it; with the Mac
+        // quiet, the sign has it alone.
+        rig.react.macQuiet = { true }
         let result = try XCTUnwrap(rig.run(Self.finish(), win(minutes: 2)))
-        XCTAssertEqual(rig.sent.count, 2)
-        let words = try XCTUnwrap(rig.sent.last?.sign)
+        XCTAssertEqual(rig.sent.count, 1, "one Moment")
+        let m = try XCTUnwrap(rig.sent.first), words = try XCTUnwrap(m.sign)
         XCTAssertTrue(Signs.remark(RuntimeTests.steering.signs, "fast").contains(words), words)
-        XCTAssertEqual(rig.sent.last?.low, true)
-        XCTAssertEqual(rig.sent.last?.mood, rig.sent.first?.mood)
-        XCTAssertNil(rig.sent.first?.sign, "the finish holds up nothing else")
-        XCTAssertEqual(rig.sent.first?.outcome, "success")
-        XCTAssertNil(rig.sent.first?.invite)
-        XCTAssertEqual(rig.sent.last?.invite?.pose, .palm, "the invite on the last Moment queued")
-        XCTAssertEqual(rig.sent.last?.behindFinish, true)
-        XCTAssertNil(result.facts[Normals.remarkFact], "the finish's record says only its own")
+        XCTAssertTrue(m.low)
+        XCTAssertEqual(m.args["after"], true, "after the turn's name, not in its place")
+        XCTAssertEqual(m.outcome, .success)
+        XCTAssertEqual(m.invite?.pose, .palm)
         XCTAssertEqual(result.facts["skit"], "win")
-        XCTAssertFalse(result.message.contains(words), result.message)
-        let after = try XCTUnwrap(rig.react.following)
-        XCTAssertEqual(after.facts[Normals.remarkFact], "fast")
-        XCTAssertEqual(after.facts["sign"]?.string, words)
-        XCTAssertEqual(after.facts[InviteLedger.askedFact], "palm")
-        XCTAssertNil(after.facts["offered_line"])
-        XCTAssertEqual(after.message, #"After it, \#(rig.react.pack.name) held up a sign: "\#(words)", then held up a palm for a poke."#)
+        XCTAssertEqual(result.facts[Normals.remarkFact], "fast")
+        XCTAssertEqual(result.facts["sign"]?.string, words)
+        XCTAssertEqual(result.facts[InviteLedger.askedFact], "palm")
+        XCTAssertNil(result.facts["offered_line"])
+        XCTAssertTrue(result.message.contains(#"holding up a sign: "\#(words)""#), result.message)
+        XCTAssertTrue(result.message.hasSuffix(", then held up a palm for a poke."), result.message)
+
+        let aloud = self.rig()
+        let said = try XCTUnwrap(aloud.run(Self.finish(), win(minutes: 2)))
+        XCTAssertEqual(aloud.sent.count, 1)
+        XCTAssertEqual(aloud.sent.first?.say?.takes.isEmpty, false)
+        XCTAssertNil(aloud.sent.first?.sign, "its bubble has the words")
+        XCTAssertEqual(said.facts[Normals.remarkFact], "fast")
     }
 
     /// A skit's record names it whenever it played, said or not (`takes`
     /// says which): a board with another voice says nothing at a win, and
     /// the record still names the `win`, so your usual counts it.
     func testASkitThatSaysNothingIsStillNamed() throws {
-        try requirePack("boop")
         let quiet = MomentOutput(queue: { _, _ in }, blocked: { nil }, speaks: { false },
                                  line: { _ in Line("", facts: RemarksTests().win(minutes: 2)) })
         let result = try XCTUnwrap(quiet.run([MomentOutput.emotionKey: Answer(choice: "happy", probabilities: ["happy": 1])],
@@ -275,15 +284,13 @@ final class RemarksTests: XCTestCase {
 
     /// The agent's offered line wins: no remark after it.
     func testTheAgentsLineWins() throws {
-        try requirePack("boop")
         let rig = rig()
         var card = Card(kind: .result, text: "shipped the nav")
         card.lines = [Card.Line(says: "all green", feeling: "happy")]
         rig.card = card
         let result = try XCTUnwrap(rig.run(Self.finish(), win(minutes: 2)))
-        XCTAssertEqual(rig.sent.map(\.sign), [nil, "all green"])
+        XCTAssertEqual(rig.sent.map(\.sign), ["all green"])
         XCTAssertNil(result.facts[Normals.remarkFact])
-        XCTAssertNil(rig.react.following?.facts[Normals.remarkFact])
     }
 
     /// A `back` holds its remark up as the Moment's sign, over the dream
@@ -291,7 +298,6 @@ final class RemarksTests: XCTestCase {
     /// otherwise as it was (the dream's still plays whole); a special day's
     /// sign wins over it.
     func testABacksRemarkIsItsSign() throws {
-        try requirePack("boop")
         let early = back(minutes: 600, first: true)
         let plain = rig()
         let result = try XCTUnwrap(plain.run(Self.cameBack(), early))
@@ -306,7 +312,7 @@ final class RemarksTests: XCTestCase {
             var facts = early
             facts[extra] = value
             let rig = rig()
-            let result = try XCTUnwrap(rig.run(Self.cameBack(), facts))
+            let result = try XCTUnwrap(rig.run(Self.cameBack(), facts, sign: extra == TranscriptView.daySignFact ? value.string : nil))
             let sign = rig.sent.last?.sign ?? ""
             if extra == TranscriptView.daySignFact {
                 XCTAssertNil(result.facts[Normals.remarkFact], extra)
@@ -371,12 +377,11 @@ final class RemarksTests: XCTestCase {
 
     /// Through the runtime with a fake board: ten wins of 20 minutes over
     /// five days, and you first there at 9:00 each; on the sixth, a win of
-    /// 2 minutes shows `fast` as a second low Moment, with a record of its
+    /// 2 minutes shows `fast` on its low sign, in its
     /// own, which the board skips late, so it counts for nothing and the
     /// next win's `fast` plays; the next two skits carry none; and you back
     /// at 7:00, early, on a special day, keeps the day's sign.
     func testThroughTheRuntime() throws {
-        try requirePack("boop")
         let dir = URL(fileURLWithPath: "/tmp/boop-rem-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -404,8 +409,10 @@ final class RemarksTests: XCTestCase {
                 runtime.device(i >= ids.count - last ? FakeTransport.ended(id, how, why) : FakeTransport.ended(id, "done"))
             }
         }
-        func pass() {
-            _ = runtime.harness.force([MomentOutput.emotionKey: "happy"], by: Runtime.forcedBy)
+        func pass(sign: String? = nil) {
+            var choices = [MomentOutput.emotionKey: "happy"]
+            choices[Signs.questionKey] = sign
+            _ = runtime.harness.force(choices, by: Runtime.forcedBy)
         }
         func args(_ line: String) -> [String: Any] {
             let o = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
@@ -439,14 +446,13 @@ final class RemarksTests: XCTestCase {
             var sent = transport.dos.count
             win(minutes: 2)
             pass()
-            XCTAssertEqual(moments(from: sent).count, 2, "the finish, then the remark")
-            XCTAssertEqual(transport.dos.last.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }?["ttl"] as? Int,
-                           BoopDevice.behindFinishTTL)
+            XCTAssertEqual(moments(from: sent).count, 1, "the finish, with its remark")
             let skipped = record()
-            XCTAssertEqual(skipped?[Normals.remarkFact]?.string, "fast", "its own record")
+            XCTAssertEqual(skipped?[Normals.remarkFact]?.string, "fast")
             played(last: 1, "skipped", why: "late")
             XCTAssertEqual(skipped.flatMap { runtime.harness.log.view(now: now).ended($0.seq) }?["outcome"]?.string, "failed")
             XCTAssertNil(normals()?.skitsSinceRemark, "a remark skipped counts for nothing")
+            XCTAssertEqual(normals()?.days.last?.remarks ?? [], [], "nor does it rest")
 
             // The next win: the remark again, which plays.
             clock.now += 60_000
@@ -455,13 +461,13 @@ final class RemarksTests: XCTestCase {
             pass()
             played()
             let fast = moments(from: sent)
-            XCTAssertEqual(fast.count, 2, "the finish, then the remark")
-            XCTAssertNil(fast.first?["sign"])
+            XCTAssertEqual(fast.count, 1, "the finish, with its remark")
             XCTAssertEqual(fast.last?["low"] as? Bool, true)
             let words = try? XCTUnwrap(fast.last?["sign"] as? String)
             XCTAssertTrue(Signs.remark(RuntimeTests.steering.signs, "fast").contains(words ?? ""), "\(fast)")
             XCTAssertEqual(record()?[Normals.remarkFact]?.string, "fast")
             XCTAssertEqual(normals()?.skitsSinceRemark, 0)
+            XCTAssertEqual(normals()?.days.last?.remarks, ["fast"], "played, so it rests")
 
             // The next two skits: none, though the second just passed your best day.
             for n in 1...2 {
@@ -498,7 +504,7 @@ final class RemarksTests: XCTestCase {
                                             minutes: time.minutesIntoBoopDay(came.at), quiet: false), "early")
             }
             let before = transport.dos.count
-            pass()
+            pass(sign: day)
             played()
             let backs = moments(from: before)
             XCTAssertEqual(backs.count, 1)

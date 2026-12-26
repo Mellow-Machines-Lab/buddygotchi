@@ -57,22 +57,42 @@ public final class Reactions {
         asked = (invite.skit, invite.touch.rawValue)
     }
 
-    /// The finishes in flight, and the Moments queued behind them
-    /// (`Moment.behindFinish`), by `do` id, until each ends: a touch's
-    /// answer waits for them (`BoopDevice.play(brain:finishing:)`).
-    public private(set) var finishing: Set<Int> = []
+    /// What has had its Moment, and what has had a late thought too, the
+    /// newest `admittedMost` of each.
+    private var had: [Int] = [], late: [Int] = []
+    static let admittedMost = 64
 
-    /// The `do` sent as `id`, a finish or a Moment behind one.
-    public func sent(finishing id: Int) { finishing.insert(id) }
+    /// Whether `moment` may play: one Moment to each thing it's about, and
+    /// one late thought (`Moment`). One about nothing always may. Counted
+    /// as it's asked.
+    public func admits(_ moment: Moment) -> Bool {
+        guard let key = moment.about else { return true }
+        func first(_ keys: inout [Int]) -> Bool {
+            guard !keys.contains(key) else { return false }
+            keys = (keys + [key]).suffix(Self.admittedMost)
+            return true
+        }
+        return moment.reflex == nil ? first(&late) : first(&had)
+    }
 
-    /// Whether a touch's answer would cut what mustn't be: a finish, or an invite.
-    public var holdsTouch: Bool { !finishing.isEmpty || invite != nil }
+    /// The `do`s in flight, in the order the board plays them, and whether
+    /// each is a finish: the first is the one playing.
+    private var playing: [(id: Int, finish: Bool)] = []
+
+    /// The `do` sent as `id`: ahead of those that wait, if it plays at once.
+    public func sent(_ id: Int, finish: Bool, atOnce: Bool) {
+        playing.insert((id, finish), at: atOnce ? 0 : playing.count)
+    }
+
+    /// Whether a touch's answer would cut what mustn't be: a finish, or an
+    /// invite, that plays now. One still waiting its turn plays after it.
+    public var holdsTouch: Bool { playing.first.map { $0.finish || $0.id == invite?.id } ?? false }
 
     /// The `do` sent as `id` ended: an invite it asked holds the queue no
     /// more, nor a finish.
     public func ended(_ id: Int) {
         if invite?.id == id { invite = nil }
-        finishing.remove(id)
+        playing.removeAll { $0.id == id }
     }
 
     /// How long a `do` sent at `now` may wait in the queue, `ttl` its own:

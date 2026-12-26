@@ -13,9 +13,8 @@ OUT=simulator/web/dist
 mkdir -p "$OUT"
 firmware/tools/wasm.sh "$OUT/boop-sim.js" \
     -Isimulator/core simulator/core/board.cpp simulator/core/web.cpp -sEXPORT_ES6
-cp simulator/web/boop-simulator.js simulator/web/index.html simulator/web/desk.html simulator/web/crew.js simulator/web/crew-agenda.js simulator/web/crew-voices.js "$OUT/"
-python3 characters/boop/tools/voicegen/work.py "$OUT"
+cp simulator/web/boop-simulator.js simulator/web/index.html simulator/web/desk.html simulator/web/quiet.html simulator/web/live.js  "$OUT/"
+# The Windows companion's recordings (simulator/windows/package.py).
 python3 characters/boop/tools/voicegen/notifications.py "$OUT"
-cp characters/boop/design/slime-blob/sound/sfx.js "$OUT/crew-sfx.js"
 cp firmware/assets/CJK-OFL.txt "$OUT/"
 ls -l "$OUT"

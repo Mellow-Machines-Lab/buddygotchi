@@ -17,7 +17,6 @@ final class StudioMomentTests: XCTestCase {
     /// invite has the pack's word, the wait after the very first and care's
     /// XP. Every skit of the pack is in the file, and each Moment speaks.
     @MainActor func testTheStudiosMomentsAreTheMacs() throws {
-        try requirePack("boop")
         let file = CharacterPackTests.repo.appendingPathComponent("characters/studio/tests/moments.json")
         let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
         let moments = try XCTUnwrap(fixture["moments"] as? [[String: Any]])
@@ -39,10 +38,10 @@ final class StudioMomentTests: XCTestCase {
         let failed = Event(at: 1000, source: .claude, type: .turn, phase: .end, specificType: "StopFailure")
         let check = Event(at: 1000, source: .claude, type: .tool, phase: .end, specificType: "PostToolUse")
         let events: [String: (Event, InviteTests.Facts, (source: Growth.Source, xp: Int)?)] = [
-            "win": (InviteTests.finish, InviteTests.won, (.turns, Growth.turnXP)),
+            "win": (InviteTests.finish, ["outcome": "done", "length_ms": 420_000, "length": "very long", "tools": 3], (.turns, Growth.turnXP)),
             "upset": (failed, ["outcome": "failed", "length_ms": 180_000, "length": "long", "tools": 3], nil),
             "fix": (check, ["topic": "tests", "result": "ok", "failed_before": 2], (.fixes, Growth.fixXP)),
-            "back": (RemarksTests.cameBack(), ["away_ms": 3_600_000], nil),
+            "back": (RemarksTests.cameBack(), ["away_ms": 7_200_000], nil),
         ]
         for expected in moments {
             let skit = try XCTUnwrap(expected["skit"] as? String), mood = try XCTUnwrap(expected["mood"] as? String)
@@ -55,9 +54,13 @@ final class StudioMomentTests: XCTestCase {
             let m = try XCTUnwrap(sent.last, skit)
             var args = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(m.args.json.utf8)) as? [String: Any])
             XCTAssertNotNil(args.removeValue(forKey: "say"), "\(skit) speaks")
+            if var invite = args["invite"] as? [String: Any] {
+                invite.removeValue(forKey: "say")  // the payoff's word (`InviteTests`)
+                args["invite"] = invite
+            }
             XCTAssertEqual(m.name, expected["name"] as? String, skit)
             let want = try XCTUnwrap(expected["args"] as? [String: Any])
-            XCTAssertEqual(args as NSDictionary, want as NSDictionary, skit)
+            XCTAssertEqual(args as NSDictionary, want as NSDictionary, "\(skit): \(args) want \(want)")
         }
     }
 }

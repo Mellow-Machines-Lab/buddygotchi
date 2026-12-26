@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "render/font.h"
 #include "render/maths.h"
 #include "render/tags.h"
 #include "voice/effects.h"
@@ -97,9 +98,7 @@ bool Behaviour::heldFrom(const ReactionIn& in, uint32_t t) const {
 
 bool Behaviour::sayOn(uint32_t t) const { return say_.take >= 0 && within(t, say_.at, say_.ms); }
 
-bool Behaviour::sayDue(uint32_t t) const {
-  return say_.take >= 0 && int32_t(t - say_.at) < int32_t(say_.ms);
-}
+bool Behaviour::sayDue(uint32_t t) const { return say_.take >= 0 && int32_t(t - say_.at) < int32_t(say_.ms); }
 
 bool Behaviour::exprOn(uint32_t t) const { return expr_ && within(t, exprAt_, exprMs_); }
 
@@ -136,7 +135,7 @@ void Behaviour::advance(uint32_t t, Rng& rng) {
     if (say_.take >= 0) consider(say_.at + say_.ms);
     if (expr_) consider(exprAt_ + exprMs_);
     if (sign_.text[0]) consider(sign_.at + sign_.ms);
-  if (reason_.text[0]) consider(reason_.at + reason_.ms);
+    if (reason_.text[0]) consider(reason_.at + reason_.ms);
     uint32_t inviteAt;
     if (inviteDue(inviteAt)) consider(inviteAt);
     consider(lastState_ + kNoAppMs);
@@ -170,8 +169,12 @@ void Behaviour::resync(uint32_t t) {
     // The finished turn lingers from the instant no part of its reaction
     // plays, then goes; one whose own low sign said it just goes.
     if (done_.agent[0] && !done_.ending && !holds(done_.key, t))
-      done_.ending = true, done_.endAt = t, done_.endMs = done_.ownSign ? kDoneLeaveMs : kFinishLingerMs;
+      done_.ending = true, done_.endAt = t, done_.endMs = done_.ownSign ? kDoneLeaveMs : 0;
     liftFinishSign(t);
+    if (done_.agent[0] && done_.ending && !done_.endMs) {
+      const int32_t read = int32_t(done_.signAt + kLowSignMinMs - done_.endAt);
+      done_.endMs = uint32_t(std::max(read, int32_t(kFinishLingerMs)));
+    }
     if (done_.agent[0] && done_.ending && !within(t, done_.endAt, done_.endMs)) done_ = Done{};
     if (greetKey_ && !holds(greetKey_, t)) greetKey_ = 0, followStream(t);
     if (!stale_ && int32_t(t - lastState_) >= int32_t(kNoAppMs)) stale_ = true, aloneFrom_ = t, lookAt_ = t;
@@ -261,16 +264,14 @@ void Behaviour::onState(const Model& m, uint32_t t) {
     bool look = back || m.attn != model_.attn || m.look() != model_.look();
     // A call coming on, or Boop falling asleep, ends an invite: on a call it
     // keeps still, and asleep it asks for nothing. Its reaction plays out.
-    // A new turn starting ends one still asking too, the last turn's high
-    // five being no news of the new one's; an ask held at its side stays.
+    // A new turn starting ends one too, and one held at its side: the last
+    // turn's high five is no news of the new one's.
     const bool call = render::hasTag(m.when, "oncall") && !render::hasTag(model_.when, "oncall");
     const bool turned = m.base == render::SceneState::kWorking && model_.base != render::SceneState::kWorking;
     if (turned) turnSinceFinish_ = true;
-    if (call || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
+    if (call || turned || (m.base == render::SceneState::kAsleep && model_.base != render::SceneState::kAsleep)) {
       cutInvite(CutBy::kNone, t);
       if (invite_.stage == Invite::kHeld) invite_ = Invite{};
-    } else if (turned) {
-      cutInvite(CutBy::kNone, t);
     }
     // A card rises as it comes; a picture rises once, as it first shows or
     // changes kind, and updates in place after.
@@ -405,16 +406,16 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
   const bool anim = parts.anim, say = parts.say, face = parts.face, sign = parts.sign;
   if (!parts.any()) return false;  // stop_listening: admit did it all
   // The Mac's words for the touch the board already said why of.
-  const bool own = in.reason[0] && ownReason_[0] && within(t, ownReasonAt_, kOwnReasonMs) &&
-                   !std::strcmp(in.reason, ownReason_);
+  const bool own =
+      in.reason[0] && ownReason_[0] && within(t, ownReasonAt_, kOwnReasonMs) && !std::strcmp(in.reason, ownReason_);
   const Sign ownUp = own && within(t, reason_.at, reason_.ms) ? reason_ : Sign{};
   change(t, [&] {
     // A newer reaction takes the face from another's invite and from a
-    // late payoff.
+    // late payoff. A line goes over them.
     const bool finish = in.anim == render::SceneState::kTaskComplete || in.anim == render::SceneState::kReplyReady;
     lastWasFinish_ = anim && finish;
     if (lastWasFinish_) turnSinceFinish_ = false;
-    if (invite_.stage != Invite::kHeld && invite_.key != in.key) cutInvite(CutBy::kNone, t);
+    if (invite_.stage != Invite::kHeld && invite_.key != in.key && !isLine(in)) cutInvite(CutBy::kNone, t);
     // An ask held is taken back by the next finished turn: the news is that
     // turn's now.
     if (invite_.stage == Invite::kHeld && anim && finish) invite_ = Invite{};
@@ -430,7 +431,7 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     const bool names = in.whoAgent && in.whoAgent[0] && (anim ? finish : in.anim == render::SceneState::kNone);
     if (!names) takeDown(t);
     const render::Mood mood = in.expr ? in.mood : model_.mood;  // the mood it's drawn in
-    uint32_t voice = 0;  // when its `say` starts, from t
+    uint32_t voice = 0;                                         // when its `say` starts, from t
     if (anim && listen && listening(t)) {
       reaction_.ms = (t - reaction_.at) + kListenMs + kReplyWaitMs;
       reaction_.key = in.key;
@@ -467,7 +468,9 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       if (in.expr) gold_.ms = std::max(gold_.ms, exprMs_);
       gold_.key = in.key;
     }
-    if (sign && in.sign[0]) {  // as long as the rest of it plays, from now, and long enough to read
+    // A remark, or the agent's line, goes under the turn's name on its card.
+    const bool under = names && in.low && in.after;
+    if (sign && in.sign[0] && !under) {  // as long as the rest of it plays, from now, and long enough to read
       copyStr(sign_.text, sizeof(sign_.text), in.sign);
       sign_.reply = in.expr && in.reply[0];
       sign_.low = in.low;
@@ -480,10 +483,11 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
       if (say) sign_.ms = std::max(sign_.ms, voice + say_.ms);
       if (in.expr) sign_.ms = std::max(sign_.ms, exprMs_);
       sign_.key = in.key;
-      // A greeting's or a low one's waits until its words end, as a finish's
-      // name does, and the face it came with holds while it's read.
-      if ((in.greeting || in.low) && say) {
-        sign_.at = say_.at + say_.speakMs;
+      // It waits until the words end, which have the same place on the
+      // screen, and the face it came with holds while it's read. A line's
+      // own sign is what is read, from the start (`words`).
+      if (say && !isLine(in)) {
+        sign_.at = say_.at + say_.ms;
         sign_.ms = in.low ? kLowSignMinMs : kSignMinMs;
         if (in.expr) exprMs_ = std::max(exprMs_, sign_.at + sign_.ms - exprAt_);
       }
@@ -511,14 +515,16 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
     }
     if (names) {
       done_ = Done{};
-      copyStr(done_.agent, sizeof(done_.agent), in.whoAgent);
-      copyStr(done_.thread, sizeof(done_.thread), in.whoThread);
+      render::foldName(in.whoAgent, int(sizeof(done_.agent)) - 1, done_.agent, sizeof(done_.agent));
+      render::foldName(in.whoThread, int(sizeof(done_.thread)) - 1, done_.thread, sizeof(done_.thread));
       // A face for a finished turn (another agent's, small) may say how it ended.
       done_.outcome = anim ? reaction_.outcome : in.outcome;
       done_.xp = in.xp;
       done_.whole = anim;
       done_.id = in.id, done_.key = in.key, done_.at = t;
-      done_.ownSign = sign && in.low && in.sign[0];
+      done_.ownSign = sign && in.low && in.sign[0] && !under;
+      if (under) copyStr(done_.note, sizeof(done_.note), in.sign);
+      done_.inRow = in.inRow;
       liftFinishSign(t);
       // The finish says how the turn ended: its falling word goes.
       if (anim && finish) stream_.endTurnWord();
@@ -530,9 +536,9 @@ bool Behaviour::play(const ReactionIn& in, uint32_t t) {
   return say;
 }
 
-uint8_t Behaviour::pick(render::SceneState a, render::Mood mood, int wanted, render::Outcome o, Rng& rng, int loops,
-                        int turn) const {
-  return face_->pick(a, mood, wanted, o, rng, loops, turn);
+uint8_t Behaviour::pick(render::SceneState a, render::Mood mood, int wanted, render::Outcome o, Rng& rng,
+                        int loops) const {
+  return face_->pick(a, mood, wanted, o, rng, loops);
 }
 
 // The animation playing is cut short, by `by`; the `say` and the
@@ -581,7 +587,8 @@ void Behaviour::startSay(const ReactionIn& in, uint32_t t, uint32_t at) {
   s.attnId = in.attnId;
   s.take = in.take;
   s.then = voice::takeText(in.then) ? in.then : -1;
-  std::snprintf(s.text, sizeof(s.text), s.then >= 0 ? "%s %s" : "%s", voice::takeText(in.take), voice::takeText(s.then));
+  std::snprintf(s.text, sizeof(s.text), s.then >= 0 ? "%s %s" : "%s", voice::takeText(in.take),
+                voice::takeText(s.then));
   s.speakMs = voice::sayMs(s.take, s.then);
   s.at = at;
   s.ms = s.speakMs + kBubbleReadMs;
@@ -647,7 +654,11 @@ const char* Behaviour::press(uint32_t t, Rng& rng) {
 
 void Behaviour::gesture(render::Gesture g, uint32_t t) {
   touchAlone(t);
-  if (held(t) || (g != render::Gesture::kHandoff && finishShown(t))) return;
+  if (held(t)) {
+    if (!listening(t)) face_->felt(g);
+    return;
+  }
+  if (g != render::Gesture::kHandoff && finishShown(t)) return face_->felt(g);  // the finish goes on
   const int n = face_->variants(model_.mood, render::SceneState::kGesture);
   const uint8_t v = uint8_t(int(g) < n ? int(g) : 0);
   change(t, [&] { playAnim(render::SceneState::kGesture, t, CutBy::kTap, 1, model_.mood, v); });
@@ -680,6 +691,11 @@ void Behaviour::setReason(const char* text, uint32_t t) {
 
 bool Behaviour::noteOnly(const ReactionIn& in) {
   return in.reason[0] && in.anim == render::SceneState::kNone && !in.expr && !in.said && !in.empty && !in.sign[0] &&
+         in.invite.pose == render::InvitePose::kNone;
+}
+
+bool Behaviour::isLine(const ReactionIn& in) {
+  return in.anim == render::SceneState::kNone && in.low && in.sign[0] && !in.whoAgent &&
          in.invite.pose == render::InvitePose::kNone;
 }
 
@@ -786,7 +802,7 @@ render::FaceContext Behaviour::contextAt(uint32_t t) const {
   // over it, so a reaction to you is never slowed.
   c.energy = alone ? render::Energy::kNormal : model_.energy;
   if (c.look == render::SceneState::kIdle && !reactionOn(t) && !exprOn(t))
-    c.pace = c.energy == render::Energy::kTired ? render::kTiredPace
+    c.pace = c.energy == render::Energy::kTired    ? render::kTiredPace
              : c.energy == render::Energy::kBright ? render::kBrightPace
                                                    : c.pace;
   return c;
@@ -809,7 +825,6 @@ render::SceneShow Behaviour::show(uint32_t t) const {
 
 bool Behaviour::pressEasing(uint32_t t) const { return pressed_ && within(t, pressAt_, kPressEaseMs); }
 
-
 // Dims with the asleep look, eased over kBacklightEaseMs.
 uint8_t Behaviour::backlight(uint32_t t) const {
   if (blOverride_) return blSet_;
@@ -831,8 +846,8 @@ void Behaviour::setFaceDown(bool down, uint32_t t) {
 
 uint8_t Behaviour::blTarget(uint32_t t) const {
   if (noApp(t)) return faceDown_ ? 20 : sleepsOn(t) ? 60 : 255;  // dimmed as with the Mac
-  if (model_.attn) return 255;  // dimming never hides "needs you"
-  if (faceDown_) return 20;     // face down: do not disturb
+  if (model_.attn) return 255;                                   // dimming never hides "needs you"
+  if (faceDown_) return 20;                                      // face down: do not disturb
   if (model_.base == render::SceneState::kAsleep) return 60;
   return 255;
 }
@@ -853,7 +868,8 @@ void Behaviour::takeDown(uint32_t t) {
 // As its reaction's words end, at once with none, or kFinishSignByMs in.
 void Behaviour::liftFinishSign(uint32_t t) {
   if (!done_.agent[0] || done_.signUp) return;
-  const bool talking = sayDue(t) && say_.key == done_.key;
+  // Its words, then a sign it holds up.
+  const bool talking = (sayDue(t) && say_.key == done_.key) || (signDue(t) && !sign_.low && sign_.key == done_.key);
   if (!talking || int32_t(t - done_.at) >= int32_t(kFinishSignByMs)) done_.signUp = true, done_.signAt = t;
 }
 
@@ -872,10 +888,14 @@ render::DoneShow Behaviour::done(uint32_t t) const {
   if (!done_.agent[0] || noApp(t) || model_.attn) return d;
   if (done_.ending && !within(t, done_.endAt, done_.endMs)) return d;
   d.agent = done_.agent, d.thread = done_.thread, d.outcome = done_.outcome, d.xp = done_.xp;
-  d.whole = done_.whole;
+  d.whole = done_.whole, d.note = done_.note, d.inRow = done_.inRow;
   d.ms = t - done_.at;
   d.leftMs = done_.ending ? int32_t(done_.endAt + done_.endMs - t) : -1;
-  if (done_.signUp && !done_.ownSign) d.signMs = int32_t(t - done_.signAt);
+  if (done_.signUp && !done_.ownSign && within(t, done_.signAt, kFinishCardMs)) {
+    d.signMs = int32_t(t - done_.signAt);
+    d.signLeftMs = int32_t(done_.signAt + kFinishCardMs - t);
+    if (d.leftMs >= 0) d.signLeftMs = std::min(d.signLeftMs, d.leftMs);
+  }
   return d;
 }
 
@@ -923,6 +943,8 @@ void Behaviour::followLane(uint32_t t) {
 
 render::Strip Behaviour::strip(uint32_t t) const {
   render::Strip s;
+  s.bare = bare_;
+  if (bare_) return s;
   if (lane_.target())
     s = stripAt(t);
   else if (lane_.value(t))
@@ -935,11 +957,13 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
   render::CardShow show;
   const Model::CardIn& c = model_.card;
   // An invite is a Moment's too: it holds the screen as its reaction did.
+  // So is a finished turn's name on its low sign, till it has dropped away.
   const bool screenFree = !noApp(t) && !held(t) && !faceDown_ && !reactionOn(t) && !signDue(t) && !goldOn(t) &&
-                    !inviteShow(t).shows();
+                          (!done(t).shows() || done_.inRow) && !inviteShow(t).shows();
   show.on = c.on && screenFree;
   show.result = c.result, show.over = c.over, show.slot = c.slot;
   show.index = c.index, show.count = c.count, show.text = c.text, show.small = c.small, show.agent = c.agent;
+  show.a = c.step, show.b = c.of;
   show.ms = t - cardAt_;
   // A show outranks both, under the same rules: its headline, and its
   // picture once the device has it (Device::cardShow).
@@ -957,13 +981,18 @@ render::CardShow Behaviour::cardShow(uint32_t t) const {
     show.on = screenFree;
     show.pic = p.kind, show.slot = p.slot, show.agent = p.agent, show.a = p.a, show.b = p.b, show.left = p.left;
     show.step = p.step, show.rows = p.rows;
-    for (int i = 0; i < p.rows; ++i) show.file[i] = p.file[i], show.added[i] = p.added[i], show.removed[i] = p.removed[i];
+    for (int i = 0; i < p.rows; ++i)
+      show.file[i] = p.file[i], show.added[i] = p.added[i], show.removed[i] = p.removed[i];
   }
   return show;
 }
 
 // With no app, no `say` shows: it outranks the reactions.
 const char* Behaviour::bubble(uint32_t t) const { return sayOn(t) && !noApp(t) ? say_.text : nullptr; }
+
+const char* Behaviour::words(uint32_t t) const {
+  return signOn(t) && sign_.low && sign_.key == say_.key ? nullptr : bubble(t);
+}
 
 const char* Behaviour::caption(uint32_t t) const {
   if (!reason_.text[0] || !within(t, reason_.at, reason_.ms) || noApp(t)) return nullptr;
@@ -981,6 +1010,7 @@ bool Behaviour::inviteHolds(uint32_t key) const {
 }
 
 bool Behaviour::invites(uint32_t key) const { return inviteHolds(key); }
+uint32_t Behaviour::posing() const { return invite_.stage == Invite::kPose ? invite_.key : 0; }
 
 void Behaviour::endInvite(const char* did, uint32_t at, bool injected) {
   if (invite_.told) return;  // one end for one invite
@@ -1033,8 +1063,7 @@ void Behaviour::followInvite(uint32_t t) {
         if (within(t, v.at, v.stage == Invite::kPayoff ? InviteShow::kPayoffMs : InviteShow::kLateMs)) return;
         v = Invite{};
         return;
-      default:
-        return;
+      default: return;
     }
   }
 }
@@ -1071,8 +1100,7 @@ void Behaviour::cutInvite(CutBy by, uint32_t t) {
       if (by != CutBy::kNone) cut(v.key, by);
       v.stage = Invite::kHeld, v.key = 0, v.at = t;
       break;
-    default:
-      break;
+    default: break;
   }
 }
 
@@ -1098,9 +1126,8 @@ bool Behaviour::inviteTouch(render::InviteTouch touch, uint32_t t, bool injected
   using render::InviteTouch;
   Invite& v = invite_;
   const bool waiting = v.stage == Invite::kPose, late = v.stage == Invite::kShrug || v.stage == Invite::kHeld;
-  const bool pat = touch == InviteTouch::kTap && v.in.touch == InviteTouch::kStroke && v.in.pose == render::InvitePose::kBack;
-  if (!(waiting || late) || (v.in.touch != touch && !pat) || noApp(t) || held(t) || faceDown_)
-    return false;
+  const bool pat = touch == InviteTouch::kTap && v.in.touch == InviteTouch::kStroke;
+  if (!(waiting || late) || (v.in.touch != touch && !pat) || noApp(t) || held(t) || faceDown_) return false;
   touchAlone(t);
   // One that takes more touches shrugs this one off, while it still waits:
   // its pose again from its start, and its wait with it. Held after a
@@ -1160,7 +1187,8 @@ render::SignShow Behaviour::sign(uint32_t t) const {
   render::SignShow s;
   if (noApp(t)) return s;
   if (goldOn(t) && !model_.attn)
-    s.gold = gold_.text, s.goldMs = t - gold_.at, s.goldLeftMs = int32_t(gold_.at + gold_.ms - t), s.goldMark = gold_.mark;
+    s.gold = gold_.text, s.goldMs = t - gold_.at, s.goldLeftMs = int32_t(gold_.at + gold_.ms - t),
+    s.goldMark = gold_.mark;
   if (model_.attn && !(signOn(t) ? sign_ : gone_).reply) return s;
   if (signOn(t)) {
     s.text = sign_.text, s.ms = t - sign_.at, s.low = sign_.low, s.xp = sign_.xp;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every character pack's demos: asks which one and where it plays, or
+"""Boop's demos: asks which one and where it plays, or
 lists, plays, records and checks them (characters/DEMOS.md).
 
     simulator/tools/demos.py                  asks which demo and where (make demo)
@@ -14,7 +14,7 @@ lists, plays, records and checks them (characters/DEMOS.md).
                                               note: they're recorded when wanted); fails on a recording of no script
 
 The page plays a demo from its recording, which is checked in beside its
-script (characters/PACK/demo/recordings/NAME.json), so it starts at once.
+script (characters/boop/demo/recordings/NAME.json), so it starts at once.
 A recording is every message the app sent the board, made by playing the
 script through the real headless app with the simulator's board as its
 device. It keeps the hash of
@@ -40,12 +40,13 @@ from typing import List, Optional
 
 REPO = Path(__file__).resolve().parents[2]
 CHARACTERS = REPO / "characters"
+PACK = CHARACTERS / "boop"
 DIST = REPO / "simulator" / "web" / "dist"
 BOOP = REPO / ".build" / "debug" / "Boop"
 BRIDGE = REPO / ".build" / "debug" / "linkkit-bridge"
 CORE = REPO / "firmware" / ".pio" / "build" / "native" / "program"
 sys.path.insert(0, str(REPO / "simulator" / "tools"))
-from voice_subset import pack_voice, subset  # noqa: E402
+from voice_subset import VOICE, subset  # noqa: E402
 
 # Recording a demo takes as long as it runs; this many at once.
 JOBS = 6
@@ -58,7 +59,6 @@ START = "2026-10-20T14:00"
 class Demo:
     def __init__(self, path: Path):
         self.path = path
-        self.pack = path.parents[1].name
         self.name = path.stem
         self.title, self.about, self.header, self.steps = self.name.replace("-", " "), [], {}, []
         for line in path.read_text().splitlines():
@@ -77,10 +77,6 @@ class Demo:
                 self.title = step.get("title", self.title)
             else:
                 self.steps.append(step)
-
-    @property
-    def id(self) -> str:
-        return f"{self.pack}/{self.name}"
 
     @property
     def recording(self) -> Path:
@@ -119,20 +115,18 @@ class Demo:
 
 
 def demos() -> List[Demo]:
-    return [Demo(p) for p in sorted(CHARACTERS.glob("*/demo/*.jsonl"))]
+    return [Demo(p) for p in sorted(PACK.glob("demo/*.jsonl"))]
 
 
 def find(name: str) -> Demo:
-    """A demo by name, or by PACK/NAME, as the page names it."""
-    pack, _, name = name.rpartition("/")
-    found = [d for d in demos() if d.name == name and (not pack or d.pack == pack)]
-    if not found:
-        sys.exit(f"demos: no demo called {name}" + (f" in {pack}" if pack else "") + ": `make demo` lists them")
-    return found[0]
+    for d in demos():
+        if d.name == name:
+            return d
+    sys.exit(f"demos: no demo called {name}: `make demo` lists them")
 
 
-def creature(pack: str) -> str:
-    return json.loads((CHARACTERS / pack / "character.json").read_text())["name"]
+def creature() -> str:
+    return json.loads((PACK / "character.json").read_text())["name"]
 
 
 # Listing and asking.
@@ -140,14 +134,11 @@ def creature(pack: str) -> str:
 def table(all_demos: List[Demo], numbered: bool) -> None:
     width = max(len(d.name) for d in all_demos)
     title = max(len(d.title) for d in all_demos)
-    n = 0
-    for pack in sorted({d.pack for d in all_demos}, key=lambda p: (p != "boop", p)):
-        print(f"\n  {creature(pack)}'s demos")
-        for d in (d for d in all_demos if d.pack == pack):
-            n += 1
-            stale = "" if d.fresh() else "not recorded yet"
-            number = f"{n:3}  " if numbered else "  "
-            print(f"  {number}{d.name:{width}}  {d.title:{title}}  {d.length():>5}  {stale}")
+    print(f"\n  {creature()}'s demos")
+    for n, d in enumerate(all_demos, 1):
+        stale = "" if d.fresh() else "not recorded yet"
+        number = f"{n:3}  " if numbered else "  "
+        print(f"  {number}{d.name:{width}}  {d.title:{title}}  {d.length():>5}  {stale}")
 
 
 def ask(question: str, choices: List[str], default: Optional[str] = None) -> str:
@@ -175,7 +166,7 @@ def menu() -> int:
     if chose == "a":
         return play_all()
     d = all_demos[int(chose) - 1]
-    print(f"\n  {d.id}: {d.title}")
+    print(f"\n  {d.name}: {d.title}")
     if d.about:
         print(textwrap.fill(" ".join(d.about), 78, initial_indent="  ", subsequent_indent="  "))
     print("    1  The simulator, in your browser (recorded: starts at once)")
@@ -209,8 +200,7 @@ def build_page() -> None:
     """The page, and the board's build (web/build.sh) with the pack staged,
     when the firmware is newer than it."""
     sources = newest(REPO / "firmware" / "src", REPO / "firmware" / "include", REPO / "linkkit" / "device",
-                     REPO / "simulator" / "core", *CHARACTERS.glob("*/firmware"), *CHARACTERS.glob("*/rig"),
-                     *CHARACTERS.glob("*/character.json"))
+                     REPO / "simulator" / "core", PACK / "firmware", PACK / "rig", PACK / "character.json")
     built = DIST / "boop-sim.wasm"
     if not built.exists() or built.stat().st_mtime < sources:
         print("demos: building the simulator (a minute or so)…")
@@ -268,9 +258,9 @@ def record_one(d: Demo, core: Path) -> Optional[str]:
         with open(log, "w") as f:
             status = subprocess.call(
                 [str(BOOP), "--headless", "--state-dir", str(work / "state"), "--link", f"usb:{work}/usb.sock",
-                 "--socket", str(work / "boop.sock"), "--no-open", "--name", creature(d.pack), "--demo", str(d.to_record(work)),
+                 "--socket", str(work / "boop.sock"), "--no-open", "--name", creature(), "--demo", str(d.to_record(work)),
                  "--record", str(out)],
-                cwd=REPO, env=dict(os.environ, BOOP_CHARACTER=str(CHARACTERS / d.pack)), stdout=f,
+                cwd=REPO, stdout=f,
                 stderr=subprocess.STDOUT, timeout=30 * 60)
         if status or not out.exists():
             lines = log.read_text().splitlines()
@@ -306,15 +296,15 @@ def record(chosen: List[Demo], jobs: int = JOBS) -> int:
             why = record_one(d, core)
             if why:
                 failed.append(d)
-                print(f"  {d.id}: failed\n    " + why.replace("\n", "\n    "))
+                print(f"  {d.name}: failed\n    " + why.replace("\n", "\n    "))
             else:
-                print(f"  {d.id}: recorded, {d.length()}")
+                print(f"  {d.name}: recorded, {d.length()}")
             sys.stdout.flush()
 
         with ThreadPoolExecutor(jobs) as pool:
             list(pool.map(one, chosen))
     if failed:
-        print(f"demos: {len(failed)} failed: {', '.join(d.id for d in failed)}")
+        print(f"demos: {len(failed)} failed: {', '.join(d.name for d in failed)}")
         return 1
     print("demos: done. Commit the recordings with their scripts.")
     return 0
@@ -329,7 +319,7 @@ def check() -> int:
         print(f"demos: {d.path.relative_to(REPO)} {why}")
     if stale:
         print("demos: record them when they're wanted, with `make -C internal demos`, then commit the recordings")
-    loose = [r for r in CHARACTERS.glob("*/demo/recordings/*.json") if not r.parents[1].joinpath(f"{r.stem}.jsonl").exists()]
+    loose = [r for r in PACK.glob("demo/recordings/*.json") if not r.parents[1].joinpath(f"{r.stem}.jsonl").exists()]
     for r in loose:
         print(f"demos: {r.relative_to(REPO)} is a recording of no script: delete it")
     return 1 if loose else 0
@@ -347,18 +337,15 @@ def free_port(start: int = 8206) -> int:
 
 def lay_out(chosen: List[Demo]) -> None:
     """Each demo's recording, and a voice file of only the takes it says,
-    in the page's demo/PACK/ folder."""
-    voices = {}
+    in the page's demo/ folder."""
+    folder = DIST / "demo"
+    folder.mkdir(parents=True, exist_ok=True)
+    voice = VOICE.read_bytes()
     for d in chosen:
-        folder = DIST / "demo" / d.pack
-        folder.mkdir(parents=True, exist_ok=True)
         recording = d.recorded()
         (folder / f"{d.name}.json").write_text(json.dumps(recording))
-        voice = pack_voice(d.pack)
-        if recording.get("takes") and voice.exists():
-            if voice not in voices:
-                voices[voice] = voice.read_bytes()
-            (folder / f"{d.name}-voice.bin").write_bytes(subset(voices[voice], recording["takes"]))
+        if recording.get("takes"):
+            (folder / f"{d.name}-voice.bin").write_bytes(subset(voice, recording["takes"]))
 
 
 def serve(query: str) -> int:
@@ -390,12 +377,12 @@ def serve(query: str) -> int:
 
 def play_page(d: Demo) -> int:
     if not d.fresh():
-        print(f"demos: {d.id} isn't recorded yet, so it's recorded first, as long as it runs")
+        print(f"demos: {d.name} isn't recorded yet, so it's recorded first, as long as it runs")
         if record([d]):
             return 1
     build_page()
     lay_out([d])
-    return serve(f"demo={d.id}")
+    return serve(f"demo={d.name}")
 
 
 def play_all() -> int:
@@ -407,7 +394,7 @@ def play_all() -> int:
     chosen = demos()
     build_page()
     lay_out(chosen)
-    playlist = [{"id": d.id, "title": d.title, "length": d.length()} for d in chosen]
+    playlist = [{"name": d.name, "title": d.title, "length": d.length()} for d in chosen]
     (DIST / "demo" / "playlist.json").write_text(json.dumps(playlist))
     return serve("demos=all")
 
@@ -428,11 +415,11 @@ def play_board(d: Demo, board: Optional[str]) -> int:
         board = f"usb:{board}"
     if not board.startswith("usb:"):
         sys.exit("demos: --board is usb:SOCKET")
-    print(f"demos: playing {d.id} on the board at {board}")
+    print(f"demos: playing {d.name} on the board at {board}")
     try:
         return subprocess.call([str(BOOP), "--headless", "--state-dir", tempfile.mkdtemp(prefix="boop-demo.", dir="/tmp"),
-                                "--link", board, "--no-open", "--name", creature(d.pack), "--demo", str(d.path)],
-                               cwd=REPO, env=dict(os.environ, BOOP_CHARACTER=str(CHARACTERS / d.pack)))
+                                "--link", board, "--no-open", "--name", creature(), "--demo", str(d.path)],
+                               cwd=REPO)
     except KeyboardInterrupt:
         return 0
     finally:
@@ -445,7 +432,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("list")
     play = sub.add_parser("play")
-    play.add_argument("name", help="NAME, or PACK/NAME; all plays every one in the page")
+    play.add_argument("name", help="NAME; all plays every one in the page")
     play.add_argument("--board", help="usb:SOCKET, a real board on a bridge's socket")
     sub.add_parser("all")
     rec = sub.add_parser("record")

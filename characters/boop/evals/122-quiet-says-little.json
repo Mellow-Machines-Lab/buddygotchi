@@ -1,5 +1,6 @@
 {
   "name": "Quiet: routine work and finishes go by in silence, and bigger moments get only a feeling",
+  "area": "quiet",
   "case": "The person has set Boop to Quiet. They ask an agent for something new, plainly, and the short turn finishes well: Boop shows it on its face, or not at all, and says nothing either time, holding up no sign. Then they tell the agent, fed up, that it's still broken: Boop takes their side with a face, a sign is fine, but at most a sound or a word. A long turn fails after six minutes of work: Boop plays the failure, at most a sound or a word, never a phrase or a swear. A poke gets a face, again at most a sound or a word.",
   "why": "talk/quiet.md: its face still shows what stands out, but its moments keep their size, but a small moment and a finish say nothing, and it never swears or names what NOW is about, which MomentOutput holds to in code; a prompt or a short turn gets a small face in silence or nothing, and a sign only for a prompt that sounds like something",
   "talk": "quiet",

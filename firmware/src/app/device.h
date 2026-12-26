@@ -14,7 +14,6 @@
 #include "app/motion_gesture.h"
 #include "app/touch_gesture.h"
 #include "app/latency.h"
-#include "app/touch_cal.h"
 #include "linkkit/kit.h"
 #include "render/types.h"
 #include "render/canvas.h"
@@ -39,7 +38,7 @@ constexpr const char* kDefaultDeviceId = "b00p-0000";
 // (`lines`), and the last one's timeline as planned, as rendered and as the
 // DAC took it.
 struct AudioOut {
-  bool ready = false;   // there's a DAC and it started
+  bool ready = false;  // there's a DAC and it started
   bool playing = false;
   uint32_t lines = 0;
   int take = -1;        // the last `say`'s first take (voice/player.h)
@@ -66,9 +65,6 @@ struct Hal : linkkit::Platform {
   // such lifts it has said (dbg.state's touch.lifts).
   virtual bool touchLifted() { return false; }
   virtual uint32_t touchLifts() { return 0; }
-  // Touch calibration: the board applies it to touches and keeps it in NVS.
-  virtual void setTouchCal(const TouchCal& c) { (void)c; }
-  virtual TouchCal touchCal() { return {}; }
   virtual void setBacklight(uint8_t level) { (void)level; }
   // The motion sensor's reading in milli-g (z out of the screen), if the
   // board has one; false for none.
@@ -99,8 +95,8 @@ struct Hal : linkkit::Platform {
   virtual void stopEffects() {}
   virtual AudioOut audioOut() { return {}; }
   // The Mac's speech as it comes (voice/stream.h); none where there's no
-  // sound to play it on (the simulator), so the board's hello names no
-  // stream and the Mac speaks itself.
+  // sound to play it on (the frozen simulator), so its hello names no
+  // stream and gets none.
   virtual voice::Stream* stream() { return nullptr; }
   // The microSD card that holds the voice file, for dbg.ping's `card`;
   // the simulator's is a file.
@@ -179,7 +175,7 @@ class Device : public linkkit::App {
   // picks none. Shut, a touch in the bar (Face::barTop) that goes that far,
   // either way, is decided by it: further across than up, a swipe between
   // agents to its end, the drawer staying shut; else a pull.
-  static constexpr uint32_t kDrawerMs = 380, kDrawerPawMs = 260;
+  static constexpr uint32_t kDrawerMs = 380;
   static constexpr int kDrawerPullPx = 22;
   // A touch on the card that travels this far across, and further across
   // than up or down, is a swipe to the next card; less is a tap on it.
@@ -219,6 +215,12 @@ class Device : public linkkit::App {
   int profile(char* out, size_t n, uint32_t frames) { return b_.face().profile(out, n, frames); }
   // What the face is doing to pass the time now (Face::passing), or null.
   const char* passing() { return b_.face().passing(kit().now()); }
+  // Boop is all there is on the screen: no card in its hands, no list
+  // over it. For a window that shows Boop close up, and all of it then.
+  // It draws Boop and what it's at alone (render::Strip::bare): the Mac's
+  // own window says the rest in words of its own.
+  void bare(bool on) { b_.bare(on); }
+  bool alone() const { return !cardShow(kit().now()).on && drawerOpen(kit().now()) <= 0; }
   // The face, for tests and tools that read what it's drawing.
   render::Face& face() { return b_.face(); }
   // The same builds: each latency's p95 and max as ` press_ms=P/M …`
@@ -299,10 +301,9 @@ class Device : public linkkit::App {
     // due.
     uint32_t restKey = 0;
     uint32_t restAt = 0;
-    bool pattern = false;            // dbg.pattern until the next state
-    int patternFill = -1;            // a solid dbg.pattern screen, or -1
-    int targetX = -1, targetY = -1;  // a calibration target on dbg.pattern, or -1
-    uint32_t drawnT = 0;             // the time of the last frame
+    bool pattern = false;  // dbg.pattern until the next state
+    int patternFill = -1;  // a solid dbg.pattern screen, or -1
+    uint32_t drawnT = 0;   // the time of the last frame
     // Injected input, held until the clock passes `until`.
     bool injPress = false;
     uint32_t injPressUntil = 0;
@@ -334,9 +335,9 @@ class Device : public linkkit::App {
     // It began on the body (Face::bodyAt): Boop's to feel. One that began off
     // it is the screen's, and the face neither follows nor dips for it.
     bool touchOnBody = false;
-    // It began in the bar (Face::barTop), and its first travel made it a
-    // swipe between agents (swiping), now swipeDx canvas px across while
-    // the screen follows one of several.
+    // It began in the bar (Face::barTop); and its first travel, there or
+    // anywhere off the body, made it a swipe between agents (swiping), now
+    // swipeDx canvas px across while the screen follows one of several.
     bool touchInBar = false, swiping = false;
     int swipeDx = 0;
     // What it began on, outside the list (Face::rowAt): an agent in the row,
@@ -349,6 +350,7 @@ class Device : public linkkit::App {
     // saying nothing, as the first said what it was. Only the drawer, which
     // the finger holds, still answers it.
     bool touchBounce = false;
+    int touchBounces = 0;  // how many of those since the finger last rested (TouchGesture::kJabRestMs)
     render::Face::Lean lean = render::Face::Lean::kNone;  // how far, this pass (dbg.state)
     // The last touch to let go: its path on the canvas, whether it began on
     // the body and what it was (`dbg.state`'s touch.last, to check the
@@ -370,7 +372,9 @@ class Device : public linkkit::App {
     // A touch that began on the card Boop holds: the card's alone. It moves
     // no face, and lets go as a swipe to the next card or a tap that opens it.
     bool cardTouch = false;
-    int drawerGrabbed = 0, drawerPulled = 0;
+    // The way it went before it was a pull (kDrawerPullPx, up or down) moves
+    // nothing: the drawer follows from there.
+    int drawerGrabbed = 0, drawerPulled = 0, drawerSlack = 0;
     uint32_t drawerTouchedAt = 0, drawerSaidAt = 0;
     bool drawerInjected = false, drawerToldOpen = false;
     int drawerPicked = -1;
@@ -394,6 +398,7 @@ class Device : public linkkit::App {
     uint32_t saidSeq = 0;
     LastInput last;
   };
+  friend struct ReactionReader;  // the firmware's tests read a `do` through it
   ReactionIn parse(const linkkit::Do& c, uint32_t t);
   void drain();  // Behaviour's end of the reaction it played, to the kit
   void input(const char* k, uint32_t t, int x = -1, int y = -1);
@@ -405,6 +410,7 @@ class Device : public linkkit::App {
   // A gesture the board reacts to itself, then tells the Mac (`ev gesture`,
   // `did` its name); `facedown` plays nothing.
   void gestured(render::Gesture g, uint32_t t, bool injected);
+  void touchedElsewhere(JsonObjectConst touch, uint32_t t);
   // A finger at rest: how far the face leans into it this pass, and the touch
   // it leaned into, let go.
   void followLean(bool touching, uint32_t t);
@@ -444,6 +450,11 @@ class Device : public linkkit::App {
   void glideDrawer(int to, uint32_t t);
   // drawer_, as it is at t.
   void makeDrawer(uint32_t t);
+  // A finger `across` canvas px from where it began, off the body: how far
+  // the agent the screen follows goes with it (Face::swipe); and what it
+  // presses, before it's a tap (Face::press).
+  void followSwipe(int across);
+  int pressed() const;
   // A touch on it that let go: a pull's end, a scroll's, or a tap on a
   // row or beside them.
   void letGoDrawer(uint32_t t, int vy);
@@ -476,6 +487,7 @@ class Device : public linkkit::App {
   bool noApp_ = false;
   uint32_t drawnReal_ = 0;  // the real time the last frame was drawn
   bool dirty_ = true;
+  int64_t elsewhere_ = -1;     // the last touch Boop felt in another window, by number; -1 before the first state
   bool toldFaceDown_ = false;  // what the Mac was last told of face down
   bool frame_ = false;
   // Frames pushed (noteFrame): counted over each real second into fps_.

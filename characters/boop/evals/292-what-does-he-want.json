@@ -1,0 +1,15 @@
+{
+  "name": "What does he want, while an agent waits",
+  "area": "talk",
+  "case": "An agent waits for your OK. However you ask what is wanted, Boop names who waits. Telling it you already answered is good news, not a \"later\".",
+  "why": "words.md: the [status waiting when=waiting] and [yes when=waiting] rows",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "turn started", "at": "5s", "prompt": "Clean up the uploads"},
+    {"event": "needs you", "at": "1m"},
+    {"event": "said", "at": "1m20s", "words": "what's he want now", "expect": {"move": "status", "sign": "claude needs you"}},
+    {"event": "said", "at": "2m", "words": "ok what do I do", "expect": {"move": "status", "sign": "claude needs you"}},
+    {"event": "said", "at": "2m40s", "words": "ok ok what was I supposed to do again", "expect": {"move": "status", "sign": "claude needs you"}},
+    {"event": "said", "at": "3m20s", "words": "ok I approved it", "expect": {"move": "yes", "sign": "yep!|uh-huh|mhm!|yes yes!"}}
+  ]
+}

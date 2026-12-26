@@ -1,5 +1,6 @@
 import AgentHooks
 import Foundation
+import MellowHarness
 import XCTest
 @testable import BoopKit
 
@@ -54,7 +55,7 @@ final class WatchTests: XCTestCase {
         XCTAssertNil(rig.state.today, "a day with nothing yet")
         rig.core.turnsToday = { 3 }
         rig.core.growth = { Growth(xp: 900, today: 45) }
-        XCTAssertEqual(rig.state.today, StateSnapshot.Today(turns: 3, xp: 45))
+        XCTAssertEqual(rig.state.today, BoardState.Today(turns: 3, xp: 45))
         XCTAssertTrue(rig.state.jsonLine.contains(#""today":[3,45]"#), rig.state.jsonLine)
         rig.send(.turnStart, session: "a", project: "web")
         rig.wait(1000)
@@ -71,17 +72,18 @@ final class WatchTests: XCTestCase {
             rig.wait(500)
         }
         var s = rig.state
-        XCTAssertEqual(s.pips.count, Core.maxPips)
+        XCTAssertEqual(s.pips.count, 3, "the fourth place is +4")
         XCTAssertEqual(s.everyAgent, 7)
+        XCTAssertEqual(s.watch, 2, "the front one has a place")
         XCTAssertTrue(s.jsonLine.contains(#""crewn":7"#), s.jsonLine)
         let order = rig.core.cardOrder(at: rig.now)
         let outside = order.first { !rig.core.pipOrder(at: rig.now).contains($0) }!
         rig.core.watchAgent(id: rig.core.rows[outside]!, at: rig.now)
         s = rig.state
         let pips = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(pips.count, Core.maxPips)
+        XCTAssertEqual(pips.count, 3)
         XCTAssertEqual(pips.last, outside)
-        XCTAssertEqual(s.watch, Core.maxPips - 1)
+        XCTAssertEqual(s.watch, 2)
         XCTAssertEqual(s.pipNames.last, "")
     }
 
@@ -108,7 +110,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "b", project: "internal-tools-marketing-suite")
         let b = key(rig, "b"), order = rig.core.pipOrder(at: rig.now)
-        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal-t..", "the row keeps its short name, cut with its mark (R3A-7)")
+        XCTAssertEqual(rig.state.pipNames[order.firstIndex(of: b)!], "internal…", "the row keeps its short name, cut with its mark (R3A-7)")
 
         let full = CoreRig(workStream: true)
         let quotes = String(repeating: "\"", count: 40)
@@ -118,14 +120,14 @@ final class WatchTests: XCTestCase {
             full.wait(1000)
         }
         let state = full.state
-        XCTAssertEqual(state.pips.count, 6)
+        XCTAssertEqual(state.pips.count, 3)
         XCTAssertNotNil(state.watchName)
         XCTAssertTrue(state.fits, "\(state.jsonLine.utf8.count) \(state.jsonLine)")
     }
 
-    /// The board names an agent by its project; when two work in the same
-    /// project, by its thread's name, so "src" and "src" can be told apart.
-    func testTwoAgentsInOneFolderGoByTheirThreads() {
+    /// The board names an agent by its thread's own title, whatever else is
+    /// open: a name never changes as others in its folder open and close.
+    func testAnAgentGoesByItsThreadsTitle() {
         let rig = CoreRig(workStream: true)
         func start(_ session: String, _ project: String, _ name: String) {
             var e = rig.event(.turnStart, session: session, project: project)
@@ -135,9 +137,9 @@ final class WatchTests: XCTestCase {
         }
         start("a", "src", "Fix the login bug")
         start("b", "api", "Write the docs")
-        XCTAssertEqual(rig.state.watchName, "api", "folders apart: the folder")
+        XCTAssertEqual(rig.state.watchName, "Write the docs", "folders apart too")
         start("c", "src", "Test and polish Boop")
-        XCTAssertEqual(rig.state.watchName, "Test and polish Boop", "one folder: the thread's name, whole on the line")
+        XCTAssertEqual(rig.state.watchName, "Test and polish Boop", "whole on the line")
         XCTAssertLessThanOrEqual(rig.state.watchName?.utf8.count ?? 99, Core.maxWatchNameBytes)
         let a = key(rig, "a")
         func kind() -> Character? {
@@ -146,7 +148,7 @@ final class WatchTests: XCTestCase {
         }
         rig.send(.turnEnd, session: "a", project: "src")
         XCTAssertEqual(kind(), "a", "a chat turn, no calls: a reply waits")
-        XCTAssertEqual(rig.state.pipNames[rig.core.pipOrder(at: rig.now).firstIndex(of: a)!], "Fix the..")
+        XCTAssertEqual(rig.state.pipNames[rig.core.pipOrder(at: rig.now).firstIndex(of: a)!], "Fix the…")
         // A turn that only looked is a reply; one that ran the tests, its
         // one call a work act, is done; one that failed, failed. Each ends
         // while another is watched.
@@ -244,6 +246,9 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(pip(rig, a()), "d", "kept a while")
         rig.wait(2000)
         XCTAssertEqual(pip(rig, a()), "i", "then it rests")
+        rig.pipeline.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["d"], "the list says it as long as a sign counts it done")
+        rig.pipeline.drawer(open: false, at: rig.now)
         work(minutes: 15)
         XCTAssertEqual(pip(rig, a()), "w")
         rig.send(.turnEnd, session: "a")
@@ -304,7 +309,7 @@ final class WatchTests: XCTestCase {
         rig.send(.turnStart, session: "b", project: "long-checkout-service-refactor-payments")
         let names = rig.state.pipNames.filter { !$0.isEmpty }
         XCTAssertEqual(names.count, 1, "\(rig.state.pipNames)")
-        XCTAssertTrue(names[0].hasPrefix("long-") && names[0].hasSuffix(".."), names[0])
+        XCTAssertTrue(names[0].hasPrefix("long-") && names[0].hasSuffix("…"), names[0])
         XCTAssertLessThanOrEqual(names[0].utf8.count, Core.maxLabelBytes)
     }
 
@@ -364,23 +369,50 @@ final class WatchTests: XCTestCase {
     /// of the last that doesn't, and the rest keep their order.
     func testThePipsKeepTheirPlaces() throws {
         let rig = CoreRig()
-        for n in 1...8 {
+        for n in 1...4 {
             rig.send(.turnStart, session: "s\(n)", project: "p\(n)")
             rig.wait(1000)
         }
+        func number(_ n: Int) -> Int { rig.core.rows[SessionFold.key(.claude, "s\(n)")]! }
         let ids = rig.state.pipIds
-        XCTAssertEqual(ids.count, Core.maxPips)
-        XCTAssertEqual(ids, ids.sorted())
+        XCTAssertEqual(ids, (1...4).map(number))
         rig.core.watchAgent(id: ids[1], at: rig.now)
         XCTAssertEqual(rig.state.pipIds, ids, "a pick moves nothing")
         XCTAssertEqual(rig.state.watch, 1)
         rig.send(.needsYou, session: "s3", project: "p3", tool: "Bash")
         XCTAssertEqual(rig.state.pipIds, ids, "nor a request")
-        rig.send(.turnEnd, session: "s5", project: "p5")
+        rig.send(.turnEnd, session: "s4", project: "p4")
         XCTAssertEqual(rig.state.pipIds, ids, "nor a finish")
-        rig.send(.needsYou, session: "s7", project: "p7", tool: "AskUserQuestion")
-        let seventh = try XCTUnwrap(rig.core.rows[SessionFold.key(.claude, "s7")])
-        XCTAssertEqual(rig.state.pipIds, Array(ids.prefix(5)) + [seventh], "one that needs you comes in for the last that doesn't")
+    }
+
+    /// The Mac's stack's rule, with three places and "+N": one that works
+    /// takes the place of one at rest, never the front one's, and nobody
+    /// else moves.
+    func testNobodyWorksUnderMoreWhileAnotherRestsInTheRow() throws {
+        let rig = CoreRig()
+        func number(_ n: Int) -> Int { rig.core.rows[SessionFold.key(.claude, "s\(n)")]! }
+        func send(_ kind: Hook, _ n: Int, tool: String? = nil) {
+            rig.send(kind, session: "s\(n)", project: "p\(n)", tool: tool)
+            rig.wait(1000)
+        }
+        for n in 1...5 { send(.turnStart, n) }
+        XCTAssertEqual(rig.state.pipIds, [1, 2, 5].map(number), "the front one has a place")
+        send(.turnEnd, 1)
+        XCTAssertEqual(rig.state.pipIds, [1, 2, 5].map(number), "a short rest loses nobody their place")
+        rig.wait(Int64(StackPlaces.restsFor * 1000) + 1000)
+        XCTAssertEqual(rig.state.pipIds, [3, 2, 5].map(number))
+        send(.needsYou, 4, tool: "Bash")
+        XCTAssertEqual(Set(rig.state.pipIds.prefix(3)).isSuperset(of: [number(4)]), true)
+        XCTAssertEqual(rig.state.everyAgent, 5)
+        // A swipe goes along the row, and moves nobody.
+        let row = rig.state.pipIds
+        var seen: [Int] = []
+        for _ in 1...3 {
+            rig.core.swipeAgent(by: 1, at: rig.now)
+            seen.append(rig.state.watch ?? -1)
+            XCTAssertEqual(rig.state.pipIds, row)
+        }
+        XCTAssertEqual(Set(seen), [0, 1, 2])
     }
 
     /// While something needs you its pip is in the pips too, in its place, its
@@ -430,6 +462,104 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(pip(rig, a), "w", "answered in its terminal")
     }
 
+    /// The one you put off is in front as nothing works, before one that
+    /// only rests, and comes right after the requests in the list.
+    func testARequestYouPutOffIsInFrontAsNothingWorks() throws {
+        let rig = CoreRig(workStream: true)
+        for id in ["a", "b"] { rig.send(.turnStart, session: id, project: id) }
+        rig.send(.needsYou, session: "a", project: "a", tool: "Bash")
+        rig.note(Fx(rig.pipeline.dismiss(key(rig, "a"), request: try XCTUnwrap(rig.state.attn).id, at: rig.now)))
+        rig.wait(1000)
+        XCTAssertEqual(rig.state.watchName, "b", "one at work comes first")
+        rig.core.drawer(open: true, at: rig.now)
+        XCTAssertEqual(rig.state.list?.map(\.status), ["l", "w"])
+        rig.send(.turnEnd, session: "b", project: "b")
+        rig.wait(1000)
+        XCTAssertEqual(rig.state.watchName, "a")
+        XCTAssertEqual(rig.state.doing, "idle")
+    }
+
+    /// You answered `a`: it keeps the stage while it works, though you
+    /// prompted `b` later, until you prompt another.
+    func testTheOneYouAnsweredKeepsTheStage() {
+        let rig = CoreRig(workStream: true)
+        for id in ["a", "b"] {
+            rig.send(.turnStart, session: id, project: id)
+            rig.wait(1000)
+        }
+        rig.send(.needsYou, session: "a", project: "a", tool: "Bash", id: "x")
+        rig.wait(5000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", failed: false, id: "x")
+        XCTAssertNil(rig.state.attn)
+        XCTAssertEqual(rig.state.watchName, "a")
+        rig.wait(60_000)
+        XCTAssertEqual(rig.state.watchName, "a")
+        rig.send(.turnStart, session: "b", project: "b")
+        XCTAssertEqual(rig.state.watchName, "b")
+    }
+
+    /// Three threads that share a first word read apart on the top line too
+    /// while one waits on you, by the row's rule; with room, whole.
+    func testTheTopLineTellsTheOneThatNeedsYouApart() throws {
+        let rig = CoreRig(workStream: true)
+        func send(_ kind: Hook, _ name: String, tool: String? = nil) {
+            var e = rig.event(kind, session: name, project: "shop", tool: tool)
+            e.data["name"] = .string(name)
+            rig.send(e)
+        }
+        for name in ["Checkout overflow fix", "Checkout tax rounding", "Checkout copy pass"] { send(.turnStart, name) }
+        XCTAssertEqual(rig.state.watchName, "Checkout copy pass")
+        send(.needsYou, "Checkout copy pass", tool: "Bash")
+        XCTAssertEqual(rig.state.watchName, "Checkout copy pass", "it fits beside the phrase, so it's whole")
+        rig.note(Fx(rig.pipeline.dismiss(key(rig, "Checkout copy pass"), request: try XCTUnwrap(rig.state.attn).id, at: rig.now)))
+        XCTAssertEqual(rig.state.pipNames.last, "\u{2026}copy pass", "in the row, from the first word the others don't share")
+        send(.turnStart, "Checkout address validation fix")
+        send(.needsYou, "Checkout address validation fix", tool: "Bash")
+        XCTAssertEqual(rig.state.watchName, "address\u{2026}", "another ends in fix, so from the word that is its own")
+        let alone = CoreRig(workStream: true)
+        var e = alone.event(.turnStart, project: "shop")
+        e.data["name"] = "Checkout copy pass"
+        alone.send(e)
+        alone.send(.needsYou, project: "shop", tool: "Bash")
+        XCTAssertNotEqual(alone.state.watchName, "Che\u{2026}py pass", "alone, no cut in the middle")
+    }
+
+    /// A turn whose last message gives up, or says only part of it works,
+    /// is no win in the row, though its hook said done.
+    func testARowGoesByWhatTheAgentSaid() {
+        for (message, kind) in [("I could not finish: the cluster refuses my token.", "s"), ("The export works, but the import is still broken.", "s"),
+                                ("Fixed the import.", "d")] as [(String, Character)] {
+            let rig = CoreRig(workStream: true)
+            for id in ["a", "b"] {
+                rig.send(.turnStart, session: id, project: id)
+                rig.send(.activity, session: id, project: id, tool: "Edit", topic: "docs", id: id)
+                rig.send(.activity, session: id, project: id, tool: "Edit", topic: "docs", failed: false, id: id)
+                rig.wait(1000)
+            }
+            rig.send(.turnEnd, session: "a", project: "a", message: message)
+            XCTAssertEqual(pip(rig, key(rig, "a")), kind, message)
+            let finish = rig.core.sessionList(at: rig.now).first { $0.project == "a" }?.finish?.how
+            XCTAssertEqual(finish, .done, "words alone fail nothing: \(message)")
+        }
+        // A last check that's red is a failure, by the Moment's own rule.
+        let rig = CoreRig(workStream: true)
+        rig.send(.turnStart, session: "a", project: "a")
+        rig.wait(1000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", id: "t")
+        rig.wait(1000)
+        rig.send(.activity, session: "a", project: "a", tool: "Bash", topic: "tests", failed: true, id: "t")
+        rig.send(.turnEnd, session: "a", project: "a")
+        XCTAssertEqual(pip(rig, key(rig, "a")), "f")
+        XCTAssertEqual(rig.core.sessionList(at: rig.now).first?.finish?.how, .failed)
+        rig.wait(1000)
+        // A push that didn't go out is no win, and no failure either.
+        rig.send(.turnStart, session: "a", project: "a")
+        let facts: [String: JSONValue] = ["outcome": "done", "mode": "work", TranscriptView.pushFailedFact: true]
+        rig.send(.turnEnd, session: "a", project: "a")
+        rig.core.endingRead(key(rig, "a"), facts: facts, at: rig.now)
+        XCTAssertEqual(pip(rig, key(rig, "a")), "s")
+    }
+
     /// The list opens over the top line, so the front agent's row says what
     /// the line did: done, though its result card is still up.
     func testTheListSaysDoneAsTheTopLineDoes() {
@@ -443,7 +573,7 @@ final class WatchTests: XCTestCase {
         rig.core.drawer(open: true, at: rig.now)
         XCTAssertEqual(pip(rig, key(rig, "a")), "d")
         XCTAssertEqual(rig.state.list?.map(\.status), ["d"])
-        rig.wait(Core.unseenMs + 1000)
+        rig.wait(StatusReply.checkMs + 1000)
         rig.core.drawer(open: true, at: rig.now)
         XCTAssertEqual(rig.state.list?.map(\.status), ["i"], "then it rests, never works")
     }
@@ -539,7 +669,8 @@ final class WatchTests: XCTestCase {
             rig.send(.turnEnd, session: id)
             rig.wait(500)
         }
-        let slots = rig.state.pips.map(\.slot)
+        let slots: [Int?] = rig.core.cardOrder(at: rig.now).map { rig.core.slot(of: $0) }
+        XCTAssertEqual(rig.state.pips.map(\.slot), rig.core.pipOrder(at: rig.now).map { rig.core.slot(of: $0) })
         XCTAssertEqual(slots.count, 6)
         XCTAssertFalse(slots.contains(nil), "resting ones too: \(slots)")
         XCTAssertEqual(Set(slots.compactMap { $0 }).count, 6, "each its own")

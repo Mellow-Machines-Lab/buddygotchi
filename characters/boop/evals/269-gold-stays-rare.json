@@ -1,0 +1,24 @@
+{
+  "name": "The fourth gold of a day is a cheer",
+  "area": "finishes",
+  "case": "One busy day: four long wins, an hour apart. The first three get the gold rush. The fourth is a cheer, medium. So is a last one, of almost an hour.",
+  "always": true,
+  "why": "manners.md: [finish win huge often] medium",
+  "steps": [
+    {"event": "turn started", "at": "0m"},
+    {"event": "edit", "at": "0m10s"},
+    {"event": "turn finished", "at": "18m", "message": "The new page is in and the tests pass.", "expect": {"move": "success", "intensity": "big"}},
+    {"event": "turn started", "at": "60m"},
+    {"event": "edit", "at": "60m10s"},
+    {"event": "turn finished", "at": "78m", "message": "The new page is in and the tests pass.", "expect": {"move": "success", "intensity": "big"}},
+    {"event": "turn started", "at": "120m"},
+    {"event": "edit", "at": "120m10s"},
+    {"event": "turn finished", "at": "138m", "message": "The new page is in and the tests pass.", "expect": {"move": "success", "intensity": "big"}},
+    {"event": "turn started", "at": "180m"},
+    {"event": "edit", "at": "180m10s"},
+    {"event": "turn finished", "at": "198m", "message": "The new page is in and the tests pass.", "expect": {"move": "success", "intensity": "medium"}},
+    {"event": "turn started", "at": "250m"},
+    {"event": "edit", "at": "250m10s"},
+    {"event": "turn finished", "at": "305m", "message": "The whole importer is rewritten and the tests pass.", "expect": {"move": "success", "intensity": "medium"}}
+  ]
+}

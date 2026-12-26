@@ -27,6 +27,14 @@ public enum Transcript {
         return out.sorted { $0.seq < $1.seq }
     }
 
+    /// The last event in `folder`'s files, however old: the log in memory
+    /// holds only a day.
+    public static func last(in folder: URL) -> Event? {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".jsonl") }
+        guard let name = names.max(), let data = try? Data(contentsOf: folder.appendingPathComponent(name)) else { return nil }
+        return String(decoding: data, as: UTF8.self).split(separator: "\n").reversed().lazy.compactMap { Event(jsonLine: $0) }.first
+    }
+
     /// The log in `folder`, or in memory only with none (tests, the evals).
     public static func log(folder: URL? = nil, time: LocalTime = LocalTime(), note: @escaping (String) -> Void = { _ in }) -> Log {
         var options = Log.Options()

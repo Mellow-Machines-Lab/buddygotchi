@@ -17,10 +17,6 @@ public struct SceneArt: @unchecked Sendable {
         public init(_ words: String) { description = words }
     }
 
-    /// The AMOLED's pixels, which the art is laid out on: a prop stays under
-    /// the headline and over the lane.
-    public static let top = 78.0, floor = 328.0, width = 502.0
-
     init(scene: String, name: String, json: [String: Any]) {
         (self.scene, self.name, self.json) = (scene, name, json)
         when = json["when"] as? [String: Any] ?? [:]

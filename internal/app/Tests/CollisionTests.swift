@@ -4,7 +4,7 @@ import XCTest
 @testable import BoopKit
 
 /// What plays, waits or drops when moments meet: a moment plays whole, then
-/// the next (documentation/wiki.html#link). The Mac's half is
+/// the next (documentation/architecture.md#link). The Mac's half is
 /// here: how each kind of `do` asks to play. The board's half, what a greeting
 /// holds back and what cuts it, is in firmware's test_behaviour.
 final class CollisionTests: XCTestCase {
@@ -14,9 +14,9 @@ final class CollisionTests: XCTestCase {
 
     /// One moment from `react` about `about`, as the board is sent it.
     private func moment(_ about: Event, firstToday: Bool = false, told: [String]? = nil, daySign: String? = nil,
-                        sign: String? = nil, dreams: [TaggedLine] = []) -> Moment? {
+                        sign: String? = nil, dreams: [TaggedLine] = [], signs: [TaggedLine] = []) -> Moment? {
         var sent: Moment?
-        let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false }, dreams: dreams,
+        let react = MomentOutput(queue: { m, _ in sent = m }, blocked: { nil }, speaks: { false }, signs: signs, dreams: dreams,
                                  line: { _ in
                                      var facts: [String: JSONValue] = firstToday ? [TranscriptView.firstTodayFact: true] : [:]
                                      if let told { facts["dream_tags"] = .array(told.map { .string($0) }) }
@@ -40,10 +40,12 @@ final class CollisionTests: XCTestCase {
     }
 
     /// Pins how long each may wait: a moment 5 s, and a word forward, which
-    /// was news only just now, 1.5 s.
+    /// was news only just now, or a touch's answer, 1.5 s.
     func testHowLongEachWaits() {
         XCTAssertEqual(BoopDevice.reactionTTL, 5000)
         XCTAssertEqual(BoopDevice.callTTL, 1500)
+        XCTAssertEqual(moment(Event(at: 1000, source: .device, type: .gesture, specificType: "shake")).map(BoopDevice.ttl), 1500)
+        XCTAssertEqual(moment(back).map(BoopDevice.ttl), 5000)
     }
 
     /// The first hello of your day, and the one that tells the dream, play
@@ -56,11 +58,13 @@ final class CollisionTests: XCTestCase {
         XCTAssertNil(moment(back)?.args["greeting"], "and it's on the wire only then")
     }
 
-    /// A special day's sign is code's, on your hello, over the brain's:
-    /// The brain still picks the feeling and the words.
-    func testASpecialDaysSignIsCodes() {
+    /// A special day's sign is one of the pack's lines, on your hello, and
+    /// no other sign takes its place.
+    func testASpecialDaysSignIsThePacks() {
         let dreams = TaggedLine.parse("- had a dream")
-        XCTAssertEqual(moment(back, firstToday: true, daySign: "Day 50!")?.sign, "Day 50!")
+        let signs = TaggedLine.parse("- [special] {day}")
+        XCTAssertEqual(moment(back, firstToday: true, daySign: "Day 50!", sign: "Day 50!", signs: signs)?.sign, "Day 50!")
+        XCTAssertNil(moment(back, firstToday: true, daySign: "Day 50!", sign: "had a dream", dreams: dreams, signs: signs)?.sign)
         XCTAssertEqual(moment(back, firstToday: true, told: [], sign: "had a dream", dreams: dreams)?.sign, "had a dream", "an ordinary day")
     }
 
@@ -105,14 +109,14 @@ final class CollisionTests: XCTestCase {
         XCTAssertEqual(moment.clip, MomentOutput.rememberClip)
         XCTAssertNil(moment.reason, "the board shows the line")
         XCTAssertEqual(moment.say?.takes, [], "no word of its own")
-        XCTAssertEqual(result?.facts["felt"], .string(felt.line))
+        XCTAssertEqual(result?.facts["felt"], .string(felt.note), "the note rests, whatever its line")
         XCTAssertEqual(result?.facts[IdleBeat.fact], "remembered")
         XCTAssertEqual(result?.facts["reason"]?.string, "\(CharacterPack.active.name) is amused. \(CharacterPack.active.name) remembers you stay up late on Fridays.")
     }
 
     /// Pins the board's room: a note's line fits a low sign.
     func testALineFitsTheLowSign() {
-        XCTAssertEqual(NoteRules.signMax, 40)
+        XCTAssertEqual(NoteRules.signMax, 50)
     }
 
     /// Led by the day's count: with the dream, and with nothing to tell.

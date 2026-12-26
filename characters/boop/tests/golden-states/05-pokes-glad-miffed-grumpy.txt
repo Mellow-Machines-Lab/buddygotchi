@@ -9,7 +9,7 @@ HISTORY (oldest first; indented lines add to the line above)
 just now: You poked Boop.
   Boop wiggled on its own.
   Boop's mood changed: calm → cross.
-  Boop had a curious moment (small).
+  Boop had a curious moment (small), and said "Ni hao!".
 
 NOW (14:00)
 You poked Boop, the 2nd in a row.
@@ -20,11 +20,11 @@ HISTORY (oldest first; indented lines add to the line above)
 just now: You poked Boop.
   Boop wiggled on its own.
   Boop's mood changed: calm → cross.
-  Boop had a curious moment (small).
+  Boop had a curious moment (small), and said "Ni hao!".
 just now: You poked Boop, the 2nd in a row.
   Boop is more cross: grumpy now.
   Boop wiggled on its own.
-  Boop had a curious moment (small), and said "Ouch".
+  Boop had a curious moment (small), and said "Whoa!".
 
 NOW (14:00)
 You poked Boop, the 3rd in a row.
@@ -35,15 +35,15 @@ HISTORY (oldest first; indented lines add to the line above)
 4 min ago: You poked Boop.
   Boop wiggled on its own.
   Boop's mood changed: calm → cross.
-  Boop had a curious moment (small).
+  Boop had a curious moment (small), and said "Ni hao!".
 3 min ago: You poked Boop, the 2nd in a row.
   Boop is more cross: grumpy now.
   Boop wiggled on its own.
-  Boop had a curious moment (small), and said "Ouch".
+  Boop had a curious moment (small), and said "Whoa!".
 3 min ago: You poked Boop, the 3rd in a row.
   Boop is more cross: angry now.
   Boop wiggled on its own.
-  Boop had a curious moment (small).
+  Boop had a curious moment (small), and said "Be nice".
 just now: claude started turn 1 on "landing".
 
 NOW (14:04)

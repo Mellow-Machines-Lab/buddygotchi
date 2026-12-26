@@ -5,7 +5,7 @@ mellowharness-emit (README.md here).
 
     internal/tools/.venv/bin/python internal/tools/mediagen/mediagen.py [--out DIR] [boop moods popover watch beacon]
 
-The face's pictures are the pack in use's, its
+The face's pictures are the character pack's, its
 name in the captions; --out puts them and the popover's somewhere else
 than documentation/media/, a character repository's media/ (its make media).
 """
@@ -29,7 +29,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "internal" / "tools"))
 
 from boopctl_lib.cli import SIM_PROGRAM, build_sim  # noqa: E402
-from boopctl_lib.common import checkout_tmp, chosen_pack  # noqa: E402
+from boopctl_lib.common import PACK, checkout_tmp  # noqa: E402
 from boopctl_lib.device import Sim  # noqa: E402
 from boopctl_lib.image import to_image  # noqa: E402
 
@@ -100,8 +100,8 @@ def device(screen: Image.Image, caption: str, pad: int = 22) -> Image.Image:
 
 
 def faces() -> list[str]:
-    """The faces the pack in use draws, by name."""
-    return [m["id"] for m in json.loads((chosen_pack() / "character.json").read_text())["moods"]]
+    """The faces the pack draws, by name."""
+    return [m["id"] for m in json.loads((PACK / "character.json").read_text())["moods"]]
 
 
 WORKING_FACE = "focused"
@@ -123,7 +123,7 @@ STORY = [  # (at ms, message, caption from then on; {name} is the pack's)
 
 
 def boop_gif() -> None:
-    name = json.loads((chosen_pack() / "character.json").read_text())["name"]
+    name = json.loads((PACK / "character.json").read_text())["name"]
     frames = record([(at, m) for at, m, _ in STORY])
     out = []
     for i, f in enumerate(frames):
@@ -132,7 +132,7 @@ def boop_gif() -> None:
     save_gif(out, [STEP_MS] * len(out), OUT / "boop.gif")
 
 
-# Eight faces to show, of those the pack in use draws.
+# Eight faces to show, of those the pack draws.
 MOODS = [m for m in ("excited", "proud", "curious", "calm", "grumpy", "sad", "tired", "wounded", "focused") if m in faces()][:8]
 
 
@@ -337,40 +337,21 @@ def beacon_gif() -> None:
 # --- The popover --------------------------------------------------------------
 
 
-def stretch(pane: Image.Image, height: int) -> Image.Image:
-    """The pane made `height` tall by repeating the plain row just above its
-    footer's rule, so two panes' footers line up."""
-    rows = [pane.crop((0, y, pane.width, y + 1)) for y in range(pane.height)]
-    plain = [len(set(r.get_flattened_data())) == 1 for r in rows]
-    # The footer's rule: the lowest plain row not the background's colour
-    # (the pane's last row) with a plain background row above it.
-    bg = rows[-1].getpixel((0, 0))
-    rule = next(y for y in range(pane.height - 1, 0, -1)
-                if plain[y] and plain[y - 1] and rows[y].getpixel((0, 0)) != bg and rows[y - 1].getpixel((0, 0)) == bg)
-    fill = rows[rule - 1]
-    out = Image.new("RGBA", (pane.width, height))
-    out.paste(pane.crop((0, 0, pane.width, rule)), (0, 0))
-    for y in range(rule, rule + height - pane.height):
-        out.paste(fill, (0, y))
-    out.paste(pane.crop((0, rule, pane.width, pane.height)), (0, rule + height - pane.height))
-    return out
-
-
 def popover_png() -> None:
-    """Two of the popover's panes side by side, working and needs you, in
-    each appearance, from `Boop --snapshots` (after `make -C internal build`)."""
+    """Two of the window's pages side by side, an agent asking and Boop's
+    own, in each appearance, their corners round, from `Boop --snapshots`
+    (after `make -C internal build`)."""
+    pages, gap, radius = ("now-needs-you", "boop"), 40, 28
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([str(REPO / ".build/debug/Boop"), "--snapshots", tmp], check=True, capture_output=True)
+        subprocess.run([str(REPO / ".build/debug/Boop"), "--snapshots", tmp, "--only", ",".join(pages)], check=True, capture_output=True)
         for look in ("light", "dark"):
-            panes = [Image.open(Path(tmp) / f"overview-{p}-{look}.png").convert("RGBA")
-                     for p in ("working", "needs-you")]
-            tallest = max(p.height for p in panes)
-            panes = [stretch(p, tallest) for p in panes]
-            gap = 40
-            img = Image.new("RGBA", (sum(p.width for p in panes) + gap, max(p.height for p in panes)), (0, 0, 0, 0))
+            panes = [Image.open(Path(tmp) / f"{p}-{look}.png").convert("RGBA") for p in pages]
+            img = Image.new("RGBA", (sum(p.width for p in panes) + gap, panes[0].height), (0, 0, 0, 0))
             x = 0
             for pane in panes:
-                img.paste(pane, (x, 0))
+                corners = Image.new("L", (pane.width * 4, pane.height * 4), 0)
+                ImageDraw.Draw(corners).rounded_rectangle((0, 0, corners.width - 1, corners.height - 1), radius * 4, fill=255)
+                img.paste(pane, (x, 0), corners.resize(pane.size, Image.LANCZOS))
                 x += pane.width + gap
             path = OUT / f"popover-{look}.png"
             path.parent.mkdir(parents=True, exist_ok=True)

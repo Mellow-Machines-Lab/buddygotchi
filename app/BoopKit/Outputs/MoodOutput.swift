@@ -58,9 +58,9 @@ public enum MoodOutput {
     /// mood fades toward it.
     public static var initial: String { CharacterPack.active.defaultMood }
 
-    /// Staying in `mood`: when NOW is no reason MOOD gives to leave it.
+    /// Staying in `mood`: when what just happened is no reason to leave it.
     static func stay(_ mood: String) -> Option {
-        Option(mood, "Stay \(mood): NOW is no reason MOOD gives to leave it, whatever face it gets. No change is fine.")
+        Option(mood, "Stay \(mood): what just happened is no reason to leave it, whatever face it gets. No change is fine.")
     }
 
     /// The mood that's offered only when `mayMiss` says so: missing you
@@ -87,8 +87,8 @@ public enum MoodOutput {
     /// upset doesn't offer there (`held(from:level:cues:pack:)`).
     public static func choice(pack: CharacterPack = .active, mayMiss: @escaping (Event?, LogView) -> Bool = { _, _ in true },
                               held: @escaping (String, Event?, LogView) -> Set<String> = { _, _, _ in [] }) -> Choice {
-        Choice(name: outputName, start: pack.defaultMood, question: "After NOW, what is \(pack.name)'s mood?",
-                      about: "the NOW and HISTORY sections", judgeBy: "the MOOD section, its reason to leave",
+        Choice(name: outputName, start: pack.defaultMood, question: "After what just happened, what is \(pack.name)'s mood?",
+                      about: "the JUST HAPPENED and RECENTLY sections", judgeBy: "the MOOD section, and what each choice says of itself",
                       said: { from, to in "\(pack.name)'s mood changed: \(from) → \(to)." },
                       options: { current, now, log in
                           let from = pack.settled(current) ?? pack.defaultMood
@@ -128,19 +128,35 @@ public enum MoodOutput {
         pack.restingFace(value(mood, log, pack: pack), level: level(mood, log))
     }
 
+    /// How cross failed checks alone make Boop: grumpy, never angry, however
+    /// many in a row, so the fix ends it (`MoodRules`).
+    static let checksMost = 2
+
     /// How much an event provokes a levelled mood, from the facts of its
     /// line, or nil when it doesn't: pokes in a row (the second is 1, the
     /// third 2…), shakes the same, but one shake counts too, a check failing in a
-    /// row (the first is 1), but another agent's, and a turn that failed (1).
-    public static func provocation(_ e: Event, facts: [String: JSONValue]) -> Int? {
+    /// row (the first is 1, up to `checksMost`, so not from a mood's `level`
+    /// already there), but another agent's, and a turn that failed (1).
+    /// Those of the run it took as `play` (`played(in:)`) don't count: the next is 1.
+    public static func provocation(_ e: Event, facts: [String: JSONValue], level: Int = 0, played play: Int = 0) -> Int? {
         let inARow = facts["in_a_row"]?.int.map(Int.init) ?? 1
-        if e.type == .poke { return inARow >= 2 ? inARow - 1 : nil }
-        if Touch(e) == .shake { return max(1, inARow - 1) }
-        if facts["result"]?.string == "failed", facts[Core.elsewhere]?.bool != true, let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
-            return (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1
+        if e.type == .poke { return inARow >= 2 ? inARow - max(1, play) : nil }
+        if Touch(e) == .shake { return max(1, inARow - max(1, play)) }
+        guard Feelings.Speaking.onStage(e, facts: facts) else { return nil }
+        if facts["result"]?.string == "failed", let topic = facts["topic"]?.string, TranscriptView.checks.contains(topic) {
+            return level >= checksMost ? nil : min(checksMost, (facts["failed_before"]?.int.map(Int.init) ?? 0) + 1)
         }
         if e.type == .turn, e.phase == .end, facts["outcome"]?.string == "failed" { return 1 }
         return nil
+    }
+
+    /// How many pokes or shakes of the run `e` is in Boop took as play
+    /// (`MomentOutput.playedFact`): 0 when it only played at none.
+    static func played(in e: Event, facts: [String: JSONValue], _ log: LogView) -> Int {
+        let start = e.at - (facts["seconds"]?.int ?? 0) * 1000
+        let acted = log.lastDid(MomentOutput.outputName) { $0[MomentOutput.playedFact]?.bool == true }?.about.flatMap { log.event($0) }
+        guard Touch(e) != nil, let acted, acted.kind == e.kind, acted.seq < e.seq, acted.at >= start else { return 0 }
+        return MomentRule.fedUpFrom
     }
 
     /// The level a levelled mood has after being provoked by `count`
@@ -154,19 +170,19 @@ public enum MoodOutput {
     /// How hurt Boop is as it turns sad at `e`, by the facts of its line:
     /// 2 for rude words, an agent giving up or a very long turn failing,
     /// 1 for anything else (sad news, being told to hush).
-    public static func hurt(_ e: Event, facts: [String: JSONValue]) -> Int {
-        let cues = RulesBrain.read(e, facts: facts).cues
+    public static func hurt(_ e: Event, facts: [String: JSONValue], in log: LogView) -> Int {
+        let cues = RulesDecision.cues(of: e, facts: facts, in: log)
         return cues.isDisjoint(with: [.rudeWords, .gaveUp, .veryLongFailed]) ? 1 : 2
     }
 
     /// An upset: a mood with a strength that making up takes steps off
-    /// (`MoodMap.eased`). Cross and sad; never `missing`, closeness's own.
+    /// (`MoodRules.eased`). Cross and sad; never `missing`, closeness's own.
     public static func isUpset(_ id: String, pack: CharacterPack) -> Bool {
         id != missing && pack.lasting(id)?.levelled == true
     }
 
     /// A step that making up took off an upset says so, in its facts: the
-    /// cue that made up (`MoodMap.Cue`'s words), and the strength before.
+    /// cue that made up (`MoodRules.Cue`'s words), and the strength before.
     public static let easedFact = "eased", wasFact = "was"
 
     /// The mood's strength as `e` came: its level, or the one before the
@@ -184,38 +200,57 @@ public enum MoodOutput {
     /// cue, and whether it's the first such step since the upset began
     /// (the one that carries the tip). Nil when `e` took no step off.
     public struct Eased: Equatable, Sendable {
-        public var mood: String, left: Int, cue: MoodMap.Cue, first: Bool
+        public var mood: String, left: Int, cue: MoodRules.Cue, first: Bool
+        /// Whether the upset is your doing (`yourDoing`): only then is there
+        /// something to forgive, or a sorry to ask for.
+        public var yours = true
     }
 
     /// `left` is 0 when `e`, with a cue of yours among `cues`, ended the
     /// upset: you two made up.
-    public static func eased(_ mood: Choice, _ log: LogView, at e: Event, cues: Set<MoodMap.Cue> = [], pack: CharacterPack) -> Eased? {
+    public static func eased(_ mood: Choice, _ log: LogView, at e: Event, cues: Set<MoodRules.Cue> = [], pack: CharacterPack) -> Eased? {
         guard let latest = mood.latest(log), latest.about == e.seq, !sadForYou(mood, log, before: latest) else { return nil }
         if latest["level"] == nil, let from = latest["from"]?.string, let to = latest["to"]?.string, isUpset(from, pack: pack),
-           MoodMap.madeUp(from: from).contains(to), let cue = MoodMap.Cue.allCases.first(where: { cues.contains($0) && MoodMap.yours.contains($0) }) {
-            return Eased(mood: from, left: 0, cue: cue, first: false)
+           MoodRules.madeUp(from: from).contains(to), let cue = MoodRules.Cue.allCases.first(where: { cues.contains($0) && MoodRules.yours.contains($0) }) {
+            return Eased(mood: from, left: 0, cue: cue, first: false, yours: yourDoing(mood, log, before: latest))
         }
-        guard let cue = latest[easedFact]?.string.flatMap(MoodMap.Cue.init(rawValue:)), let left = latest["level"]?.int else { return nil }
+        guard let cue = latest[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)), MoodRules.yours.contains(cue), let left = latest["level"]?.int else { return nil }
         let began = entered(mood, log)?.seq ?? 0
         let earlier = log.lastDid(mood.name) {
-            $0.seq > began && $0.seq < latest.seq && ($0[easedFact]?.string.flatMap(MoodMap.Cue.init(rawValue:)).map(MoodMap.yours.contains) ?? false)
+            $0.seq > began && $0.seq < latest.seq && ($0[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)).map(MoodRules.yours.contains) ?? false)
         }
-        return Eased(mood: value(mood, log, pack: pack), left: Int(left), cue: cue, first: earlier == nil)
+        return Eased(mood: value(mood, log, pack: pack), left: Int(left), cue: cue, first: earlier == nil,
+                     yours: yourDoing(mood, log, before: latest))
     }
 
     /// Whether the upset `change` eased began with your own sad news. You
     /// did Boop no wrong, so there's nothing to make up: it has no "I feel
     /// better" to say, nor a sorry to ask for.
     static func sadForYou(_ mood: Choice, _ log: LogView, before change: Event) -> Bool {
+        began(mood, log, before: change)?.about.flatMap { log.event($0) }.map { RulesDecision.cues(of: $0, facts: [:], in: log).contains(.sadNews) } ?? false
+    }
+
+    /// Whether your hand or your rude words began the upset `change` eased,
+    /// or made it worse. A failure's is none of your doing. With its cause
+    /// gone from the log, yours.
+    static func yourDoing(_ mood: Choice, _ log: LogView, before change: Event) -> Bool {
+        guard let began = began(mood, log, before: change), let cause = began.about.flatMap({ log.event($0) }) else { return true }
+        let worse = log.all(Event.did, since: began) { $0.seq < change.seq && $0.action == mood.name && $0[easedFact] == nil }
+        return ([cause] + worse.compactMap { $0.about.flatMap { log.event($0) } }).contains {
+            Touch($0) != nil || RulesDecision.cues(of: $0, facts: [:], in: log).contains(.rudeWords)
+        }
+    }
+
+    /// The change that began the upset `change` eased.
+    private static func began(_ mood: Choice, _ log: LogView, before change: Event) -> Event? {
         let upset = change["from"]?.string
-        let began = log.lastDid(mood.name) { $0.seq < change.seq && $0["to"]?.string == upset && $0["from"]?.string != upset }
-        return began?.about.flatMap { log.event($0) }.map { RulesBrain.read($0, facts: [:]).cues.contains(.sadNews) } ?? false
+        return log.lastDid(mood.name) { $0.seq < change.seq && $0["to"]?.string == upset && $0["from"]?.string != upset }
     }
 
     /// Whether the mood's latest change is a step your own making up took
     /// off an upset that holds: the Mac then says it helped a little.
     public static func easedByYou(_ mood: Choice, _ log: LogView) -> Bool {
-        mood.latest(log)?[easedFact]?.string.flatMap(MoodMap.Cue.init(rawValue:)).map(MoodMap.yours.contains) ?? false
+        mood.latest(log)?[easedFact]?.string.flatMap(MoodRules.Cue.init(rawValue:)).map(MoodRules.yours.contains) ?? false
     }
 
     /// The moods the `mood` question doesn't offer at `now`, whoever
@@ -223,9 +258,9 @@ public enum MoodOutput {
     /// mood that isn't an upset and that the map doesn't reach from it by
     /// `cues` at that strength. So neither brain ends a strong upset on
     /// one small thing; making up takes its steps off instead.
-    public static func held(from id: String, level: Int, cues: Set<MoodMap.Cue>, pack: CharacterPack) -> Set<String> {
+    public static func held(from id: String, level: Int, cues: Set<MoodRules.Cue>, pack: CharacterPack) -> Set<String> {
         guard isUpset(id, pack: pack), level > 1 else { return [] }
-        let reach = Set(MoodMap.moves(from: id, cues: cues, level: level))
+        let reach = Set(MoodRules.moves(from: id, cues: cues, level: level))
         return Set(pack.options.map(\.name).filter { $0 != id && !reach.contains($0) && pack.lasting($0)?.levelled != true })
     }
 
@@ -234,7 +269,7 @@ public enum MoodOutput {
     /// face changes. `eased` is the cue that made up, when making up took
     /// the steps off.
     public static func levelled(_ mood: Choice, to: Int, log: LogView, pack: CharacterPack, fade: Bool = false,
-                                eased: MoodMap.Cue? = nil) -> OutputResult? {
+                                eased: MoodRules.Cue? = nil) -> OutputResult? {
         let id = value(mood, log, pack: pack)
         guard let l = pack.lasting(id), l.levelled else { return nil }
         let from = min(l.faces.count, level(mood, log)), to = max(1, min(l.faces.count, to))

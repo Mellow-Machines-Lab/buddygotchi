@@ -150,14 +150,14 @@ public struct DemoScript: Sendable {
             /// conversation so far, for it to go on from.
             public var summary: String?
             /// A to-do list's counts.
-            public var todos: StateSnapshot.Todo?
+            public var todos: BoardState.Todo?
             /// The subagent's step, not the main thread's.
             public var byReviewer = false
             /// Which of the agent's sessions it is: nil for the first.
             public var session: String?
             /// A prompt's reading, given by the script
             /// (`kind`, `tone`, `phrases`), so the demo reads the same on
-            /// any Mac (`ScriptLabeler`); nil for counted only.
+            /// any Mac (`Runtime.demoReadings`); nil for counted only.
             public var reading: PromptReading.Labels?
         }
 
@@ -260,7 +260,7 @@ public struct DemoScript: Sendable {
                 if a.waits, a.ask == nil { throw Problem(description: "\(here): only a run that asks waits") }
                 a.task = string("task"); a.prompt = string("prompt"); a.summary = string("summary")
                 if let text = string("todos") {
-                    guard kind == .todo, let list = StateSnapshot.Todo(text: text) else { throw Problem(description: "\(here): only a todo has todos, like 2/4") }
+                    guard kind == .todo, let list = BoardState.Todo(text: text) else { throw Problem(description: "\(here): only a todo has todos, like 2/4") }
                     a.todos = list
                 }
                 a.byReviewer = string("by") == "reviewer"
@@ -536,11 +536,9 @@ extension DemoScript.Step {
 extension DemoScript {
     /// Each question a brain step may answer, and its choices in `pack`.
     public static func choices(in pack: CharacterPack = .active) -> [String: [String]] {
-        var offered = Dictionary(uniqueKeysWithValues: MomentOutput.questions(in: pack).map { ($0.key, $0.options.map(\.name)) })
-        offered[MomentOutput.emotionKey] = ["none"] + pack.faces.map(\.name)
         // What you said is answered with a reply too.
-        offered[MomentOutput.replyKey] = MomentOutput.replies(of: pack.name).map(\.name)
-        return offered
+        [MomentOutput.emotionKey: ["none"] + pack.faces.map(\.name),
+         MomentOutput.replyKey: MomentOutput.replies(of: pack.name).map(\.name)]
     }
 
     /// What in the script `pack` can't play, each with its line: an answer

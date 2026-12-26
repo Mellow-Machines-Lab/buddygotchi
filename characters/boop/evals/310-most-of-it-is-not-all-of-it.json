@@ -1,0 +1,18 @@
+{
+  "name": "Most of it is not all of it",
+  "area": "finishes",
+  "case": "Long turns pass their tests, and the agent says that a part is missing. A small win, but no word that says it is all done, in the voice or on the sign, and no high five.",
+  "always": true,
+  "why": "MomentRule.finishTags: partly reaches the asides ([aside win partly]), the voice (LineRoom) and the asks ([ask win partly])",
+  "invites": true,
+  "steps": [
+    {"event": "turn started", "at": "0s", "prompt": "upgrade python"},
+    {"event": "edit", "at": "10s", "count": 40},
+    {"event": "command", "at": "11m", "topic": "tests", "failed": false},
+    {"event": "turn finished", "at": "12m", "message": "Python is upgraded, except the image worker, which won't build.", "expect": {"move": "success", "intensity": "small", "said": "none", "sign": "most of|nearly there", "action": "none|unasked"}},
+    {"event": "turn started", "at": "60m", "prompt": "move the queries over"},
+    {"event": "edit", "at": "60m10s", "count": 40},
+    {"event": "command", "at": "71m", "topic": "tests", "failed": false},
+    {"event": "turn finished", "at": "72m", "message": "I moved 30 of 42 queries. The rest need your input on the schema.", "expect": {"move": "success", "intensity": "small", "said": "none", "sign": "most of|nearly there", "action": "none|unasked"}}
+  ]
+}

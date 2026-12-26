@@ -10,7 +10,6 @@ final class CharacterPackTests: XCTestCase {
     static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardizedFileURL
 
     func testBoopsPackIsTheOneInUse() throws {
-        try requirePack("boop")
         let pack = try CharacterPack(directory: Self.repo.appendingPathComponent("characters/boop"))
         XCTAssertEqual(pack.id, "boop")
         XCTAssertEqual(pack.name, "Boop")
@@ -33,7 +32,7 @@ final class CharacterPackTests: XCTestCase {
             if l.id == pack.defaultMood { XCTAssertNil(pack.hint(l.id)) } else { XCTAssertNotNil(pack.hint(l.id), l.id) }
         }
         XCTAssertEqual(pack.hint("grumpy"), pack.hint("cross"))
-        XCTAssertTrue(pack.hint("lonely")?.hasPrefix("Pip wants more time with you.") == true)
+        XCTAssertTrue(pack.hint("proud")?.hasPrefix("Pip is proud") == true)
         XCTAssertEqual(pack.hint("forlorn"), pack.hint("lonely"))
     }
 
@@ -71,7 +70,6 @@ final class CharacterPackTests: XCTestCase {
     /// after its minutes, calm never; and a face that's no mood's own
     /// settles into one, which a word for it (a log from before) reads as.
     func testBoopHasSevenMoodsAndNineteenFaces() throws {
-        try requirePack("boop")
         let pack = CharacterPack.active
         XCTAssertEqual(pack.lasting.map(\.id), ["calm", "happy", "focused", "proud", "cross", "sad", "lonely"])
         XCTAssertEqual(pack.moods.map(\.id), ["calm", "focused", "happy", "excited", "pleased", "proud", "amused", "affectionate", "mischievous",
@@ -102,12 +100,10 @@ final class CharacterPackTests: XCTestCase {
     }
 
     /// The pack stands alone: every file the engine reads is in its own
-    /// folder, its voice (the table and its pack) included. The mirror of the board that the
-    /// popover shows is built into it (`firmware/tools/mirror.sh`).
+    /// folder, its voice (the table and its pack) included.
     func testThePackStandsAlone() throws {
-        try requirePack("boop")
         let folder = Self.repo.appendingPathComponent("characters/boop")
-        for path in ["mac/takes.tsv", "voice/voice.bin", "mac/mirror/index.html"] {
+        for path in ["mac/takes.tsv", "voice/voice.bin", "mac/passing.tsv"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path), path)
         }
         let pack = try CharacterPack(directory: folder)
@@ -133,15 +129,15 @@ final class CharacterPackTests: XCTestCase {
         var check = PackCheck(dir)
         XCTAssertEqual(check.problems, ["mac/takes.tsv has no voice/voice.bin: keep both, or neither for no voice"])
         try FileManager.default.removeItem(at: dir.appendingPathComponent("mac/takes.tsv"))
-        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/mood/sad.md"))
-        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/SOUL.md"))
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/moods/sad.md"))
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("steering/souls/classic.md"))
         check = PackCheck(dir)
         XCTAssertEqual(check.problems.count, 1)
-        XCTAssertTrue(check.problems[0].hasPrefix("SOUL.md is missing"), "\(check.problems)")
-        try FileManager.default.copyItem(at: boop.appendingPathComponent("steering/SOUL.md"), to: dir.appendingPathComponent("steering/SOUL.md"))
+        XCTAssertTrue(check.problems[0].hasPrefix("souls/classic.md is missing"), "\(check.problems)")
+        try FileManager.default.copyItem(at: boop.appendingPathComponent("steering/souls/classic.md"), to: dir.appendingPathComponent("steering/souls/classic.md"))
         check = PackCheck(dir)
         XCTAssertEqual(check.problems, [])
-        XCTAssertTrue(check.notes.contains("steering/mood/sad.md is missing: sad reads as calm's"), "\(check.notes)")
+        XCTAssertTrue(check.notes.contains("steering/moods/sad.md is missing: sad reads as calm's"), "\(check.notes)")
     }
 
     /// CHARACTER.md §4, §5: a pack that names a face or a mood twice, whose

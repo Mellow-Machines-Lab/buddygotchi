@@ -52,7 +52,8 @@ time their input and clock steps against ticks.
 And what your app calls on `kit()`, from inside any hook: `rest(key)`
 (the `do` playing may be replaced now), `ended(key, how, why)` (it's over),
 `cut(why)` (you cut the `do` playing: a button, a tap), `dropWaiting(why, only)`
-(every `do` waiting, or only those from link `only`),
+(every `do` waiting, or only those from link `only`), `first(c, doc)` (the one
+that waits first, for an app that lets some play over the one playing),
 `emit(kind, did, data, injected)` (an `ev` to every live link, or only to
 USB for a tool's injected input), `streamDone(id, extra)` (a stream
 closed and played: its report, with your figures as JSON members),

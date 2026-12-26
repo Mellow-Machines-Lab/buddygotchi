@@ -74,6 +74,9 @@ public struct Cards: Sendable {
         swiped = nil
     }
 
+    /// You put away the result card of session `key`.
+    mutating func putAway(_ key: String) { held[key] = nil }
+
     /// The session is gone.
     mutating func gone(_ key: String) { held[key] = nil }
 
@@ -173,6 +176,8 @@ public struct Cards: Sendable {
         var kind: Card.Kind
         var text: String
         var small: String?
+        /// The step it's on, of how many.
+        var step: Int?, of: Int?
         var over = false
         var link: String?
     }
@@ -187,18 +192,18 @@ public struct Cards: Sendable {
         guard let status = h.status else { return nil }
         var shown = Shown(kind: .status, text: status.text)
         var small: [String] = []
-        if let step = status.step, let of = status.of { small.append("\(step) of \(of)") }
+        if let step = status.step, let of = status.of { small.append("\(step) of \(of)"); (shown.step, shown.of) = (step, of) }
         if let guess = h.guess {
             let left = guess.left(at: now)
             small.append(Self.left(left))
             shown.over = left < 0
         }
-        if !small.isEmpty { shown.small = small.joined(separator: " · ") }
+        if !small.isEmpty { shown.small = small.joined(separator: ", ") }
         return shown
     }
 
     /// The agent's guess, counted down in minutes, in the board's words.
     static func left(_ minutes: Int) -> String {
-        minutes > 0 ? "\(minutes) min left" : minutes == 0 ? "any minute now" : "\(-minutes) min over"
+        minutes > 0 ? "about \(minutes) min left" : minutes == 0 ? "any minute now" : "\(-minutes) min over"
     }
 }

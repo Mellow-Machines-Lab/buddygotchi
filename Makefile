@@ -8,11 +8,12 @@
 # warning, so app/ can't reach internal/ code (internal/README.md).
 SWIFT_CHECK := --explicit-target-dependency-import-check error
 
-# The debug app on a folder of its own (~/Library/Application Support/Boop-dev)
+# The debug app on a folder of its own (~/Library/Application Support/Boop-dev),
+# opened as an app, Boop Dev, laid out and signed as the release is
 # (internal/tools/dev.sh). TOOLS=1 opens the studio's matrix and the live
-# dashboard beside it. It starts on the board, over Bluetooth, so the
-# owner runs this; onboarding and Settings' "On your screen" row switch to
-# its body on the screen, the simulator, and back, and the choice is kept.
+# dashboard beside it. It uses Bluetooth once a board is connected, so the
+# owner runs this; Settings' "Boop on this Mac", under More, switches to its
+# body on the screen, the simulator, and back, and the choice is kept.
 # FRESH=1 starts the folder afresh: onboarding again.
 #   make dev            the app alone
 #   make dev TOOLS=1    the app, the Character Studio and the dashboard
@@ -21,7 +22,7 @@ dev:
 
 # Boop.app, as it ships, in .build/Boop.app (app/tools/bundle.sh): a release
 # build for Apple silicon and Intel, with the firmware for each board the
-# chosen pack has a face for, to update them with, signed ad hoc until
+# pack has a face for, to update them with, signed ad hoc until
 # there's a Developer ID (SIGN_IDENTITY=…). BUNDLE_OUT puts it elsewhere.
 # Open it to run it; that's Bluetooth, so the owner's, until its body on
 # the screen is chosen. Needs Emscripten.
@@ -37,7 +38,7 @@ demo:
 
 # The harness eval scenarios (internal/EVALS.md) with the rules brain: no key,
 # no network. While developing, run .build/debug/boopdev eval --only TEXT.
-# Builds boopdev alone, with the chosen pack staged, not the rest of
+# Builds boopdev alone, with the pack staged, not the rest of
 # `make -C internal build`.
 eval:
 	python3 characters/charactergen.py --stage
@@ -52,11 +53,11 @@ flash:
 
 # Every build's output, so the next build starts from nothing: the Swift
 # package's and each package's own (their tests' builds), PlatformIO's
-# (LinkKit's device library's own project too), the staged character pack,
-# the tests' generated runner and the simulator's page, its recorded demos
+# (LinkKit's device library's own project too), the staged character pack
+# and its voice file, the tests' generated runner and the simulator's page, its recorded demos
 # with it. Keeps the tools' venv and PlatformIO's own packages
 # (firmware/.platformio-core), which are installs, not build output.
 clean:
 	rm -rf .build agent-hooks/.build mellowharness/.build linkkit/.build \
-	  firmware/.pio linkkit/device/.pio .character-build \
+	  firmware/.pio linkkit/device/.pio .character-build characters/boop/voice \
 	  internal/app/Tests/GeneratedTestRunner.swift simulator/web/dist

@@ -50,7 +50,7 @@ stamp=--timestamp
 codesign --force --options runtime $stamp --sign "$identity" "$kit/linkkit-flash"
 cp "$here/Flash Boop.command" "$kit/"
 chmod +x "$kit/Flash Boop.command"
-cp "$(python3 characters/charactergen.py --which)/voice/voice.bin" "$kit/card/boop/voice.bin"
+cp characters/boop/voice/voice.bin "$kit/card/boop/voice.bin"
 ditto -c -k --keepParent "$kit" "$kit.zip"
 rm -rf "$kit"
 echo "release: Boop $version in $out:"

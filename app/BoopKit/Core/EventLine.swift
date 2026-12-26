@@ -23,19 +23,19 @@ public enum EventLine {
     /// hard-won: the brain can't count them back in HISTORY.
     /// A turn whose edits removed `bigDeletion` lines or more, net, says
     /// how many are gone (`, 1,200 lines gone`). A turn done just after a
-    /// fix its buddy reacted to says so (`, just after the fix Boop already
-    /// reacted to`, with `reactedToFix` that buddy's name), as that win was
+    /// fix or a push its buddy reacted to says so (`, just after the fix Boop
+    /// already reacted to`, `justAfter` being which and that buddy's name), as that win was
     /// the reaction's: the finish is no new one.
     public static func turnEnd(agent: String, turn: Int, thread: String, outcome: String, lengthMs: Int64,
                                tools: Int, failedChecks: Int = 0, quickWins: Int = 0, linesGone: Int = 0,
-                               reactedToFix: String? = nil) -> String {
+                               justAfter: (win: String, name: String)? = nil) -> String {
         let how = outcome == "failed" || outcome == "stopped" ? outcome : "done"
         let after = outcome == "stopped" || failedChecks < 1 ? "" : failedChecks == 1 ? ", after a failed check"
             : ", after \(failedChecks) failed checks"
         let run = inARow(quickWins, "quick win")
         let gone = linesGone < bigDeletion ? "" : ", \(linesGone.formatted(.number.locale(Locale(identifier: "en_US")))) lines gone"
-        let fix = reactedToFix.map { ", just after the fix \($0) already reacted to" } ?? ""
-        return "\(agent) finished turn \(turn) on \(thread): \(how), a \(Band.length(ms: lengthMs)) turn, \(toolCalls(tools))\(gone)\(after)\(run)\(fix)."
+        let echo = justAfter.map { ", just after the \($0.win) \($0.name) already reacted to" } ?? ""
+        return "\(agent) finished turn \(turn) on \(thread): \(how), a \(Band.length(ms: lengthMs)) turn, \(toolCalls(tools))\(gone)\(after)\(run)\(echo)."
     }
 
     /// The lines a turn must remove, net of those it added, for its finish
@@ -93,14 +93,14 @@ public enum EventLine {
     /// message's reading, never its words; as it was for a reading that
     /// says nothing.
     public static func finished(_ finish: String, saying r: MessageReading) -> String {
-        let parts = [r.kind?.words, r.tone?.words].compactMap { $0 }
+        let parts = [r.kind?.words, r.asks && r.kind != .question ? MessageReading.Kind.question.words : nil, r.tone?.words].compactMap { $0 }
         guard !parts.isEmpty else { return finish }
         return (finish.hasSuffix(".") ? String(finish.dropLast()) : finish) + ", " + parts.joined(separator: ", ") + "."
     }
 
     /// `You asked claude on "api" for a fix, in a sentence, frustrated, and
     /// said Pip's name.`: your prompt's reading, never its words; with no
-    /// labeler, only its length and the names said (`Pip's and Bo's names`).
+    /// labels, only its length and the names said (`Pip's and Bo's names`).
     public static func asked(_ r: PromptReading, agent: String, thread: String?) -> String {
         let named = r.named.isEmpty ? nil : "and said " + listed(r.named.map { "\($0)'s" }) + (r.named.count > 1 ? " names" : " name")
         let parts = [r.kind?.words, r.length.words, r.tone?.words, named]
@@ -145,6 +145,7 @@ public enum EventLine {
         let doing: String = switch kind {
         case "build": "\(agent) is building on \(thread)."
         case "tests": "\(agent) is running tests on \(thread)."
+        case "deploy": "\(agent) is deploying \(thread)."
         default: "\(agent) is pushing on \(thread)."
         }
         return [doing, pack.actScene(kind, "start", name: name)].compactMap { $0 }.joined(separator: " ")
@@ -154,6 +155,7 @@ public enum EventLine {
         let how: String = switch kind {
         case "build": passed ? "\(agent)'s build worked on \(thread), and the turn goes on." : "\(agent)'s build failed on \(thread)."
         case "tests": passed ? "\(agent)'s tests passed on \(thread), and the turn goes on." : "\(agent)'s tests failed on \(thread)."
+        case "deploy": passed ? "\(agent)'s deploy went through on \(thread), and the turn goes on." : "\(agent)'s deploy failed on \(thread)."
         default: passed ? "\(agent)'s push went through on \(thread), and the turn goes on." : "\(agent)'s push failed on \(thread)."
         }
         return [how, pack.actScene(kind, passed ? "pass" : "fail", name: name)].compactMap { $0 }.joined(separator: " ")
@@ -179,9 +181,10 @@ public enum EventLine {
     }
 
     /// `You poked Boop.`, or `You poked Boop, the 4th in a row.`; `while it
-    /// slept` for a run's first poke with no session open.
-    public static func poke(inARow count: Int, name: String = CharacterPack.active.name, asleep: Bool = false) -> String {
-        "You poked \(name)" + (asleep ? " while it slept." : inARow(count) + ".")
+    /// slept` for a run's first poke with no session open. A poke done in a
+    /// `way` of its own says that.
+    public static func poke(inARow count: Int, way: Touch.Way? = nil, name: String = CharacterPack.active.name, asleep: Bool = false) -> String {
+        (way?.line(name: name) ?? "You poked \(name)") + (asleep ? " while it slept." : inARow(count) + ".")
     }
 
     /// You stepping away from the Mac.
@@ -213,7 +216,7 @@ public enum EventLine {
     }
 
     /// A lock this long after the last is the first in a while.
-    public static let lockWhileMs: Int64 = 60 * 60_000
+    public static let lockWhileMs: Int64 = 3 * 60 * 60_000
 
     /// You unlocked the Mac after a lock too short to be an away:
     /// `You unlocked the Mac after 2 min.`
@@ -323,8 +326,8 @@ public enum EventLine {
             + (ring ? ["Today's ring is full: \(name)'s done for the day."] : [])).joined(separator: " ")
     }
 
-    /// What the mind read your words as: `Boop understood: that was kind, and meant for Boop.`
-    public static func heard(_ heard: MindPage.Heard, at: MindPage.Target?, name: String = CharacterPack.active.name) -> String {
+    /// What the writer read your words as: `Boop understood: that was kind, and meant for Boop.`
+    public static func heard(_ heard: WriterAnswer.Heard, at: WriterAnswer.Target?, name: String = CharacterPack.active.name) -> String {
         let what = switch heard {
         case .kind: "that was kind"
         case .thanks: "that was thanks"

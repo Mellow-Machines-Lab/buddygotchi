@@ -32,7 +32,7 @@ let usage = """
                and {"dev":"tap"} stands in for a tap on the board. A tap while something needs you opens that
                thread on this Mac; --no-open only logs where it would have opened.
                --speech-to DIR writes full voice's audio there, a file a line; without it no speech is made.
-               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the mind is off.
+               --mind TOOL thinks with your own Claude Code or Codex for this run; without it the writer is off.
                Every event goes to DIR/transcript/<date>.jsonl, read back at the next launch.
                --demo plays a demo script (pack: the character pack's own, demo/demo.jsonl; pack:NAME its
                demo/NAME.jsonl) and stops when it's over; with a link it waits for the device first. It runs with
@@ -66,31 +66,30 @@ let usage = """
            Boop --counts [--state-dir DIR] [--days N]
                Prints a summary of the last N days (7) from DIR/daily-counts.jsonl, then exits: numbers and dates only,
                no words, threads or notes, for you to send or not. Nothing leaves the Mac by itself. Starts nothing.
-           Boop --snapshots DIR
-               Renders the popover's panes and the menu-bar icons to PNGs from fixtures, then exits.
+           Boop --snapshots DIR [--only NAME,NAME]
+               Renders the window's pages, the stack and the menu bar to PNGs from fixtures, then exits.
                No runtime, no Bluetooth.
            Boop --body-check
-               Puts Boop's body on the screen, the simulator, for half a minute, works it as a hand would (a
-               tap, its button, carried, shaken, knocked, turned over, each size) and checks what its board
-               says and where the window is, then exits. No runtime, no Bluetooth, no sound.
+               Works the stack in its window, borrowing the pointer for a few seconds, then puts Boop's body on
+               the screen, the simulator, for half a minute, and works it as a hand would (a tap, its button,
+               carried, shaken, knocked, turned over, each size) and checks what its board says and where the window is, then exits. No runtime, no Bluetooth, no sound.
+           Boop --window-check [--pictures DIR]
+               Works the live Boop in the app's own window as a mouse would, in a window off every screen, then exits;
+               with DIR, its pictures go there. No runtime, no Bluetooth, no sound.
+           Boop --walk SCRIPT --state-dir DIR [--setup]
+               Works the app's window, or setup's, from a script (Walk.swift lists its steps) on a runtime with a home of
+               its own. No Bluetooth, no sound, no real agent.
            A flag the chosen way doesn't take stops Boop with this usage, before anything starts.
     (boop \(BoopVersion.current))
     """
 
-/// The character pack bundled with the app: the one the build staged
-/// (characters/CHARACTER.md §2), which the bundle's `packs/chosen` names
-/// among every pack it holds. `BOOP_CHARACTER`, a pack's folder, comes
-/// first, as for the tests and boopdev, so one build plays any pack's demo.
+/// The character pack bundled with the app, as the build staged it
+/// (characters/CHARACTER.md §2).
 func bundledCharacter() -> CharacterPack {
-    if let path = ProcessInfo.processInfo.environment["BOOP_CHARACTER"], !path.isEmpty {
-        do { return try CharacterPack(directory: URL(fileURLWithPath: path).standardizedFileURL) } catch { fail("BOOP_CHARACTER: \(error)") }
-    }
-    guard let packs = bundledPacks,
-          let chosen = (try? String(contentsOf: packs.appendingPathComponent("chosen"), encoding: .utf8))?
-              .trimmingCharacters(in: .whitespacesAndNewlines) else {
+    guard let folder = bundledPack else {
         fail("the character pack is missing from the app: build it with make dev, or make bundle, which stage it")
     }
-    do { return try CharacterPack(directory: packs.appendingPathComponent(chosen)) } catch { fail("the app's character pack is broken: \(error)") }
+    do { return try CharacterPack(directory: folder) } catch { fail("the app's character pack is broken: \(error)") }
 }
 
 /// The folder of the character pack the app holds. In `Boop.app` it's in
@@ -99,9 +98,9 @@ func bundledCharacter() -> CharacterPack {
 /// app, where code signing allows nothing, and when that fails falls back
 /// to the build folder, which on the Mac that built it would quietly
 /// work. A bare binary uses SwiftPM's resource bundle beside it.
-let bundledPacks = AboutThisMac.isApp()
-    ? Bundle.main.url(forResource: "packs", withExtension: nil)
-    : Bundle.module.url(forResource: "packs", withExtension: nil)
+let bundledPack = AboutThisMac.isApp()
+    ? Bundle.main.url(forResource: "pack", withExtension: nil)
+    : Bundle.module.url(forResource: "pack", withExtension: nil)
 
 /// The steering folder of a character pack, the app's by default.
 func bundledSteering(_ pack: CharacterPack = .active) -> Steering {
@@ -123,27 +122,39 @@ func transport(_ link: LinkSetting, only: String? = nil, log: LogFile) -> Transp
 /// `log`, in debug mode everything printed to the terminal, and with
 /// `devLines` the dashboard's `{"dev":…}` lines taken. The menu-bar app and `--headless` both start from these.
 func runtimeOptions(stateDir: URL, socketPath: String, link: LinkSetting, debug: Bool, devLines: Bool,
-                    log: LogFile) -> Runtime.Options {
+                    mac: SlimeFeed? = nil, log: LogFile) -> Runtime.Options {
     // The board over Bluetooth, or the simulator on the screen, when onboarding
     // or Settings makes it Boop's body. Over Bluetooth, the one Boop takes only
     // the board it remembered, and narrows to the first one tapped.
     let remembered = AppSettings.load(from: stateDir).board.flatMap(BoopDevice.advertised)
     let board = transport(link, only: remembered, log: log)
-    // The simulator to choose, in a window of the app's own, where the build offers it.
-    let chooser = { (board: Transport) -> Transport in
-        AppModel.offersSimulator ? DeviceChooser(board: board, simulator: { BoardLink() }, log: { log.write($0) }) : board
+    // The simulator to choose, in a window of the app's own, where the build
+    // has it, and with `mac`, the app's own Boop, the Mac while no board is chosen.
+    var body = board, chooser: DeviceChooser?
+    if AppModel.hasSimulator, board != nil || mac != nil {
+        let makeMac: (@Sendable () -> Transport)? = mac.map { feed in { @Sendable in MacLink(feed) } }
+        chooser = DeviceChooser(board: board, simulator: { BoardLink() }, mac: makeMac,
+                                selected: remembered != nil || !(board is BLETransport), log: { log.write($0) })
+        body = chooser
     }
-    var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: board.map { chooser($0) }, steering: bundledSteering())
+    var options = Runtime.Options(stateDir: stateDir, socketPath: socketPath, link: body, steering: bundledSteering())
     // At a dream, your own agent tool writes the memory: the one Settings picks.
     options.agentTool = { chosen, folder in AgentToolModel.find(folder: folder, chosen: chosen) }
     // Full voice may speak on the Mac, if Settings turns it on.
     options.liveSpeech = true
-    // The mind may think with your own agent tool, if Settings picks one.
-    options.mindSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
-    options.mindReadiness = { $0.readiness() }
+    // What it says to itself while an agent works.
+    options.workLines = bundledPack?.appendingPathComponent("work")
+    // The writer may think with your own agent tool, if Settings picks one.
+    options.writerSession = { tool, seed, folder in tool.session(seed: seed, folder: folder) }
+    options.writerReadiness = { $0.readiness() }
     // Its key: the one pasted in Settings, kept in the Keychain.
     options.readSpeechKey = { saved in LiveSpeaker.key(saved: saved) }
-    if let ble = board as? BLETransport { options.chooseBoard = { ble.take(only: $0) } }
+    if let ble = board as? BLETransport {
+        options.chooseBoard = { [chooser] only in
+            ble.take(only: only)
+            chooser?.selectBoard(only != nil)
+        }
+    }
     options.log = { log.write($0) }
     options.debug = debug
     options.debugPrint = { log.echo($0) }
@@ -204,12 +215,14 @@ final class LogFile: @unchecked Sendable {
 // Bluetooth and repairs the real hooks.
 let raw = Array(CommandLine.arguments.dropFirst())
 let (launchHeadless, launchSnapshots, launchCounts) = (raw.contains("--headless"), raw.contains("--snapshots"), raw.contains("--counts"))
-let launchBodyCheck = raw.contains("--body-check")
+let (launchBodyCheck, launchWindowCheck) = (raw.contains("--body-check"), raw.contains("--window-check"))
 let (launchOptions, launchFlags): (Set<String>, Set<String>) =
     launchHeadless ? (["--state-dir", "--link", "--socket", "--talk", "--brain", "--name", "--demo", "--record", "--speech-to", "--mind"],
                       ["--headless", "--debug", "--no-open", "--live", "--shoot"])
-    : launchSnapshots ? (["--snapshots"], [])
+    : launchSnapshots ? (["--snapshots", "--only"], [])
     : launchBodyCheck ? ([], ["--body-check"])
+    : launchWindowCheck ? (["--pictures"], ["--window-check"])
+    : raw.contains("--walk") ? (["--walk", "--state-dir"], ["--setup"])
     : launchCounts ? (["--state-dir", "--days"], ["--counts"])
     : (["--state-dir", "--link"], ["--debug"])
 let args = Arguments.parse(raw, options: launchOptions, flags: launchFlags, command: "boop", usage: usage)
@@ -223,4 +236,6 @@ CharacterPack.use(bundledCharacter())
 if launchHeadless { Headless.run(args) }
 if launchSnapshots { MainActor.assumeIsolated { Snapshots.run(args) } }
 if launchBodyCheck { MainActor.assumeIsolated { BodyCheck.run() } }
+if launchWindowCheck { MainActor.assumeIsolated { WindowCheck.run(pictures: args["--pictures"].map { URL(fileURLWithPath: $0) }) } }
+if args["--walk"] != nil { MainActor.assumeIsolated { Walk.run(args) } }
 MenuBarApp.run(args)

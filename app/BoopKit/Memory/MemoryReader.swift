@@ -230,7 +230,7 @@ public final class MemoryReader: TranscriptReader {
     /// A day over: nothing to do, as the next day opens with what carries.
     public func close(day: String, state: Tallies, live: Bool) {}
 
-    /// The span's tags, for `dreams.md`'s signs: yours first, then the
+    /// The span's tags, for `sign-lines/dreams.md`'s signs: yours first, then the
     /// agents'.
     static func tags(_ t: Tallies) -> [String] {
         var tags: [String] = []
@@ -321,8 +321,7 @@ public struct Dream: Codable, Equatable, Sendable {
 
     /// The `dream` event that tells the view.
     func event(at: Int64) -> Event {
-        Event(at: at, source: .boop, type: .dream, specificType: "dream",
-              data: ["day": .string(day), "weekday": .string(weekday), "tags": .array(tags.map { .string($0) }),
-                     "sentence": .string(sentence), "fact": .string(fact), "about": .string(about ?? weekday)])
+        Event(at: at, source: .boop, type: .dream,
+              row: DreamRow(day: day, weekday: weekday, tags: tags, sentence: sentence, fact: fact, about: about ?? weekday))
     }
 }

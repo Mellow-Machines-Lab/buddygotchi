@@ -37,10 +37,36 @@ uint32_t usbCutSince = 0;  // when the USB buffer was seen empty partway through
 #ifdef BOOP_GEL_PROFILE
 // The board's frame timings, printed once a second with the face's own.
 // Diagnostic text, not link JSON: a profiling build only.
-// A sample is about 350 bytes, past the 256 the USB core queues by
+// A sample is about 800 bytes, past the 256 the USB core queues by
 // default, so this build gives it room for two (setup).
-constexpr size_t kProfileTxBytes = 1024;
+constexpr size_t kProfileTxBytes = 2048;
 uint32_t profileAt = 0, profileFrames = 0, profileDraw = 0, profilePush = 0, profileWait = 0, profilePixels = 0;
+
+// Every frame since the last sample, in tenths of a ms: from the one before
+// it (what the eye sees) and its drawing. A mean hides a single late one.
+constexpr int kProfileFrames = 64;
+uint16_t frameGaps[kProfileFrames], frameDraws[kProfileFrames];
+int frameCount = 0;
+uint32_t frameAt = 0;
+
+void noteProfileFrame(uint32_t at, uint32_t draw) {
+  if (frameAt && frameCount < kProfileFrames) {
+    frameGaps[frameCount] = uint16_t(min<uint32_t>((at - frameAt) / 100, 9999));
+    frameDraws[frameCount++] = uint16_t(min<uint32_t>(draw / 100, 9999));
+  }
+  frameAt = at;
+}
+
+// Its line: `gel_frames` then gap/draw for each, in order.
+void printFrames() {
+  static char line[kProfileFrames * 10 + 16];
+  int n = snprintf(line, sizeof(line), "gel_frames");
+  for (int i = 0; i < frameCount; ++i)
+    n += snprintf(line + n, sizeof(line) - size_t(n), " %u/%u", frameGaps[i], frameDraws[i]);
+  frameCount = 0;
+  line[n++] = '\n';
+  if (Serial.availableForWrite() >= n) Serial.write(reinterpret_cast<const uint8_t*>(line), size_t(n));
+}
 
 void printProfile(uint32_t span) {
   char sample[640];
@@ -152,9 +178,11 @@ void loop() {
     profilePush += pushed;
     profileWait += waited;
     if (auto* frames = device->frames()) profilePixels += frames->plan().pixels();
+    noteProfileFrame(t1 + waited, t1 - t0);
     const uint32_t now = millis();
     if (now - profileAt >= 1000) {
       printProfile(now - profileAt);
+      printFrames();
       profileAt = now;
       profileFrames = profileDraw = profilePush = profileWait = profilePixels = 0;
     }

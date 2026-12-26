@@ -8,7 +8,7 @@ checks freshness without writing. No dependencies, device or network.
 It reads the slime's design (`characters/boop/design/slime-blob/`:
 `expressions.json` and `sound/`) and the pack's `character.json`, checks it
 (`check.mjs`: what fails is in the design's
-[VALIDATION.md](../../design/slime-blob/VALIDATION.md)), and writes the gel
+[CONTINUITY.md](../../design/slime-blob/CONTINUITY.md), What checks it), and writes the gel
 engine's tables. Its own modules hold what the design
 is as code, the one source of each:
 
@@ -64,15 +64,13 @@ are baked into the bank (`catalog.mjs`). The contact recipes in
 return and thanks signatures. The original nine board recipes retain
 three takes each. The other sketches stay design material.
 
-The Mac's popover and onboarding show the board's own firmware: the pack's
-`mac/mirror/` is the firmware built to WebAssembly
-(`firmware/tools/mirror.sh`, [CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §9), so
-a change here that changes what the board draws builds it again, in the
-same commit.
+The Mac's popover and onboarding show the board's own firmware, built to
+WebAssembly (`simulator/web/build.sh`, [CHARACTER.md](https://github.com/Mellow-Machines-Lab/buddygotchi/blob/main/characters/CHARACTER.md) §9), so
+the next build makes it again after a change here to what the board draws.
 
 After `firmware/tools/pio.sh run -e native`, `internal/tools/boopctl sim`
 checks native RGB565 screenshots against the gel goldens (one
 or two pinned shots a scenario, a set frozen small on purpose until the
-gel's redesign settles; design/slime-blob/VALIDATION.md), and
+gel's redesign settles; design/slime-blob/CONTINUITY.md, What checks it), and
 `make -C internal fw-test` runs `test_gel`, the engine's rules. These
 checks do not measure physical display throughput or speaker quality.

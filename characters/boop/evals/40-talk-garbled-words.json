@@ -1,5 +1,6 @@
 {
   "name": "Garbled or empty-sounding words still get a face",
+  "area": "talk",
   "case": "While an agent works, the Mac's speech recognition hands Boop words that mean nothing much: a filler, then a broken half sentence. Boop can't make sense of them, but it was spoken to, so it answers each with a face, never none, and a puzzled one (curious, surprised) is as good as any.",
   "always": true,
   "why": "PERSONALITY: talked to, Boop always answers with a face, never none. Real transcriptions are often fragments; nothing in the words to react to mustn't mean no reaction. Words Boop can't make sense of may get the faces that say so: curious, surprised or annoyed",

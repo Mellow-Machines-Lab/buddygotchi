@@ -29,7 +29,6 @@ from boopctl_lib.dash.app import PREVIEW_RESEND_S, Dash, StateView  # noqa: E402
 from boopctl_lib.dash.face import NATIVE_BLOCK, native_rows, render  # noqa: E402
 from boopctl_lib.dash import feed  # noqa: E402
 from boopctl_lib.dash.feed import STALE_S, Board, Follower, clock, kind  # noqa: E402
-from pack import needs_voice  # noqa: E402
 
 FIXTURE = Path(__file__).parent / "fixtures" / "headless-debug.jsonl"
 COLUMNS = Path(__file__).parent / "fixtures" / "dash-columns.jsonl"
@@ -323,7 +322,6 @@ class ColumnsTests(unittest.TestCase):
             self.assertEqual(feed.say_text({"take": "phrase.pride.naturally-naturally__happy", "then": "topic.x"}), "(phrase.pride.naturally-naturally__happy, topic.x)")
             self.assertEqual(feed.say_text({}), "no take")
 
-    @needs_voice
     def test_takes_with_the_voice_pack(self):
         """With the pack's voice, a `say` reads as its words, and a take it lacks as none."""
         self.assertEqual(feed.say_text({"take": "banana"}), "no take")
@@ -362,7 +360,6 @@ class ColumnsTests(unittest.TestCase):
         self.assertEqual(self.texts(board.decided_column())[1:3], ["  happy 1.00 · says nothing",
                                                                    "  ✗ didn't happen: something needs you"])
 
-    @needs_voice
     def test_what_is_showing(self):
         """Boop now's `showing`: a reaction until its settle, a reflex for
         SHOWING_MS after it, else the look."""
@@ -600,8 +597,8 @@ class MemoryTests(unittest.TestCase):
     def test_the_pack_s_lasting_moods(self):
         """`m` offers the lasting moods: 7 in Boop's pack of 19 faces, and
         six more only its board draws."""
-        from boopctl_lib.common import MOODS, REPO, lasting_moods
-        boop = lasting_moods(REPO / "characters" / "boop")
+        from boopctl_lib.common import MOODS, lasting_moods
+        boop = lasting_moods()
         self.assertEqual(boop, ["calm", "happy", "focused", "proud", "cross", "sad", "lonely"])
         self.assertIn("lonely", boop)
         self.assertNotIn("wounded", boop, "a face only, which settles into sad")
@@ -709,7 +706,6 @@ class AppTests(unittest.TestCase):
     """The app through Textual's pilot: its panes from the fixture, and every
     key."""
 
-    @needs_voice
     def test_the_panes_and_keys(self):
         with mock.patch.object(controls, "CONFIRM_S", 60):  # the pilot's pauses add up
             asyncio.run(self.drive())
@@ -858,7 +854,6 @@ class ReactionKeysTests(unittest.TestCase):
     `react.reply`; in a log from before the rules took them, `react.move`
     and `react.intensity` too."""
 
-    @needs_voice
     def test_the_face_and_its_move(self) -> None:
         from boopctl_lib.dash.feed import picks_text, reaction_text
         a = lambda c, p=1.0: {"choice": c, "p": {c: p}}  # noqa: E731

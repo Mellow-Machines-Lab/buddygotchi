@@ -12,12 +12,9 @@
      power-on. The app sends the board its lines with usb(line), and is the hand on it: a finger on its panel with
      touch(x, y), each from 0 to 1 across and down it, and release(); its button with boot(down); and the whole
      board moved with hand(move). -->
-<script src="./crew-sfx.js"></script>
 <script type="module">
   import { Board, CANVAS, Hand, dim } from './boop-simulator.js';
-  import { CrewWindow } from './crew.js';
-  import { AgendaSign, notificationBank } from './crew-agenda.js';
-  import { WorkVoices, workBank } from './crew-voices.js';
+  import { Picture } from './live.js';
   const app = window.webkit?.messageHandlers?.board;
   const say = message => app?.postMessage(message);
   addEventListener('error', e => say({ log: `${e.message} (${e.filename}:${e.lineno})` }));
@@ -34,62 +31,24 @@
   board.awake = true;
   board.pace = 33;
   const hand = new Hand(board);
-  // The Mac's own sounds and the agenda sign follow the board's state and the Mac's roster of agents.
-  const crew = window.crew = new CrewWindow();
-  const agenda = new AgendaSign(crew, say, window.SlimeSFX?.render);
-  window.agenda = card => agenda.offer(card);
-  // An absent or invalid voice bank still leaves the notification ding.
-  Promise.all([fetch('notifications.json').then(r => r.json()), fetch('notifications.bin').then(r => r.arrayBuffer())])
-    .then(([index, bytes]) => { agenda.voices = notificationBank(index, bytes); })
-    .catch(() => say({log: 'Notification recordings unavailable'}));
-  if (window.SlimeSFX) {
-    Promise.all([fetch('work.json').then(r => r.json()), fetch('work.bin').then(r => r.arrayBuffer())])
-      .then(([index, bytes]) => {
-        crew.voices = new WorkVoices(workBank(index, bytes), Math.random,
-          () => say({log: 'First work line mixed'}));
-        say({log: 'Work voice ' + index.version});
-      }).catch(() => say({log: 'Work voice unavailable'}));
-    board.backgroundSound = (audio, length, rate) => {
-      const now = performance.now();
-      const cue = agenda.buffer(now, audio, length, rate, !audio && board.audible);
-      return cue ?? crew.voices?.buffer(crew, now, audio, length, rate) ?? null;
-    };
-    board.addEventListener('power', () => crew.voices?.reset());
-  }
   board.addEventListener('frame', e => {
     const frame = e.detail;
     if (canvas.width !== frame.width || canvas.height !== frame.height) { canvas.width = frame.width; canvas.height = frame.height; }
     context.putImageData(frame, 0, 0);
-    const now = performance.now();
-    crew.expire(now);
-    agenda.draw(context, now);
   });
-  board.addEventListener('parts', e => { crew.backlight = e.detail.backlight; dim(canvas, e.detail.backlight); });
-  board.addEventListener('line', e => {
-    crew.event(e.detail);
-    say({ line: e.detail });
-  });
+  board.addEventListener('parts', e => dim(canvas, e.detail.backlight));
+  board.addEventListener('line', e => say({ line: e.detail }));
+  // The app's own window shows this same Boop, live, while it's open.
+  const picture = new Picture(board, undefined, true);
+  window.share = on => picture.share(on);
   // Each power-on is the cable plugged in afresh.
-  board.addEventListener('power', e => { crew.reset(); agenda.reset(); say({ power: e.detail }); });
-  window.usb = line => {
-    board.send(line);
-    crew.state(line);
-  };
-  // Route the whole stroke to its original owner, even if the sign goes mid-tap.
-  let target = null;
-  window.touch = (x, y) => {
-    if (target === null && agenda.touch(x * canvas.width, y * canvas.height)) target = agenda;
-    if (target === agenda) return;
-    target = board;
-    board.touch(x * CANVAS[0], y * CANVAS[1]);
-  };
-  window.release = () => { if (target === board) board.release(); target = null; };
+  board.addEventListener('power', e => say({ power: e.detail }));
+  window.usb = line => board.send(line);
+  window.touch = (x, y) => board.touch(x * CANVAS[0], y * CANVAS[1]);
+  window.release = () => board.release();
   window.boot = down => board.boot(down);
   // pickUp, putDown, shake, thump, or face with whether it's down.
-  window.hand = (move, how) => {
-    if (move === 'face') crew.faceDown = !!how;
-    hand[move](how);
-  };
+  window.hand = (move, how) => hand[move](how);
 
   const bytes = await card;  // none: a board with no card
   if (bytes) board.insertCard(new Uint8Array(bytes));

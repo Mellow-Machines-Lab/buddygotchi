@@ -1,6 +1,7 @@
 #include "render/font.h"
 
 #include <algorithm>
+#include <cstring>
 
 #include "fonts.h"
 #include "render/palette.h"
@@ -77,24 +78,36 @@ int nextGlyph(const char*& p) {
 }
 
 const uint8_t* glyphRow(const Font& f, int g, int row, GlyphRow& scratch) {
-  if (g >= 0 && g < f.count) return f.data + (size_t(g) * f.h + row) * ((f.w + 1) / 2);
+  if (g >= 0 && g < f.count) return f.data + f.starts[g] + row * ((cellOf(f, g) + 1) / 2);
   const int index = cell(g);
-  const int width = columns(g) * f.w;
+  const int width = columns(g) * f.col;
   std::fill_n(scratch, sizeof scratch, 0);
   if (index < 0 || width > int(sizeof scratch) * 2) return scratch;
-  // Keep the small fonts at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
-  const int side = f.w <= 10 ? 16 : f.w == 13 ? 24 : 32;
+  // The small fonts are at 1:1 and the sign at 2:1. Never shrink a stroke out of the bitmap.
+  const int side = f.col <= 10 ? 16 : f.col == 13 ? 24 : 32;
   const int y = row - (int(f.h) - side) / 2;
   if (y < 0 || y >= side) return scratch;
-  const int offset = index * 32 + 2 * ((2 * y + 1) * 8 / side);
-  const auto* data = reinterpret_cast<const uint8_t*>(kCJK) + offset;
-  const int bits = (data[0] << 8) | data[1];
+  const auto* data = reinterpret_cast<const uint8_t*>(kCJK) + index * 32;
+  const auto line = [data](int r) { return r < 0 || r > 15 ? 0 : data[2 * r] << 8 | data[2 * r + 1]; };
   const int size = side * columns(g) / 2, left = (width - size) / 2;
+  if (side == 16) {
+    const int bits = line(y);
+    for (int x = 0; x < size; ++x)
+      if (bits & (0x8000 >> x)) scratch[(x + left) / 2] |= (x + left) % 2 ? 0x0F : 0xF0;
+    return scratch;
+  }
+  // Larger, the bitmap's steps are smoothed: each pixel mixes the four bits
+  // round it, in 256ths, and the mix is steepened so a stroke stays firm.
+  const auto at = [side](int v) { return (2 * v + 1) * 2048 / side - 128 + 256; };  // 256 up, never below 0
+  const int v = at(y), fy = v & 255, top = line((v >> 8) - 1), bottom = line(v >> 8);
+  if (!(top | bottom)) return scratch;
   for (int x = 0; x < size; ++x) {
-    if (bits & (0x8000 >> ((2 * x + 1) * 8 / side))) {
-      const int col = x + left;
-      scratch[col / 2] |= col % 2 ? 0x0F : 0xF0;
-    }
+    const int u = at(x), fx = u & 255, bit = (u >> 8) - 1;
+    const auto on = [bit](int bits, int k) { return bit + k >= 0 && bit + k < 16 ? bits >> (15 - bit - k) & 1 : 0; };
+    const int mix = (256 - fy) * ((256 - fx) * on(top, 0) + fx * on(top, 1)) +
+                    fy * ((256 - fx) * on(bottom, 0) + fx * on(bottom, 1));  // 0 to 65536
+    const int level = std::clamp((mix - 16384) * 15 / 32768, 0, 15), col = x + left;
+    scratch[col / 2] |= col % 2 ? level : level << 4;
   }
   return scratch;
 }
@@ -116,8 +129,9 @@ static_assert(textAt(kInkEye, 1) != kBlack && textAt(kInkOnAmber, 1) != kBlack, 
 
 void drawGlyph(Canvas& c, const Font& f, int x, int y, int g, const Inked& ink) {
   GlyphRow scratch;
+  x -= padOf(f, g);
   const int row0 = std::max(0, -y), row1 = std::min<int>(f.h, kHeight - y);
-  const int col0 = std::max(0, -x), col1 = std::min<int>(columns(g) * f.w, kWidth - x);
+  const int col0 = std::max(0, -x), col1 = std::min<int>(cellOf(f, g), kWidth - x);
   for (int row = row0; row < row1; ++row) {
     const uint8_t* bits = glyphRow(f, g, row, scratch);
     uint8_t* line = c.pixels() + (y + row) * kWidth;
@@ -134,12 +148,22 @@ int drawString(Canvas& c, const Font& f, int x, int y, const char* text, int ink
   const Inked inked(ink);
   for (int g; (g = nextGlyph(text)) >= 0;) {
     drawGlyph(c, f, x, y, g, inked);
-    x += columns(g) * f.w;
+    x += advanceOf(f, g);
   }
   return x;
 }
 
-int stringWidth(const Font& f, const char* text) { return glyphCount(text) * f.w; }
+int stringWidth(const Font& f, const char* text) {
+  int w = 0;
+  for (int g; (g = nextGlyph(text)) >= 0;) w += advanceOf(f, g);
+  return w;
+}
+
+int columnsIn(const Font& f, const char* text, int room) {
+  int n = 0;
+  for (int g; (g = nextGlyph(text)) >= 0 && (room -= advanceOf(f, g)) >= 0;) n += columns(g);
+  return n;
+}
 
 int glyphCount(const char* text) {
   int n = 0;
@@ -164,9 +188,13 @@ int cutAt(const char* text, int most) {
   return word > 0 && 2 * word >= most ? word : solid;
 }
 
-int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes) {
-  if (cols < 3 || maxLines < 1 || lineBytes < 4) return 0;
-  int n = 0, g = 0, b = 0;  // lines started, and the glyphs and bytes on the last
+namespace {
+// wrapText in either measure: `f`'s px, or columns with none.
+int wrap(const Font* f, const char* text, int room, int maxLines, char* out, int lineBytes) {
+  const auto wide = [f](int g) { return f ? advanceOf(*f, g) : columns(g); };
+  const int space = wide(0), dots = wide(kEllipsis);
+  if (room < 3 * space || maxLines < 1 || lineBytes < 4) return 0;
+  int n = 0, g = 0, b = 0;  // lines started, and the width and bytes of the last
   char* line = out;
   bool cut = false;
   auto next = [&]() {  // starts another line; false when there's no room for one
@@ -184,17 +212,17 @@ int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes)
     while (*end && *end != ' ' && *end != '-') ++end;
     while (*end == '-') ++end;
     int wg = 0;
-    for (const char* q = p; q < end;) wg += columns(nextGlyph(q));
-    if (n == 0 || g + spaced + wg > cols || (spaced && b + 1 >= lineBytes)) {
+    for (const char* q = p; q < end;) wg += wide(nextGlyph(q));
+    if (n == 0 || g + spaced * space + wg > room || (spaced && b + 1 >= lineBytes)) {
       if (!next()) cut = true;
     } else if (spaced) {
-      line[b++] = ' ', line[b] = 0, ++g;
+      line[b++] = ' ', line[b] = 0, g += space;
     }
     // The piece, a glyph at a time, onto more lines when it's longer than one.
     while (!cut && p < end) {
       const char* q = p;
-      const int width = columns(nextGlyph(q));
-      if (g + width > cols && !next()) {
+      const int width = wide(nextGlyph(q));
+      if (g + width > room && !next()) {
         cut = true;
         break;
       }
@@ -209,13 +237,23 @@ int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes)
     spaced = *p == ' ';
     while (*p == ' ') ++p;
   }
-  if (cut && n > 0) {  // the last line ends "..", within its columns and bytes, where cutAt cuts it
-    int most = cols - 2, keep = g <= most ? g : cutAt(line, most);
-    while (keep > 0 && bytesOf(line, keep) + 3 > lineBytes) keep = cutAt(line, --most);
+  if (cut && n > 0) {  // the last line ends "…", within its columns and bytes, where cutAt cuts it
+    int most = f ? columnsIn(*f, line, room - dots) : room - dots;
+    int keep = g <= room - dots ? glyphCount(line) : cutAt(line, most);
+    while (keep > 0 && bytesOf(line, keep) + 4 > lineBytes) keep = cutAt(line, --most);
     const int at = bytesOf(line, keep);
-    line[at] = '.', line[at + 1] = '.', line[at + 2] = 0;
+    std::memcpy(line + at, "\xE2\x80\xA6", 4);
   }
   return n;
+}
+}  // namespace
+
+int wrapText(const char* text, int cols, int maxLines, char* out, int lineBytes) {
+  return wrap(nullptr, text, cols, maxLines, out, lineBytes);
+}
+
+int wrapText(const Font& f, const char* text, int room, int maxLines, char* out, int lineBytes) {
+  return wrap(&f, text, room, maxLines, out, lineBytes);
 }
 
 int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
@@ -241,14 +279,14 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
   size_t b = 0;
   int written = 0;
   p = text;
-  while (written < (cut ? maxGlyphs - 1 : last)) {
+  while (written < (cut ? maxGlyphs : last)) {
     const char* begin = p;
     const int g = glyphOf(p);
     if (g < 0) break;
     if (g == 0 && written == 0) continue;
     // Keep the original UTF-8 of the dot, ellipsis and CJK. Latin is folded.
     const size_t len = g >= kDot ? size_t(p - begin) : 1;
-    // Out of bytes before columns (CJK takes 3 a glyph): cut, with "..".
+    // Out of bytes before columns (CJK takes 3 a glyph): cut, with "…".
     if (b + len >= n) {
       cut = true;
       break;
@@ -261,12 +299,26 @@ int foldText(const char* text, int maxGlyphs, char* out, size_t n) {
     written += columns(g);
   }
   out[b] = 0;
-  if (!cut || n < 3) return written;
-  int most = std::min(maxGlyphs - 2, written), keep = cutAt(out, most);
-  while (keep > 0 && size_t(bytesOf(out, keep)) + 3 > n) keep = cutAt(out, --most);
+  if (!cut || n < 4) return written;
+  int most = std::min(maxGlyphs - 1, written), keep = cutAt(out, most);
+  while (keep > 0 && size_t(bytesOf(out, keep)) + 4 > n) keep = cutAt(out, --most);
   b = size_t(bytesOf(out, keep));
-  out[b] = '.', out[b + 1] = '.', out[b + 2] = 0;
-  return keep + 2;
+  std::memcpy(out + b, "\xE2\x80\xA6", 4);
+  return keep + 1;
+}
+
+int foldTitle(const char* text, int maxGlyphs, char* out, size_t n) {
+  const int columns = foldText(text, maxGlyphs, out, n);
+  if (n && out[0] >= 'a' && out[0] <= 'z' && !(out[1] >= 'A' && out[1] <= 'Z')) out[0] = char(out[0] - 'a' + 'A');
+  return columns;
+}
+
+int foldName(const char* text, int maxGlyphs, char* out, size_t n) {
+  const int columns = foldTitle(text, maxGlyphs, out, n);
+  if (n && out[0] && !std::strchr(out, ' '))
+    for (char* p = out + 1; *p; ++p)
+      if ((*p == '-' || *p == '_') && p[1]) *p = ' ';
+  return columns;
 }
 
 }  // namespace render

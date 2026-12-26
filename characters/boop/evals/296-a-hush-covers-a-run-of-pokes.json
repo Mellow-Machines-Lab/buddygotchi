@@ -1,0 +1,14 @@
+{
+  "name": "Told to hush, Boop plays and grumbles in silence",
+  "area": "quiet",
+  "case": "The person asks Boop to be quiet, and later pokes it three times quickly, then once more. It pulls every face it would, and says nothing at all.",
+  "why": "2026-12-25: a play-act is a medium Moment, and only small ones were silent under a hush, so the third poke laughed out loud (MomentOutput.silent).",
+  "steps": [
+    {"event": "session started", "at": "0s"},
+    {"event": "said", "at": "10s", "words": "shh, be quiet for a bit", "expect": {"move": "hush"}},
+    {"event": "poke", "at": "120s", "expect": {"said": "none"}, "brain": {"react.face": "curious"}},
+    {"event": "poke", "at": "121s", "expect": {"said": "none"}, "brain": {"react.face": "annoyed"}},
+    {"event": "poke", "at": "122s", "expect": {"react": "faint|mischievous|amused|surprised", "said": "none", "mood": "calm"}, "brain": {"react.face": "faint", "mood": "calm"}},
+    {"event": "poke", "at": "123s", "expect": {"react": "annoyed|grumpy", "said": "none", "mood": "cross"}, "brain": {"react.face": "annoyed", "mood": "cross"}}
+  ]
+}

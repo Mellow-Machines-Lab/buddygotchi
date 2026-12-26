@@ -1,6 +1,6 @@
 """Records Boop's voice with ElevenLabs, from the bank's plan.
 
-The plan is the bank's plans/sentences.json (character/design/assets/
+The plan is the bank's plans/sentences.json (characters/boop/design/assets/
 boop-voice-v1/): each sentence's spoken words and the deliveries to record
 it in (B bright, F flat, G glum), each delivery's bank mood, audio tag and
 acting direction. A take is one sentence in one delivery, its id

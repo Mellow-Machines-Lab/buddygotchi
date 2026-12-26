@@ -1,0 +1,2855 @@
+<!DOCTYPE html>
+<!-- Made from product.md by `make -C internal guides`: edit that. sources: 552ff9955a934e02 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What to expect from Boop</title>
+<meta name="claude:search" content="What Boop, a small desk creature that watches your Claude Code and Codex agents, does and how it behaves: its moods, reactions and speeds, the screens, everything it notices, and what leaves your Mac.">
+<style>
+/* The guides: Boop on black glass at the top, words on warm paper below. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fffdf8, #131518); --card: light-dark(#f5f0e6, #1f2227); --ink: light-dark(#211d19, #ece8e0);
+  --dim: light-dark(#686259, #a6a198); --line: light-dark(#e4dccd, #343841); --code: light-dark(#f1ebdf, #282c33);
+  --boop: light-dark(#1a6fd0, #6cb4ff); --boop-soft: light-dark(#dcecfd, #16304a);
+  --amber: light-dark(#a86c00, #ffb52e); --amber-soft: light-dark(#fff0cf, #3a2c0c); --good: light-dark(#35793f, #7cc487);
+  --round: ui-rounded, "SF Pro Rounded", Nunito, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.62 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--boop); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid var(--boop); outline-offset: 2px; border-radius: 6px; }
+
+header { background: #000; color: #f4f1ea; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center; gap: 24px; padding: 36px max(28px, calc((100vw - 1180px) / 2)); }
+header h1 { font: 700 clamp(36px, 5.4vw, 60px)/1.04 var(--round); margin: 0 0 18px; letter-spacing: -.01em; }
+header p { font-size: 20px; line-height: 1.5; margin: 0 0 16px; max-width: 30em; }
+header .how { font-size: 16px; color: #aaa69e; }
+header img { width: 100%; max-width: 580px; height: auto; justify-self: end; display: block; }
+header a { color: #8cc4ff; }
+header button { font: 600 15px/1 var(--round); color: #f4f1ea; background: #23262c; border: 0; border-radius: 99px;
+  padding: 10px 16px; margin: 12px 0 0; display: block; cursor: pointer; }
+header button:hover { background: #343841; }
+header button[hidden] { display: none; }
+
+.page { display: grid; grid-template-columns: 236px minmax(0, 860px); gap: 56px; max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+nav { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 36px 6px 48px 0; font-size: 14.5px; line-height: 1.35; }
+nav a { display: block; color: var(--dim); text-decoration: none; padding: 4px 10px; border-radius: 9px; }
+nav a:hover { color: var(--ink); background: var(--card); }
+nav a[aria-current] { color: var(--ink); background: var(--boop-soft); }
+nav .part { margin-top: 16px; font: 700 15.5px/1.3 var(--round); color: var(--ink); }
+nav .part:first-child { margin-top: 0; }
+
+main { padding: 8px 0 120px; }
+h2, h3, h4 { font-family: var(--round); text-wrap: balance; line-height: 1.18; }
+h2 { font-size: 40px; font-weight: 700; margin: 0 0 18px; }
+section { padding-top: 40px; }
+section + section { margin-top: 72px; border-top: 2px solid var(--line); padding-top: 56px; }
+.part-no { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: .3em; border-radius: 50%;
+  background: var(--boop-soft); color: var(--boop); font-size: .62em; vertical-align: .16em; }
+h3 { font-size: 26px; font-weight: 700; margin: 56px 0 10px; }
+h4 { font-size: 19px; margin: 32px 0 6px; }
+p, ul, ol { max-width: 41em; margin: 0 0 16px; }
+ul, ol { padding-left: 24px; }
+li { margin: 6px 0; }
+code { font: .87em/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code); padding: 2px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+pre { background: var(--code); padding: 14px 16px; border-radius: 12px; overflow-x: auto; font-size: 14px; }
+pre code { background: none; padding: 0; }
+
+.table { overflow-x: auto; margin: 16px 0 24px; }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 14px/1.3 var(--round); color: var(--dim); }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td.wrap { white-space: normal; font-weight: 400; }
+
+details { background: var(--card); border-radius: 16px; margin: 14px 0; }
+summary { cursor: pointer; list-style: none; padding: 14px 20px 14px 46px; font: 600 16.5px/1.4 var(--round); position: relative; border-radius: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; position: absolute; left: 22px; top: 21px; width: 8px; height: 8px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; }
+details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+summary:hover { color: var(--boop); }
+details > :not(summary), details > .table { margin-left: 20px; margin-right: 20px; }
+details > :last-child:not(summary) { margin-bottom: 0; padding-bottom: 20px; }
+details > .table:last-child { padding-bottom: 10px; }
+details code { background: var(--page); }
+details + details { margin-top: -4px; }
+
+blockquote { margin: 22px 0; padding: 18px 22px; border-radius: 16px; background: var(--boop-soft); max-width: 43em; }
+blockquote.eg { background: var(--card); }
+blockquote > :last-child { margin-bottom: 0; }
+
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 26px 20px; margin: 24px 0 32px; }
+.shots.wide { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+figure { margin: 0; }
+figure img { width: 100%; height: auto; display: block; border-radius: 18px; box-shadow: 0 0 0 1px var(--line); }
+figcaption { font-size: 15px; color: var(--dim); margin-top: 10px; line-height: 1.45; }
+figcaption strong { color: var(--ink); }
+p > img { max-width: 100%; height: auto; border-radius: 18px; }
+
+ol.steps { list-style: none; padding: 0; counter-reset: s; }
+.steps > li { counter-increment: s; position: relative; padding: 0 0 6px 46px; margin: 0 0 12px; }
+.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--boop-soft); color: var(--boop); font: 700 15px/1 var(--round); display: grid; place-items: center; }
+.tag { display: inline-block; font: 600 13px/1.5 var(--round); padding: 1px 10px; border-radius: 99px; background: var(--amber-soft); color: var(--amber); }
+.tag.ok { background: var(--boop-soft); color: var(--boop); }
+
+/* The diagrams: the classes the files in documentation/media/diagrams/ use. */
+.drawing { margin: 26px 0 30px; overflow-x: auto; }
+.diagram { display: block; width: 100%; min-width: 620px; height: auto; }
+.diagram .n { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.diagram .b { fill: var(--boop-soft); stroke: var(--boop); stroke-width: 1.5; }
+.diagram .a { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+.diagram .o { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.diagram .zone { fill: none; stroke: var(--boop); stroke-width: 1.5; }
+.diagram .bg { fill: var(--page); }
+.diagram .t { fill: var(--ink); font: 700 14.5px var(--round); }
+.diagram .s { fill: var(--dim); font: 13px system-ui, -apple-system, sans-serif; }
+.diagram .l { stroke: var(--dim); stroke-width: 1.6; fill: none; }
+.diagram .d { stroke-dasharray: 5 5; }
+.diagram .lb { stroke: var(--boop); }
+.diagram .la { stroke: var(--amber); }
+.diagram .h { fill: var(--dim); stroke: none; }
+.diagram .hb, .diagram .dotb { fill: var(--boop); }
+.diagram .ha, .diagram .dot { fill: var(--amber); }
+
+@media (max-width: 960px) {
+  .page { display: block; }
+  nav { position: static; max-height: none; padding: 28px 0 0; }
+  nav .sub { display: none; }
+  nav .part { margin: 0; }
+  main { max-width: 860px; margin: 0 auto; }
+}
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  header { grid-template-columns: minmax(0, 1fr); padding: 28px 18px 20px; }
+  header img { justify-self: center; order: -1; max-width: 360px; }
+  header p { font-size: 18px; }
+  .page { padding: 0 18px; }
+  h2 { font-size: 32px; } h3 { font-size: 23px; }
+  .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .shots.wide { grid-template-columns: minmax(0, 1fr); }
+  table { font-size: 14.5px; } th, td { padding-right: 12px; }
+  td:first-child { white-space: normal; }
+  details > :not(summary), details > .table { margin-left: 14px; margin-right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } summary::before { transition: none; } }
+@media print { nav, header a { color: #8cc4ff; }
+header button { display: none; } .page { display: block; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="top">What to expect from Boop</h1>
+    <p>Boop is a small creature for your desk. It watches your coding agents, tells you when one needs you,
+and has feelings about how it goes. How it is made is the other guide: <strong><a href="architecture.html">How Boop is
+built</a></strong>.</p>
+    <p class="how">Read it from the top like a story. The full lists are folded away: open one when you need it. <button type="button" id="all" hidden>Open them all</button></p>
+  </div>
+  <img src="../characters/boop/tests/golden-gel/agents/three-agents.png" alt="Boop types at its desk, with a small Boop below for each agent">
+</header>
+
+<div class="page">
+<nav aria-label="Contents">
+  <a class="part" href="#what">1. What Boop is</a>
+  <a class="sub" href="#parts">What it is made of</a>
+  <a class="sub" href="#day">A day with Boop</a>
+  <a class="sub" href="#vision">What we hold on to</a>
+  <a class="sub" href="#read">How to read this guide</a>
+  <a class="part" href="#behaviour">2. How Boop behaves</a>
+  <a class="sub" href="#model">Three layers: Doing, Mood, Moment</a>
+  <a class="sub" href="#speeds">Three speeds: the reflex, the thought, the words</a>
+  <a class="sub" href="#doing">While an agent works</a>
+  <a class="sub" href="#needs-you">When an agent needs you</a>
+  <a class="sub" href="#moments">When something happens</a>
+  <a class="sub" href="#agents">Several agents at once</a>
+  <a class="sub" href="#cards">When an agent has something to show</a>
+  <a class="sub" href="#mood">How Boop feels</a>
+  <a class="sub" href="#you">What you can do to it</a>
+  <a class="sub" href="#with-you">It keeps you company</a>
+  <a class="sub" href="#own">What it does on its own</a>
+  <a class="sub" href="#speaks">When it speaks, and whose words</a>
+  <a class="sub" href="#souls">Seven personalities</a>
+  <a class="sub" href="#growth">Growing together</a>
+  <a class="sub" href="#memory-feel">It remembers you</a>
+  <a class="part" href="#ui">3. What you see</a>
+  <a class="sub" href="#ui-screen">Boop's own screen</a>
+  <a class="sub" href="#mac">On your Mac</a>
+  <a class="sub" href="#setup">Meeting Boop for the first time</a>
+  <a class="sub" href="#ui-ideas">The ideas behind the look</a>
+  <a class="sub" href="#ui-words">How it talks to you</a>
+  <a class="part" href="#signals">4. What Boop notices</a>
+  <a class="sub" href="#agents-in">Your coding agents</a>
+  <a class="sub" href="#rhythm">Your rhythm at the Mac</a>
+  <a class="sub" href="#day-in">Your day</a>
+  <a class="sub" href="#alerts-in">Your alerts</a>
+  <a class="sub" href="#integrations">Everything it connects to</a>
+  <a class="part" href="#privacy">5. What leaves your Mac</a>
+</nav>
+
+<main>
+<section>
+<h2 id="what"><span class="part-no">1</span> What Boop is</h2>
+<p>You have three Claude Code sessions and a Codex thread running. One of them stopped ten minutes
+ago to ask whether it may run a command, and you did not notice, because you were reading
+something else. Everyone who works with coding agents knows this moment.</p>
+<p>Boop is a small gel creature that sits on your desk and notices for you. When an agent works,
+Boop works at its own tiny desk. When an agent needs you, Boop turns amber, knocks on the inside
+of the glass, and says which one. When a long job finishes, it celebrates.</p>
+<div class="shots">
+<figure><img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="Boop at its desk, with three small Boops under it, one for each agent"><figcaption><strong>It shows the work.</strong> The big Boop follows one agent, and every agent has a small Boop below.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/knock/1-knock.png" width="170" alt="Boop knocks on the glass under an amber line that says Ship the… needs your OK"><figcaption><strong>It tells you who needs you.</strong> An amber line, a knock, and the thread's name.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/behind-a-finish/low-sign.png" width="170" alt="A smug Boop holds a green sign: Ship it, +5 XP, that was fast"><figcaption><strong>It celebrates a finish.</strong> With an opinion about how it went.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/pick-me-up/arms-up.png" width="170" alt="Boop holds up both arms, asking to be picked up"><figcaption><strong>It is a pet.</strong> It has moods, asks for a little attention, and remembers you.</figcaption></figure>
+</div>
+<p>It is also a character. It gets proud, cross and lonely. It sulks if you poke it too much and
+comes round if you say sorry. That half is as important as the first one: a status light would do
+the first job, but nobody grows fond of a status light, and you stop looking at things you are
+not fond of.</p>
+<blockquote>
+<p><strong>Boop only watches.</strong> It never approves, denies or blocks anything an agent does. If Boop is
+closed or broken, your agents run exactly as before.</p>
+</blockquote>
+<h3 id="parts">What it is made of</h3>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 262" role="img" aria-label="Agents report to the Mac app, which decides everything and tells the body what to show; the body sends your touch back. Your own Claude Code or Codex is the AI that writes its words and keeps its memory. The world is optional.">
+<rect class="n" x="10" y="76" width="160" height="84" rx="12"/>
+<text class="t" x="24" y="105.5">Your agents</text>
+<text class="s" x="24" y="123.5">Claude Code</text>
+<text class="s" x="24" y="140.5">and Codex</text>
+<rect class="b" x="290" y="54" width="220" height="128" rx="12"/>
+<text class="t" x="304" y="97">The Mac app</text>
+<text class="s" x="304" y="115">rules, mood, memory</text>
+<text class="s" x="304" y="132">menu bar, stack, window</text>
+<text class="s" x="304" y="149">Everything is decided here</text>
+<rect class="b" x="630" y="76" width="160" height="84" rx="12"/>
+<text class="t" x="644" y="105.5">The body</text>
+<text class="s" x="644" y="123.5">draws, plays sound,</text>
+<text class="s" x="644" y="140.5">feels your touch</text>
+<path class="l" d="M170 118 L290 118"/>
+<path class="h" d="M290 118l-9 -5v10z"/>
+<text class="s" x="230" y="108" text-anchor="middle">what they do</text>
+<path class="l lb" d="M510 104 L630 104"/>
+<path class="h hb" d="M630 104l-9 -5v10z"/>
+<text class="s" x="570" y="94" text-anchor="middle">what to show</text>
+<path class="l" d="M630 134 L510 134"/>
+<path class="h" d="M510 134l9 -5v10z"/>
+<text class="s" x="570" y="153" text-anchor="middle">touch, button</text>
+<rect class="o" x="200" y="214" width="190" height="42" rx="12"/>
+<text class="s" x="295" y="240" text-anchor="middle">The world: other Boops</text>
+<rect class="b" x="410" y="206" width="280" height="50" rx="12"/>
+<text class="t" x="550" y="227" text-anchor="middle">The AI: its words and memory</text>
+<text class="s" x="550" y="245" text-anchor="middle">your own Claude Code or Codex</text>
+<path class="l d" d="M340 182 L340 214"/>
+<path class="h" d="M340 214l-5 -9h10z"/>
+<path class="h" d="M340 182l-5 9h10z"/>
+<path class="l" d="M470 182 L470 206"/>
+<path class="h" d="M470 206l-5 -9h10z"/>
+<path class="l" d="M470 206 L470 182"/>
+<path class="h" d="M470 182l-5 9h10z"/>
+<text class="s" x="405" y="24" text-anchor="middle">Bluetooth or USB joins the app and the body. The dashed box is optional.</text>
+</svg></div>
+<p>Boop is a <strong>Mac app</strong> that thinks, a <strong>body</strong> that performs, and an <strong>AI</strong> that gives it its words and its
+memory.</p>
+<p>The AI is the Claude Code or Codex you already have. In <strong>Lively</strong>, the way Boop is meant to be used,
+it writes what Boop says, in the personality you pick, and it remembers you from day to day.</p>
+<p>The app lives in your menu bar. It hears from your agents, decides what Boop feels and does, and
+keeps its memory. The body is a small touchscreen board with a speaker, connected over Bluetooth
+or USB. It draws Boop, plays its voice and answers your finger. With no board, the Mac is
+its body: a menu-bar face, small Boops at the side of your screen, a window, and its voice from
+the Mac's speakers. Boop watches the agents that run on this Mac. It can't see a session that runs
+in the cloud.</p>
+<p><strong>Boop speaks from the body you selected</strong>, and from one place at a time. With a board selected,
+only the board speaks. If that board drops off, Boop is quiet until it's back, and the app says so.
+Choose <strong>Disconnect</strong>, and Boop moves to this Mac and speaks there. With no board, the Mac speaks
+from the start. A board lying on its face keeps quiet, and so does the Mac.</p>
+<p><strong>While an agent works, Boop now and then says a short recorded line about it</strong>, such as &quot;Running
+tests&quot; or &quot;On it!&quot;. It does this on every body. In Lively with a voice key, the writer says these
+lines instead.</p>
+<p><strong>Who</strong> Boop is sits apart from both, in a folder called the <strong>character pack</strong>: its looks, its
+voice, its lines and its personality. The app and the board could run a different creature. Today
+there is one, the blue gel slime.</p>
+<h3 id="day">A day with Boop</h3>
+<p>The quickest way to understand Boop is to follow it through a day. These pictures are what the
+board really draws.</p>
+<div class="shots">
+<figure><img src="../characters/boop/tests/golden-gel/moods/happy.png" width="170" alt="A happy Boop"><figcaption><strong>9:02. You unlock the Mac.</strong> Boop wakes, stretches and says hello. If it dreamed last night, it may tell you the dream.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/chat/leaning-in.png" width="170" alt="Boop leans toward the Mac, thinking"><figcaption><strong>9:05. You ask Claude a question.</strong> Boop leans toward the Mac and thinks along. No desk yet: this is only a chat.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/chat-to-work/at-work.png" width="170" alt="Boop types at its desk; the top line says editing Nav.tsx +12"><figcaption><strong>9:06. Claude starts to edit.</strong> Now it is work. The desk comes out and Boop types.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/monitor/tests-failed.png" width="170" alt="Boop winces beside a red monitor; the top line says tests failed"><figcaption><strong>9:14. The tests fail.</strong> Boop flinches and its monitor turns red. It is annoyed with the test, never with you.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/fix/flat-on-the-glass.png" width="170" alt="Boop flops flat against the glass with a sign: tests fixed, +5 XP"><figcaption><strong>9:19. They pass.</strong> It flops against the glass in relief. &quot;Phew... Fixed.&quot;</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/knock/4-forehead-on-the-glass.png" width="170" alt="Boop presses its forehead and both palms to the glass"><figcaption><strong>9:31. An agent needs a yes or no.</strong> You missed the knock, so Boop is now pressed to the glass. Press its button and that thread opens on the Mac.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/invite-answered/palm-label.png" width="170" alt="Boop holds up a palm with the word tap"><figcaption><strong>9:48. A long turn finishes.</strong> A big hop, &quot;Nailed it&quot;, and a palm held up. Tap it for a high five.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/with-you/music-jam-up.png" width="170" alt="Boop sways with its eyes shut and a music note"><figcaption><strong>11:30. You put music on.</strong> Boop jams along. It knows that sound plays, never what.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/moods/angry.png" width="170" alt="A cross Boop"><figcaption><strong>14:10. You poke it once too often.</strong> Now it is cross. A stroke helps. &quot;Sorry&quot; helps more.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/v1/ring-closed.png" width="170" alt="A gold rim and a sign: 100 XP today, day 12"><figcaption><strong>16:40. Today's ring is full.</strong> 100 XP makes a good day, and this is the twelfth good day in a row.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/layers/asleep-night.png" width="170" alt="Boop asleep"><figcaption><strong>23:00. You lock the Mac.</strong> A wave, &quot;good night&quot;, and it sleeps. While it sleeps, it dreams, and that is how it remembers you.</figcaption></figure>
+</div>
+<h3 id="vision">What we hold on to</h3>
+<p>Boop should be <strong>a coworker and a pet, about equally</strong>. The pet must never hide the work, and the
+work must never turn the pet into a dashboard. Most design arguments end there. A few more
+principles settle the rest:</p>
+<ul>
+<li><strong>Lively from the first minute.</strong> You need no key and no new account. Boop's own words are
+written by the Claude Code or Codex you already have. Setup picks that if you have one. It uses
+a little of your plan, for the words and once a night to tidy Boop's memory. Pick Standard
+in setup and Boop uses none.</li>
+<li><strong>Calm.</strong> If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
+Boop never nags and never scolds.</li>
+<li><strong>Nothing to study.</strong> Setup is six steps with everything on, so you can press Next all the way.
+After that the screen says what to do.</li>
+<li><strong>Private by design.</strong> Boop never sends your code, your files or the commands that run. <a href="#privacy">What
+does leave your Mac</a> is a short list.</li>
+<li><strong>Everything on the buddy.</strong> No phone app, and no notifications in the corner of your screen.</li>
+<li><strong>For people who buy one ready-made.</strong> After setup, nothing may need a terminal.</li>
+</ul>
+<h3 id="read">How to read this guide</h3>
+<p>This guide is Boop seen from the outside, and it needs no technical knowledge. <strong><a href="#behaviour">How Boop
+behaves</a></strong> is its character: what it does, feels and says, and why. <strong><a href="#ui">What you
+see</a></strong> goes through the screens. <strong><a href="#signals">What Boop notices</a></strong> lists all that it reacts to,
+and <strong><a href="#privacy">What leaves your Mac</a></strong> is the short list of what goes elsewhere.</p>
+<p>How it is made, and why it is made that way, is the other guide: <strong><a href="architecture.html">How Boop is
+built</a></strong>.</p>
+<p>Each part tells the story first. Full lists are folded away under headings like the one below, so
+you can skip them and come back when you need one.</p>
+<details>
+<summary>The fifteen words that matter most</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent</td>
+<td>Claude Code or Codex</td>
+</tr>
+<tr>
+<td>Session, thread</td>
+<td>One conversation with an agent</td>
+</tr>
+<tr>
+<td>Turn</td>
+<td>From your prompt to the end of the agent's answer</td>
+</tr>
+<tr>
+<td>Finish</td>
+<td>How a turn ended: done, failed, stopped</td>
+</tr>
+<tr>
+<td>Front agent</td>
+<td>The one agent Boop is following now</td>
+</tr>
+<tr>
+<td>Needs you</td>
+<td>An agent waits for your approval, your answer, or your look at a plan</td>
+</tr>
+<tr>
+<td>Doing</td>
+<td>What Boop is busy with</td>
+</tr>
+<tr>
+<td>Mood</td>
+<td>How Boop has felt for the last while</td>
+</tr>
+<tr>
+<td>Moment</td>
+<td>A few seconds of reaction to one event</td>
+</tr>
+<tr>
+<td>Invite</td>
+<td>Boop asks for a touch, such as a high five</td>
+</tr>
+<tr>
+<td>Signal</td>
+<td>One small fact about your day, such as &quot;it started raining&quot;</td>
+</tr>
+<tr>
+<td>Noticing</td>
+<td>A signal that Boop decides to remark on</td>
+</tr>
+<tr>
+<td>Soul</td>
+<td>One of seven personalities</td>
+</tr>
+<tr>
+<td>Standard, Lively</td>
+<td>Boop's two settings for words: recorded ones, or its own, written by your Claude Code or Codex</td>
+</tr>
+<tr>
+<td>Board</td>
+<td>Boop's physical body</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every other word we use is in <a href="words.md">words.md</a>.</p>
+</details>
+</section>
+<section>
+<h2 id="behaviour"><span class="part-no">2</span> How Boop behaves</h2>
+<h3 id="model">Three layers: Doing, Mood, Moment</h3>
+<p>Look at Boop at any time and you see three things at once. What it is <strong>doing</strong>, how it <strong>feels</strong>,
+and what <strong>just happened</strong>. We call them Doing, Mood and Moment, and they are the one idea to
+keep from this guide.</p>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 272" role="img" aria-label="An afternoon as three lanes. Doing changes from chat to work to resting. Mood goes from calm to cross when the tests fail twice, back to calm when they pass, and then to happy. Moments are short beats on top.">
+<text class="t" x="10" y="42">Moment</text>
+<text class="s" x="10" y="59">seconds</text>
+<text class="t" x="10" y="126">Mood</text>
+<text class="s" x="10" y="143">minutes</text>
+<text class="t" x="10" y="194">Doing</text>
+<text class="s" x="10" y="211">while it is true</text>
+<rect class="n" x="110" y="104" width="186" height="44" rx="10"/>
+<text class="s" x="203" y="131" text-anchor="middle">calm</text>
+<rect class="a" x="300" y="104" width="136" height="44" rx="10"/>
+<text class="s" x="368" y="131" text-anchor="middle">cross</text>
+<rect class="n" x="440" y="104" width="136" height="44" rx="10"/>
+<text class="s" x="508" y="131" text-anchor="middle">calm</text>
+<rect class="b" x="580" y="104" width="206" height="44" rx="10"/>
+<text class="s" x="683" y="131" text-anchor="middle">happy</text>
+<rect class="n" x="110" y="172" width="96" height="44" rx="10"/>
+<text class="s" x="158" y="199" text-anchor="middle">chat</text>
+<rect class="b" x="210" y="172" width="366" height="44" rx="10"/>
+<text class="s" x="393" y="199" text-anchor="middle">at its desk, working</text>
+<rect class="n" x="580" y="172" width="206" height="44" rx="10"/>
+<text class="s" x="683" y="199" text-anchor="middle">resting</text>
+<circle class="dotb" cx="300" cy="62" r="7"/>
+<text class="s" x="300" y="44" text-anchor="middle">a flinch</text>
+<path class="l d" d="M300 72V100M300 152V168M300 220V234"/>
+<circle class="dotb" cx="440" cy="62" r="7"/>
+<text class="s" x="440" y="44" text-anchor="middle">a sign: fixed</text>
+<path class="l d" d="M440 72V100M440 152V168M440 220V234"/>
+<circle class="dotb" cx="580" cy="62" r="7"/>
+<text class="s" x="580" y="44" text-anchor="middle">a big hop</text>
+<path class="l d" d="M580 72V100M580 152V168M580 220V234"/>
+<circle class="dotb" cx="710" cy="62" r="7"/>
+<text class="s" x="710" y="44" text-anchor="middle">it leans in</text>
+<path class="l d" d="M710 72V100M710 152V168M710 220V234"/>
+<text class="s" x="110" y="250">You ask</text>
+<text class="s" x="205" y="250" text-anchor="middle">it edits</text>
+<text class="s" x="300" y="250" text-anchor="middle">they fail twice</text>
+<text class="s" x="440" y="250" text-anchor="middle">they pass</text>
+<text class="s" x="580" y="250" text-anchor="middle">the turn ends</text>
+<text class="s" x="710" y="250" text-anchor="middle">you stroke it</text>
+</svg></div>
+<p><strong>Doing</strong> follows the facts: when an agent edits a file, Boop types, and when nobody works, it
+rests. <strong>Mood</strong> follows the story, so when the tests keep failing Boop gets cross and stays cross
+for a while. A <strong>Moment</strong> is one beat on top, a few seconds long: a flinch, a hop, a word, a
+held-up sign.</p>
+<p>The layers move at different speeds, and that is what makes Boop feel alive. A cross Boop can
+still smile for a second when something goes right, and be cross again right after.</p>
+<p>Boop also says things in three ways. Its <strong>voice</strong> is what you hear. A <strong>sign</strong> is a few words it
+holds up. A <strong>caption</strong> in small grey letters gives the reason in plain words, such as &quot;you
+stroked Boop&quot;, so you never have to guess why it did something.</p>
+<h3 id="speeds">Three speeds: the reflex, the thought, the words</h3>
+<p>Boop does not do everything at once. It reacts at three speeds, and a slow one never holds up a
+fast one.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Speed</th>
+<th>What you see</th>
+<th>Who does it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap"><strong>At once</strong>, under a tenth of a second</td>
+<td>It answers your touch. It blinks and breathes</td>
+<td>The body itself</td>
+</tr>
+<tr>
+<td class="wrap"><strong>In a moment</strong>, a fraction of a second</td>
+<td>The amber for an agent that needs you. The hop, the face, the new mood</td>
+<td>Plain rules on your Mac</td>
+</tr>
+<tr>
+<td class="wrap"><strong>Later</strong>, a few seconds or more</td>
+<td>A sentence of its own, in Lively. A memory, overnight</td>
+<td>Your own Claude Code or Codex</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is why a poke feels the same with a slow Mac, a bad network, or no Mac at all.</p>
+<p>A reaction to an event is always one Moment, in two parts. The <strong>reflex</strong> is what the event itself
+earns: the hop, its size, the XP. The <strong>thought</strong> is what Boop adds: the face, a sign, an invite,
+the words. In Lively the words join last, when they are written.</p>
+<blockquote class="eg">
+<p><strong>Example.</strong> A long turn ends. Boop leaps at once, with the gold and a proud face, and holds up a
+palm. A few seconds later, once the leap is over, it says its sentence.</p>
+</blockquote>
+<p>If the thought is late or fails, the reflex plays without it. So a finish is never lost, and Boop
+does not react twice to the same thing.</p>
+<h3 id="doing">While an agent works</h3>
+<p>Every turn starts as a <strong>chat</strong>. Boop leans toward the Mac and thinks along with the agent. If the
+answer takes a while, it wonders, then drums its fingers, then sinks into a bored puddle. When
+the answer comes, it nods.</p>
+<p>If the agent starts to <em>do</em> something, the turn becomes <strong>work</strong>. It edits a file, runs a real
+command or starts a subagent, and Boop's desk comes out. We made this distinction because the
+two deserve different reactions. A quick question should get a nod. An hour of refactoring should
+get a party.</p>
+<div class="shots">
+<figure><img src="../characters/boop/tests/golden-gel/chat/wondering.png" width="170" alt="Boop looks up and wonders, with no desk"><figcaption><strong>Chat.</strong> No desk. It thinks along.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/activities/typing-2400.png" width="170" alt="Boop types at a small keyboard"><figcaption><strong>Typing.</strong> The agent edits.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/activities/running-2400.png" width="170" alt="Boop sits back and watches its monitor"><figcaption><strong>Running.</strong> A command runs, so Boop sits back and watches.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/acts/build-fail.png" width="170" alt="Boop winces at a red monitor; the top line says build failed"><figcaption><strong>A failure.</strong> A red monitor and a wince.</figcaption></figure>
+</div>
+<p>With no agent at work, Boop rests: it breathes, blinks, looks around, and now and then stretches
+or sneezes. After an hour of nothing, from an agent or your hands (ten minutes at night), it dozes
+off. If you come back, touch it or speak to it, it wakes.</p>
+<p>If the Mac app goes away, Boop shows a small plug and &quot;no Mac&quot;. It still answers your hand, and
+after five minutes alone it falls asleep.</p>
+<details>
+<summary>Every state, and exactly when it applies</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Doing</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resting</td>
+<td>No agent works, and you are at the Mac</td>
+</tr>
+<tr>
+<td>Chat: leaning in</td>
+<td>A turn that has only talked or looked so far. Quiet for under 3 seconds</td>
+</tr>
+<tr>
+<td>Chat: wondering, waiting, bored</td>
+<td>Quiet for up to 10 seconds, up to 30, then longer</td>
+</tr>
+<tr>
+<td>Work: typing</td>
+<td>The agent edits, plans, or uses another tool</td>
+</tr>
+<tr>
+<td>Work: looking</td>
+<td>It reads, searches, or browses the web</td>
+</tr>
+<tr>
+<td>Work: running</td>
+<td>It runs a command, tests, a build, or a subagent</td>
+</tr>
+<tr>
+<td>Work: waiting</td>
+<td>The agent's current step has been quiet for 20 seconds</td>
+</tr>
+<tr>
+<td>Asleep</td>
+<td>You are away, the Mac is locked, or nothing has happened for the doze time</td>
+</tr>
+<tr>
+<td>Listening</td>
+<td>You hold Boop's button, or the app's microphone button</td>
+</tr>
+<tr>
+<td>No Mac</td>
+<td>The board has heard nothing from the app for 30 seconds</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>A turn becomes work</strong> at its first edit, its first command that does more than look, or its
+first subagent. Reads, searches, planning and commands such as <code>ls</code> and <code>grep</code> stay chat. After
+one minute, any turn that has used a tool counts as work.</li>
+<li><strong>With several agents</strong> there is still one Doing. If any of them works, Boop works.</li>
+<li><strong>Tests, builds and pushes</strong> get more: the monitor and the top line say what runs, then
+&quot;passed&quot; or &quot;failed&quot;, and Boop hops or flinches.</li>
+<li><strong>Energy</strong> is a separate, quiet dial: bright in the first hour of your day, tired at night or
+after long work with no rest. It shows only in the eyelids and the tempo.</li>
+</ul>
+</details>
+<h3 id="needs-you">When an agent needs you</h3>
+<p>This is the one job that must never fail, so it is the simplest. An agent asks for your approval,
+asks a question or shows a plan. At once the top line turns <strong>amber</strong> and says what kind of
+answer it wants: &quot;needs your OK&quot;, &quot;has a question&quot;, &quot;has a plan&quot;. Amber means this and nothing
+else, anywhere in Boop.</p>
+<p>Then Boop tries to get your attention the way a polite colleague would. It looks at you,
+even when it was crying or resting its eyes. It knocks, waits, and comes a little closer.</p>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 132" role="img" aria-label="An approval that nobody answers: two knocks at once, a call at 2 seconds, a climb at 20, a second call at about 28 and a third about a minute later. Then it waits in silence.">
+<path class="l la" d="M20 48 L790 48"/>
+<path class="h ha" d="M790 48l-9 -5v10z"/>
+<circle class="dot" cx="27" cy="48" r="7"/>
+<text class="t" x="20" y="28">At once</text>
+<text class="s" x="20" y="78">Amber, two</text>
+<text class="s" x="20" y="96">knocks, a ding</text>
+<circle class="dot" cx="167" cy="48" r="7"/>
+<text class="t" x="160" y="28">2 s</text>
+<text class="s" x="160" y="78">Boop calls</text>
+<text class="s" x="160" y="96">out once</text>
+<circle class="dot" cx="317" cy="48" r="7"/>
+<text class="t" x="310" y="28">20 s</text>
+<text class="s" x="310" y="78">It climbs up</text>
+<text class="s" x="310" y="96">to the glass</text>
+<circle class="dot" cx="467" cy="48" r="7"/>
+<text class="t" x="460" y="28">About 28 s</text>
+<text class="s" x="460" y="78">The second</text>
+<text class="s" x="460" y="96">call</text>
+<circle class="dot" cx="627" cy="48" r="7"/>
+<text class="t" x="620" y="28">A minute later</text>
+<text class="s" x="620" y="78">The third, and the last.</text>
+<text class="s" x="620" y="96">After that, only amber</text>
+</svg></div>
+<p>After three rounds it stops making noise and simply stays amber. A question is gentler: a tilted
+head, one soft tap and a short call.</p>
+<p>Press the button on the board, tap the request, or click it on the Mac, and that agent's thread
+opens. You answer <em>there</em>, in Claude or Codex. If you are quick, Boop says thanks. If you want
+the request off the screen, hold a finger still on it for a second. Boop nods, with a small
+&quot;ok. later&quot;, as it does when you say &quot;not now&quot;. That means &quot;later&quot;, not &quot;no&quot;:
+the agent still waits, in a dim amber, and is in front again once nothing works. The request comes
+back by itself one time, with one ring: when you return to the Mac after ten minutes or more, or
+after half an hour. Hold it off again and it only waits.</p>
+<p>A request that comes while Boop is hushed shows in amber and makes no sound. It rings once when the
+hush ends.</p>
+<p>Being away changes nothing: a request still rings when the Mac is locked, so you can hear it from
+the kitchen. It is silent only if you hushed Boop, turned it down to zero, laid it on its face, or
+are on a video call or speaking. Even then the request is on the screen, and after a call it rings.
+If you come back to the Mac and one still waits, it rings once more.</p>
+<p>There is one gap today, and it is Codex. Its questions always show. Its <em>approvals</em> show only for
+the Codex app, only after you turn on a setting, and we have not yet seen it catch a real one.</p>
+<details>
+<summary>The exact timing, and how Codex differs</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>First</th>
+<th>Second round</th>
+<th>Third and last</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approval</td>
+<td>Two knocks and a ding, and it calls out at about 2 seconds. It climbs at 20 seconds</td>
+<td>After 26 to 30 seconds</td>
+<td>50 to 65 seconds later</td>
+</tr>
+<tr>
+<td>Question</td>
+<td>A head tilt and one soft tap, then it calls out</td>
+<td>After 45 to 60 seconds</td>
+<td>70 to 90 seconds later</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td>A finger to its chin, then it calls out</td>
+<td>After 55 to 70 seconds</td>
+<td>90 to 110 seconds later</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>With several requests,</strong> the oldest is in front and the others wait first in the row. Only
+the front one makes a sound.</li>
+<li><strong>On a call, or while you speak,</strong> the rounds stop. They go on 5 seconds after it is over.</li>
+<li><strong>Back after 10 minutes or more</strong> with no hand on the Mac, you get one more round.</li>
+<li><strong>If you open the thread, or say &quot;not now&quot;,</strong> the next ring waits two and a half minutes, once.</li>
+<li><strong>A quick answer,</strong> under a minute, earns a warm thank-you. For the next ten minutes a quick
+answer gets the nod alone. A later one may get a small nod. An answer in under a second and a
+half came from a rule on the Mac, not from you, and gets nothing.</li>
+<li><strong>A finish is not lost behind a request.</strong> It plays when the request is over, if it is less than
+ten minutes old. Of several, one plays: a failure before a win, then the newest.</li>
+<li><strong>Your hello is not lost either.</strong> Back after an hour to a request, you get it with your answer.</li>
+<li><strong>Time an agent waits on you is not work.</strong> It doesn't make a turn longer, or its finish bigger.</li>
+<li><strong>Codex approvals need a switch.</strong> Codex tells Boop about a permission <em>before</em> it has decided
+whether a person is needed, so Boop can't trust that event. Its questions show at once. For
+approvals in the Codex app, turn on <strong>Settings → Agents → Codex approvals</strong> and allow
+Accessibility. Boop then looks for &quot;Needs approval&quot; beside a chat's name in Codex's sidebar. It
+never reads the chat. Approvals of Codex in a terminal are not shown.</li>
+</ul>
+</details>
+<h3 id="moments">When something happens</h3>
+<p>A <strong>Moment</strong> is Boop's reaction to one event: a face, a move, and sometimes a sound, a word or a
+sign. Moments play one at a time and whole. Only your own hand or voice, or an agent that needs
+you, may cut in. A line about what just happened doesn't cut in, but it doesn't dawdle either:
+once a reaction has made its move and only holds its face, the line starts. A finish, a greeting
+and a level still play to their end first.</p>
+<h4 id="cheers">How a turn ends</h4>
+<p>The bigger the job, the bigger the reaction. A twenty-second edit gets a small hop and a
+&quot;Tidy&quot;. A half-hour turn that broke the build twice on the way gets a leap, a flood of gold and a
+smug &quot;Done, the hard way&quot;.</p>
+<div class="shots">
+<figure><img src="../characters/boop/tests/golden-gel/xp/finish.png" width="170" alt="Boop over a sign with a green tick: Api, +5 XP"><figcaption><strong>A small win.</strong> A hop, the thread's name and what it earned.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/finish/confetti.png" width="170" alt="Boop at its desk with confetti and a trophy"><figcaption><strong>A good one.</strong> Confetti.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/body/gold.png" width="170" alt="Boop with a trophy on its head and gold rays behind it"><figcaption><strong>A big one.</strong> Gold and a trophy.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/meme-scream-faint/silent_scream-move.png" width="170" alt="Boop in a silent scream, hands on its cheeks"><figcaption><strong>The third failure in a row.</strong> The silent scream.</figcaption></figure>
+</div>
+<p>Failures work the same way: a flinch, a red monitor, a sign in a clay red. Boop is upset on your
+side, and never blames you. A chat gets only a nod, and if it ended with a question you have
+not answered, one soft tap a minute later.</p>
+<p>Boop judges a turn by what it did first, and by what the agent says of it second. A red check
+that nobody fixed is a failure. &quot;I couldn't fix this&quot; is only words, so it gets a tilt of the head
+and no sulk. And &quot;I fixed the layout, but the login test still fails&quot; gets no cheer.</p>
+<p>An agent that is cut off has not failed. A usage limit, a busy server or a lost connection gets a
+small sorry face and a sign that says which (&quot;Claude hit its limit&quot;). Boop's mood stays as it was.</p>
+<p>After a Moment that matters, Boop may ask for something. It holds up a palm for a high five,
+leans in its cheek, or turns its back until you stroke it. We call this an <strong>invite</strong>. Most are
+light offers that last three seconds and cost nothing to ignore. Only about two a day are real
+asks that wait for you. Boop never asks while you are in the middle of work, on a call or away.</p>
+<details>
+<summary>How Boop knows how a turn went</summary>
+<p>Boop reads the agent's last message with patterns, so now and then it reads one wrong. That is why
+words alone never make a big sad moment or change its mood.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>The turn</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">Ended on an error, or its last check was red and the agent did nothing more about it</td>
+<td>A failure. Boop is upset</td>
+</tr>
+<tr>
+<td class="wrap">The agent says it's done, but the check was red before, or stays red on purpose</td>
+<td>A tilt of the head</td>
+</tr>
+<tr>
+<td class="wrap">&quot;I couldn't fix this&quot;, and nothing else shows a failure</td>
+<td>A tilt, and &quot;stopped there&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;I fixed the layout, but the login test still fails&quot;</td>
+<td>A tilt, and &quot;not all done yet&quot;</td>
+</tr>
+<tr>
+<td class="wrap">The push was rejected, or it went out and the agent says the server didn't start</td>
+<td>A tilt, and no cheer</td>
+</tr>
+<tr>
+<td class="wrap">It ends with a question for you</td>
+<td>A tilt. If it also says what it did, it is still work done</td>
+</tr>
+<tr>
+<td class="wrap">All checks pass, and &quot;I left the docs for later&quot;</td>
+<td>A win, a small one</td>
+</tr>
+<tr>
+<td class="wrap">A chat, or a turn that only looked: &quot;No, that doesn't work offline&quot;</td>
+<td>A nod. There was nothing to finish</td>
+</tr>
+</tbody>
+</table></div>
+<p>The story of a bug (&quot;the login was still broken because...&quot;) is not giving up. When Boop isn't
+sure, it takes a plain finish.</p>
+</details>
+<details>
+<summary>How big a finish is</summary>
+<p>The first row that fits wins. The sizes are lines in the character's own file,
+<a href="../characters/boop/steering/manners.md"><code>manners.md</code></a>, so they can change with no code.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>The turn</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">A chat or a stopped turn</td>
+<td>Small</td>
+</tr>
+<tr>
+<td class="wrap">One that says it couldn't, or that part of it isn't working, or that it can't tell, or that it's done over a red check, or whose push failed</td>
+<td>Small, with no cheer, and &quot;stopped there&quot;, &quot;not all done yet&quot; or &quot;the push didn't go&quot;. After 5 minutes of work, Lively says what is left. With checks that pass, a small win that says &quot;most of it&quot;, with no win word aloud and no high five</td>
+</tr>
+<tr>
+<td class="wrap">A win with a red check that never ran again</td>
+<td>Small</td>
+</tr>
+<tr>
+<td class="wrap">A win while Boop is sad or cross</td>
+<td>Small, and grudging</td>
+</tr>
+<tr>
+<td class="wrap">A win after a prompt of yours that sounded fed up</td>
+<td>Small. Medium for a hard-won one of 5 minutes or more</td>
+</tr>
+<tr>
+<td class="wrap">It ended by asking you</td>
+<td>Medium if it is a win of 5 minutes or more, else small. The soft tap for the question comes after</td>
+</tr>
+<tr>
+<td class="wrap">A win of 15 minutes or more, or a hard-won one of 5 or more</td>
+<td>Big: the gold. Medium once the day has had three</td>
+</tr>
+<tr>
+<td class="wrap">A win just after a fix or a push that Boop already cheered</td>
+<td>Small</td>
+</tr>
+<tr>
+<td class="wrap">It failed</td>
+<td>Big from 1 minute on, else medium</td>
+</tr>
+<tr>
+<td class="wrap">A win of 5 minutes or more, or a hard-won one of 1 or more</td>
+<td>Medium: confetti</td>
+</tr>
+<tr>
+<td class="wrap">Anything else</td>
+<td>Small, however many came in a row</td>
+</tr>
+</tbody>
+</table></div>
+<p>&quot;Hard-won&quot; means that checks failed twice or more on the way.</p>
+</details>
+<details>
+<summary>The six invites</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Boop</th>
+<th>You</th>
+<th>It pays off with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holds a palm to the glass</td>
+<td>Tap it</td>
+<td>A high five</td>
+</tr>
+<tr>
+<td>Leans its cheek in</td>
+<td>Stroke it</td>
+<td>A purr</td>
+</tr>
+<tr>
+<td>Turns its back, and peeks</td>
+<td>Stroke it</td>
+<td>A sigh, and it comes round</td>
+</tr>
+<tr>
+<td>Turns its back, and means it</td>
+<td>Stroke it twice</td>
+<td>It shrugs off the first</td>
+</tr>
+<tr>
+<td>Presses its nose to the glass</td>
+<td>Tap it</td>
+<td>A giggle</td>
+</tr>
+<tr>
+<td>Holds both arms up</td>
+<td>Pick it up</td>
+<td>A wiggle</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each earns 3 XP. Boop's mood decides which: a happy Boop wants a high five, a lonely one wants to
+be picked up, and a cross one turns its back. They are at least twenty minutes apart, and high
+fives stop at two a day. If you miss
+a real ask, Boop shrugs, and still accepts a late answer for two minutes, or until your next prompt.
+Where it asks for a stroke, a tap is a pat and counts.</p>
+</details>
+<details>
+<summary>Coming, going, and the other events</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">You unlock the Mac or come back</td>
+<td>A small greeting after minutes, a real hello after an hour, a big one after a day. On the day's first, or after two hours or more, it may ask to be close. The day's first hello is never lost, even if an agent needs you at that moment</td>
+</tr>
+<tr>
+<td class="wrap">You lock the Mac</td>
+<td>A small silent wave. A real goodbye in the evening, after three hours or more at the Mac, or when you stop for the day about now, and not twice in an hour. At night, one &quot;good night&quot;, and it sleeps; if you are back and gone again soon, a small wave</td>
+</tr>
+<tr>
+<td class="wrap">A check fails</td>
+<td>Annoyed. The second in a row gets a deadpan stare, the third a silent scream. From the fourth on, a small face, and a word only after ten quiet minutes</td>
+</tr>
+<tr>
+<td class="wrap">A check passes after it failed</td>
+<td>The flop against the glass, and &quot;Phew... Fixed&quot;. In tests-first work only the turn's first one, and one that failed twice or more. The others get a small glad face</td>
+</tr>
+<tr>
+<td class="wrap">A push goes through</td>
+<td>A cheer with a &quot;shipped&quot; sign, and 10 XP. &quot;Shipped! Woo!&quot; at most once in half an hour. The turn that ends right after says nothing more</td>
+</tr>
+<tr>
+<td class="wrap">A push fails</td>
+<td>Annoyed. The turn that ends after it gets no cheer, unless a later push went out</td>
+</tr>
+<tr>
+<td class="wrap">An agent runs low on its usage limit</td>
+<td>The Mac says &quot;Claude has 8% left&quot; and when it is back, once beside the sidebar, and in the window until then. Boop remarks on it. Ask &quot;how much Claude is left?&quot; and it answers</td>
+</tr>
+<tr>
+<td class="wrap">An agent runs into its usage limit</td>
+<td>A small sorry face, &quot;Claude hit its limit&quot;, and no upset. The Mac says &quot;Hit its limit&quot;, and later that the agent is back</td>
+</tr>
+<tr>
+<td class="wrap">An agent is cut off by its own servers or your connection</td>
+<td>The same small face, and a sign that says what happened: &quot;Claude lost the line&quot;</td>
+</tr>
+<tr>
+<td class="wrap">An agent stops because it can't use its account: you are signed out, most often</td>
+<td>A curious look, &quot;Claude can't get in&quot;, and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed</td>
+</tr>
+<tr>
+<td class="wrap">You answer an agent quickly</td>
+<td>&quot;Quick! Thanks&quot;, then only a nod for ten minutes</td>
+</tr>
+<tr>
+<td class="wrap">Another person's Boop sends a wave</td>
+<td>A warm face, and who it was from</td>
+</tr>
+<tr>
+<td class="wrap">A holiday</td>
+<td>A sign at your first hello, unless Boop is in a low mood</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="agents">Several agents at once</h3>
+<p>Boop is one creature, so it follows one agent at a time: the <strong>front agent</strong>. That one is on the
+stage, and the line at the top names it. All the others stand in a <strong>row</strong> along the bottom as
+small Boops with names, like tabs.</p>
+<p>You can pick who is in front with a tap or a swipe on the board, or a click on the Mac.
+Otherwise Boop chooses, and it only switches for a reason you would agree with. An agent that needs you comes first, then a result that is on
+show, then your own pick, then whoever you spoke to last.</p>
+<div class="shots">
+<figure><img src="../characters/boop/tests/golden-gel/agents/three-agents.png" width="170" alt="A big Boop with a row of three named small Boops"><figcaption><strong>The front agent and the row.</strong></figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/one-ui/twenty-agents.png" width="170" alt="In the row, Shipping is amber with a dot"><figcaption><strong>Another agent asks.</strong> It turns amber in the row, with a dot, and keeps its place.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/drawer/open.png" width="170" alt="A list of four Boops with what each does"><figcaption><strong>The list.</strong> Pull up from the row to see everyone.</figcaption></figure>
+</div>
+<p>When an agent in the row finishes, its name turns green, or clay if it failed, until you look at
+it or two minutes pass. If you are away, it waits for you. The agent takes the whole stage only
+when it matters: a turn of ten minutes or more, a hard win, a third failure in a row.</p>
+<p>If its turn ends with a question for you, Boop tilts its head and holds up the name. A minute
+later it taps the glass once, with the name again, and the board's button opens that thread first.
+A plain chat reply shows in the row alone.</p>
+<p>Every Boop is the colour you picked. The <strong>light on the ground</strong> under it says whose it is. Each
+agent keeps its light colour everywhere, on the board and on the Mac.</p>
+<details>
+<summary>Who is in front, exactly</summary>
+<ol>
+<li>The oldest agent that needs you. If you pick another agent after it asked, your pick holds for
+8 seconds.</li>
+<li>An agent whose result is on show.</li>
+<li>Your pick, while it works or holds a card, or for a minute.</li>
+<li>The front agent that just finished, for about 10 seconds.</li>
+<li>An agent whose card Boop holds.</li>
+<li>The working agent you prompted last, then the one that finished last.</li>
+</ol>
+</details>
+<h3 id="cards">When an agent has something to show</h3>
+<p>Boop can see <em>that</em> an agent works. It can't see what the work means. So agents can hand it more,
+through a small tool: &quot;fixing the overflow, step 2 of 5&quot;, a result, a note about you, or a small
+<strong>show</strong>.</p>
+<p>A show is the best of these. The agent picks one of six scenes and fills in the words, and Boop
+acts it out. The agent says &quot;the cloud bill is halved, $42 to $18&quot;, and Boop rides the falling
+column down.</p>
+<div class="shots">
+<figure><img src="../characters/boop/tests/golden-gel/scene-it_moved-column/1-4.png" width="170" alt="Boop sits on a column that dropped from 42 to 18 dollars"><figcaption><strong>It moved.</strong> A number changed.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/scene-your_pick-signs/1-4.png" width="170" alt="Boop between two signs, quick and tidy"><figcaption><strong>Your pick.</strong> A choice for you.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/scene-stuck-unplugged/1-4.png" width="170" alt="A sad Boop with its plug fallen out"><figcaption><strong>Stuck.</strong> Only you can clear it.</figcaption></figure>
+<figure><img src="../characters/boop/tests/golden-gel/pictures/plan.png" width="170" alt="Boop holds a plan: step 3 of 5, 4 minutes left"><figcaption><strong>A live picture.</strong> The plan so far. Boop makes this one by itself.</figcaption></figure>
+</div>
+<p>The other three scenes are <strong>ready</strong> (something to open), <strong>found it</strong> (the cause of a problem)
+and <strong>one gap</strong> (all done but one thing). A show comes up after the finish and stays for 15
+seconds. Boop keeps its own judgement: an agent may offer it a line to say, and Boop may refuse.</p>
+<details>
+<summary>The six scenes, and the pictures Boop makes itself</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>For</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stuck</td>
+<td>Only you can clear it</td>
+<td>&quot;The site signed me out&quot;</td>
+</tr>
+<tr>
+<td>Your pick</td>
+<td>A choice</td>
+<td>&quot;Two ways to fix the menu&quot;: quick, or tidy</td>
+</tr>
+<tr>
+<td>One gap</td>
+<td>Done, but for one thing</td>
+<td>&quot;Phone view not checked&quot;</td>
+</tr>
+<tr>
+<td>It moved</td>
+<td>A number changed</td>
+<td>&quot;The cloud bill is halved&quot;, $42 to $18</td>
+</tr>
+<tr>
+<td>Ready</td>
+<td>Something to open</td>
+<td>&quot;Your sales page is ready&quot;</td>
+</tr>
+<tr>
+<td>Found it</td>
+<td>The cause</td>
+<td>&quot;One old photo slows it&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Boop's own picture</th>
+<th>When</th>
+<th>Goes after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The plan</td>
+<td>The agent keeps a to-do list</td>
+<td>2 minutes with no change</td>
+</tr>
+<tr>
+<td>The changes</td>
+<td>10 lines or 2 files changed</td>
+<td>30 seconds with no change</td>
+</tr>
+<tr>
+<td>The subagents</td>
+<td>Two or more are out</td>
+<td>They are back</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="mood">How Boop feels</h3>
+<p>Boop has seven moods: calm, happy, focused, proud, cross, sad and lonely. Each starts for a
+reason you could name. A long job is done: happy. You called it stupid: sad. Nobody has touched it
+for a couple of weeks: lonely.</p>
+<p>Good moods fade in half an hour or less. <strong>Low moods have three levels. They wear off slowly, and
+making up is much faster.</strong> Cross, for example, goes from annoyed to grumpy to angry. Poke Boop
+four times in a row and it is properly angry (when it <a href="#you">only plays</a> at the third, it takes
+six). A stroke takes it down one level. &quot;Sorry&quot; takes it down two. If that was not enough, it
+tells you: &quot;You'll need more. Try saying sorry.&quot; And when it is enough, it does not jump back to
+happy. It is calm, and a little dignified about it.</p>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 92" role="img" aria-label="Four pokes in a row make Boop angry. One stroke brings it down a level, to grumpy. Sorry brings it down two, to calm.">
+<rect class="n" x="4" y="24" width="116" height="58" rx="12"/>
+<text class="t" x="62" y="57.5" text-anchor="middle">Calm</text>
+<rect class="a" x="232" y="24" width="126" height="58" rx="12"/>
+<text class="t" x="295" y="49" text-anchor="middle">Angry</text>
+<text class="s" x="295" y="67" text-anchor="middle">very cross</text>
+<rect class="a" x="462" y="24" width="126" height="58" rx="12"/>
+<text class="t" x="525" y="49" text-anchor="middle">Grumpy</text>
+<text class="s" x="525" y="67" text-anchor="middle">cross</text>
+<rect class="b" x="680" y="24" width="116" height="58" rx="12"/>
+<text class="t" x="738" y="49" text-anchor="middle">Calm</text>
+<text class="s" x="738" y="67" text-anchor="middle">not yet happy</text>
+<path class="l" d="M120 53 L232 53"/>
+<path class="h" d="M232 53l-9 -5v10z"/>
+<text class="s" x="176" y="43" text-anchor="middle">four pokes</text>
+<path class="l lb" d="M358 53 L462 53"/>
+<path class="h hb" d="M462 53l-9 -5v10z"/>
+<text class="s" x="410" y="43" text-anchor="middle">a stroke</text>
+<path class="l lb" d="M588 53 L680 53"/>
+<path class="h hb" d="M680 53l-9 -5v10z"/>
+<text class="s" x="634" y="43" text-anchor="middle">&quot;sorry&quot;</text>
+</svg></div>
+<p>A low mood colours everything else. A win while Boop is cross gets a grudging nod, and no
+confetti.</p>
+<details>
+<summary>The seven moods: what starts, soothes and ends each</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Mood</th>
+<th>Starts when</th>
+<th>Ends or eases when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Calm</strong></td>
+<td>Nothing much happens. The resting mood</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Happy</strong></td>
+<td>A long turn is done, a check passes or a push goes out after it failed, you are kind, you come back</td>
+<td>After 30 minutes, to calm</td>
+</tr>
+<tr>
+<td><strong>Focused</strong></td>
+<td>You sound frustrated, or a check fails while it is already a bit cross: it digs in</td>
+<td>3 minutes after the last agent stops</td>
+</tr>
+<tr>
+<td><strong>Proud</strong></td>
+<td>While Boop is not cross: a check passes after it failed twice or more. Or another long win while happy</td>
+<td>After 15 minutes, to happy</td>
+</tr>
+<tr>
+<td><strong>Cross</strong>, three levels</td>
+<td>A check that fails twice, a failed turn, pokes that keep coming, shaking. Failed checks alone never take it past the second level</td>
+<td>One level every 6 minutes. Sorry or a fix takes two levels off. A stroke, kind words, thanks, your good news or any finished turn takes off one</td>
+</tr>
+<tr>
+<td><strong>Sad</strong>, three levels</td>
+<td>Rude words, sad news, a very long turn that fails, an agent that gives up on a red check</td>
+<td>One level every 10 minutes. Sorry takes two levels off. A stroke, kind words, thanks, your good news, a fix or a win of a minute or more takes off one</td>
+</tr>
+<tr>
+<td><strong>Lonely</strong>, three levels</td>
+<td>Boop no longer feels close to you (see <a href="#growth">closeness</a>)</td>
+<td>As closeness grows. Kind words help at once</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>A good mood is a cushion.</strong> While Boop is happy, one failed check gets a put-out face, and the
+mood holds. Two quick pokes get one in any mood, and change nothing: the third makes it cross,
+unless it takes it as play.</li>
+<li><strong>Only what you can see moves it.</strong> News that stays in the row moves no mood: another agent's
+checks and routine finishes. News that takes the stage does.</li>
+<li><strong>It forgives you only what you did.</strong> After pokes, shakes or rude words it may ask for a sorry
+and says &quot;I forgive you&quot;. After a failure it thanks you: &quot;I needed that&quot;.</li>
+<li><strong>Being told to hush hurts nobody.</strong> Boop goes quiet and its mood stays. Only a rude &quot;shut up&quot;
+does.</li>
+</ul>
+<p>The rules are one table in the code, <code>MoodRules</code>.</p>
+</details>
+<details>
+<summary>All the faces: nineteen ordinary ones and the meme faces</summary>
+<p>A Moment can wear a face that differs from the mood.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>When things go well</th>
+<th>When they don't</th>
+<th>In between</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">happy, excited, pleased, proud, amused, affectionate, mischievous</td>
+<td>annoyed, grumpy, angry, sad, wounded, lonely, forlorn</td>
+<td>calm, focused, curious, determined, surprised</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>meme faces</strong> are rare, for comic timing, and never come twice in a row:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Face</th>
+<th>Only when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deadpan</td>
+<td>The second failed check in a row</td>
+</tr>
+<tr>
+<td>Side eye</td>
+<td>An agent's steps keep failing</td>
+</tr>
+<tr>
+<td>Smug</td>
+<td>A fix, a win after failures, or praise for the work. &quot;It knew all along&quot;</td>
+</tr>
+<tr>
+<td>Silent scream</td>
+<td>The third failed check in a row, or a turn that fails after two failed checks</td>
+</tr>
+<tr>
+<td>Faint</td>
+<td>A very long turn fails, or an agent gives up on a red check. Or it plays dead at a run of pokes</td>
+</tr>
+</tbody>
+</table></div>
+<p>A sixth, the squint, is drawn, but nothing uses it yet.</p>
+</details>
+<h3 id="you">What you can do to it</h3>
+<p>You touch Boop as you would touch a pet, and it answers at once, because the board handles touch
+itself and tells the Mac afterwards.</p>
+<p><strong>Poke</strong> it and it says something friendly: &quot;You rang?&quot;, &quot;Hehe&quot;. Keep poking and it gets miffed
+(&quot;Hey!&quot;). At the third quick poke it is <strong>either really cross, or playing</strong>. Playing, it flops,
+grins or huffs at you for show (&quot;Oh, the cheek!&quot;), and it is fine again. Really cross, it glares
+and grumbles, and it stays cross until you make up. How it felt before the pokes decides.</p>
+<p><strong>Tickle</strong> it and it giggles, however long you keep on. <strong>Stroke</strong> it and it leans in, and a cross
+Boop calms down. Rest a finger on its face and it dozes under it. <strong>Pick it up</strong> and it is
+delighted, or wary while it is cross or sad. Shake it and it is dizzy, and you have earned what
+comes next. Tilt it and the gel sloshes. Turn it <strong>face down</strong> and it goes dark and silent until you
+turn it back.</p>
+<p>You can also <strong>talk to it</strong>. Hold the button and speak. Boop turns to you and listens, and it
+answers with a face, a word and a sign. Say &quot;good morning&quot; or &quot;sorry&quot;. Ask &quot;how many agents?&quot; or
+&quot;what's Claude doing?&quot;, and it looks the answer up. Tell it your bad day and it comforts you. Ask
+it to approve something, and it refuses: &quot;that's ur job&quot;.</p>
+<p>Or <strong>type to it</strong>, on the same page of the window. Boop hears typed words as it hears your voice,
+and it needs no microphone for them.</p>
+<p>Your speech becomes text on the Mac itself, and Boop keeps no audio.</p>
+<details>
+<summary>Every gesture</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>You</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">Tap its body</td>
+<td>A poke</td>
+</tr>
+<tr>
+<td class="wrap">Tap its nose</td>
+<td>A boop. A small secret</td>
+</tr>
+<tr>
+<td class="wrap">Wiggle a finger on one spot</td>
+<td>Tickled: it giggles, and never gets cross</td>
+</tr>
+<tr>
+<td class="wrap">Stroke it</td>
+<td>Leans in, and calms. Against the grain, it is ruffled: a playful protest</td>
+</tr>
+<tr>
+<td class="wrap">Rest a finger for a second</td>
+<td>Leans into it, and dozes after 5 seconds</td>
+</tr>
+<tr>
+<td class="wrap">Pick it up, put it down</td>
+<td>A happy lift, a settle</td>
+</tr>
+<tr>
+<td class="wrap">Shake it</td>
+<td>Dizzy. If you keep going, cross, or a mock huff. While a request shows, its body wobbles and the request stays</td>
+</tr>
+<tr>
+<td class="wrap">Thump the desk</td>
+<td>Startled, and no harm done</td>
+</tr>
+<tr>
+<td class="wrap">Turn it face down, and back</td>
+<td>Do not disturb, then peekaboo</td>
+</tr>
+<tr>
+<td class="wrap">Press its button</td>
+<td>Opens the next agent on the Mac: whoever needs you, then whoever finished last. Press again for the one after. With nobody waiting, a poke</td>
+</tr>
+<tr>
+<td class="wrap">Hold its button</td>
+<td>Talk, for up to 30 seconds</td>
+</tr>
+<tr>
+<td class="wrap">Tap a request, a finish, a card or the top line</td>
+<td>That thread opens on the Mac</td>
+</tr>
+<tr>
+<td class="wrap">Hold still on a request</td>
+<td>Puts it off. The agent still waits, and asks once more later</td>
+</tr>
+<tr>
+<td class="wrap">Swipe across the row</td>
+<td>The next agent</td>
+</tr>
+<tr>
+<td class="wrap">Pull up from the row, or tap &quot;+N&quot;</td>
+<td>The list of all agents</td>
+</tr>
+<tr>
+<td class="wrap">Swipe a card down, or tap its ×</td>
+<td>Puts it away</td>
+</tr>
+</tbody>
+</table></div>
+<p>Your mouse is a finger too. Tap, stroke or rest it on the Boop in the Mac's window, and Boop
+answers there and on its board. It counts once.</p>
+<p>Without the Mac, Boop still answers your hand, but it earns nothing and is not remembered.</p>
+</details>
+<details>
+<summary>Cross, or only playing?</summary>
+<p>The first row that fits the third quick poke decides. The rows are in
+<a href="../characters/boop/steering/manners.md"><code>manners.md</code></a>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Before the pokes</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">It already played in the last two hours, and an agent works</td>
+<td>Means it</td>
+</tr>
+<tr>
+<td class="wrap">It was lonely</td>
+<td>Plays</td>
+</tr>
+<tr>
+<td class="wrap">It was cross, sad, tired or tense</td>
+<td>Means it</td>
+</tr>
+<tr>
+<td class="wrap">Three such runs or more in the last four hours</td>
+<td>Means it</td>
+</tr>
+<tr>
+<td class="wrap">You left it in peace for an hour</td>
+<td>Plays</td>
+</tr>
+<tr>
+<td class="wrap">It was playful, happy or proud</td>
+<td>Plays</td>
+</tr>
+<tr>
+<td class="wrap">Anything else</td>
+<td>Means it, unless it wanted company</td>
+</tr>
+</tbody>
+</table></div>
+<p>A fourth poke is always meant: annoyed first, then grumpy, then angry. The same word rests for 8
+seconds, and a sound fills in. The day's first touch gets a hello. While a finish shows, a touch
+moves only the body.</p>
+</details>
+<details>
+<summary>What Boop understands when you talk</summary>
+<p>These are the instant answers. The phrases are in the character's own table,
+<a href="../characters/boop/steering/words.md"><code>words.md</code></a>, so they can change with no code. In Lively, the
+writer then answers in its own words.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>You say something like</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">&quot;what's claude doing?&quot;, &quot;did the tests pass?&quot;, &quot;how's the checkout going?&quot;</td>
+<td>Looks it up. &quot;claude: 3/7 done&quot;, &quot;tests failed&quot;, &quot;checkout: done!&quot;. One word of a thread's name is enough. Of threads that share it, Boop takes the one with the most of your words</td>
+</tr>
+<tr>
+<td class="wrap">&quot;did it work?&quot;, &quot;which one was that?&quot;, &quot;what did I miss?&quot;, &quot;which ones finished?&quot;</td>
+<td>The newest result, or two or three by name, from the last hour. What came while you were away counts from your return</td>
+</tr>
+<tr>
+<td class="wrap">&quot;is it finished?&quot;, &quot;how much longer?&quot; while it works</td>
+<td>How far it is: its to-do list, else its minutes. Never an old check's result</td>
+</tr>
+<tr>
+<td class="wrap">&quot;who needs me?&quot;, &quot;what should I look at?&quot;</td>
+<td>Names what waits, both when two do, else what finished last. While something waits, &quot;what does he want?&quot; and &quot;what do I do?&quot; ask the same</td>
+</tr>
+<tr>
+<td class="wrap">&quot;yes&quot;, &quot;ok&quot;, &quot;approve it&quot; while an agent waits</td>
+<td>Never answers for you. &quot;that's ur job&quot;. With more to it (&quot;ok shh&quot;, &quot;ok thanks&quot;), it answers the rest</td>
+</tr>
+<tr>
+<td class="wrap">&quot;not now&quot;, &quot;in a minute&quot; while an agent waits</td>
+<td>&quot;ok. later&quot;, with no sound</td>
+</tr>
+<tr>
+<td class="wrap">&quot;bye&quot; while an agent waits</td>
+<td>&quot;psst, one waits&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;shh&quot;, &quot;not a word&quot;, or only &quot;stop&quot;</td>
+<td>A whisper, then quiet for 30 minutes. Your next words to it end that. &quot;Calm down&quot; is no order to be quiet: it only nods</td>
+</tr>
+<tr>
+<td class="wrap">&quot;I'm on a call&quot;, &quot;not now&quot;, &quot;don't bother me&quot;</td>
+<td>The same quiet, shown on the sign with no word</td>
+</tr>
+<tr>
+<td class="wrap">&quot;are you mad at me?&quot;</td>
+<td>Answers truthfully</td>
+</tr>
+<tr>
+<td class="wrap">&quot;are you proud of me?&quot;, &quot;is it my fault?&quot;</td>
+<td>Yes, unless it is cross. Never</td>
+</tr>
+<tr>
+<td class="wrap">&quot;sorry&quot;, &quot;just kidding&quot;</td>
+<td>Forgives you. &quot;it's ok &lt;3&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;you're stupid&quot;</td>
+<td>Is hurt</td>
+</tr>
+<tr>
+<td class="wrap">&quot;shut up&quot;</td>
+<td>Is hurt, and goes quiet for 30 minutes</td>
+</tr>
+<tr>
+<td class="wrap">&quot;you little weirdo&quot;, &quot;lol you're so dumb&quot;</td>
+<td>Giggles: a fond tease is fun</td>
+</tr>
+<tr>
+<td class="wrap">&quot;my grandma died&quot;, &quot;bad day&quot;</td>
+<td>Comforts you, and is sad with you. &quot;*hug*&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;I'm tired&quot;, &quot;I'm terrified&quot;</td>
+<td>Comforts you, tells you to go slowly, and keeps its own mood</td>
+</tr>
+<tr>
+<td class="wrap">&quot;ugh, this bug&quot;</td>
+<td>Grumbles along, on your side. &quot;u got this&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;hi&quot;, &quot;how are you?&quot;, &quot;who are you?&quot;</td>
+<td>&quot;hi hi!&quot;, &quot;good, u?&quot;, &quot;i'm boop!&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;bye&quot;, &quot;good night&quot;</td>
+<td>Says bye</td>
+</tr>
+<tr>
+<td class="wrap">&quot;thanks&quot;, &quot;good job&quot;, &quot;love you&quot;</td>
+<td>&quot;anytime!&quot;, &quot;i know ;)&quot;, &quot;love u too&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;we did it&quot;, &quot;phew&quot;, &quot;wish me luck&quot;</td>
+<td>Cheers. &quot;you got this!&quot; While it is cross or sad: &quot;ok, nice&quot;. It lifts Boop a level, but only a sorry gets &quot;I forgive you&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;what do you eat?&quot;, &quot;how old are you?&quot;</td>
+<td>Its own small answer. &quot;ur bugs. yum&quot;, &quot;old as goo&quot;</td>
+</tr>
+<tr>
+<td class="wrap">&quot;dance&quot;, &quot;roll over&quot;</td>
+<td>&quot;make me&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Any other question</td>
+<td>A shrug. &quot;beats me&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Anything else you tell it</td>
+<td>A nod. &quot;mm-hm&quot;</td>
+</tr>
+<tr>
+<td class="wrap">A word or two that make no sense</td>
+<td>&quot;huh?&quot;</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="with-you">It keeps you company</h3>
+<p>Boop also goes along with <em>you</em>. When you type, it types, at your speed. When you scroll, it
+looks where you scroll. When music plays, it jams with its eyes shut. When you dictate, it leans
+in with a hand at its ear, and when your camera is on for a call, it keeps still and silent.</p>
+<p>This rides on top of whatever else it does. So Boop may sit at an agent's desk, type at your
+speed, and still look cross.</p>
+<p>Boop can tell <em>that</em> you type or that music plays. It can't tell what.</p>
+<h3 id="own">What it does on its own</h3>
+<p>When little is happening, Boop does small things of its own accord. Mostly these are silent
+<strong>whims</strong>: a hop, a yawn, a look round the room, a slow melt into a puddle. They come at least
+fifteen minutes apart, so it stays alive without going off all the time.</p>
+<p>Now and then it holds up something it remembers about you, reminds you of an agent that finished a
+while ago, or shows a small thought of its own (&quot;do fish nap?&quot;). These signs come more than an hour
+apart and eight a day at most, so a long quiet day has some left for the evening.</p>
+<p>Left alone for hours, it keeps itself busy. It tries for you only once in two hours: a peek, a
+hopeful look, a small &quot;psst. nothing&quot;. A day at the Mac with no agent goes the same way, only
+quieter. On a call it brings up nothing, and nothing plays to a locked Mac.</p>
+<h4 id="noticings">It notices your day</h4>
+<p>Sometimes Boop remarks on what goes on around you.</p>
+<blockquote class="eg">
+<p><strong>Example.</strong> You have worked in your editor for an hour. Boop stretches and holds up &quot;an hour
+straight. break with me?&quot; You take a real break, and when you come back it says &quot;better? welcome
+back&quot;. Then it starts to rain: &quot;hear that? rain&quot;.</p>
+</blockquote>
+<p>We call these <strong>noticings</strong>. Other remarks come when messages pile up (&quot;they're all writing at
+once&quot;), when you go back to a social app for the third time in an hour (&quot;scrolling again, huh&quot;),
+or when a game is still running after ten at night.</p>
+<p>A creature that comments on everything is a pest, so remarks are few and well apart. Boop stays
+silent on a call, while you speak, and while an agent needs you. It only remarks on news. If you
+start it in the rain, it will not announce the rain.</p>
+<p>It notes only that something social, or a game, is in front. It can't see inside your browser at
+all. Every remark is in <a href="#day-in">the list</a>.</p>
+<h4 id="alerts">It can tell you of a meeting or mail</h4>
+<p>Boop also tells you when something in your calendar, reminders or Apple Mail is due. On the board
+it gives a hop and holds up a sign: &quot;meeting in 5 min. ready?&quot; or &quot;psst. new mail&quot;. It says what
+kind of thing it is, and never a title or a sender, because other people can see your desk.</p>
+<p>With no board, a small card under the menu-bar icon says it, with its title. Setup turns the three
+on and macOS asks you about each. We have not yet tried the board's sign with a real calendar.
+<a href="#alerts-in">The list</a> has every alert.</p>
+<h3 id="speaks">When it speaks, and whose words</h3>
+<p>Boop's face reacts to nearly everything. Its <em>words</em> are rare, and that is on purpose. Most of
+what agents do gets a look and nothing more.</p>
+<h4 id="speaking-head">Is this worth words?</h4>
+<p>Right after a sentence, Boop is <strong>talked out</strong>, and that wears off over the next minutes. Big things
+always get through: your own words to it, a very long turn, a fix, a third failure in a row. A
+small thing has to wait for a longer silence.</p>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 190" role="img" aria-label="A moment is silent on a call. If it is of the always kind, it speaks. Otherwise it speaks only when its worth beats how talked out Boop is.">
+<rect class="b" x="4" y="20" width="120" height="64" rx="12"/>
+<text class="t" x="64" y="48" text-anchor="middle">A moment</text>
+<text class="s" x="64" y="66" text-anchor="middle">of some kind</text>
+<rect class="n" x="176" y="20" width="180" height="64" rx="12"/>
+<text class="t" x="266" y="48" text-anchor="middle">Must it be quiet?</text>
+<text class="s" x="266" y="66" text-anchor="middle">a call, a hush, a request</text>
+<rect class="n" x="408" y="20" width="170" height="64" rx="12"/>
+<text class="t" x="493" y="48" text-anchor="middle">Is it a big one?</text>
+<text class="s" x="493" y="66" text-anchor="middle">a long turn, a fix…</text>
+<rect class="n" x="630" y="20" width="166" height="64" rx="12"/>
+<text class="t" x="713" y="48" text-anchor="middle">Is it worth it now?</text>
+<text class="s" x="713" y="66" text-anchor="middle">or is it talked out?</text>
+<path class="l" d="M124 52 L176 52"/>
+<path class="h" d="M176 52l-9 -5v10z"/>
+<path class="l" d="M356 52 L408 52"/>
+<path class="h" d="M408 52l-9 -5v10z"/>
+<path class="l" d="M578 52 L630 52"/>
+<path class="h" d="M630 52l-9 -5v10z"/>
+<text class="s" x="382" y="42" text-anchor="middle">no</text>
+<text class="s" x="604" y="42" text-anchor="middle">no</text>
+<rect class="n" x="206" y="136" width="120" height="44" rx="12"/>
+<text class="t" x="266" y="162.5" text-anchor="middle">Silent</text>
+<rect class="b" x="433" y="136" width="120" height="44" rx="12"/>
+<text class="t" x="493" y="162.5" text-anchor="middle">Speaks</text>
+<rect class="n" x="640" y="136" width="146" height="44" rx="12"/>
+<text class="t" x="713" y="162.5" text-anchor="middle">Speaks, or not</text>
+<path class="l" d="M266 84 L266 136"/>
+<path class="h" d="M266 136l-5 -9h10z"/>
+<text class="s" x="274" y="114">yes</text>
+<path class="l" d="M493 84 L493 136"/>
+<path class="h" d="M493 136l-5 -9h10z"/>
+<text class="s" x="501" y="114">yes</text>
+<path class="l" d="M713 84 L713 136"/>
+<path class="h" d="M713 136l-5 -9h10z"/>
+</svg></div>
+<h4 id="whose-words">Its own words, or recorded ones</h4>
+<p>Boop has two settings for words. <strong>Lively</strong> is the one we want you to use, and setup picks it if you
+have Claude Code or Codex. <strong>Standard</strong> is for when you have neither, or want Boop to use none of your
+plan. You can switch at any time.</p>
+<p><strong>Lively</strong> is Boop with an AI behind it. It uses the Claude Code or Codex you already have, and that
+LLM writes what Boop says: what it thinks of a turn, its jokes, its answers to you. The line is
+new each time, in character, and about what just happened. The face and the move come at once from
+rules on your Mac, which also hold the mood and say when Boop must keep quiet. The words follow a few
+seconds later. If your agent tool doesn't answer, a recording fills in.
+When you said something to it, no recording does, as that would pass for an answer: Boop asks your
+tool once more, and then shows &quot;lost my train of thought. ask me again?&quot;.</p>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 184" role="img" aria-label="The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.">
+<rect class="b" x="4" y="56" width="170" height="72" rx="12"/>
+<text class="t" x="18" y="79.5">The rules</text>
+<text class="s" x="18" y="97.5">the face, at once;</text>
+<text class="s" x="18" y="114.5">whether to speak</text>
+<rect class="n" x="244" y="56" width="216" height="72" rx="12"/>
+<text class="t" x="258" y="79.5">The writer</text>
+<text class="s" x="258" y="97.5">&quot;claude shipped the yearly</text>
+<text class="s" x="258" y="114.5">toggle. finally! up top!&quot;</text>
+<rect class="n" x="540" y="8" width="256" height="72" rx="12"/>
+<text class="t" x="554" y="31.5">No key: a recording that fits</text>
+<text class="s" x="554" y="49.5">You hear &quot;High five! Done&quot;,</text>
+<text class="s" x="554" y="66.5">and read its own words</text>
+<rect class="n" x="540" y="104" width="256" height="72" rx="12"/>
+<text class="t" x="554" y="136">With a key: a made voice</text>
+<text class="s" x="554" y="154">You hear the whole line</text>
+<path class="l" d="M174 92 L244 92"/>
+<path class="h" d="M244 92l-9 -5v10z"/>
+<text class="s" x="209" y="82" text-anchor="middle">wakes</text>
+<path class="l" d="M460 84 L500 84 L500 44 L540 44"/>
+<path class="h" d="M540 44l-9 -5v10z"/>
+<path class="l" d="M460 100 L500 100 L500 140 L540 140"/>
+<path class="h" d="M540 140l-9 -5v10z"/>
+</svg></div>
+<p>In Lively the sign shows the writer's own words, and you hear a recording that means the same. If
+none does, you hear a little sound that suits the face, never words that say something else. If
+you add an ElevenLabs key, a made voice speaks the exact sentence instead. Lively uses your own
+Claude or Codex plan. We have not yet measured how much.</p>
+<p>What does it find to say in a quiet moment? What an agent finished and you haven't gone back to, or
+a silly thought of its own. When an agent fails again and again, the tease is for the agent, and you
+get it easy.</p>
+<details>
+<summary>What Lively's lines hold to</summary>
+<ul>
+<li><strong>The sign keeps the point.</strong> A line too long for it is never cut in the middle. The last
+sentences that fit and stand alone stay, as the joke comes last: &quot;dark mode SHIPPED. invoice PDF
+still white-on-white&quot; shows &quot;invoice PDF still white-on-white&quot;. If none can stand alone, a
+recording says it with no sign.</li>
+<li><strong>The recording is true too.</strong> The writer picks it from a few that are true right then. One that
+thanks you, laughs or pities you plays only when your words did, or its face laughs. One you
+just heard rests.</li>
+<li><strong>The day's first hello is about one thing:</strong> a big day you spoke of, what an agent finished
+while you were away, or the last thing you said or worked on. With none of these, it tells of
+something small it did alone.</li>
+<li><strong>No two alike.</strong> Each line opens another way than the last few, and jokes about something else.
+That it is quiet is no news.</li>
+<li><strong>Never late.</strong> A line about something that is over by the time it is written, such as a thread
+you closed or an agent you answered, is dropped.</li>
+</ul>
+</details>
+<p><strong>Standard</strong> needs nothing. Boop speaks with recordings, thousands of them, in one consistent
+little voice. Each recording carries a label that says what must be true for it to play. So Boop
+can't say &quot;the tests pass&quot; when they don't.</p>
+<details>
+<summary>How soon each kind of moment may speak (Lively)</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Which moments</th>
+<th>After Boop's last sentence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Always, you</td>
+<td>Your words. A prompt that sounds fed up, or that names Boop. The day's first hello. You, back after days</td>
+<td>At once</td>
+</tr>
+<tr>
+<td>Always, the work</td>
+<td>A turn of 10 minutes or more. One of 5 minutes or more that only partly works. A hard win of 5 minutes or more. A third failure in a row. A fix after two failures or more. A push, once in half an hour. An agent that gives up on a red check</td>
+<td>At once</td>
+</tr>
+<tr>
+<td>Cheer</td>
+<td>A win that is medium or bigger</td>
+<td>About 2 minutes</td>
+</tr>
+<tr>
+<td>Company</td>
+<td>A line about the work while an agent works, only with an ElevenLabs key</td>
+<td>8 to 12 minutes after the last one, none in a turn's first 5</td>
+</tr>
+<tr>
+<td>Musing</td>
+<td>A quiet moment</td>
+<td>About 12 minutes</td>
+</tr>
+<tr>
+<td>Routine</td>
+<td>A small finish, a first or second failure, a fix after one failure, a short break</td>
+<td>About 30 minutes</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td>Your hand</td>
+<td>3 seconds after its last sound</td>
+</tr>
+<tr>
+<td>Never</td>
+<td>Tool calls, progress, plain prompts</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>In Standard, simpler rules do the same job: a win, a failure, a fix and your return may get a
+recorded word, and a routine one gets a full sentence at most every 30 minutes. A small win
+between them gets one word now and then, at most every 10 minutes, and fewer as the day fills up.</p>
+</details>
+<details>
+<summary>Everything that keeps Boop quiet</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">&quot;Shh&quot;, or <strong>Hush</strong> on the Mac</td>
+<td>30 minutes with no voice. It still shows who needs you</td>
+</tr>
+<tr>
+<td class="wrap">Volume 0</td>
+<td>No sound. The words still go on the sign</td>
+</tr>
+<tr>
+<td class="wrap">Face down</td>
+<td>Dark and silent. A request still lights the screen</td>
+</tr>
+<tr>
+<td class="wrap">A call, or you dictating</td>
+<td>Silent</td>
+</tr>
+<tr>
+<td class="wrap">The Mac is locked</td>
+<td>Whatever the agents do is shown and not spoken, in Lively too. A request still calls out</td>
+</tr>
+<tr>
+<td class="wrap">An agent needs you</td>
+<td>Other words wait. Talk to Boop and it still answers, on the sign under the request</td>
+</tr>
+<tr>
+<td class="wrap">Another agent's routine finish</td>
+<td>A nod, no words. A chat reply, nothing</td>
+</tr>
+<tr>
+<td class="wrap">You just had a spoken thank-you</td>
+<td>The next answers get the nod, for ten minutes</td>
+</tr>
+<tr>
+<td class="wrap">Dozing, or low spirits in a quiet moment</td>
+<td>No musings</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="souls">Seven personalities</h3>
+<p>In Lively you also choose <em>who</em> Boop is. We call a personality a <strong>soul</strong>. It is the system
+prompt for Boop's words, one readable text file: who this Boop is, how it sounds, where it stops, and a dozen worked examples.
+Here is the same moment in all seven. A 27-minute turn just finished after two failed builds,
+because the search index could not handle dates.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Soul</th>
+<th>Who it is</th>
+<th>It says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Classic</strong></td>
+<td>Cheeky, fond and a little smug</td>
+<td>&quot;search hated DATES? and claude still fixed it. knew it all along&quot;</td>
+</tr>
+<tr>
+<td><strong>Softie</strong></td>
+<td>Sweet, quick to forgive, a little shy</td>
+<td>&quot;search works again! the index was just scared of dates, poor thing&quot;</td>
+</tr>
+<tr>
+<td><strong>Grump</strong></td>
+<td>Huffs at everything, melts when you stroke it</td>
+<td>&quot;search works again. fine. don't tell claude i said good job&quot;</td>
+</tr>
+<tr>
+<td><strong>Hype Man</strong></td>
+<td>Your loudest fan</td>
+<td>&quot;two red builds and claude STILL fixed search?! LET'S GOOO&quot;</td>
+</tr>
+<tr>
+<td><strong>Drill Sergeant</strong></td>
+<td>Barks orders, secretly proud of you</td>
+<td>&quot;two failed inspections, then claude took the hill. OUTSTANDING&quot;</td>
+</tr>
+<tr>
+<td><strong>Smart Mouth</strong></td>
+<td>Blunt, sarcastic, keeps it clean</td>
+<td>&quot;defeated by dates, twice. but search works now. told you&quot;</td>
+</tr>
+<tr>
+<td><strong>Menace</strong></td>
+<td>Swears like a sailor, loves you though</td>
+<td>&quot;the index hated DATES? holy shit. claude fixed it though. HELL yes&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>A soul changes the words. The moods and the rules stay the same, though Softie, Grump and Smart
+Mouth also lean a little toward faces of their own. Every soul drops the
+act for sad news, and none is ever cruel about who someone is.</p>
+<p>In every soul Boop is a pet and not an assistant. Ask it for a cover letter and it says: &quot;me? i'm
+a blob of gel. i don't even have hands. ask claude&quot;.</p>
+<p>Standard is always Classic. To add a soul, add one file to
+<a href="../characters/boop/steering/souls"><code>steering/souls/</code></a>.</p>
+<h3 id="growth">Growing together</h3>
+<p><strong>XP</strong> is the one number people see. Good work earns it, and so does time with Boop. We use it at
+three sizes. Today's XP fills a <strong>ring</strong>, which is full at 100. <strong>Days in a row</strong> counts full
+rings, and forgives two missed days, so that a weekend breaks nothing. Every 500 XP is a
+<strong>level</strong>. A level never drops, and it locks nothing away.</p>
+<p>Beside that runs something you never see as a number: <strong>closeness</strong>. It grows when you touch Boop,
+talk to it or answer its invites, and it fades slowly when you don't. When it is high, work earns
+up to twice the XP. When it is low, Boop is lonely. One visit a day is enough to keep it content.
+The Mac says it in words, from &quot;adores you&quot; to &quot;further away than before&quot;, with
+what it adds to your XP beside it.</p>
+<details>
+<summary>What earns XP</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>What happens</th>
+<th>XP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">A work turn finishes</td>
+<td>5</td>
+</tr>
+<tr>
+<td class="wrap">Tests or a build pass after they failed</td>
+<td>5</td>
+</tr>
+<tr>
+<td class="wrap">A push goes through</td>
+<td>10</td>
+</tr>
+<tr>
+<td class="wrap">Time with Boop: a kind touch, an answered invite, your words</td>
+<td>3 each, at most 30 a day</td>
+</tr>
+</tbody>
+</table></div>
+<p>Closeness multiplies the first three by up to two. A day counts up to 1,000 XP and starts at 5 in
+the morning.</p>
+</details>
+<p><strong>The world</strong> is optional. If you let your Boop join, it appears on a globe with other people's
+Boops. You see roughly where each one is, what it is busy with, and how it does in today's list
+and the weekly league. You can send one a wave, a heart, a boop or a cheer, and theirs reacts.
+Nobody sees your name, your projects or your words.</p>
+<h3 id="memory-feel">It remembers you</h3>
+<p>During the day Boop collects small notes. While it sleeps, it <strong>dreams</strong>. This is memory consolidation: it goes through the day
+and rewrites its long-term memory, a short page about you, in three parts: <em>You</em>, <em>Your work</em>, and <em>You and Boop</em>. In
+the morning it knows you a little better. It tells you a line of the dream at the day's first
+hello.</p>
+<blockquote class="eg">
+<p><strong>Example.</strong> An agent leaves the note &quot;You are shipping the landing page on Friday&quot;. That night
+the dream files it under your work. On Thursday, in a quiet moment, Boop may bring it up.</p>
+</blockquote>
+<p>The page is yours. Open <strong>What Boop knows</strong> on the Mac to read every note, pin one, or throw one
+away. If you ask Boop to forget everything, the notes about you and your work go.</p>
+<p>Your coding agents read it too. When a session starts, Claude or Codex gets a short brief about
+Boop, with these notes in it, so they can use what Boop has learned.</p>
+<p>Boop also learns your usual: how long your turns run, when you start, when you stop. That is where
+remarks like &quot;that was fast&quot; and &quot;you're early&quot; come from.</p>
+</section>
+<section>
+<h2 id="ui"><span class="part-no">3</span> What you see</h2>
+<p>Boop appears in two places: on its own little screen, and on your Mac. Both follow one idea. <strong>The
+black glass belongs to Boop, and anything lit up on it is meant for you.</strong></p>
+<h3 id="ui-screen">Boop's own screen</h3>
+<p>The screen is about the size of a large watch face, held sideways, and you read it from your chair.
+So it shows few things, and each has a fixed place and one job.</p>
+<img src="design/media/map-base.svg" width="560" alt="The layout: the top line, Boop in the middle, the monitor and keys at its desk, and the row of small Boops along the bottom">
+<p>The <strong>top line</strong> says who is in front and what they are doing, in words that make sense to
+someone who is not watching the terminal: &quot;running the tests&quot;, &quot;editing Nav.tsx +12&quot;. <strong>Boop</strong> is
+in the middle, big. Its little <strong>monitor</strong> shows the kind of work and turns red for a failure.
+The <strong>row</strong> holds everyone else.</p>
+<p>Things that matter for a moment borrow space and give it back. A finish holds up a <strong>sign</strong> in
+Boop's hands, over the row. A live plan puts its step over Boop's head and its bars under the
+desk. A show takes the whole stage. Only one large thing is up at a time.</p>
+<details>
+<summary>What wins the space, top first</summary>
+<ol>
+<li>You talking to Boop</li>
+<li>An agent that needs you</li>
+<li>A show</li>
+<li>A finish's sign</li>
+<li>News from another agent</li>
+<li>An agent you picked</li>
+<li>A live picture: a plan, changed files, subagents</li>
+<li>Plain work</li>
+</ol>
+<p>Exact positions, sizes and times are in the <a href="design/screen-guide.md">screen guide</a>, which the firmware is
+built against.</p>
+</details>
+<h3 id="mac">On your Mac</h3>
+<p>The Mac app has no Dock icon and sends no notifications. It shows itself in three places, from
+quiet to detailed.</p>
+<p><strong>In the menu bar</strong> there is a tiny flat face. Its eyes are open while Boop is awake and shut
+while it sleeps.</p>
+<p><strong>At the side of the screen</strong> there is the <strong>sidebar</strong>: a slim black bar with one small Boop for
+each agent, each on its own light, with a short name under it that says which thread it is. Point
+at the bar and it opens, with every full name and what each agent is doing. When an agent needs
+you, its light and its name turn amber, the others dim, and a bubble says what it wants: &quot;Wants to
+run the tests&quot;, with <strong>Open</strong> and <strong>Not now</strong>. When one finishes, it says so for a few seconds and
+keeps a small green tick until you look. If you prefer less, turn <strong>Sidebar</strong> off in
+Settings. The menu-bar face then says the same news in a few words beside it.</p>
+<div class="shots wide">
+<figure><img src="media/stack-open.png" width="260" alt="The sidebar opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"><figcaption><strong>You point at it.</strong> Every full name, and what each is doing.</figcaption></figure>
+<figure><img src="media/stack-asks.png" width="260" alt="The sidebar at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"><figcaption><strong>An agent needs you.</strong> The others dim until you answer.</figcaption></figure>
+<figure><img src="media/stack-done.png" width="260" alt="The sidebar with a bubble that says Landing page is done, all 24 tests passed"><figcaption><strong>An agent is done.</strong> It says so, then goes quiet.</figcaption></figure>
+</div>
+<p><strong>The window</strong> opens when you click the face. A live Boop sits at the top, in front of its own
+colour. Under it is a page with three tabs: Now, your Boop by its name, and World. The whole window
+follows the colour you pick for Boop, so a berry one has a berry window. While an agent needs you,
+the top turns amber and says who.</p>
+<div class="shots">
+<figure><img src="media/popover-now.png" width="170" alt="The Now tab: Boop over a list of agents, two of them amber and asking, two at work or resting"><figcaption><strong>Now.</strong> Every agent and what it does, with the ones that need you on top, on solid amber from edge to edge. Each one at work sits at its desk and does that job; the ones that rest share a line. This Boop's owner calls it Mochi.</figcaption></figure>
+<figure><img src="media/popover-boop.png" width="170" alt="Mochi's own tab: level 7, 102 XP today, a ring for each of the last seven days, its medals and Close to you"><figcaption><strong>Your Boop.</strong> Its level, today's XP, the last seven days, its medals, and how close it feels.</figcaption></figure>
+<figure><img src="media/popover-world.png" width="170" alt="The World tab: a globe, and a league with each one's own coloured Boop"><figcaption><strong>World.</strong> Other people's Boops in their own colours, today's list and the weekly league.</figcaption></figure>
+</div>
+<p>The one strong button in the window is <strong>Open</strong>, because the useful thing Boop can do is take you
+to the agent.</p>
+<p>You can also talk or type to Boop from here, hush it for half an hour, or read what it knows about
+you.</p>
+<div class="shots">
+<figure><img src="media/popover-talk.png" width="170" alt="Talk: Boop listens, a blue sound wave, and the words so far: Is the login page"><figcaption><strong>Talk.</strong> Your words appear as you say them. Or type them: the first letter turns the mic off.</figcaption></figure>
+<figure><img src="media/popover-knows.png" width="170" alt="What Mochi knows: short notes under You, Your work, You and Mochi, with a pin and a bin beside each"><figcaption><strong>What it knows.</strong> Read every note, pin one, or delete it.</figcaption></figure>
+</div>
+<details>
+<summary>What each small Boop, and each line in the window, can say</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>An agent that</th>
+<th>In the window</th>
+<th>On the sidebar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Needs you</td>
+<td>&quot;Wants to run the tests&quot;, &quot;Has a question&quot;, &quot;Has a plan to read&quot;, in amber</td>
+<td>Amber light, amber name, a bubble</td>
+</tr>
+<tr>
+<td>Works</td>
+<td>Its current step, or &quot;Working for 12 minutes&quot;. At its desk, on its own light: running, typing, looking or waiting, as the board shows it</td>
+<td>Awake on its own light. Point at the bar for its current step</td>
+</tr>
+<tr>
+<td>Just finished</td>
+<td>What it said: its own words for the result, else the first line of its reply. &quot;Done&quot; with neither</td>
+<td>&quot;… is done&quot; and the same words, then a green tick</td>
+</tr>
+<tr>
+<td>Can't use its account</td>
+<td>&quot;Claude can't get in&quot;, &quot;Its account needs a look&quot;, in amber, on one agent for all of them</td>
+<td>As one that needs you</td>
+</tr>
+<tr>
+<td>Failed or stopped</td>
+<td>&quot;Stopped&quot;, &quot;You stopped it&quot;, &quot;Hit its limit&quot;</td>
+<td>A bubble, then the same tick</td>
+</tr>
+<tr>
+<td>Rests</td>
+<td>&quot;Resting for 2 hours&quot;. While another works, two or more share a line with only their names; click it for each</td>
+<td>Asleep</td>
+</tr>
+</tbody>
+</table></div>
+<p>An agent low on its limit gets two lines: &quot;Claude has 8% left&quot; over &quot;Back Saturday night&quot;, or
+&quot;Codex has 25% left&quot; over &quot;Out Saturday at this pace&quot;. They show once beside the sidebar, for 8
+seconds, and stay under the agents in the window until the limit starts over.</p>
+<p><strong>Who Boop follows.</strong> With two agents or more, the front agent stands on a soft shade of its own
+light, in the window and on the sidebar, and the window's header names it: &quot;With Checkout&quot;. Click
+another agent and Boop follows that one, on the board too. When all of them rest, none is marked.</p>
+<p>The sidebar has six places. With more agents than that, five have one and &quot;+N&quot; lists the rest. Who
+has a place goes by need: who needs you, who works, who just finished, then who rests. Where it
+stands doesn't change: when Billing starts to work under &quot;+2&quot;, it takes the place of the agent that
+has rested longest, and no other moves. An agent keeps its place for a minute after its turn ends, and
+the front agent always has one.
+&quot;+N&quot; has a small light while one under it works, and is amber when one needs you. The short name is the agent's own when
+it gives one, else a word or two of its thread's name: &quot;Cut Boop's delay before it speaks&quot; is
+&quot;Delay&quot;. Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when
+every agent rests and you have seen each finish. In a full-screen app it hides, and one that needs
+you peeks in.</p>
+</details>
+<details>
+<summary>What the menu bar can say (with the sidebar off)</summary>
+<p>One thing at a time, the first that applies:</p>
+<ol>
+<li>&quot;Landing page needs you&quot;, &quot;has a question&quot;, &quot;has a plan&quot;, &quot;Claude can't get in&quot;, or &quot;3 need you&quot;</li>
+<li>A sound wave while you talk, then &quot;Thinking&quot;</li>
+<li>&quot;Landing page is done&quot; or &quot;hit its limit&quot;, for 5 seconds; &quot;stopped&quot; stays until you look</li>
+<li>&quot;Claude has 8% left&quot;, once, for 8 seconds</li>
+<li>The name of the one agent at work, with a dot for each step of its plan</li>
+</ol>
+<p>A right-click has Talk, Hush, the choice between sidebar and menu bar, Settings and Quit.</p>
+</details>
+<details>
+<summary>Every setting</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it does</th>
+<th>At first</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Lively</strong></td>
+<td>Boop writes its own words, with the personality you pick. Once on, it moves under <strong>More</strong>, and that row says &quot;Lively is on&quot;</td>
+<td>On, if you have Claude Code or Codex</td>
+</tr>
+<tr>
+<td><strong>Where Boop lives</strong></td>
+<td><strong>This Mac</strong>: up in the menu bar, and it speaks from the Mac. <strong>My gadget</strong>: the board on your desk. Only the one you pick speaks</td>
+<td>This Mac</td>
+</tr>
+<tr>
+<td><strong>My gadget</strong></td>
+<td>Its page, there while Boop lives on it: reconnect, update or unpair the board, and <strong>where Boop sits</strong>, so it can look toward your screen and follow your pointer. Back on this Mac, the board stays paired</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Sidebar</strong></td>
+<td>Your agents at the side of the screen. It is the same wherever Boop lives</td>
+<td>On</td>
+</tr>
+<tr>
+<td><strong>Agents</strong></td>
+<td>Connect, repair or disconnect Claude Code and Codex. <strong>Codex approvals</strong></td>
+<td>Codex approvals are off</td>
+</tr>
+<tr>
+<td><strong>Volume</strong></td>
+<td>0 to 10, wherever Boop speaks: the board, or the Mac without one. The Mac's own volume counts there too. At 0 Boop is silent, and its sign still shows its words</td>
+<td>6</td>
+</tr>
+<tr>
+<td><strong>Name and colour</strong></td>
+<td>Rename it, once a week (as often as you like in setup). Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl</td>
+<td>Mochi, and blue</td>
+</tr>
+<tr>
+<td><strong>What Boop knows</strong></td>
+<td>Its notes about you, <strong>Learns at night</strong>, your city for the weather</td>
+<td>Learns at night is on</td>
+</tr>
+<tr>
+<td><strong>Mail and calendar</strong></td>
+<td>Which calendars, reminders and mail Boop tells you of</td>
+<td>All, once macOS lets it</td>
+</tr>
+<tr>
+<td><strong>More → In the world</strong></td>
+<td>Join or leave</td>
+<td>On after setup</td>
+</tr>
+<tr>
+<td><strong>More → Voice key</strong></td>
+<td>Your ElevenLabs key, kept in the Keychain. Lively only</td>
+<td>None</td>
+</tr>
+<tr>
+<td><strong>More → Open at login</strong></td>
+<td></td>
+<td>On after setup</td>
+</tr>
+<tr>
+<td><strong>More → Report a bug</strong></td>
+<td>Makes a file you can read, then opens an email. You send it, or you don't</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>More → Uninstall</strong></td>
+<td>Takes the hooks out and quits. Boop's memory stays unless you delete it</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>One more place to live is built and hidden for now: <strong>On screen</strong>, a whole board in a small
+window. Debug mode shows it.</p>
+</details>
+<details>
+<summary>Keyboard shortcuts, in the window</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Keys</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>⌘1, ⌘2, ⌘3</td>
+<td>Now, Boop, World</td>
+</tr>
+<tr>
+<td>⌘,</td>
+<td>Settings</td>
+</tr>
+<tr>
+<td>⇧⌘M</td>
+<td>What Boop knows</td>
+</tr>
+<tr>
+<td>⌘B</td>
+<td>Report a bug, from the main page</td>
+</tr>
+<tr>
+<td>⌘[ or Esc</td>
+<td>Back</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="setup">Meeting Boop for the first time</h3>
+<p>Setup is six short steps, and everything is already on. You can press Next all the way to the
+end. If you don't want something, you turn it off. Things that belong together share one row, with
+&quot;Choose&quot; for the parts.</p>
+<p>macOS asks its own questions one after the other, when you press Next on step 5. A &quot;no&quot; is fine:
+that row says so and offers its place in System Settings, and Next goes on. Nothing goes to the
+world before &quot;Let's go!&quot;. Then the window shrinks into the menu bar, and the new face there blinks
+twice.</p>
+<div class="shots wide">
+<figure><img src="media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm Mochi, over a name and eight colours"><figcaption><strong>Step 1.</strong> Hello.</figcaption></figure>
+<figure><img src="media/setup-manner.png" width="260" alt="Lively and Standard side by side, with a line each one says, and seven personalities under Lively"><figcaption><strong>Step 2.</strong> Lively or Standard.</figcaption></figure>
+<figure><img src="media/setup-home.png" width="260" alt="Two pictures to pick from: This Mac, with Boop in the menu bar, and My gadget, a board on a desk"><figcaption><strong>Step 3.</strong> Where it lives.</figcaption></figure>
+<figure><img src="media/setup-sidebar.png" width="260" alt="Meet the sidebar: a picture of it saying Checkout needs you, three lines on what it does, and a switch"><figcaption><strong>Step 4.</strong> The sidebar.</figcaption></figure>
+<figure><img src="media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"><figcaption><strong>Step 5.</strong> What it does.</figcaption></figure>
+</div>
+<details>
+<summary>The six steps</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>If you change it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Hi! I'm Mochi.</td>
+<td>A name and a colour, both filled in</td>
+<td>Type another, or pick another</td>
+</tr>
+<tr>
+<td>2. How should I be?</td>
+<td>Lively, with the Classic personality. It says it uses a tiny bit of your plan</td>
+<td>Another personality, or Standard. With no Claude Code or Codex it is Standard, and says what Lively needs</td>
+</tr>
+<tr>
+<td>3. Where should I live?</td>
+<td>This Mac</td>
+<td>My gadget. Next then looks for the board, and only then asks for Bluetooth. If it finds none, Boop stays on this Mac</td>
+</tr>
+<tr>
+<td>4. Meet the sidebar</td>
+<td>It plays what the sidebar does: who is working, who needs you, who is done</td>
+<td>Turn it off, and the menu bar tells you</td>
+</tr>
+<tr>
+<td>5. This is what I do</td>
+<td>Watch your agents, help with your day (meetings, reminders, new mail) and talk with you</td>
+<td>Turn a row off, or &quot;Choose&quot; to turn off a part</td>
+</tr>
+<tr>
+<td>6. Mochi is all set!</td>
+<td>What is on, what is off with &quot;Turn on&quot;, the world, and opening at login</td>
+<td>Turn either off</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="ui-ideas">The ideas behind the look</h3>
+<p>If you add anything to a screen, these are the ideas to hold it against.</p>
+<ul>
+<li><strong>Size follows who it is for.</strong> Something you can ignore changes in place, quietly. Something
+for you may take space, as much as it deserves.</li>
+<li><strong>Light means it is for you.</strong> A request glows, and so does a show. The monitor does not. The
+one exception is the soft light on the ground under each Boop, which says whose it is.</li>
+<li><strong>Each colour has one meaning.</strong> Amber is &quot;needs you&quot;. Green, clay red and orange are good,
+bad and not checked. Gold is a celebration. The other lights each belong to one agent.</li>
+<li><strong>Shape says who is talking.</strong> Round things are Boop's. An agent's own card sits open on the
+black, with its name in the agent's colour. Only the monitor is square.</li>
+<li><strong>Say each thing once.</strong> The monitor shows the kind of work, the top line shows this step, and
+the plan shows the progress. No two places repeat each other.</li>
+<li><strong>Energy, no costumes.</strong> A tired Boop has heavy eyelids. It does not need a nightcap.</li>
+<li><strong>Never a cut.</strong> Every change is a fade, a spring or a short move, because a creature does not
+jump from one pose to another.</li>
+</ul>
+<p>A small detail earns its place only if it tells you something you would not know otherwise, it
+lives in the place that owns that kind of thing, and you can see it from your chair.</p>
+<p>The Mac app adds a few habits of its own:</p>
+<ul>
+<li><strong>Boop's colour is the window's.</strong> The scene, the page's tint, its ink and its bars all turn
+with the colour you pick (<code>Tint</code>). Amber, sage, clay and the medals mean the same on any Boop,
+so they never turn. The sidebar and the menu bar stay black, as the board is.</li>
+<li><strong>One typeface,</strong> SF Pro Rounded, at every size.</li>
+<li><strong>Few boxes.</strong> Rows run the full width with a hairline between them, and only an offer or a
+choice has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber
+from edge to edge.</li>
+<li><strong>Small Boops say something.</strong> One is at its desk only when its agent is at work.</li>
+<li><strong>Each page has one strong button,</strong> and a page with nothing to say says nothing.</li>
+</ul>
+<h3 id="ui-words">How it talks to you</h3>
+<p>Every string is short and warm, and sounds like a friend and not a manual. There are no numbers
+that are not needed, no jargon except &quot;XP&quot;, and few exclamation marks.</p>
+<blockquote class="eg">
+<p><strong>Example.</strong> We write &quot;82 today. Fill the ring and you're done for the day.&quot; We do not write &quot;A
+full ring is 100. More doesn't count.&quot;</p>
+</blockquote>
+<p>The words about work follow one more rule. They are a verb and the thing it is done to, in plain
+language, because you should understand them with no terminal in sight.</p>
+<details>
+<summary>The words for the work, and other languages</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>The agent</th>
+<th>Boop says</th>
+<th>Never</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Searches</td>
+<td>&quot;searching TODO&quot;</td>
+<td>&quot;grep&quot;</td>
+</tr>
+<tr>
+<td>Edits</td>
+<td>&quot;editing Core.swift +12&quot;</td>
+<td>only a file name</td>
+</tr>
+<tr>
+<td>Runs tests</td>
+<td>&quot;running the tests&quot;</td>
+<td>the command line</td>
+</tr>
+<tr>
+<td>Pushes</td>
+<td>&quot;pushing&quot;</td>
+<td>the branch or the remote</td>
+</tr>
+<tr>
+<td>Starts a subagent</td>
+<td>&quot;helper at work&quot;</td>
+<td>&quot;subagent&quot;</td>
+</tr>
+<tr>
+<td>Is quiet for a while</td>
+<td>&quot;thinking&quot;</td>
+<td>an empty line</td>
+</tr>
+<tr>
+<td>Fails</td>
+<td>&quot;tests failed&quot;, in clay</td>
+<td>an exit code</td>
+</tr>
+</tbody>
+</table></div>
+<p>A phrase stays for at least a second, so the line never flickers.</p>
+<p>Names in Chinese, Japanese and Korean (登录测试, 日本語のバグ, 배송 확인) show everywhere a name can: the top
+line, the row, the list and the signs. The <a href="../firmware/README.md#display-text">fonts</a> are
+shared by every build of the screen. Boop's own words and voice are in English.</p>
+<p>In code and docs, one idea has one word: <a href="words.md">words.md</a>.</p>
+</details>
+</section>
+<section>
+<h2 id="signals"><span class="part-no">4</span> What Boop notices</h2>
+<p>Boop notices five things. Your <strong>agents</strong> report what they do. Your <strong>hand and voice</strong> reach it
+directly. Your <strong>rhythm</strong> at the Mac moves its body. Your <strong>day</strong> gives it something to remark on.
+And your own <strong>alerts</strong> tell you of a meeting or mail.</p>
+<p>Of your day it takes in kinds and counts, never content. Your agents' reports carry more: your
+prompt, the agent's last message, and glimpses such as a file name. <a href="#privacy">What leaves your
+Mac</a> says what becomes of them. How each one is read is in <a href="architecture.html#inputs">the architecture
+guide</a>.</p>
+<h3 id="agents-in">Your coding agents</h3>
+<p>Boop works with <strong>Claude Code</strong> and <strong>Codex</strong>, in the terminal and in their desktop apps. When you
+connect one, it starts to tell Boop what it does. When a session starts, the agent also gets a
+short brief: who Boop is, how it feels, and what it remembers about you. If Boop is closed, your
+agent works as usual.</p>
+<p>Boop sees only agents on this Mac. A session in the cloud is invisible to it.</p>
+<details>
+<summary>Where Boop can take you</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>It opens</th>
+<th>How exactly</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">The Claude app: a project thread, a session, a Remote Control session</td>
+<td>That very one</td>
+</tr>
+<tr>
+<td class="wrap">The Codex app</td>
+<td>That very thread</td>
+</tr>
+<tr>
+<td class="wrap">tmux</td>
+<td>The pane</td>
+</tr>
+<tr>
+<td class="wrap">iTerm2 and Terminal</td>
+<td>The tab. macOS asks for permission once</td>
+</tr>
+<tr>
+<td class="wrap">Any other terminal or editor</td>
+<td>The app comes to the front</td>
+</tr>
+<tr>
+<td class="wrap">A card's link</td>
+<td>A page opens in the browser. A file is shown in Finder, and never run</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="rhythm">Your rhythm at the Mac</h3>
+<p>These move Boop's body as they happen. All are on from the start and need no permission.</p>
+<details>
+<summary>All nine</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>You</th>
+<th>How it is read</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type</td>
+<td>The time since your last key</td>
+<td>Types along</td>
+</tr>
+<tr>
+<td>Type fast</td>
+<td>Keys in most of the last 2 seconds</td>
+<td>Types faster</td>
+</tr>
+<tr>
+<td>Scroll</td>
+<td>The time and the direction</td>
+<td>Looks that way</td>
+</tr>
+<tr>
+<td>Read</td>
+<td>Still hands, for up to 20 seconds</td>
+<td>Reads along</td>
+</tr>
+<tr>
+<td>Move the pointer</td>
+<td>Its position. A board needs to be shown where it sits first</td>
+<td>Follows it with its eyes</td>
+</tr>
+<tr>
+<td>Sit where you sit</td>
+<td>The same setting</td>
+<td>Turns to the Mac when something needs you</td>
+</tr>
+<tr>
+<td>Play music</td>
+<td>Any app's sound for 45 seconds. macOS 14.2 or later</td>
+<td>Jams, and stays awake</td>
+</tr>
+<tr>
+<td>Dictate</td>
+<td>Another app records, with no camera on. macOS 14.2 or later</td>
+<td>Leans in, a hand at its ear</td>
+</tr>
+<tr>
+<td>Take a call</td>
+<td>A camera is on for 5 seconds</td>
+<td>Still and silent</td>
+</tr>
+</tbody>
+</table></div>
+<p>A call with no camera looks like dictation to Boop. It is silent in both.</p>
+</details>
+<details>
+<summary>Coming and going</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>When</th>
+<th>Boop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lock</td>
+<td>The screen locks</td>
+<td>A small wave. At night, good night</td>
+</tr>
+<tr>
+<td>Unlock</td>
+<td>Within 10 minutes</td>
+<td>A small greeting</td>
+</tr>
+<tr>
+<td>Away</td>
+<td>10 minutes locked or asleep, or 30 minutes untouched</td>
+<td>Nothing, and it sleeps</td>
+</tr>
+<tr>
+<td>Back</td>
+<td>Your first key or move after that</td>
+<td>A hello. The longer you were gone, the bigger</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<h3 id="day-in">Your day</h3>
+<p>Boop watches a few things in small ways: the weather, your calendar, how many messages wait, the
+kind of app in front, how long you have been at it. When one of them is news, it looks for a line
+that fits. If it has none, it stays quiet. So most of your day passes without a word.</p>
+<p>The weather needs a city, typed under <strong>What Boop knows</strong> or guessed when you join the world. The
+Claude, Codex and ChatGPT apps count as work. A browser is always just a browser to Boop, so a feed
+or a film in one is never noticed.</p>
+<details>
+<summary>Every situation Boop remarks on</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>For example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">15 messages today</td>
+<td>&quot;busy day? so much mail!&quot;</td>
+</tr>
+<tr>
+<td class="wrap">3 in 10 minutes</td>
+<td>&quot;they're all writing at once&quot;</td>
+</tr>
+<tr>
+<td class="wrap">No messages by the afternoon</td>
+<td>&quot;quiet inbox today. nice&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Back at a feed, a film or a game, the third time in an hour</td>
+<td>&quot;scrolling again, huh&quot;</td>
+</tr>
+<tr>
+<td class="wrap">A film or a game after 22:00</td>
+<td>&quot;one more game? it's late&quot;</td>
+</tr>
+<tr>
+<td class="wrap">An hour of focus</td>
+<td>&quot;deep in the code today&quot;</td>
+</tr>
+<tr>
+<td class="wrap">An hour at the Mac with no break</td>
+<td>&quot;an hour straight. break with me?&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Two hours</td>
+<td>&quot;still going? i'm worried&quot;</td>
+</tr>
+<tr>
+<td class="wrap">A meeting of an hour or more is over</td>
+<td>&quot;long meeting. you made it&quot;</td>
+</tr>
+<tr>
+<td class="wrap">The fourth meeting today</td>
+<td>&quot;4 meetings today. wow&quot;</td>
+</tr>
+<tr>
+<td class="wrap">A free afternoon</td>
+<td>&quot;free afternoon. nice&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Rain starts, rain stops</td>
+<td>&quot;hear that? rain&quot;, &quot;it cleared up out there&quot;</td>
+</tr>
+<tr>
+<td class="wrap">Snow starts</td>
+<td>&quot;snow! look outside&quot;</td>
+</tr>
+<tr>
+<td class="wrap">An agent is low on its limit, or going through it fast</td>
+<td>&quot;claude has 8% left. easy now&quot;, &quot;codex runs out Saturday at this pace&quot;</td>
+</tr>
+<tr>
+<td class="wrap">An agent's limit starts over after it ran out</td>
+<td>&quot;claude's back! where were we?&quot;</td>
+</tr>
+<tr>
+<td class="wrap">It turns hot, or cold</td>
+<td>&quot;hot one today&quot;, &quot;it's freezing out. brr&quot;</td>
+</tr>
+<tr>
+<td class="wrap">The first time today in a kind of app (small talk)</td>
+<td>&quot;ooh, hacker mode&quot;, &quot;movie? i'm in&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The limits.</strong> Six a day, and three bits of small talk. Twenty minutes apart. Each line once a
+day. How long you have been at it, an hour or two, is said once a day, in a line that then rests
+five days, and no other remark waits for it. None on a call, while you speak, on a hush, face
+down, away, or while an agent needs you. Most remarks wait for a quiet check-in. It comes every 15
+to 30 minutes while you are at the Mac. Rain, snow and a limit are looked at sooner. In Lively the
+writer makes up the line, the character's own shows when it has none, and Boop's sense of when to
+talk sets the pace.</p>
+</details>
+<h3 id="alerts-in">Your alerts</h3>
+<p>Boop can tell you of your own meetings, reminders and mail. Setup has them
+all on and macOS asks you about each. You can change them in <strong>Settings → Mail and calendar</strong>.</p>
+<p>On the board an alert is one small Moment: a hop, a sign (&quot;meeting in 5 min. ready?&quot;) and a
+caption (&quot;a meeting in 5 min&quot;). In Standard it is only shown. In Lively the writer may say a line,
+from the same bare facts. A meeting's title, a sender or a subject never reaches the board.</p>
+<details>
+<summary>The six alerts</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Alert</th>
+<th>When</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meeting soon</td>
+<td>At its own alarm, or 5 minutes before</td>
+<td>Calendar</td>
+</tr>
+<tr>
+<td>Reminder due</td>
+<td>When a timed reminder is due</td>
+<td>Reminders</td>
+</tr>
+<tr>
+<td>Invitation</td>
+<td>One waits for your answer</td>
+<td>Calendar</td>
+</tr>
+<tr>
+<td>Cancelled</td>
+<td>An event that Boop knew is cancelled</td>
+<td>Calendar</td>
+</tr>
+<tr>
+<td>Morning summary</td>
+<td>Once, between 5:00 and noon</td>
+<td>Calendar and Reminders</td>
+</tr>
+<tr>
+<td>New mail</td>
+<td>Unread mail in the Inbox, checked every 30 seconds</td>
+<td>Apple Mail</td>
+</tr>
+</tbody>
+</table></div>
+<p>Boop only reads. A request from an agent, a call, your own voice or Boop lying face down holds an
+alert back until it is over, if it is still news by then.</p>
+<p>With a board, Boop acts the alert out, with a face and a line that never says the title. The hidden
+<strong>Boop on your screen</strong> does the same. With no board, an alert is a small card under Boop's icon in the menu bar, with the title and time
+and no sound. A click opens what it is about, and an invitation, a cancellation and the morning
+summary show there too.</p>
+<p>A separate <strong>Windows trial</strong> shows the same six from Outlook
+(<a href="../simulator/windows/README.md">simulator/windows</a>). It is not yet checked on a live account.</p>
+</details>
+<h3 id="integrations">Everything it connects to</h3>
+<details>
+<summary>Apps and services</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Works with</th>
+<th>What for</th>
+<th>At first</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code, Codex</td>
+<td>Watching them</td>
+<td>On after setup</td>
+</tr>
+<tr>
+<td>Claude Code, Codex</td>
+<td>Writing the memory at night</td>
+<td>On, if you have one</td>
+</tr>
+<tr>
+<td>Claude Code, Codex</td>
+<td>Writing Boop's words (Lively)</td>
+<td>On after setup, if you have one</td>
+</tr>
+<tr>
+<td>iTerm2, Terminal, tmux</td>
+<td>Opening the right tab</td>
+<td>When you click</td>
+</tr>
+<tr>
+<td>Dock badges</td>
+<td>Counting messages</td>
+<td>On</td>
+</tr>
+<tr>
+<td>Open-Meteo</td>
+<td>The weather</td>
+<td>On once Boop has a city: joining the world gives it a guess</td>
+</tr>
+<tr>
+<td>The world</td>
+<td>Other people's Boops</td>
+<td>Starts with &quot;Let's go!&quot;, at the end of setup</td>
+</tr>
+<tr>
+<td>ElevenLabs</td>
+<td>A made voice, in Lively</td>
+<td>Off until you add a key</td>
+</tr>
+<tr>
+<td>Calendar, Reminders, Apple Mail</td>
+<td>Alerts</td>
+<td>On after setup, once macOS has asked you</td>
+</tr>
+<tr>
+<td>Outlook</td>
+<td>Alerts on Windows</td>
+<td>A trial, on its own</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<details>
+<summary>Every permission macOS may ask about</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Asked when</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap">Bluetooth</td>
+<td>You press Connect for the board</td>
+<td>Only USB works for the board</td>
+</tr>
+<tr>
+<td class="wrap">Microphone, Speech Recognition</td>
+<td>In setup, or when you first talk to Boop</td>
+<td>It can't hear you, but you can type to it</td>
+</tr>
+<tr>
+<td class="wrap">Automation: Terminal, iTerm2</td>
+<td>You first open a thread there</td>
+<td>The app opens, but not the tab</td>
+</tr>
+<tr>
+<td class="wrap">Accessibility</td>
+<td>You turn on Codex approvals</td>
+<td>Boop can't see those approvals</td>
+</tr>
+<tr>
+<td class="wrap">Calendars, Reminders, Automation: Mail</td>
+<td>In setup, or when you turn them on</td>
+<td>No alerts from them</td>
+</tr>
+</tbody>
+</table></div>
+<p>Boop never asks for notifications, your location, screen recording, input monitoring or the
+camera. It checks only <em>whether</em> a camera is on.</p>
+</details>
+</section>
+<section>
+<h2 id="privacy"><span class="part-no">5</span> What leaves your Mac</h2>
+<p>Boop has no account and no analytics. It never opens your files. It never sends the commands that
+run, their output or your keystrokes. The app names, window titles, senders and subjects it could
+see on your Mac go nowhere either. What does leave goes to a few places.</p>
+<div class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 800 388" role="img" aria-label="Inside the Mac: the transcript, memory and rules. On after setup, unless you say no: the brief to your coding agents, the nightly dream, the writer, the world and the weather. Only if you do it yourself: a made voice with your own key, and a bug report you send.">
+<rect class="zone" x="8" y="30" width="300" height="318" rx="20"/>
+<text class="t" x="28" y="60">Your Mac</text>
+<rect class="n" x="24" y="78" width="268" height="58" rx="12"/>
+<text class="t" x="38" y="103">Stays here</text>
+<text class="s" x="38" y="121">your files, and what commands print</text>
+<rect class="n" x="24" y="146" width="268" height="46" rx="12"/>
+<text class="s" x="38" y="174">keystrokes, app names, titles, senders</text>
+<rect class="n" x="24" y="204" width="268" height="46" rx="12"/>
+<text class="s" x="38" y="232">the transcript, and all the rules</text>
+<rect class="n" x="24" y="262" width="268" height="46" rx="12"/>
+<text class="s" x="38" y="290">the sound of your voice</text>
+<text class="t" x="420" y="22">On after setup, unless you say no</text>
+<rect class="b" x="420" y="34" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="57">Your coding agents: a brief, with its notes about you</text>
+<path class="l lb" d="M308 52 L420 52"/>
+<path class="h hb" d="M420 52l-9 -5v10z"/>
+<rect class="b" x="420" y="78" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="101">Your Claude Code or Codex: the dream, once a night</text>
+<path class="l lb" d="M308 96 L420 96"/>
+<path class="h hb" d="M420 96l-9 -5v10z"/>
+<rect class="b" x="420" y="122" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="145">Your Claude Code or Codex: the writer (Lively)</text>
+<path class="l lb" d="M308 140 L420 140"/>
+<path class="h hb" d="M420 140l-9 -5v10z"/>
+<rect class="b" x="420" y="166" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="189">The world: name, level, time zone, a few counts</text>
+<path class="l lb" d="M308 184 L420 184"/>
+<path class="h hb" d="M420 184l-9 -5v10z"/>
+<rect class="b" x="420" y="210" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="233">Open-Meteo: a rough place, for the weather</text>
+<path class="l lb" d="M308 228 L420 228"/>
+<path class="h hb" d="M420 228l-9 -5v10z"/>
+<text class="t" x="420" y="286">Only if you do it yourself</text>
+<rect class="o" x="420" y="298" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="321">ElevenLabs: lines to speak, with your key</text>
+<path class="l d" d="M308 316 L420 316"/>
+<path class="h" d="M420 316l-9 -5v10z"/>
+<rect class="o" x="420" y="342" width="372" height="36" rx="12"/>
+<text class="s" x="434" y="365">A bug report: you read it and send it</text>
+<path class="l d" d="M364 316 L364 360 L420 360"/>
+<path class="h" d="M420 360l-9 -5v10z"/>
+</svg></div>
+<p>Setup has most of this on, and you can turn it off there or later. Three things go to tools you
+already use. When a session starts, your <strong>coding agents</strong> get a short brief: who Boop
+is, its mood, and its notes about you. Once a night, the <strong>dream</strong> goes to your own Claude Code or
+Codex. And in Lively, short pieces of your prompts and your agents' answers go to that same tool,
+for Boop's <strong>words</strong>. Blocks of code, and anything that looks like a key or a password, are cut
+out first. A command or a file name inside a sentence can still be in them. Pick Standard in
+setup, and the dream and the writer are both off.</p>
+<p>Two things go elsewhere. <strong>The world</strong> gets your Boop's name and a few counts, from the moment you
+press &quot;Let's go!&quot;. Leave its switch off and it gets nothing. Joining also gives Boop a rough guess
+of your city, for <strong>the weather</strong>. That is the one edge that is not as tidy as we want: once there
+is a guess, the weather has no off switch.</p>
+<details>
+<summary>Every destination, what it gets, and how to stop it</summary>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Goes to</th>
+<th>When</th>
+<th>What</th>
+<th>Stop it with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="wrap"><strong>Your coding agent's provider</strong></td>
+<td>A session starts. The mood again when an agent sends Boop a status</td>
+<td>Who Boop is, its mood, its notes in <code>MEMORY.md</code>. In Lively, also your last three days: the hours you were there, up to three projects, what kept failing and where you sounded fed up</td>
+<td>Settings → Agents → Disconnect</td>
+</tr>
+<tr>
+<td class="wrap"><strong>Your Claude Code or Codex</strong>, for the dream</td>
+<td>Once a sleep, or at once after two days without one</td>
+<td>The memory, the day's notes, and short lines of what happened: which project, how it ended, what kind of thing each prompt asked for and how it sounded, with a word or two of it, and what you said to Boop</td>
+<td>What Boop knows → Learns at night</td>
+</tr>
+<tr>
+<td class="wrap"><strong>Your Claude Code or Codex</strong>, for the writer</td>
+<td>In Lively, at moments worth words</td>
+<td>The short text below</td>
+<td>More → Lively</td>
+</tr>
+<tr>
+<td class="wrap"><strong>ElevenLabs</strong></td>
+<td>Lively only, with your key</td>
+<td>Each spoken line, as text, with the feeling to say it in. A line may name a project</td>
+<td>Remove the key, or turn Lively off</td>
+</tr>
+<tr>
+<td class="wrap"><strong>The world</strong>: your Boop</td>
+<td>Only after you join: &quot;Let's go!&quot; at the end of setup, with its switch left on, or later</td>
+<td><code>World.State</code>: its name, colour, level and days in a row, your UTC offset, one word for what it does, and counts of turns, passed tests, ships, lines changed and XP. Also the waves you send, and which Boop's page you open</td>
+<td>More → In the world</td>
+</tr>
+<tr>
+<td class="wrap"><strong>The world</strong>: the league</td>
+<td>While the World tab is open. Never if you left the world, or said no to it in setup</td>
+<td>A plain request, with nothing about you but your IP address, as for any website. Once you have joined, it also says which Boop asks. (A Boop set up before setup asked about the world can read the list before you answer)</td>
+<td>Say &quot;Not now&quot; on the World tab</td>
+</tr>
+<tr>
+<td class="wrap"><strong>Open-Meteo</strong>, for the weather</td>
+<td>Once Boop has a city: one you type, or the world's guess after you join</td>
+<td>A city you typed, by name, once. Then its position every 15 minutes, or the guess's to about 10 km. The request names only Boop, with no account and no cookie</td>
+<td>Clear the city you typed. If the world has guessed one, Boop uses that, and there is no switch for it yet</td>
+</tr>
+<tr>
+<td class="wrap"><strong>The people who make Boop</strong></td>
+<td>Only if you email a bug report yourself</td>
+<td>The file Boop made and showed you</td>
+<td>Don't send it</td>
+</tr>
+</tbody>
+</table></div>
+<p>Boop also asks your own Claude Code how much of its limit is left: in Lively with Claude Code, or once
+you switch on <strong>Warn when Claude runs low</strong> under Settings → Agents. That is a request
+Claude Code makes to its own maker, as when you open its usage page. Boop adds nothing to it, and never sees your sign-in.</p>
+<p>Boop reads Codex's limit from its logs on your Mac: the percent and the times, nothing else.</p>
+</details>
+<details>
+<summary>What the writer and the dream are sent</summary>
+<p><strong>The writer</strong> works only in Lively. At a moment worth words, Boop sends a text to the agent tool you
+picked, on your plan. That provider already has your prompts. The text holds:</p>
+<ul>
+<li><strong>What happened,</strong> in lines like <code>claude started turn 1 on &quot;landing&quot;.</code></li>
+<li><strong>What the turn was about:</strong> up to 160 characters of your prompt and 300 of the agent's last
+message. At a turn worth words, such as a long one, up to about 2,300 in all, with the agent's own
+steps, result and recap.</li>
+<li><strong>What you said to Boop,</strong> cut to 300 characters, and the last things you said on your last day
+with it.</li>
+<li><strong>Plain facts of your day:</strong> that you are on a call, the kind of app in front, how many messages
+came, that a meeting runs, the weather.</li>
+<li><strong>Boop itself:</strong> its personality, its mood, the notes in <code>MEMORY.md</code>, those no dream has read yet,
+and the last days' moods, with any words of yours they quote.</li>
+</ul>
+<p>Boop does not keep the text of your prompts. It keeps only its reading (a fix, frustrated, in a
+sentence) and a short phrase that shows the tone, such as &quot;still broken&quot;.</p>
+<p><strong>The dream</strong> is one LLM call that writes the memory again. It uses the tool Boop thinks with, or in
+Standard the first it finds. Claude Code runs its biggest model for it, and Codex the one you set for
+your own work. With no agent tool, nothing is asked and your notes stay as they are.</p>
+</details>
+<details>
+<summary>The world, and a bug report</summary>
+<p><strong>The world</strong> tells your Boop apart by a random id and key. It sees no name of yours, no project, no
+code and none of your words. Others see your UTC offset as Boop's place and time on the globe. Switch
+it off, and the server deletes your Boop as soon as it can be reached. Otherwise it forgets it 30 days
+after it last heard from it.</p>
+<p><strong>A bug report</strong> (Settings → More, or ⌘B on the window's main page) is a zip made on your Mac. Boop
+shows it in Finder and opens an email for you to attach it to. It holds:</p>
+<ul>
+<li>what you wrote, and how to reach you if you said</li>
+<li>Boop's logs and settings, without your city or your alert choices</li>
+<li>its memory with the older copies, and the numbers it keeps: XP, closeness and your usual</li>
+<li>three days of what Boop saw: project folder names, tool names, short phrases from your prompts, and
+what you said to Boop</li>
+<li>macOS's crash reports for Boop, and your Mac's model, macOS version, language and UTC offset</li>
+</ul>
+<p>It holds no key, no password and none of your files.</p>
+</details>
+<details>
+<summary>What stays on your Mac, and how to forget it</summary>
+<p>Boop's memory is in <code>~/Library/Application Support/Boop</code>. <strong>Forget everything</strong>, on the page What Boop
+knows, clears the notes about you and your work, the last days' lines, the day's notes, the older
+copies of <code>MEMORY.md</code>, and the words, hours and threads kept for each day. These stay:</p>
+<ul>
+<li>the You and Boop notes, with plain counts of your care and your time here</li>
+<li>your usual: how long your turns and breaks are, when you start and stop</li>
+<li>Boop's moods, closeness and XP</li>
+<li>the logs, and any bug report you saved</li>
+<li>the transcript of events, for its two weeks</li>
+</ul>
+<p>Forgetting one note takes it out of <code>MEMORY.md</code>, but not out of its older copies. <a href="architecture.html#memory">Every file Boop
+keeps</a> is in the architecture guide.</p>
+</details>
+</section>
+</main>
+</div>
+<script>
+{
+  const lists = [...document.querySelectorAll('details')], all = document.getElementById('all');
+  all.hidden = false;
+  all.onclick = () => {
+    const open = lists.some(d => !d.open);
+    lists.forEach(d => d.open = open);
+    all.textContent = open ? 'Close them all' : 'Open them all';
+  };
+  // A link to something inside a closed list opens the list.
+  const reveal = () => {
+    const to = document.getElementById(decodeURIComponent(location.hash.slice(1))), list = to && to.closest('details');
+    if (list && !list.open) { list.open = true; to.scrollIntoView(); }
+  };
+  addEventListener('hashchange', reveal); reveal();
+  // The menu marks where you are.
+  const links = [...document.querySelectorAll('nav a')], at = links.map(a => document.getElementById(a.hash.slice(1)));
+  const mark = () => {
+    let i = at.findIndex(h => h.getBoundingClientRect().top > 120);
+    i = (i < 0 ? at.length : i) - 1;
+    links.forEach((a, n) => n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  };
+  addEventListener('scroll', () => requestAnimationFrame(mark), { passive: true }); mark();
+}
+</script>
+</body>
+</html>

@@ -19,7 +19,7 @@
 <!-- serve.py serves the Character Studio beside the board: the character's moves, faces and moments, on a board of its own. -->
 <a class="studio" href="characters/studio/" target="boop-studio">Character Studio ↗</a>
 <!-- The local page (simulator/web/serve.py, which make dev starts): one board with its controls.
-     ?demo=boop/finishes plays a recorded demo, its pack then its name, and ?demos=all every one, one after
+     ?demo=finishes plays a recorded demo by its name, and ?demos=all every one, one after
      another, with a list to jump to one (simulator/tools/demos.py lays them out in demo/).
      ?boards=left,right is a board for each of serve.py's cables (--cable NAME=SOCKET), side by side,
      each with the id b00p-NAME. -->
@@ -57,7 +57,7 @@
     const play = i => {
       now = i;
       board?.remove();
-      const next = board = recorded(make(), list[i].id);
+      const next = board = recorded(make(), list[i].name);
       next.addEventListener('ready', () => next.demo?.addEventListener('end', () => {
         setTimeout(() => { if (now === i && i + 1 < list.length) play(i + 1); }, 2500);
       }));
@@ -68,9 +68,9 @@
     for (const [i, demo] of list.entries()) {
       const li = document.createElement('li');
       li.append(demo.title);
-      li.title = demo.id;
+      li.title = demo.name;
       const small = document.createElement('small');
-      small.textContent = `${demo.id.split('/')[0]} ${demo.length}`;
+      small.textContent = demo.length;
       li.append(small);
       li.addEventListener('click', () => play(i));
       nav.append(li);

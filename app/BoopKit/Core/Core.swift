@@ -81,17 +81,12 @@ public final class Core {
     /// Every agent session, what it's doing and who needs you.
     let tracker: SessionTracker
     var sessions: [String: Session] { tracker.sessions }
+    var desktopApprovals: [String: DesktopApproval] = [:]
     var desktopDisplay: [String: CodexDisplay] = [:]
     var desktopFinished: Set<String> = []
     // A native SessionEnd removes its tracker row before an in-flight poll can land.
     var desktopEnds: [String: Int64] = [:]
-    var lastPublished: StateSnapshot?
-    /// Onboarding's practice request (act 5's amber lesson): the needs-you
-    /// screen, as an agent's request shows it, with no agent behind it,
-    /// until onboarding takes it down. A real request shows in its place.
-    var practice: StateSnapshot.Attention?
-    /// The practice request's number: past any a launch gives a real one.
-    public static let practiceRequest = 2_000_000_000
+    var lastPublished: BoardState?
     /// When the last `state` went out: a lane's new word waits for
     /// `WorkStream.sendEveryMs` after it.
     var lastPublishedAt: Int64?
@@ -108,6 +103,15 @@ public final class Core {
         didSet { if along.music, !oldValue.music { napping = false } }
     }
     public var macSide: Anchor.Side?
+    /// How each agent stands with its plan's limit (`LimitsReader`), as the
+    /// runtime last heard: facts for the pages, your questions and the Mac.
+    public var limits: [LimitsSource.Standing] = []
+    /// The agents you're signed out of, each with the session that says so
+    /// for all of its own, or none once you've put it off. A turn done
+    /// says you're back in.
+    var signedOut: [Agent: String?] = [:]
+    /// When each agent's turn last stopped at a limit.
+    var limitHits: [Agent: Int64] = [:]
     /// The cards the agents handed Boop, and the one it holds (`Cards`).
     var cards = Cards()
     var lastSessions: [SessionSummary] = []
@@ -136,8 +140,16 @@ public final class Core {
     }
     var lastRow: Int?
     var crewFinishes: [String: CrewFinish] = [:]
+    /// How each session's last turn ended, until its next starts.
+    var finishes: [String: SessionSummary.Finish] = [:]
+    /// The last turns that ended, one a session, newest first: whose, as it
+    /// was then, and how, for when no agent is open.
+    public internal(set) var earlier: [SessionSummary] = []
     var crewWork: [String: CrewWork] = [:]
     var crewNames = CrewNames()
+    /// The short names agents gave their own threads (`Card.shortName`), by
+    /// session. Never logged.
+    var topics: [String: String] = [:]
     /// The activity the working look shows (`updateActs`), and each
     /// working session's, held; with no session at work, the chat's stage
     /// it shows instead.
@@ -147,14 +159,18 @@ public final class Core {
     /// or away (`updateActs`).
     var chatRests = false
     /// The sessions whose turn ended asking you something, and when
-    /// (`asked`): a minute on, unanswered, Boop taps the glass once.
+    /// (`asked`): a minute on, unanswered, Boop taps the glass once. Kept
+    /// after the tap too, until you answer: what "who needs me?" says when
+    /// no request waits.
     var asking: [String: Int64] = [:]
+    /// Those whose question it has tapped the glass for: once each.
+    var askTapped: Set<String> = []
     /// Only the front request has a clock. Replaying an older ask restores
     /// its card, never its speech. The runtime supplies the connected voice.
     var nudgeTalk: () -> Talk? = { nil }
     var canRing: () -> Bool = { false }
     var onScreen: () -> Bool = { false }
-    /// One voice (`Runtime.oneVoice`): a reminder's words are the mind's
+    /// One voice (`Runtime.oneVoice`): a reminder's words are the writer's
     /// (`Reminder`). False, the recorded nudges play as always.
     var oneVoice: () -> Bool = { false }
     var nudges = Nudges()
@@ -232,10 +248,10 @@ public final class Core {
     /// Until when Boop is quiet for a while (`quietUntil(at:)`), or nil.
     var quietUntil: Int64?
     /// Whether you're away from the Mac.
-    var awayFromMac = false
-    /// What setup asks you to poke now, Boop's screen or its button: such
-    /// a poke is what it wanted, never one too many (`Runtime.asksForPokes`).
-    var asksForPokes = (screen: false, button: false)
+    public internal(set) var awayFromMac = false
+    /// Setup asks for a tap now, on Boop's screen or its button: such
+    /// a poke is what it wanted, never one too many (`Runtime.asksForTap`).
+    var asksForTap = false
     /// Whether Boop went to sleep at your lock at night (`nap`), until you
     /// show up. A launch forgets it, as nothing else hangs on it.
     var napping = false
@@ -249,22 +265,43 @@ public final class Core {
     /// with no `presence` line): then, with no session, Boop sleeps, as it
     /// always did.
     public internal(set) var screenLocked = false
-    public var lastInputAt: Int64?
+    public var lastInputAt: Int64? {
+        didSet {
+            // Your hands on the Mac again after a while: a request still
+            // waiting says so once more.
+            guard let was = oldValue, let now = lastInputAt, now - was >= Nudges.backAfterMs else { return }
+            nudges.back(at: now)
+            backAt = now
+        }
+    }
+    /// When you were last back after a while (`lastInputAt`), and the
+    /// requests you put off that have come back since, by number (`recall`).
+    var backAt: Int64?
+    var recalled: Set<Int> = []
+    /// When you last answered each agent, for who is in front (`watched`).
+    var answered: [String: Int64] = [:]
     /// When you first showed up on the latest Boop day you did (`energy`).
     var firstShownUp: (day: String, at: Int64)?
     /// The agent you picked by hand, and when (`watched`); the agents
     /// whose turn ended while you weren't watching, and how (`Unseen`).
     var watchSwiped: String?
     var watchSwipedAt: Int64?
-    /// The agents the last `state`'s pips showed, so the row keeps them
-    /// while more are open than fit (`pipOrder`).
-    var pipsShown: Set<String> = []
+    /// The agents with a place in the board's row in the last `state`, in
+    /// their order, which the next keeps (`pipOrder`).
+    var pipsShown: [String] = []
     var unseen: [String: Unseen] = [:]
     /// When you were last known gone (locked or away): `unseenMs` counts
     /// from there.
     var newsWaitsFrom: Int64?
+    /// Since when, for what you ask as you come back (`StatusReply.Away`).
+    var newsWaitsSince: Int64?
+    var awaySpan: StatusReply.Away? {
+        newsWaitsSince.flatMap { left in newsWaitsFrom.map { StatusReply.Away(left: left, back: $0) } }
+    }
     /// How each agent's last turn ended, for the top line while it's the
-    /// front agent (`pipKind`), until it works again or `unseenMs` passes.
+    /// front agent (`pipKind`) for `unseenMs`, and for the list (`list`) as
+    /// long as a sign calls it news (`StatusReply.checkMs`), or until it
+    /// works again.
     var endings: [String: Unseen] = [:]
     /// The front agent whose work turn just ended, and when: the screen
     /// stays with it while its finish plays (`finishHoldMs`).
@@ -276,7 +313,7 @@ public final class Core {
     var boardShows: [BoardShow] = []
     var nextBoardShow = 0
     /// Whether the board is busy with a Moment of the Mac's: a `do` sent and
-    /// not yet ended, as the runtime keeps count (`Runtime.openDos`). A show
+    /// not yet ended, as the runtime keeps count (`MomentPlayer.open`). A show
     /// spends none of its time under one (`tidyBoardShows`).
     public var boardBusy = false
     /// What each session's turn has done, for its held pictures.
@@ -323,8 +360,10 @@ public final class Core {
             // The front agent's work turn ending keeps the screen while its finish plays.
             let finishes = mode == .work && (agentEvent.outcome == .done || agentEvent.outcome == .failed)
             if finishes, front == agentEvent.key { finishHold = (agentEvent.key, now) }
-            turnEndedElsewhere(agentEvent.key, outcome: agentEvent.outcome, chat: mode == .chat, at: now)
-            boardShowsTurnEnded(agentEvent.key)
+            // Cut off, it stopped: nothing of its own went wrong.
+            let outcome = agentEvent.error.map(MomentRule.cutOffErrors.contains) == true ? .stopped : agentEvent.outcome
+            turnEndedElsewhere(agentEvent.key, outcome: outcome, chat: mode == .chat, at: now)
+            boardShowsTurnEnded(agentEvent.key, at: now)
         }
         let actEnded = actEnded || streamAct(agentEvent, now, &fx)
         // A call that ended an act still ends in its lane (else the lane
@@ -373,10 +412,9 @@ public final class Core {
 
     /// The record of `act` beginning or ending at `e`, so the brain hears of it.
     func actRecord(_ act: WorkStream.Act, _ e: AgentEvent, at now: Int64) -> Event {
-        var data: [String: JSONValue] = ["session": .string(act.session), "words": .string(act.words)]
-        if let passed = act.passed { data["passed"] = .bool(passed) }
-        if let topic = e.topic { data["topic"] = .string(topic) }
-        return Event(at: now, source: .boop, type: .act, phase: e.phase == .start ? .start : .end, specificType: act.kind, data: data)
+        Event(at: now, source: .boop, type: .act, phase: e.phase == .start ? .start : .end,
+              row: ActRow(specificType: AnyWord(rawValue: act.kind), session: act.session, words: act.words, passed: act.passed,
+                          topic: e.topic))
     }
 
     /// What the work stream makes of an agent's event: a call joins its
@@ -503,6 +541,10 @@ public final class Core {
             notes[key, default: Note(agent: event.agent, id: event.session)].why = .questionClosed
         }
         noteCrew(event, change: change)
+        // Native questions, turn changes and session ends win immediately.
+        if let badge = desktopApprovals[key], approvalTarget(key, at: event.at) != badge.target {
+            desktopApprovals[key] = nil
+        }
         desktopDisplay[key] = nil
         desktopFinished.remove(key)
         if change == .sessionEnded && event.agent == .codex {
@@ -520,6 +562,7 @@ public final class Core {
             switch change {
             case .turnStarted:
                 cards.turnStarted(key)
+                boardShowsTurnStarted(key)
                 asking[key] = nil
             case .turnEnded: cards.turnEnded(key, away: awayFromMac, at: event.at)
             default: break
@@ -558,55 +601,59 @@ public final class Core {
         fx.append(.record(did))
     }
 
-    /// The mind's line (`LiveMind`), as a small Moment of its own a beat
-    /// after the rules' reaction: `sign` low on the sign (none for nil, a
+    /// The writer's line (`LineWriter`) about `about`, a beat after its Moment
+    /// played, as that Moment's late thought: `sign` low on the sign (none for nil, a
     /// line said aloud that no sign draws), in `face` or the mood's own,
-    /// and `words` said aloud on the Mac with `aloud`, in live speech, or
-    /// said by the board with the recorded takes the ladder chose for them
-    /// (`said`, `TakeLadder`), whose step the record keeps. Nothing while
-    /// something needs you or Boop listens. Said aloud, its record counts
+    /// and `words` said aloud in live speech (`sound`), or by the board with
+    /// the recording nearest to them (`said`, `NearestRecording`), or only
+    /// shown; `saidBy` keeps which (`DidRow.saidBy`). Nothing while Boop
+    /// listens, or something needs you, but for an answer to your words
+    /// (`reply`), whose sign shows under the request. Said aloud, its record counts
     /// toward the day's speech (`Normals`), but for an answer to a `touch`,
     /// as a touch's recorded word doesn't. `facts` go on its record: the
     /// idle beat it brought up.
-    public func mindSays(_ words: String, sign: String?, face: String?, aloud: Bool, said: TakeLadder.Pick? = nil, touch: Bool = false, work: Bool = false,
-                         waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, at now: Int64) -> [CoreEffect] {
-        guard !needsYouShowing, !showsListening(at: now) else { return [] }
-        var m = Moment(mood: face ?? mood(), loops: 1, sign: sign)
-        m.low = true
-        m.waitsMs = waitsMs
+    public func writerSays(_ words: String, sign: String?, face: String?, sound: Sound? = nil, said: NearestRecording.Pick? = nil, saidBy: String? = nil, touch: Bool = false, work: Bool = false,
+                         reply: String? = nil, show: Moment.Screen? = nil, waitsMs: Int? = nil, facts: [String: JSONValue] = [:], for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
+        guard !needsYouShowing || reply != nil, !showsListening(at: now) else { return [] }
+        let face = face ?? mood()
+        var thought = Moment.Thought(face: face, loops: 1, sign: sign, low: true)
+        (thought.reply, thought.show) = (reply, needsYouShowing ? nil : show)
+        thought.waitsMs = waitsMs
         var facts = facts
-        if aloud {
-            m.aloud = words
-            facts[MomentOutput.mindAloudFact] = true
+        facts[MomentOutput.saidByFact] = saidBy.map { .string($0) }
+        if let sound {
+            thought.voice = .line(SpokenLine(words: words, feeling: face), sound)
+            facts[MomentOutput.writerAloudFact] = true
         } else if let said {
             if !said.takes.isEmpty {
-                m.say = .init(takes: said.takes)
+                thought.voice = .recorded(said.takes)
                 facts["takes"] = .array(said.takes.map { .string($0.id) })
             }
-            facts[TakeLadder.stepFact] = .string(said.step.rawValue)
-            if let score = said.score { facts[TakeLadder.scoreFact] = .double((score * 100).rounded() / 100) }
+            facts[NearestRecording.stepFact] = .string(said.step.rawValue)
+            if let score = said.score { facts[NearestRecording.scoreFact] = .double((score * 100).rounded() / 100) }
         }
         if touch { facts[MomentOutput.touchWordFact] = true }
         if work { facts[MomentOutput.workLineFact] = true }
+        let m = Moment(about: about ?? seq, thought: thought)
         return [.reaction(m), .record(Event.did(words, for: seq, action: m.name, by: "mind", facts: facts, at: now))]
     }
 
-    /// The mind had no answer for a moment whose words the rules left to
+    /// The writer had no answer for a moment whose words the rules left to
     /// it: the takes the rules chose for it (`MomentOutput.Withheld.takes`)
-    /// are said after all, so a mind in trouble costs no moment its voice.
+    /// are said after all, so a writer in trouble costs no moment its voice.
     /// `sign` and `show` are the status card's, for a question it left
-    /// unanswered (`Runtime.mindStatus`).
-    public func ruleSays(_ takes: [Take], sign: String? = nil, show: String? = nil, for seq: Int?, at now: Int64) -> [CoreEffect] {
-        guard !takes.isEmpty || sign != nil, !needsYouShowing, !showsListening(at: now) else { return [] }
-        var m = Moment(mood: mood(), loops: 1)
-        m.say = .init(takes: takes)
-        if let sign {
-            m.sign = sign
-            m.show = show
-            m.loops = 2
-        }
+    /// unanswered (`Runtime.writerStatus`); a `low` sign is a sentence of
+    /// Boop's own. `face` is the one the rules chose for the moment; with
+    /// none, the mood's.
+    public func ruleSays(_ takes: [Recording], face: String? = nil, sign: String? = nil, low: Bool = false, show: Moment.Screen? = nil, reply: String? = nil,
+                         for seq: Int?, about: Int? = nil, at now: Int64) -> [CoreEffect] {
+        guard !takes.isEmpty || sign != nil, !needsYouShowing || reply != nil, !showsListening(at: now) else { return [] }
+        var thought = Moment.Thought(face: face ?? mood(), loops: sign == nil ? 1 : 2, voice: .recorded(takes), sign: sign, low: low)
+        thought.reply = reply
+        thought.show = sign == nil || needsYouShowing ? nil : show
+        let m = Moment(about: about ?? seq, thought: thought)
         var did = Event.did("", for: seq, action: m.name, by: "rule",
-                            facts: ["takes": .array(takes.map { .string($0.id) }), TakeLadder.stepFact: .string(TakeLadder.Step.plain.rawValue)], at: now)
+                            facts: ["takes": .array(takes.map { .string($0.id) }), NearestRecording.stepFact: .string(NearestRecording.Step.plain.rawValue)], at: now)
         did.data["message"] = nil
         if let sign { did.data["sign"] = .string(sign) }
         return [.reaction(m), .record(did)]
@@ -618,6 +665,7 @@ public final class Core {
     public func asked(_ key: String, at now: Int64) {
         guard sessions[key] != nil else { return }
         asking[key] = now
+        askTapped.remove(key)
     }
 
     /// A question still waits `tapAfterMs` after its turn ended, with you
@@ -628,12 +676,13 @@ public final class Core {
     public static let tapAfterMs: Int64 = 60_000, tapReply = "tap"
 
     func tapAsked(_ now: Int64, _ fx: inout [CoreEffect]) {
-        for (key, at) in asking where now - at >= Self.tapAfterMs {
-            asking[key] = nil
-            guard sessions[key] != nil, !screenLocked, !awayFromMac else { continue }
-            var tap = Moment(mood: mood(), loops: 1)
-            tap.reply = Self.tapReply
-            play(tap, for: nil, now, &fx)
+        asking = asking.filter { sessions[$0.key] != nil }
+        askTapped.formIntersection(asking.keys)
+        for (key, at) in asking where now - at >= Self.tapAfterMs && askTapped.insert(key).inserted {
+            guard let s = sessions[key], !screenLocked, !awayFromMac else { continue }
+            // Another agent's than the one on the screen says whose it is.
+            let who = watched(at: now) == key ? nil : Moment.Who(agent: s.agent.rawValue, thread: threadName(of: key), opens: s.thread)
+            play(Moment(reflex: .init(who: who, loops: 1, move: Self.tapReply, face: mood())), for: nil, now, &fx)
         }
     }
 
@@ -667,16 +716,6 @@ public final class Core {
         var fx: [CoreEffect] = []
         advance(to: now)
         pressed(now, seq: seq, &fx)
-        publish(now, &fx)
-        return fx
-    }
-
-    @discardableResult
-    /// Onboarding's practice request up, or down.
-    public func setPractice(_ on: Bool, at now: Int64) -> [CoreEffect] {
-        practice = on ? StateSnapshot.Attention(agent: "practice", project: "Tap me to answer", more: 0,
-                                                id: Core.practiceRequest) : nil
-        var fx: [CoreEffect] = []
         publish(now, &fx)
         return fx
     }
@@ -730,11 +769,11 @@ public final class Core {
         var m = Moment(mood: n != nil ? Self.levelFace : Self.ringFace, loops: 2,
                        reason: n.map { Narration.fit(["level \($0)!"], name: config.pack.name) } ?? nil)
         if ring {
-            m.gold = Self.ringSign(daysInARow: daysInARow())
-            m.mark = "ring"
-            m.sign = n.map(Self.levelSign)
+            m.reflex?.gold = Self.ringSign(daysInARow: daysInARow())
+            m.reflex?.mark = .ring
+            m.reflex?.sign = n.map(Self.levelSign)
         } else if let n {
-            m.gold = Self.levelSign(n)
+            m.reflex?.gold = Self.levelSign(n)
         }
         play(m, for: nil, now, &fx)
     }
@@ -742,10 +781,8 @@ public final class Core {
     /// The `growth` event: the `level` reached, if one was, and whether
     /// today's `ring` closed.
     public static func growthEvent(level: Int?, ring: Bool, at now: Int64) -> Event {
-        var data: [String: JSONValue] = [:]
-        if let level { data["level"] = .int(Int64(level)) }
-        if ring { data["ring"] = true }
-        return Event(at: now, source: .boop, type: .growth, specificType: level != nil ? "level" : "ring", data: data)
+        Event(at: now, source: .boop, type: .growth,
+              row: GrowthRow(specificType: level != nil ? .level : .ring, level: level, ring: ring ? true : nil))
     }
 
     /// The level-up's words, held low in gold: `level 12!`, lower case, as
@@ -814,11 +851,11 @@ public final class Core {
     // MARK: - Reading
 
     /// What a waiting session's request asks of you.
-    static func kind(of s: Session) -> StateSnapshot.Attention.Kind {
+    static func kind(of s: Session) -> BoardState.Attention.Kind {
         .of(asking: s.asking?.rawValue, tools: Array(s.askers.values))
     }
 
-    public func snapshot(at now: Int64) -> StateSnapshot {
+    public func snapshot(at now: Int64) -> BoardState {
         let (shown, dismissed, working, idle) = groups(at: now)
         // Idle's tier counts from the latest a session came to rest, once
         // nothing works.
@@ -833,11 +870,11 @@ public final class Core {
         // the board shows it in the row.
         let asker = frontAsker(at: now)
         let attn = (asker ?? shown.first).map {
-            StateSnapshot.Attention(
-                agent: $0.agent.rawValue, project: StateSnapshot.clip($0.project, marked: true, max: StateSnapshot.maxSignBytes),
-                name: StateSnapshot.boardName($0.name).map { StateSnapshot.clip($0, marked: true, max: StateSnapshot.maxSignBytes) } ?? "",
+            BoardState.Attention(
+                agent: $0.agent.rawValue, project: BoardState.clip($0.project, marked: true, max: BoardState.maxSignBytes),
+                name: BoardState.boardName($0.name).map { BoardState.clip($0, marked: true, max: BoardState.maxSignBytes) } ?? "",
                 more: shown.count - 1, id: $0.request, kind: Self.kind(of: $0))
-        } ?? practice
+        }
         let inRow = asker == nil && !shown.isEmpty
         // Needs you on the board's screen: then nothing else it draws.
         let needsYou = attn != nil && !inRow
@@ -853,7 +890,7 @@ public final class Core {
         let longest = working.filter { front == nil || $0.key == front }
             .sorted { ($0.turn.startedAt ?? .max, $0.order) < ($1.turn.startedAt ?? .max, $1.order) }
         let todos = !needsYou ? longest.lazy.compactMap(\.todos).first : nil
-        let todo = todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) }
+        let todo = todos.map { BoardState.Todo(done: $0.done, total: $0.total) }
         // The work stream's lanes, while the agents work and nothing
         // needs you; the drawer's open list says them too.
         let drawer = drawerOpen(at: now)
@@ -864,9 +901,9 @@ public final class Core {
         // line names that agent, and says what it runs.
         let ownAct = stream.act.flatMap { act in front == nil || front == act.session ? act : nil }
         let workAct = config.workStream && !needsYou && !showsListening(at: now) ? ownAct.map {
-            StateSnapshot.WorkAct(kind: $0.kind, words: $0.words, result: $0.passed.map { $0 ? "p" : "f" })
+            BoardState.WorkAct(kind: $0.kind, words: $0.words, result: $0.passed.map { $0 ? "p" : "f" })
         } : nil
-        var snapshot = StateSnapshot(doing: base, activity: act, mood: mood(), attn: attn, working: working.count,
+        var snapshot = BoardState(doing: base, activity: act, mood: mood(), attn: attn, working: working.count,
                                      idle: rests.count, helpers: helpers, vol: config.volume, color: config.color,
                                      when: when(at: now, workingSince: stretchStart(working, at: now),
                                                 idleSince: working.isEmpty ? rests.max() : nil), todo: todo, calls: calls)
@@ -875,16 +912,16 @@ public final class Core {
         watchFields(into: &snapshot, at: now)
         // With no agent open, the row's place says what today came to, once it came to something.
         if snapshot.pips.isEmpty, let turns = turnsToday(), let xp = growth()?.today, turns > 0 || xp > 0 {
-            snapshot.today = StateSnapshot.Today(turns: turns, xp: xp)
+            snapshot.today = BoardState.Today(turns: turns, xp: xp)
         }
         let energy = self.energy(at: now, workingSince: stretchStart(working, at: now))
         snapshot.energy = energy == .normal ? nil : energy.rawValue
         snapshot.pointer = along.pointer
         if config.pack.name != config.pack.ownName { snapshot.buddy = config.pack.name }
-        if !needsYou, !drawer, let up = boardShow {
+        if !needsYou, !drawer, let up = boardShow(at: now) {
             // A show outranks a card and a live picture: the board holds it
-            // up for its 30 s, its agent's screen.
-            snapshot.show = StateSnapshot.ShowField(id: up.id, headline: up.show.headline, slot: slot(of: up.key),
+            // up for its time, its agent's screen.
+            snapshot.show = BoardState.ShowField(id: up.id, headline: up.show.headline, slot: slot(of: up.key),
                                                     agent: windowTitle(of: up.key, agent: up.agent),
                                                     scene: up.show.scene != nil, next: up.show.next)
         } else if !needsYou, !drawer {
@@ -895,7 +932,7 @@ public final class Core {
                 snapshot.card = card
             } else if base == "working", let key = watched(at: now), working.contains(where: { $0.key == key }),
                       let picture = picture(for: key, at: now) {
-                snapshot.pic = StateSnapshot.PictureShow(slot: slot(of: key),
+                snapshot.pic = BoardState.PictureShow(slot: slot(of: key),
                                                          agent: windowTitle(of: key), picture: picture)
             }
         }
@@ -951,7 +988,7 @@ public final class Core {
             return sleepingWhy(at: now)
         }
         if let act = stream.act, act.passed == nil, let session = sessions[act.session] {
-            return Narration.act(act.kind, agent: session.agent.rawValue, on: Self.on(session), name: name)
+            return Narration.act(act.words == "deploy" ? "deploy" : act.kind, agent: session.agent.rawValue, on: Self.on(session), name: name)
         }
         return nil
     }
@@ -983,6 +1020,7 @@ public final class Core {
         guard locked != screenLocked else { return [] }
         var fx: [CoreEffect] = []
         advance(to: now)
+        newsWaits(from: locked, at: now)
         screenLocked = locked
         if !locked {
             touched(at: now)
@@ -1017,13 +1055,13 @@ public final class Core {
 
     /// Whether Boop has dozed off at `now` though sessions are open: it
     /// went for a nap, or they all rest, the latest since `rests.max()`
-    /// (or since you last showed up, when that is later),
+    /// (or since you last showed up or touched the Mac, when that is later),
     /// with no music on; and nothing waits on you.
     func dozedOff(at now: Int64, rests: [Int64], waiting: Bool) -> Bool {
         guard !waiting else { return false }
         if napping { return true }
         guard !along.music, let rested = rests.max() else { return false }
-        return now - max(rested, shownUpAt ?? .min) >= dozeMs(at: now)
+        return now - max(rested, shownUpAt ?? .min, lastInputAt ?? .min) >= dozeMs(at: now)
     }
 
     /// The sessions as a `status` reply reads them at `now`, with each
@@ -1033,15 +1071,34 @@ public final class Core {
     /// you; one that shows holds every reaction back, the screen answering
     /// for it.
     public func status(at now: Int64, results: [String: StatusReply.Result],
-                       asked: [String: PromptReading.Kind] = [:]) -> [StatusReply.Agent] {
+                       checks: [String: [String: StatusReply.Result]] = [:], asked: [String: PromptReading.Kind] = [:],
+                       forLocalReply: Bool = false) -> [StatusReply.Agent] {
         let (shown, dismissed, working, idle) = nativeGroups(at: now)
-        let needs = Set((shown + dismissed).map(\.key)), works = Set(working.map(\.key))
+        // Only the local answer to "what are you doing?" includes visible
+        // approvals. The model's status and history remain hook-only.
+        var needs = Set((shown + dismissed).map(\.key))
+        if forLocalReply { needs.formUnion(desktopApprovals.compactMap { $0.value.display == nil ? nil : $0.key }) }
+        let works = Set(working.map(\.key)).subtracting(needs)
         return (shown + working + dismissed + idle).map { s in
-            StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
+            var agent = StatusReply.Agent(agent: s.agent.rawValue, places: [s.project, s.workspace, s.name].compactMap { $0 },
                          needsYou: needs.contains(s.key), workingSince: works.contains(s.key) ? s.turn.startedAt ?? now : nil,
                          restingSince: works.contains(s.key) || needs.contains(s.key) ? nil : s.turn.lastEndedAt ?? s.lastEventAt,
-                         todo: works.contains(s.key) ? s.todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) } : nil,
+                         todo: works.contains(s.key) ? s.todos.map { BoardState.Todo(done: $0.done, total: $0.total) } : nil,
                          result: results[s.key], asked: asked[s.key], desk: rows[s.key])
+            agent.name = threadName(of: s.key)
+            agent.askedYou = asking[s.key] != nil
+            agent.checks = checks[s.key] ?? [:]
+            return agent
+        }
+    }
+
+    /// The threads at rest at `now`, for what Boop notices of them: only
+    /// those with a turn that ended, as one just opened has no news.
+    func resting(at now: Int64) -> [Notices.Thread] {
+        nativeGroups(at: now).idle.compactMap { s in
+            s.turn.lastEndedAt.map {
+                Notices.Thread(key: s.key, agent: s.agent.rawValue, name: threadName(of: s.key), since: $0, asked: asking[s.key] != nil)
+            }
         }
     }
 
@@ -1063,33 +1120,42 @@ public final class Core {
     public static let drawerQuietMs: Int64 = 25_000
 
     /// The drawer's rows, each with its pip's kind, in what needs you
-    /// first: the requests that show
-    /// (oldest first), then the sessions working, then those resting (a
-    /// request you dismissed, or idle), the latest to come to rest first;
+    /// first: the requests that show, then those you put off (each oldest
+    /// first), then the sessions working, then those resting, the latest to
+    /// come to rest first;
     /// from the row the board asked for (`drawerFrom`), or near the end as
     /// near it as still fills the rows the line carries; `maxRows` of them,
     /// their names cut shorter (`rowCuts`) till they fit the board's line,
     /// and only then fewer, so every row can still be reached.
-    func list(into snapshot: inout StateSnapshot, at now: Int64) {
+    func list(into snapshot: inout BoardState, at now: Int64) {
         let (shown, dismissed, working, idle) = groups(at: now)
-        let rested = (dismissed + idle).sorted {
-            (notes[$0.key]?.dismissed?.at ?? $0.turn.lastEndedAt ?? $0.lastEventAt, $0.order)
-                > (notes[$1.key]?.dismissed?.at ?? $1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
+        let rested = idle.sorted {
+            ($0.turn.lastEndedAt ?? $0.lastEventAt, $0.order) > ($1.turn.lastEndedAt ?? $1.lastEventAt, $1.order)
         }
         let busy = Set(working.map(\.key)), showing = Set(cards.showing(in: cardOrder(at: now), at: now))
-        // The front one's as its top line says it: the list opens over it.
-        let front = watched(at: now)
-        let all = (shown + working + rested).map { ($0, String(pipKind($0.key, shown: shown, busy: busy, showing: showing, front: front))) }
+        // At rest, how its last turn ended while that's news, as a sign that
+        // counts it says ("3 done"): the row below forgets it once you've seen it.
+        let all = (shown + dismissed + working + rested).map { s in
+            let kind = pipKind(s.key, shown: shown, busy: busy, showing: showing, at: now)
+            return (s, String(kind == "i" ? endings[s.key]?.kind ?? kind : kind))
+        }
+        let names = threadNames
         let given = snapshot
         // The rows from `skip`: as many of the window as fit the line.
-        func listed(from skip: Int) -> StateSnapshot {
+        func listed(from skip: Int) -> BoardState {
             var snapshot = given
-            let window = all.dropFirst(skip).prefix(StateSnapshot.maxRows)
+            let window = all.dropFirst(skip).prefix(BoardState.maxRows)
             snapshot.skip = skip
-            // The rows come before the pips' names, which the list covers: a
-            // line with no room for every row whole loses those names first.
+            // The rows come before the pips' names and numbers, which the
+            // list covers, and the request's name, which the top line has: a
+            // line with no room for every row whole loses those first.
             var unnamed = snapshot
             unnamed.pipNames = unnamed.pipNames.map { _ in "" }
+            unnamed.pipIds = []
+            if unnamed.watchName?.isEmpty == false {
+                unnamed.attn?.project = ""
+                unnamed.attn?.name = ""
+            }
             let tries = [(snapshot, Self.rowCuts[0])] + Self.rowCuts.map { (unnamed, $0) }
             for (i, (start, cut)) in tries.enumerated() {
                 let last = i == tries.count - 1
@@ -1097,18 +1163,18 @@ public final class Core {
                 snapshot.list = []
                 snapshot.unlisted = all.count - skip
                 for (s, status) in window {
-                    let name = StateSnapshot.boardName(s.name)
-                    let named = name != nil
+                    let title = s.called
                     // The row's second line: its card's words while it has one,
-                    // else the project under a thread's name.
-                    let under = cards.shown(s.key, at: now)?.text ?? (named ? s.project : nil)
+                    // else the project under a thread's own name.
+                    let under = cards.shown(s.key, at: now)?.text ?? (title == s.project ? nil : s.project)
                     let doing = busy.contains(s.key) ? stream.lanes[s.key]?.shown(at: now) ?? "" : ""
-                    let row = StateSnapshot.Row(
+                    let row = BoardState.Row(
                         id: rows[s.key] ?? 0, status: status,
                         slot: config.workStream ? slot(of: s.key) : -1, agent: s.agent.rawValue,
-                        title: StateSnapshot.clip(name ?? s.project, marked: true, max: cut.title),
-                        project: under.map { cut.project > 0 ? StateSnapshot.clip($0, marked: true, max: cut.project) : "" } ?? "",
-                        doing: cut.doing > 0 ? WorkStream.clip(StateSnapshot.drawable(doing), cut.doing) : "")
+                        title: Self.apart(title, among: names, columns: Self.cellColumns, max: cut.title, spare: 1)
+                            ?? BoardState.clip(title, marked: true, max: cut.title),
+                        project: under.map { cut.project > 0 ? BoardState.clip($0, marked: true, max: cut.project) : "" } ?? "",
+                        doing: cut.doing > 0 ? WorkStream.clip(BoardState.drawable(doing), cut.doing) : "")
                     var next = snapshot
                     next.list?.append(row)
                     next.unlisted -= 1
@@ -1121,7 +1187,7 @@ public final class Core {
         }
         // Near the end, as many before the row asked for as the line
         // carries: fewer than `maxRows` fit, so the last rows still come.
-        snapshot = listed(from: max(0, min(drawerFrom, all.count - StateSnapshot.maxRows)))
+        snapshot = listed(from: max(0, min(drawerFrom, all.count - BoardState.maxRows)))
         for _ in 0..<3 {
             let near = max(0, min(drawerFrom, all.count - max(1, snapshot.list?.count ?? 0)))
             guard near != snapshot.skip else { break }
@@ -1131,12 +1197,15 @@ public final class Core {
         snapshot.fitTheLine()
     }
 
+    /// About how many columns a cell of the list has for a name.
+    static let cellColumns = 14
+
     /// The longest title, project and doing a drawer's row carries, in
     /// bytes, each tried in turn till its rows all fit the line: as the
     /// board's fields hold them first, the project and the doing left
     /// out last.
     static let rowCuts: [(title: Int, project: Int, doing: Int)] = [
-        (StateSnapshot.maxTitleBytes, StateSnapshot.maxProjectBytes, WorkStream.maxDoingBytes), (22, 14, WorkStream.maxDoingBytes),
+        (BoardState.maxTitleBytes, BoardState.maxProjectBytes, WorkStream.maxDoingBytes), (22, 14, WorkStream.maxDoingBytes),
         (16, 8, 16), (12, 0, 0),
     ]
 
@@ -1168,7 +1237,9 @@ public final class Core {
     /// was last heard from, and one waiting on a request you dismissed when
     /// you dismissed it, since it waits on you as an idle session does.
     func resting(idle: [Session], dismissed: [Session]) -> [Int64] {
-        idle.map { $0.turn.lastEndedAt ?? $0.lastEventAt } + dismissed.compactMap { notes[$0.key]?.dismissed?.at }
+        idle.map { $0.turn.lastEndedAt ?? $0.lastEventAt } + dismissed.compactMap {
+            desktopApprovals[$0.key]?.dismissedAt ?? notes[$0.key]?.dismissed?.at
+        }
     }
 
     /// The tags on at `now`: the calendar's, then the tier reached, from the start
@@ -1206,8 +1277,18 @@ public final class Core {
             // last turn ended (else since it was last heard from).
             let since = status == .waiting ? s.needsSince
                 : status == .working ? s.turn.startedAt : s.turn.lastEndedAt ?? s.lastEventAt
-            summary.since = since.map { Date(timeIntervalSince1970: Double(wall($0)) / 1000) }
+            // To the second: the wall clock drifts by a millisecond from the
+            // steady one, and that is no change to show.
+            summary.since = since.map { Date(timeIntervalSince1970: (Double(wall($0)) / 1000).rounded()) }
             if config.workStream { summary.slot = slot(of: s.key) }
+            summary.topic = topics[s.key]
+            summary.number = rows[s.key]
+            if status == .waiting { (summary.wants, summary.request) = (wants(s), s.request) }
+            if status == .working { (summary.saying, summary.act) = (cards.held[s.key]?.status?.text, held[s.key]?.act) }
+            if status == .idle {
+                summary.finish = finishes[s.key]
+                summary.wantsSignIn = summary.finish?.how == .signedOut && signedOut[s.agent] == .some(.some(s.key))
+            }
             if status == .working, config.workStream, let lane = stream.lanes[s.key] {
                 summary.word = lane.shown(at: now)
             }
@@ -1217,6 +1298,29 @@ public final class Core {
             + dismissed.map { var row = summary($0, .waiting); row.dismissed = true; return row }
             + working.map { summary($0, .working) }
             + idle.map { summary($0, .idle) }
+    }
+
+    /// What the call a waiting session asks for does, in the work
+    /// stream's words; nil when no call of its is known.
+    private func wants(_ s: Session) -> String? {
+        guard Self.kind(of: s) == .approve else { return nil }
+        let tools = Set(s.askers.values)
+        let call = s.calls.values.filter { tools.contains($0.tool) }.max { $0.order < $1.order }
+        switch call?.topic {
+        case "tests"?: return "run the tests"
+        case "build"?: return "build"
+        case "deploy"?: return "deploy"
+        default: break
+        }
+        guard let tool = call?.tool ?? tools.first(where: { !$0.isEmpty }) else { return nil }
+        return switch ToolKind.of(tool) {
+        case .shell: "run a command"
+        case .edit: "edit a file"
+        case .read: "read a file"
+        case .search: "search your files"
+        case .web: "look something up online"
+        default: "use a tool"
+        }
     }
 
     /// Why nothing but what you said wakes the brain (a tap then opens the
@@ -1245,7 +1349,29 @@ public final class Core {
     func wall(_ now: Int64) -> Int64 { now + wallOffsetMs }
 
     /// Whether "needs you" shows: then no event's pass starts.
-    public var needsYouShowing: Bool { sessions.values.contains { $0.needsSince != nil && !isDismissed($0) } }
+    public var needsYouShowing: Bool {
+        sessions.values.contains { $0.needsSince != nil && !isDismissed($0) }
+            || desktopApprovals.values.contains { $0.display != nil && $0.dismissedAt == nil }
+    }
+
+    /// Who waits on you, as the models read it, the longest first: each by
+    /// its thread's name and what it wants, and how many, `codex on "api" for
+    /// an OK, claude on "blog" with a question (2 in all)`; one you put off
+    /// says so. Nil for none.
+    var waiting: String? {
+        let all = sessions.values.filter { $0.needsSince != nil }.sorted { ($0.needsSince ?? 0, $0.key) < ($1.needsSince ?? 0, $1.key) }
+        guard !all.isEmpty else { return nil }
+        let each = all.prefix(Self.waitingNamed).map { s in
+            let wants = switch Self.kind(of: s) {
+            case .approve: "for an OK"
+            case .question: "with a question"
+            case .plan: "with a plan to read"
+            }
+            return "\(s.agent.rawValue) on \"\(threadName(of: s.key))\" \(wants)\(isDismissed(s) ? ", put off for later" : "")"
+        }
+        return each.joined(separator: ", ") + (all.count > 1 ? " (\(all.count) in all)" : "")
+    }
+    private static let waitingNamed = 4
 
     /// Whether `s` waits on a request you dismissed.
     func isDismissed(_ s: Session) -> Bool { s.needsSince != nil && notes[s.key]?.dismissed?.request == s.request }
@@ -1254,11 +1380,25 @@ public final class Core {
     /// order: those whose request shows (oldest first), those waiting on a
     /// request you dismissed, then working, then idle.
     func groups(at now: Int64) -> (shown: [Session], dismissed: [Session], working: [Session], idle: [Session]) {
-        let native = nativeGroups(at: now)
-        guard !desktopDisplay.isEmpty else { return native }
-        let extra = desktopDisplay.values.map(\.session).sorted { $0.order < $1.order }
-        return (native.shown, native.dismissed, native.working.filter { desktopDisplay[$0.key] == nil } + extra,
-                native.idle.filter { desktopDisplay[$0.key] == nil })
+        var groups = nativeGroups(at: now)
+        if !desktopDisplay.isEmpty {
+            groups.working.removeAll { desktopDisplay[$0.key] != nil }
+            groups.working += desktopDisplay.values.map(\.session).sorted { $0.order < $1.order }
+            groups.idle.removeAll { desktopDisplay[$0.key] != nil }
+        }
+        if !desktopApprovals.isEmpty {
+            groups.working.removeAll { desktopApprovals[$0.key]?.display != nil }
+            for badge in desktopApprovals.values {
+                guard let display = badge.display else { continue }
+                if badge.dismissedAt != nil { groups.dismissed.append(display) } else { groups.shown.append(display) }
+            }
+            func older(_ a: Session, _ b: Session) -> Bool {
+                (a.needsSince ?? .max, a.request) < (b.needsSince ?? .max, b.request)
+            }
+            groups.shown.sort(by: older)
+            groups.dismissed.sort(by: older)
+        }
+        return groups
     }
 
     /// The only source of agents for status prompts and card/show ownership.
@@ -1281,10 +1421,36 @@ public final class Core {
         var fx: [CoreEffect] = []
         advance(to: now)
         if let s = groups(at: now).shown.first(where: { $0.request == request && (key == nil || $0.key == key) }) {
-            notes[s.key, default: Note(agent: s.agent, id: s.id)].dismissed = (s.request, now)
+            if desktopApprovals[s.key]?.display?.request == request {
+                desktopApprovals[s.key]?.dismissedAt = now
+            } else {
+                notes[s.key, default: Note(agent: s.agent, id: s.id)].dismissed = (s.request, now)
+            }
         }
         publish(now, &fx)
         return fx
+    }
+
+    /// How long a request you put off waits before it shows again.
+    public static let putOffMs: Int64 = 30 * 60_000
+
+    /// "Later" is no answer: a request you put off shows again once, and
+    /// rings once (`nudge`), as you come back after a while or `putOffMs` on,
+    /// the oldest first. It waits for you to be here and free to hear it, and
+    /// for any other request to be over. Put off again, it only waits, still
+    /// in the row.
+    func recall(at now: Int64) {
+        let (shown, dismissed, _, _) = groups(at: now)
+        recalled.formIntersection((shown + dismissed).map(\.request))
+        guard shown.isEmpty, !dismissed.isEmpty, !awayFromMac, !screenLocked, !hearsNoReminder(at: now), !showsListening(at: now) else { return }
+        let due = dismissed.first { s in
+            guard let at = desktopApprovals[s.key]?.dismissedAt ?? notes[s.key]?.dismissed?.at, !recalled.contains(s.request) else { return false }
+            return now - at >= Self.putOffMs || (backAt ?? .min) > at
+        }
+        guard let due else { return }
+        recalled.insert(due.request)
+        desktopApprovals[due.key]?.dismissedAt = nil
+        notes[due.key]?.dismissed = nil
     }
 
     /// The board's agents' drawer opened, or shut (`ev drawer`): while it's
@@ -1315,10 +1481,19 @@ public final class Core {
             fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: Core.drawerPick,
                                         facts: ["agent": .string(s.agent.rawValue), "thread": .string(thread),
                                                 "waiting": .bool(s.needsSince != nil)], at: now)))
+            onIt(s.key, at: now)
             fx.append(.open(s.thread))
         }
         publish(now, &fx)
         return fx
+    }
+
+    /// You're on the front request, that of the session `key`, or whoever's
+    /// with none: its thread opened, or you put it off in words. Its next
+    /// reminder leaves you time.
+    public func onIt(_ key: String? = nil, at now: Int64) {
+        guard let asker = frontAsker(at: now), key == nil || key == asker.key else { return }
+        nudges.onIt(at: now)
     }
 
     /// What picks a row in the drawer: the `press` event's specific type,
@@ -1355,7 +1530,10 @@ public final class Core {
             fx.append(.open(thread))
         }
         let name = config.pack.name
-        if let waiting = frontAsker(at: now) { return open(waiting.thread, Core.openedThread(by: name)) }
+        if let waiting = frontAsker(at: now) {
+            onIt(waiting.key, at: now)
+            return open(waiting.thread, Core.openedThread(by: name))
+        }
         if let finish { return open(finish, Core.openedFinished(by: name)) }
         fx.append(.record(Event.did(Core.wiggled(by: name), for: seq, action: Core.pokeAnswer, by: "rule", at: now)))
     }
@@ -1366,12 +1544,15 @@ public final class Core {
     public static let walkMs: Int64 = 8_000
 
     /// Who a BOOT press hands you, in order: those that need you, oldest
-    /// first, the request that shows before one you dismissed; then the
-    /// idle ones, the one that finished last first (the oldest idle session
+    /// first, the request that shows before one you dismissed; then those
+    /// that ended by asking you something, the same; then the other idle
+    /// ones, the one that finished last first (the oldest idle session
     /// is usually one you've left).
     func line(at now: Int64) -> [Session] {
         let (shown, dismissed, _, idle) = groups(at: now)
-        return shown + dismissed + idle.sorted { ($0.lastEventAt, $0.order) > ($1.lastEventAt, $1.order) }
+        let asks = idle.filter { asking[$0.key] != nil }.sorted { (asking[$0.key]!, $0.order) < (asking[$1.key]!, $1.order) }
+        return shown + dismissed + asks
+            + idle.filter { asking[$0.key] == nil }.sorted { ($0.lastEventAt, $0.order) > ($1.lastEventAt, $1.order) }
     }
 
     /// A BOOT press: opens the next session in the line on the Mac,
@@ -1393,6 +1574,7 @@ public final class Core {
         fx.append(.record(Event.did(message, for: seq, action: Core.openThread, by: "button",
                                     facts: ["agent": .string(s.agent.rawValue), "thread": .string(thread), "more": .int(Int64(more)),
                                             "waiting": .bool(s.needsSince != nil)], at: now)))
+        onIt(s.key, at: now)
         fx.append(.open(s.thread))
     }
 
@@ -1422,6 +1604,7 @@ public final class Core {
     func advance(to now: Int64, sparing: String? = nil) {
         let before = sessions
         let changes = tracker.advance(to: now, sparing: sparing)
+        expireDesktopApprovals(at: now)
         for (key, s) in before {
             let why: Why
             switch changes[key] {
@@ -1473,23 +1656,21 @@ public final class Core {
             .sorted { ($0.needsSince!, $0.request) < ($1.needsSince!, $1.request) }
         for s in showing where notes[s.key]?.shown != true {
             notes[s.key, default: Note(agent: s.agent, id: s.id)].shown = true
-            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .start, specificType: Core.needsYou,
-                                    session: s.id,
-                                    data: ["for": s.requestRef.map { .int(Int64($0)) } ?? .null, "by": "rule",
-                                           "agent": .string(s.agent.rawValue), "ok": true,
-                                           "requires_user_input": .bool(true),
-                                           "message": .string("\(config.pack.name) showed that \(s.agent.rawValue) needs you.")])))
+            let row = NeedsYouRow(session: s.id, agent: s.agent.rawValue, for: s.requestRef, by: "rule", ok: true, requiresUserInput: true,
+                                  message: "\(config.pack.name) showed that \(s.agent.rawValue) needs you.")
+            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .start, row: row)))
+        }
+        for (key, n) in notes where n.dismissed != nil && n.why == nil && sessions[key].map({ $0.needsSince == nil }) == true {
+            answered[key] = now
         }
         let shows = Set(showing.map(\.key))
         for (key, n) in notes.filter({ $0.value.shown && !shows.contains($0.key) }).sorted(by: { $0.key < $1.key }) {
             notes[key]?.shown = false
             let why = whyCleared(key, n)
-            var data: [String: JSONValue] = ["by": "rule", "agent": .string(n.agent.rawValue),
-                                             "requires_user_input": true,
-                                             "outcome": why == nil ? "done" : "failed"]
-            if let why { data["why"] = .string(why.rawValue) }
-            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, specificType: Core.needsYou,
-                                    session: n.id, data: data)))
+            if why == nil { answered[key] = now }
+            let row = NeedsYouOverRow(session: n.id, agent: n.agent.rawValue, by: "rule", requiresUserInput: true,
+                                      outcome: why == nil ? .done : .failed, why: why?.rawValue)
+            fx.append(.record(Event(at: now, source: .boop, type: .needsYou, phase: .end, row: row)))
         }
     }
 
@@ -1516,6 +1697,7 @@ public final class Core {
     /// What each turn did, and each session's failures in a row, only for
     /// the sessions still here.
     func tidyGone() {
+        if answered.keys.contains(where: { sessions[$0] == nil }) { answered = answered.filter { sessions[$0.key] != nil } }
         if turnWork.keys.contains(where: { sessions[$0] == nil }) { turnWork = turnWork.filter { sessions[$0.key] != nil } }
         if stream.failures.keys.contains(where: { sessions[$0] == nil }) {
             stream.failures = stream.failures.filter { sessions[$0.key] != nil }
@@ -1523,6 +1705,7 @@ public final class Core {
     }
 
     func publish(_ now: Int64, _ fx: inout [CoreEffect]) {
+        recall(at: now)
         recordGone(now, &fx)
         recordNeeds(now, &fx)
         recordGrowth(now, &fx)
@@ -1593,6 +1776,9 @@ public struct SessionSummary: Equatable, Sendable {
     public var project: String
     /// The thread's name as its agent's app shows it, once an event brought one.
     public var name: String?
+    /// A short name of the agent's own for what the thread is about, once a
+    /// status card gave one.
+    public var topic: String?
     /// The thread's workspace: a linked worktree's folder or the branch,
     /// or nil when the folder has neither.
     public var workspace: String?
@@ -1605,16 +1791,47 @@ public struct SessionSummary: Equatable, Sendable {
     /// lane's slot there, whose colour it wears on the board.
     public var word: String?
     public var slot: Int?
+    /// Its number, by when Boop first saw it: the order of the board's row.
+    public var number: Int?
+    /// And its pose at the desk, as the board would show it.
+    public var act: Act?
     /// Its to-do list, as counts.
-    public var todo: StateSnapshot.Todo?
+    public var todo: BoardState.Todo?
     /// Waiting, with its request dismissed: it no longer shows on Boop.
     public var dismissed = false
-    /// While it waits on you, what it asks.
-    public var asks: StateSnapshot.Attention.Kind?
+    /// While it waits on you, its request's number, for dismissing it.
+    public var request: Int?
+    /// While it waits on you, what it asks, and what the call it asks for
+    /// does ("run the tests"), when Boop knows.
+    public var asks: BoardState.Attention.Kind?
+    public var wants: String?
+    /// How its last turn ended, until its next one starts.
+    public var finish: Finish?
+    /// While it works, its own words for what it's at: its status card's.
+    public var saying: String?
+    /// You're signed out of its agent, and it's the one that says so: it
+    /// needs you as one that waits does, until you put that off.
+    public var wantsSignIn = false
+
+    /// How a turn ended.
+    public struct Finish: Equatable, Sendable {
+        public enum How: String, Sendable { case done, failed, stopped, limit, signedOut }
+        public var how: How
+        public var at: Date
+        /// The agent's own words for what came of it: its result card's,
+        /// else the first line of its last message. Only the Mac shows them.
+        public var said: String?
+
+        public init(_ how: How, at: Date, said: String? = nil) {
+            self.how = how
+            self.at = at
+            self.said = said
+        }
+    }
 
     public init(agent: String, project: String, name: String? = nil, workspace: String? = nil, status: Status,
                 thread: ThreadRef? = nil, since: Date? = nil, word: String? = nil, slot: Int? = nil,
-                todo: StateSnapshot.Todo? = nil) {
+                todo: BoardState.Todo? = nil) {
         self.agent = agent
         self.project = project
         self.name = name
@@ -1629,7 +1846,7 @@ public struct SessionSummary: Equatable, Sendable {
 
     init(_ s: Core.Session, _ status: Status) {
         self.init(agent: s.agent.rawValue, project: s.project, name: s.name, workspace: s.workspace, status: status,
-                  thread: s.thread, todo: s.todos.map { StateSnapshot.Todo(done: $0.done, total: $0.total) })
+                  thread: s.thread, todo: s.todos.map { BoardState.Todo(done: $0.done, total: $0.total) })
         if status == .waiting { asks = Core.kind(of: s) }
     }
 }

@@ -1,72 +1,68 @@
 import AgentHooks
 import AppKit
 import BoopKit
+import EventKit
 import SwiftUI
 
-/// The first launch's walkthrough, as the window shows it: which act, and
-/// what each act has heard and done. The acts (`Onboarding.Act`) and where
-/// a launch starts are BoopKit's; this keeps the moment to moment. It
-/// reads the app's model for everything that lasts (the draft name, the
-/// runtime's status, the hooks, the login item, the firmware) and is told
-/// by the app when the board is tapped or an agent's hook arrives.
+/// The first launch's walkthrough, as the window shows it: which step, and
+/// what's on in each. The steps (`Onboarding.Act`) and where a launch starts
+/// are BoopKit's. Everything here starts on: a step's Next takes it as it
+/// stands. It reads the app's model for everything that lasts (the draft
+/// name, the runtime's status, the hooks, the login item, the firmware) and
+/// is told by the app when the board is tapped.
 @MainActor
 final class OnboardingModel: ObservableObject {
-    /// What's been heard and done, and the rules for taps and hooks
-    /// (BoopKit's, tested there).
-    @Published var progress: Onboarding.Progress { didSet { askForPokes() } }
-    /// The last move went forward, for which way the acts slide.
+    @Published var progress: Onboarding.Progress { didSet { app.runtime?.asksForTap(progress.asksForTap) } }
+    /// The last move went forward, for which way the steps slide.
     @Published private(set) var forward = true
 
     var act: Onboarding.Act { progress.act }
-    var body: Onboarding.Progress.Body {
-        get { progress.body }
-        set { progress.body = newValue }
-    }
-    var lessons: Set<Onboarding.Progress.Lesson> { progress.lessons }
-    var connected: Bool {
-        get { progress.connected }
-        set { progress.connected = newValue }
-    }
-    var heard: String? { progress.heard }
-    var tour: Set<Onboarding.Progress.Tour> { progress.tour }
-    var tourDue: Onboarding.Progress.Tour? { progress.tourDue }
 
-    // Act 3: why naming couldn't save, if it couldn't.
+    /// Step 1: Boop has landed.
+    @Published var greeted = false
+    /// Step 1: why naming couldn't save, if it couldn't.
     @Published var nameError: String?
 
-    // Act 4: when looking started, for the "can't find me" hint.
-    @Published var lookingSince: Date?
-    /// Act 4: the build has a body on the screen (the simulator) to offer when
-    /// there's no board.
-    @Published var simulatorHere = AppModel.offersSimulator
-    /// Act 4: where Boop is to live, once picked: a board on the desk, or
-    /// a body on the screen, which a launch may have chosen already.
-    enum Home: Equatable { case desk, screen }
-    @Published private var pickedHome: Home?
-    var home: Home? {
-        get { pickedHome ?? (onSimulator ? .screen : nil) }
-        set { pickedHome = newValue }
-    }
-
-    // Act 5: what push-to-talk heard last, for the talk lesson.
-    enum Talk: Equatable { case heard(String), nothing }
-    @Published var talk: Talk?
-
-    // Act 6: what gets added, shown.
-    @Published var showHooks = false
-
-    // The mind's act: the agent tool and the soul picked, before they're
-    // saved. No tool picked is the first one found.
-    @Published var mind: MindTool?
+    /// Step 2: Lively, unless you pick Standard; and the soul picked.
+    @Published var wantsLively = true
     @Published var soul = Soul.defaultID
 
-    // Act 7: the microphone and speech, once asked. The card is left out
-    // when act 5's push-to-talk already had them allowed.
-    enum Mic: Equatable { case notAsked, asking, allowed, refused(String) }
-    @Published var mic = Mic.notAsked
-    @Published var askMic = true
-    /// The person changed the login switch here, so it isn't turned on for them.
-    var loginTouched = false
+    /// Step 3: the gadget is picked, not this Mac.
+    @Published var wantsGadget = false
+    /// Step 3: how many times it has looked for the gadget, and whether this
+    /// look has gone on too long: "No gadget nearby".
+    @Published private(set) var looks = 0
+    @Published var tookLong = false
+
+    /// Step 4: the moment of the sidebar it opens on.
+    var sidebarMoment = SidebarDemo.Moment.pointed
+
+    /// Step 5: a row's own page, one row deep.
+    enum Page { case agents, day, talk }
+    @Published var page: Page?
+    /// Step 5: what gets added to your agents, shown.
+    @Published var showHooks = false
+    /// Step 5: the field for your own speech key, shown.
+    @Published var addingKey = false
+    /// Step 5: what Boop helps with beside your agents (`app.setup.agents`).
+    @Published var wants = Set(Ask.allCases)
+
+    /// What macOS asks about, one at a time.
+    enum Ask: CaseIterable { case meetings, reminders, mail, talk }
+    enum Answer: Equatable {
+        case yes, no
+        /// Apple Mail isn't open, so macOS can't ask about it yet.
+        case mailClosed
+    }
+    @Published var answers: [Ask: Answer] = [:]
+    /// The one macOS asks about now.
+    @Published var asking: Ask?
+    /// Asks macOS. A walk with nobody at the Mac answers for itself.
+    lazy var ask: (Ask) async -> Answer = { [weak self] in await self?.askMac($0) ?? .no }
+
+    /// Step 6: the last two, which "Let's go!" acts on.
+    @Published var world = true
+    @Published var login = true
 
     /// Goes up for each celebration, which the confetti bursts on.
     @Published var confetti = 0
@@ -79,15 +75,16 @@ final class OnboardingModel: ObservableObject {
     var startRuntime: () -> Void = {}
     /// Onboarding is over: the app takes the menu bar.
     var finished: () -> Void = {}
-    /// Brings the window in front of the others; the app's.
-    var bringForward: () -> Void = {}
     var log: (String) -> Void = { _ in }
 
     init(app: AppModel, act: Onboarding.Act, stateDir: URL) {
         self.app = app
         progress = Onboarding.Progress(act: act)
         self.stateDir = stateDir
-        app.setup.agents = Set(detectedAgents)
+        greeted = act != .hello
+        wantsGadget = app.seeksBoard && app.seekable && act != .hello
+        // Come back to the last step, it's as you left it.
+        app.setup.agents = Set(detectedAgents.filter { act != .finale || app.hooks[$0] == .installed })
     }
 
     var name: String { app.setup.trimmedName.isEmpty ? app.name : app.setup.trimmedName }
@@ -95,18 +92,16 @@ final class OnboardingModel: ObservableObject {
     // MARK: Moving
 
     func go(_ to: Onboarding.Act) {
-        // Past the name, a quit comes back here; before it nothing is kept.
+        // Past the name, a quit comes back here. Back at the name, it comes
+        // back to the step after it.
         if to.afterNaming { save(to) }
-        show(to)
-    }
-
-    /// Moves to `to` without saving it.
-    private func show(_ to: Onboarding.Act) {
-        // Leaving act 5, its practice request goes.
-        if act == .howTo, to != .howTo, progress.practiceDue { app.runtime?.practice(false) }
+        stopLooking()
         forward = to.index > act.index
         OnboardingSound.play(.step)
-        withAnimation(.boopEase(0.45)) { progress.move(to: to) }
+        withAnimation(.boopEase(0.45)) {
+            page = nil
+            progress.move(to: to)
+        }
         entered(to)
     }
 
@@ -124,77 +119,90 @@ final class OnboardingModel: ObservableObject {
         if let next = act.next { go(next) } else { finish() }
     }
 
+    var canGoBack: Bool { asking == nil && (page != nil || progress.gadget != .none || act.back != nil) }
+
+    /// Out of a page of the step's own first, then to the step before.
     func back() {
+        if page != nil { return open(nil) }
+        if progress.gadget != .none { return closeGadget() }
         if let back = act.back { go(back) }
     }
 
-    /// What an act does as it opens.
+    /// What a step does as it opens.
     func entered(_ act: Onboarding.Act) {
         switch act {
-        case .howTo:
-            // Back here with the first two lessons done.
-            showPractice()
-        case .agents:
-            app.runtime?.letGo()
-        case .smallThings:
-            app.refreshLoginItem()
-            askMic = !SpeechListener.allowed
-            // On by default: Boop only watches while it's open.
-            if !loginTouched, app.ownsHooks, app.loginItemState == .off { app.setOpenAtLogin(true) }
-        case .world:
-            startRuntime()
-        case .mind:
-            startRuntime()
+        case .helps:
+            app.refreshInBackground()
         case .finale:
-            app.runtime?.letGo()
-            celebrate()
+            app.refreshLoginItem()
+            if answers.isEmpty { answers = granted }
+            confetti += 1
+            OnboardingSound.play(.success)
+            app.runtime?.greet(.finale)
         default:
             break
         }
     }
 
-    // MARK: The mind
+    // MARK: Step 1: hello
 
-    /// The agent tools on this Mac that Boop may think with.
-    var mindTools: [MindTool] { app.status?.mindTools ?? [] }
+    /// Saves the name, and goes on. Boop's memory starts here; back here
+    /// later, it takes the new name.
+    func saveName() {
+        let draft = app.setup
+        guard act == .hello, draft.canContinueName else { return }
+        guard app.runtime == nil else {
+            guard draft.trimmedName != app.name else { return next() }
+            return app.rename(draft.trimmedName) { [weak self] why in
+                self?.nameError = why
+                if why == nil { self?.next() }
+            }
+        }
+        do {
+            try Runtime.setUp(stateDir: stateDir, name: draft.trimmedName)
+            // macOS asks about Bluetooth only once you pick the gadget.
+            try AppSettings.update(in: stateDir) { 
+                $0.seeksBoard = false
+                $0.color = draft.color
+            }
+            nameError = nil
+            log("onboarding: named \(draft.trimmedName)")
+            startRuntime()
+            next()
+        } catch {
+            log("onboarding: can't save the name: \(error)")
+            nameError = "I couldn’t save my name. What happened is in boop.log, in my folder."
+        }
+    }
+
+    // MARK: Step 2: lively or standard
 
     /// The pack's souls, the runtime's, and the one picked.
     var souls: [Soul.Choice] { app.status?.souls ?? [] }
     var pickedSoul: Soul.Choice? { souls.first { $0.id == soul } ?? souls.first }
 
-    /// Lively: saves the tool and the soul, and moves on.
-    func bringToLife(with tool: MindTool, soul id: String) {
-        app.makeLively(with: tool, soul: id)
-        log("onboarding: lively, \(id) with \(tool.rawValue)")
-        next()
-    }
+    /// What Boop would write its lines with: the first of your agent tools
+    /// that's ready. Settings changes it.
+    var tool: WriterTool? { WriterTool.offered(app.status?.writerTools ?? [], ready: app.status?.writerReady ?? [:]) }
+    /// Neither tool is on this Mac, as far as Boop has looked.
+    var noTool: Bool { app.status != nil && tool == nil }
+    var lively: Bool { wantsLively && !noTool }
 
-    /// Standard, and on.
-    func stayStandard() {
-        app.makeStandard()
-        log("onboarding: standard")
-        next()
-    }
-
-    // MARK: Act 3
-
-    /// Saves the name, and with it where onboarding stands, then moves on to the board. Boop's memory starts here.
-    func saveName() {
-        let draft = app.setup
-        guard draft.canContinueName else { return }
-        do {
-            try Runtime.setUp(stateDir: stateDir, name: draft.trimmedName)
-            try Onboarding.save(.body, stateDir: stateDir)
-            nameError = nil
-            log("onboarding: named \(draft.trimmedName)")
-            show(.body)
-        } catch {
-            log("onboarding: can't save the name: \(error)")
-            nameError = "I couldn't save my name. What happened is in boop.log, in my folder."
+    func saveManner() {
+        if lively, let tool, let soul = pickedSoul {
+            app.makeLively(with: tool, soul: soul.id)
+            log("onboarding: lively, \(soul.id) with \(tool.rawValue)")
+        } else {
+            app.makeStandard()
+            log("onboarding: standard")
         }
+        // Picking Standard is saying no to your plan, which a night's
+        // learning uses too. With no tool there's nothing to say no to.
+        app.change { [learns = wantsLively] in $0.dreams = learns }
+        next()
     }
 
-    // MARK: Act 4
+    // MARK: Step 3: where Boop lives
 
     /// The board as the runtime sees it, once looking.
     enum Board: Equatable {
@@ -211,38 +219,53 @@ final class OnboardingModel: ObservableObject {
         return app.status?.device.map { .found(BoopDevice.advertised($0.id) ?? $0.id) } ?? .none
     }
 
-    /// Whether the app talks to a board at all (not `--link none`).
-    var hasLink: Bool { app.link != .none }
+    /// The gadget is Boop's: paired here, or there after a launch past it.
+    var hasGadget: Bool { progress.gadget == .joined || app.status?.connected == true && !app.usingSimulator }
+    /// The gadget that joined has no voice file on its card.
+    var voiceless: Bool { app.status?.device.map { !$0.hasTheVoice } ?? false }
 
-    /// Boop has its body: paired in act 4, or there now after a launch
-    /// past it. The finale's tips are the board's then, else the Mac's.
-    var hasBoard: Bool { body == .joined || app.status?.connected == true }
+    /// After this long with nothing found, it says so.
+    static let looksFor: Duration = .seconds(20)
 
-    /// Boop's body is the simulator, on the screen, so the acts say where to find
-    /// it and how to work it there.
-    var onSimulator: Bool { app.onSimulator }
-
-    /// No board: the simulator, on the screen, is the body from now on, as
-    /// Settings' choice is. Chosen before the runtime starts, so Bluetooth
-    /// isn't asked for.
-    func useSimulator() {
-        home = .screen
-        app.useSimulator()
-        log("onboarding: the simulator is my body")
-        lookForBoard()
+    func looksTooLong() async {
+        guard progress.gadget == .looking, (try? await Task.sleep(for: Self.looksFor)) != nil else { return }
+        withAnimation(.boopEase(0.4)) { tookLong = true }
     }
 
-    /// The board on the desk is the body, even after a body on the screen
-    /// was.
-    func useBoard() {
-        if onSimulator { app.useBoard() }
-        lookForBoard()
+    /// Next: the gadget is looked for, and with this Mac picked, one that
+    /// joined is let go of, still paired.
+    func saveHome() {
+        if wantsGadget, !hasGadget { return connectGadget() }
+        if !wantsGadget, app.seeksBoard {
+            progress.gadget = .none
+            app.seekBoard(false)
+        }
+        next()
     }
 
-    func lookForBoard() {
-        startRuntime()
-        lookingSince = Date()
-        withAnimation(.boopEase(0.4)) { body = .looking }
+    /// macOS asks about Bluetooth as this starts looking.
+    private func connectGadget() {
+        withAnimation(.boopEase(0.4)) { progress.gadget = hasGadget ? .joined : .looking }
+        lookAgain()
+    }
+
+    func lookAgain() {
+        tookLong = false
+        looks += 1
+        if app.seeksBoard { app.runtime?.reconnectDevice() } else { app.seekBoard(true) }
+    }
+
+    /// Back to where Boop lives, with the gadget or without.
+    func closeGadget() {
+        stopLooking()
+        withAnimation(.boopEase(0.4)) { progress.gadget = .none }
+    }
+
+    /// A look that found nothing isn't kept: Settings connects it later.
+    private func stopLooking() {
+        guard progress.gadget == .looking, !hasGadget else { return }
+        wantsGadget = false
+        app.seekBoard(false)
     }
 
     /// How often a found board beckons until it's tapped.
@@ -250,230 +273,137 @@ final class OnboardingModel: ObservableObject {
 
     /// While a board is found and not yet tapped, it beckons, holding up
     /// its sign, so you know which board is the one. It stops once it's
-    /// tapped, lost, or the act moves on (the task is cancelled).
+    /// tapped, lost, or the step moves on (the task is cancelled).
     func beckon() async {
-        while !Task.isCancelled, case .found = board, body == .looking {
+        while !Task.isCancelled, case .found = board, progress.gadget == .looking {
             app.runtime?.greet(.beckon)
             try? await Task.sleep(for: Self.beckonEvery)
         }
     }
 
-    func skipBoard() {
-        startRuntime()
-        withAnimation(.boopEase(0.4)) { body = .skipped }
-        next()
-    }
-
-    // MARK: Taps and hooks, from the runtime
-
-    /// A tap on the board: its screen, or its button when `button`, on a
-    /// finish that names whose turn it was when `onFinish`.
-    func tapped(button: Bool, onFinish: Bool) {
-        var found = false
+    /// A tap on the board.
+    func tapped() {
+        var found = false, next = progress
         if case .found = board { found = true }
-        var next = progress
-        let tap = next.tapped(boardFound: found, button: button, onFinish: onFinish)
-        if case .toured(let step) = tap { return toured(step, next) }
-        guard tap != .nothing else { return }
-        OnboardingSound.play(.success)
-        if tap == .lesson(.amber) {
-            app.runtime?.practice(false)
-            log("onboarding: the practice request was answered; the amber lesson is done")
-        }
-        withAnimation(tap == .paired ? .spring(response: 0.55, dampingFraction: 0.6) : .boopPop) { progress = next }
-        if case .lesson = tap { showPractice() }
-        if tap == .paired {
-            app.runtime?.greet(.wake)
-            log("onboarding: the board was tapped; paired")
-        }
-    }
-
-    /// Tells the runtime which pokes it asks for now, so Boop likes them.
-    func askForPokes() {
-        app.runtime?.asksForPokes(screen: progress.asks(button: false), button: progress.asks(button: true))
-    }
-
-    /// Push-to-talk ended, with what the Mac heard, or nil for nothing.
-    /// In act 5 the talk lesson shows it, and words do the lesson.
-    func talked(_ words: String?) {
-        guard act == .howTo else { return }
-        var next = progress
-        let done = next.talked(heardWords: words != nil)
-        if done { OnboardingSound.play(.success) }
-        withAnimation(done ? .spring(response: 0.55, dampingFraction: 0.6) : .boopPop) {
-            talk = words.map(Talk.heard) ?? .nothing
-            progress = next
-        }
-        if done { log("onboarding: push-to-talk heard words; the talk lesson is done") }
-        showPractice()
-    }
-
-    /// How long after the second lesson the practice request comes up, so
-    /// its tick is seen first.
-    static let practiceAfter: Duration = .seconds(1.2)
-
-    /// Once the first two lessons are done on a paired board, its top line
-    /// is amber with a practice request, as an agent waiting would have it,
-    /// and the third lesson waits for a tap on it.
-    func showPractice() {
-        guard hasBoard, progress.practiceDue else { return }
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.practiceAfter)
-            guard let self, self.progress.practiceDue else { return }
-            self.app.runtime?.practice(true)
-            self.progress.practiceUp = true
-            self.log("onboarding: practice request on the board")
-        }
-    }
-
-    func agentHook(_ agent: String) {
-        var next = progress
-        guard next.heard(agent) else { return }
-        withAnimation(.boopPop) { progress = next }
-        // Act 6 sent you to your terminal: the window comes back for the hello.
-        bringForward()
-        app.runtime?.greet(.hello)
-        celebrate()
-        log("onboarding: heard \(agent)'s first hook")
-    }
-
-    // MARK: Act 6's tour
-
-    /// Whether act 6 tours, once an agent says hi: Boop has its body, and
-    /// it's said hello, so it draws the work stream and the agents' drawer.
-    var tours: Bool { hasBoard && app.status?.device != nil }
-
-    /// The window's Boop after the hello: the board's own state, live, so
-    /// your agent's work shows on it too. No sound.
-    var live: StateSnapshot {
-        guard var snapshot = app.status?.snapshot else { return .onboarding(mood: "excited") }
-        snapshot.vol = 0
-        return snapshot
-    }
-
-    /// The agent that said hi has a lane in the work stream: its word
-    /// shows.
-    var wordsShowing: Bool {
-        guard let heard else { return false }
-        return app.status?.sessions.contains { $0.agent == heard && $0.word != nil } == true
-    }
-
-    /// The tour's first step, once its word shows.
-    func sawWords() {
-        var next = progress
-        if next.did(.words) { toured(.words, next) }
-    }
-
-    /// The board's agents' drawer opened (`open`), or a thread was opened
-    /// from the board (`pick`: a row in the old drawer, or the top line).
-    func drawer(_ did: String) {
-        guard did == "open" || did == "pick" else { return }
-        var next = progress
-        if next.drawer(picked: did == "pick") { toured(did == "pick" ? .row : .drawer, next) }
-    }
-
-    /// How long after a thread opens on the Mac the window comes back, so
-    /// you see it open first.
-    static let backAfter: Duration = .seconds(1.5)
-
-    /// A step of the tour is done, as `next` says. The steps that open a
-    /// thread bring the window back after it, and the last one celebrates.
-    private func toured(_ step: Onboarding.Progress.Tour, _ next: Onboarding.Progress) {
+        guard next.tapped(boardFound: found) else { return }
         OnboardingSound.play(.success)
         withAnimation(.spring(response: 0.55, dampingFraction: 0.6)) { progress = next }
-        log("onboarding: the tour's \(step) step is done")
-        guard step == .cheer || step == .row else { return }
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.backAfter)
-            guard let self, self.act == .agents else { return }
-            self.bringForward()
-            if self.tourDue == nil { self.celebrate() }
-        }
+        app.runtime?.greet(.wake)
+        log("onboarding: the board was tapped; paired")
     }
 
-    /// The thread of the agent that said hi that last finished a turn,
-    /// whose name the cheer holds up and a tap on it opens.
-    var finishedThread: SessionSummary? {
-        app.status?.sessions.filter { $0.agent == heard && $0.status == .idle && $0.thread != nil }
-            .max { ($0.since ?? .distantPast) < ($1.since ?? .distantPast) }
-    }
-
-    /// How often Boop cheers for the finished turn until it's tapped: the
-    /// finish lingers a while after it plays.
-    static let cheerEvery: Duration = .seconds(8)
-
-    /// While the cheer is the tour's step, Boop cheers on the board and on
-    /// screen for the agent's finished turn, naming its thread, once the
-    /// turn has finished. It stops once it's tapped, or the act moves on
-    /// (the task is cancelled).
-    func cheer() async {
-        while !Task.isCancelled, tourDue == .cheer {
-            guard let session = finishedThread, let thread = session.thread else {
-                try? await Task.sleep(for: .seconds(1))
-                continue
-            }
-            let who = Moment.Who(agent: session.agent, thread: session.name ?? session.project, opens: thread)
-            app.runtime?.cheer(who)
-            feed.reaction(Moment(anim: "task_complete", loops: 2, who: who, outcome: "success"))
-            try? await Task.sleep(for: Self.cheerEvery)
-        }
-    }
-
-    // MARK: Act 6
+    // MARK: Step 5: what Boop does
 
     var detectedAgents: [Agent] { Agent.allCases.filter(app.installer.detected) }
 
-    /// Connects the agents chosen; the app backs up each one's settings first.
-    /// A copy on another folder leaves the hooks to the everyday Boop, and
-    /// only listens for the hello.
-    func connectAgents() {
-        let chosen = Agent.allCases.filter { app.ownsHooks && app.setup.agents.contains($0) && app.installer.detected($0) }
-        for agent in chosen { app.install(agent) }
-        // Every one failed: stay on the choice, which says why, so Connect
-        // can be tried again rather than wait for a hello that can't come.
-        if !chosen.isEmpty, chosen.allSatisfy({ app.hookErrors[$0] != nil }) { return }
-        withAnimation(.boopPop) { connected = true }
+    func open(_ page: Page?) {
+        withAnimation(.boopEase(0.4)) {
+            self.page = page
+            showHooks = false
+        }
     }
 
-    // MARK: Act 7
+    static let day: Set<Ask> = [.meetings, .reminders, .mail]
 
-    func askForMic() {
-        mic = .asking
-        SpeechListener(log: log).authorize { why in
-            Task { @MainActor [weak self] in
-                withAnimation(.boopPop) { self?.mic = why.map(Mic.refused) ?? .allowed }
+    /// Whether something of a group is on; and the whole of it, on or off.
+    func isOn(_ group: Set<Ask>) -> Bool { !wants.isDisjoint(with: group) }
+    func set(_ group: Set<Ask>, on: Bool) { if on { wants.formUnion(group) } else { wants.subtract(group) } }
+
+    /// What's wanted, and macOS or Apple Mail said no to.
+    var refused: [Ask: Answer] { answers.filter { wants.contains($0.key) && $0.value != .yes } }
+    /// Why each agent wanted couldn't be connected.
+    var agentErrors: [String] {
+        Agent.allCases.compactMap { agent in
+            app.setup.agents.contains(agent) ? app.hookErrors[agent].map { "I couldn’t connect \(agent.displayName): \($0)" } : nil
+        }
+    }
+
+    /// The refusals the step has shown: Next goes on past them.
+    private var shown: [Ask: Answer]?
+
+    /// Step 5's Next: connects your agents, then has macOS ask about each
+    /// thing that's on, one at a time, and goes on once all said yes. A no is
+    /// shown first, and the next Next goes on without it.
+    func turnOn() async {
+        guard asking == nil else { return }
+        connectAgents()
+        for each in Ask.allCases where wants.contains(each) && answers[each] != .yes {
+            withAnimation(.boopSettle) { asking = each }
+            let answer = await ask(each)
+            withAnimation(.boopSettle) { answers[each] = answer }
+            log("onboarding: \(each): \(answer)")
+        }
+        withAnimation(.boopSettle) { asking = nil }
+        if !wants.contains(.mail) { AgendaController.shared.stopMail() }
+        for (type, each) in [(EKEntityType.event, Ask.meetings), (.reminder, .reminders)] where !wants.contains(each) {
+            AgendaController.shared.select([], for: type)
+        }
+        guard agentErrors.isEmpty && refused.isEmpty || shown == refused else { return shown = refused }
+        shown = nil
+        next()
+    }
+
+    /// Connects the agents chosen; the app backs up each one's settings first.
+    /// One left out goes. A copy on another folder leaves the hooks to the
+    /// everyday Boop, and only listens.
+    private func connectAgents() {
+        guard app.ownsHooks, app.installer.clientInPlace else { return }
+        for agent in detectedAgents {
+            let wanted = app.setup.agents.contains(agent), there = app.hooks[agent] == .installed
+            if wanted, !there { app.install(agent) } else if !wanted, there { app.remove(agent) }
+        }
+    }
+
+    /// What macOS allows already, after a quit at the last step.
+    private var granted: [Ask: Answer] {
+        let alerts = AgendaController.shared.alerts
+        let there: [Ask: Bool] = [.meetings: !alerts.calendars.isEmpty, .reminders: !alerts.reminders.isEmpty, .mail: alerts.mail, .talk: SpeechListener.allowed]
+        return there.filter(\.value).mapValues { _ in .yes }
+    }
+
+    /// Mail has to be open for macOS to ask about it.
+    func openMail() {
+        guard let mail = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.mail") else { return }
+        NSWorkspace.shared.openApplication(at: mail, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private func askMac(_ what: Ask) async -> Answer {
+        switch what {
+        case .meetings: return await CalendarReview.shared.takeAll(.event) ? .yes : .no
+        case .reminders: return await CalendarReview.shared.takeAll(.reminder) ? .yes : .no
+        case .mail:
+            let mail = AgendaController.shared.mail
+            guard mail.isOpen else { return .mailClosed }
+            await mail.connect()
+            return mail.enabled && !mail.needsAccess ? .yes : .no
+        case .talk:
+            return await withCheckedContinuation { reply in
+                SpeechListener(log: { _ in }).authorize { reply.resume(returning: $0 == nil ? .yes : .no) }
             }
         }
     }
 
-    // MARK: Act 8
+    // MARK: Step 6: all set
 
-    /// Answers the world's act, and on. Only a yes lets the buddy join, and
-    /// nothing goes to the world before it.
-    func answerWorld(join: Bool) {
-        app.change { $0.answerWorld(join: join) }
-        log("onboarding: \(join ? "joins the world" : "stays out of the world")")
-        next()
+    var watches: Bool { detectedAgents.contains { app.hooks[$0] == .installed } }
+    /// What of `group` is on, and macOS lets it be.
+    func works(_ group: Set<Ask>) -> Bool { group.contains { wants.contains($0) && answers[$0] == .yes } }
+
+    /// "Let's go!": the world hears from this Mac only now, if at all.
+    func finish() {
+        app.change { [world] in $0.answerWorld(join: world) }
+        log("onboarding: \(world ? "joins the world" : "stays out of the world")")
+        if app.ownsHooks, app.loginItemState != .unavailable, (app.loginItemState == .on) != login { app.setOpenAtLogin(login) }
+        if let why = app.loginItemError { log("onboarding: can't change opening at login: \(why)") }
+        log("onboarding: finished")
+        save(nil)
+        finished()
     }
-
-    // MARK: Act 9
 
     /// A click on the on-screen Boop: it pokes back, as the board does.
     func pokeOnScreen() {
         feed.poke()
         OnboardingSound.play(.step)
-    }
-
-    func celebrate() {
-        confetti += 1
-        OnboardingSound.play(.success)
-        if act == .finale { app.runtime?.greet(.finale) }
-    }
-
-    func finish() {
-        log("onboarding: finished")
-        save(nil)
-        finished()
     }
 }
 

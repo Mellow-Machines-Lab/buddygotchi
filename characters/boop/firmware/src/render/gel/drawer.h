@@ -1,15 +1,14 @@
 // The agents' list on the gel (render/drawer.h's drawer): a sheet rides up
 // from the bar, its header saying how many agents there are and how many
 // need you, with a round close button, and under it two columns of cells,
-// each an agent's small Boop, its name and what it does now. The body is
-// pressed flat against the top of the glass above it, its eyes squeezed
-// shut and its cheeks pink, one paw hung over the sheet's edge.
+// each an agent's small Boop, its name and what it does now. Boop has made
+// room: it peeks in, small, over the sheet.
 #pragma once
 #include <algorithm>
 
 #include "render/drawer.h"
+#include "render/gel/finish.h"
 #include "render/gel/mini.h"
-#include "render/rig/rig.h"
 #include "render/screens.h"
 #include "render/surface.h"
 
@@ -32,11 +31,11 @@ struct DrawerLayout {
   int openTop() const { return u(108); }
   int top(int open) const { return restTop() + (openTop() - restTop()) * open / 1000; }
   // The header's middle, and the cells' top, scrolled by none.
-  int headerMiddle(int open) const { return top(open) + u(31); }
-  int listTop(int open) const { return top(open) + u(62); }
-  // A cell: 68 px tall, 12 apart either way as the list is from the
-  // panel's sides, two to a row, a finger's size either way.
-  int cellH() const { return u(68); }
+  int headerMiddle(int open) const { return top(open) + u(25); }
+  int listTop(int open) const { return top(open) + u(50); }
+  // A cell: 72 px tall, 12 apart either way, two to a row, a finger's size
+  // either way.
+  int cellH() const { return u(72); }
   int pitch() const { return cellH() + u(12); }
   int gap() const { return 12; }
   int margin() const;
@@ -70,30 +69,36 @@ struct DrawerLayout {
   int rowAt(const Drawer& d, int canvasX, int canvasY) const;
   // The close button: its middle and radius, and whether the canvas point
   // x, y is on it, open (a finger's 72 × 64 around it).
-  static constexpr int kCloseRadius = 22;
+  static constexpr int kCloseRadius = 18;
   int closeX() const { return w - margin() - kCloseRadius; }
   bool closeAt(int canvasX, int canvasY) const;
 };
 
-// How the body is pressed under the sheet: the rows it fills, top to
-// bottom (it carries on behind the sheet's edge), how much wider it
-// spreads (Q12), and whether it's squashed far enough that its eyes
-// squeeze shut (then it wears none of its art, layers or props).
+// Where the body is over the sheet: smaller and further up as it opens, its
+// crown off the top; and whether the sheet has the desk by now, so the body
+// is drawn alone, with no desk, props or marks.
 struct DrawerPose {
-  int top = 0, bottom = 0, widen = 4096;
-  bool squint = false;
+  FinishPose move;
+  bool alone = false;
+  // How much of the screen it comes up over still shows, 255 to 0 over the
+  // first kDrawerCovers of its way; and how much of where a scene had Boop
+  // look, thousandths.
+  int shows = 0, looks = 0;
 };
-DrawerPose drawerPose(const Surface& s, const Drawer& d);
+constexpr int kDrawerCovers = 200;
+// `from`: where Boop stood, by a card's picture or in a scene, or home.
+DrawerPose drawerPose(const Surface& s, const Drawer& d, const FinishPose& from = {});
 
-// The squeezed face, on the body's front between the pose's top and the
-// sheet's edge.
-void paintSquint(Surface& s, const rig::Anchors& body, const DrawerPose& pose, int sheetTop);
 // The cells' small Boops: the poses of the cells that show, first to last,
 // each its sprite slot (render/gel/mini.h), as paintDrawer draws them; how
 // many.
 int drawerPoses(const Surface& s, const Drawer& d, MiniPose* poses);
 // The sheet, its header (the agents, how many need you, from `strip`'s
-// pips, and the close button) and cells, and the paw over its edge.
-void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, const rig::Anchors& body);
+// pips, and the close button) and cells. All the way open it's kept as a
+// lane is (Surface::laneKey), under `key`: the surface's own already, only
+// the cells whose small Boop moved are drawn again.
+void paintDrawer(Surface& s, const Drawer& d, const Strip& strip, uint32_t key);
+// What the sheet shows, but for its small Boops: 0 while it opens or shuts.
+uint32_t drawerKey(const Drawer& d, const Strip& strip);
 
 }  // namespace render::gel

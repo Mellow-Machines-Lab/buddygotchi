@@ -18,11 +18,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 CORE = REPO / "firmware" / ".pio" / "build" / "native" / "program"
-# The voice of the character pack in use, as the core takes it (core/file_card.h).
+# The character pack's voice, as the core takes it (core/file_card.h).
 sys.path.insert(0, str(REPO / "simulator" / "tools"))
-from voice_subset import chosen_voice  # noqa: E402
+from voice_subset import VOICE  # noqa: E402
 sys.path.pop(0)
-VOICE = chosen_voice()
 
 WORKING = {"t": "state", "base": "working", "mood": "calm", "busy": 1, "vol": 6}
 
@@ -114,7 +113,6 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(first["boot"])
         self.assertNotEqual(first["boot"], second["boot"])
 
-    @unittest.skipUnless(VOICE.exists(), "the chosen character pack has no voice")
     def test_a_say_plays_at_the_pace_a_dac_would(self) -> None:
         board = self.board()
         self.assertEqual(board.request({"t": "dbg.ping"})["card"], "ok")

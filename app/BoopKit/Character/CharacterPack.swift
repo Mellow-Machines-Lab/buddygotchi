@@ -3,11 +3,9 @@ import MellowHarness
 
 /// The character pack the engine runs (characters/CHARACTER.md): who the
 /// creature is, its faces and its lasting moods. The engine takes every mood
-/// from here and names none itself. There's one per process, chosen at
-/// start (§2):
-/// - The app loads its bundled pack with `use(_:)`.
-/// - Anything that reads `active` before that (the tests, `boopdev`) gets
-///   the pack at `BOOP_CHARACTER`, else the repo's `characters/boop/`.
+/// from here and names none itself. There's one per process: the app loads
+/// its bundled pack with `use(_:)`, and anything that reads `active` before
+/// that (the tests, `boopdev`) gets the repo's `characters/boop/`.
 public struct CharacterPack: Sendable {
     /// One face the board draws (CHARACTER.md §5), under the name the wire
     /// calls a mood: the emotion of a Moment, or a lasting mood's look.
@@ -81,13 +79,14 @@ public struct CharacterPack: Sendable {
         public var words: String
         public var ofDoing: Bool
     }
+    /// How long each of the rig's clips moves, in ms, by its id
+    /// (`rig/clips/<id>.json`): when a line may start (`Moment.settlesMs`).
+    /// Empty for a pack with no rig.
+    public let clipMs: [String: Int]
     public let version: String
     /// The resting mood: a new state folder starts in it, every mood fades
     /// toward it, and a word that isn't a mood reads as it.
     public let defaultMood: String
-    /// The words of its voice that say a fix: never where no failed check
-    /// came first (`claims_a_fix`).
-    public let claimsAFix: Set<String>
     /// The few moments that always speak, each from takes of its own
     /// (`skits`, `Skits.play`): none for a pack without, whose Moments are
     /// silent. A skit may invite one touch after it.
@@ -100,7 +99,7 @@ public struct CharacterPack: Sendable {
     public let moods: [Mood]
     /// The faces past `moods` the board draws (`board_faces`), the meme
     /// faces: each a Moment's emotion at the rare moment a rule names it
-    /// (`RulesBrain.meme`), where alone the brain is offered it; never a
+    /// (`RulesDecision.meme`), where alone the brain is offered it; never a
     /// lasting mood's look.
     public let boardFaces: [Mood]
     /// The moods the creature settles into, in the pack's order: the mood
@@ -114,6 +113,15 @@ public struct CharacterPack: Sendable {
     /// The scenes a show may be (`scenes/scenes.json`); nil for a pack that
     /// acts none out.
     public let scenes: SceneBook?
+
+    /// Its manners (`steering/manners.md`), as `Steering` reads them: for
+    /// what has no steering of its own at hand.
+    public private(set) var manners: Manners
+    /// What it understands of what you say to it (`steering/words.md`).
+    public private(set) var saidWords: SaidWords
+    /// The numbers its feelings run on (`steering/feelings.json`), learned
+    /// from its words. None: it feels nothing.
+    public let feelings: FeelingsNet
 
     // Derived once, since the mood output reads them on every pass.
     let options: [Option]
@@ -180,6 +188,12 @@ extension CharacterPack {
             }
         }
         self.passing = passing
+        clipMs = CharacterPack.clipMs(in: directory.appendingPathComponent("rig/clips"))
+        saidWords = SaidWords(TaggedLine.parse((try? String(contentsOf: directory.appendingPathComponent("steering/words.md"), encoding: .utf8)) ?? ""))
+        manners = Manners(TaggedLine.parse((try? String(contentsOf: directory.appendingPathComponent("steering/manners.md"), encoding: .utf8)) ?? ""))
+        do { feelings = try FeelingsNet(steering: directory.appendingPathComponent("steering")) ?? FeelingsNet() } catch {
+            throw CharacterPackError("\(directory.path)/steering/\(FeelingsNet.file) can't be read: \(error)")
+        }
         let book = directory.appendingPathComponent("scenes/scenes.json")
         if FileManager.default.fileExists(atPath: book.path) {
             do { scenes = try JSONDecoder().decode(SceneBook.self, from: Data(contentsOf: book)) } catch {
@@ -191,7 +205,6 @@ extension CharacterPack {
         version = try string("version")
         defaultMood = try string("default_mood")
         startupMood = json["startup_mood"] as? String ?? defaultMood
-        claimsAFix = Set(json["claims_a_fix"] as? [String] ?? [])
         skits = try CharacterPack.skits(json["skits"] as? [[String: Any]] ?? [], in: source)
         moods = try (json["moods"] as? [[String: Any]] ?? []).map { try CharacterPack.mood($0, in: source) }
         boardFaces = try (json["board_faces"] as? [[String: Any]] ?? []).map { try CharacterPack.mood($0, in: source) }
@@ -265,16 +278,20 @@ extension CharacterPack {
         return (own ?? l.hint)?.replacingOccurrences(of: "{name}", with: name)
     }
 
+    /// Whether the person can put the mood `id` right: a levelled one (cross,
+    /// sad), or lonely, which wants them back.
+    public func wantsYou(_ id: String) -> Bool {
+        settled(id).flatMap(lasting).map { !$0.names.isEmpty || $0.id == MoodOutput.missing } ?? false
+    }
+
     /// What the mood `id` is called at `level`, for the person: a levelled
     /// mood's `names`, else `id` as given with a capital.
     public func title(_ id: String, level: Int = 1) -> String {
         if let names = settled(id).flatMap(lasting)?.names, names.indices.contains(level - 1) { return names[level - 1] }
+        // Its lonelier face has a name of its own, which nobody says.
+        let id = settled(id) == MoodOutput.missing ? MoodOutput.missing : id
         return id.prefix(1).uppercased() + id.dropFirst()
     }
-
-    /// The same inside a sentence, for the popover's header ("feeling a
-    /// little cross"): the Mood card's word for it, never the face's.
-    public func feeling(_ id: String, level: Int = 1) -> String { title(id, level: level).lowercased() }
 
     /// The face the lasting mood `id` rests in at `level` (from 1; only a
     /// levelled mood's counts): what the board and the popover show.
@@ -282,17 +299,27 @@ extension CharacterPack {
         lastingById[id]?.face(level: level) ?? id
     }
 
+    /// Each clip's `ms` in `folder`, by its file's name.
+    static func clipMs(in folder: URL) -> [String: Int] {
+        struct Clip: Decodable { var ms: Int }
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "json" }.reduce(into: [:]) { all, file in
+            guard let data = try? Data(contentsOf: file), let clip = try? JSONDecoder().decode(Clip.self, from: data) else { return }
+            all[file.deletingPathExtension().lastPathComponent] = clip.ms
+        }
+    }
+
     /// The pack's skits, each with an id and slots that are the rules'
-    /// (`RulesBrain.Slot`), no slot in two, and maybe a clip and an invite.
+    /// (`RulesDecision.Slot`), no slot in two, and maybe a clip and an invite.
     static func skits(_ rows: [[String: Any]], in source: String) throws -> [Skit] {
-        var taken: Set<RulesBrain.Slot> = []
+        var taken: Set<RulesDecision.Slot> = []
         return try rows.map { row in
             guard let id = row["id"] as? String, !id.isEmpty else { throw CharacterPackError("\(source): a skit without an id") }
             guard Skit.fits(id, Skit.idBytes) else {
                 throw CharacterPackError("\(source): skit \(id)'s id isn't a name the board keeps, \(Skit.idBytes) letters, digits or dashes at most")
             }
             let slots = try (row["slots"] as? [String] ?? []).map { name in
-                guard let slot = RulesBrain.Slot(rawValue: name) else { throw CharacterPackError("\(source): skit \(id) plays at \(name), which isn't a slot") }
+                guard let slot = RulesDecision.Slot(rawValue: name) else { throw CharacterPackError("\(source): skit \(id) plays at \(name), which isn't a slot") }
                 guard taken.insert(slot).inserted else { throw CharacterPackError("\(source): skit \(id) plays at \(name), which another skit has") }
                 return slot
             }
@@ -349,8 +376,8 @@ extension CharacterPack {
 }
 
 extension CharacterPack {
-    /// The process's character: the one `use(_:)` set, else the pack at
-    /// `BOOP_CHARACTER`, else the repo's `characters/boop/`. It stops the
+    /// The process's character: the one `use(_:)` set, else
+    /// the repo's `characters/boop/`. It stops the
     /// process if that one doesn't load: nothing works without moods.
     public static var active: CharacterPack { store.get() }
 
@@ -372,19 +399,19 @@ extension CharacterPack {
         return copy
     }
 
-    /// The pack a process uses when nothing chose one, by charactergen's
-    /// rule for the pack in use (CHARACTER.md §2): `BOOP_CHARACTER`'s, else
-    /// `characters/boop/` in the repo this file was built from.
-    static var defaultDirectory: URL {
-        if let path = ProcessInfo.processInfo.environment["BOOP_CHARACTER"], !path.isEmpty {
-            return URL(fileURLWithPath: path)
-        }
-        return repo.appendingPathComponent("characters/boop")
+    /// The same pack with the words and the manners of another steering
+    /// folder: what an eval of a changed one reads.
+    public func steered(by steering: URL) -> CharacterPack {
+        func rows(_ file: String) -> [TaggedLine]? { (try? String(contentsOf: steering.appendingPathComponent(file), encoding: .utf8)).map(TaggedLine.parse) }
+        var copy = self
+        if let words = rows("words.md") { copy.saidWords = SaidWords(words) }
+        if let manners = rows("manners.md") { copy.manners = Manners(manners) }
+        return copy
     }
 
-    /// The repo this file was built from.
-    private static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .appendingPathComponent("../../..").standardizedFileURL
+    /// The pack in the repo this file was built from.
+    private static let inRepo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../../../characters/boop").standardizedFileURL
 
     private static let store = Store()
 
@@ -396,7 +423,7 @@ extension CharacterPack {
             lock.withLock {
                 if let character { return character }
                 do {
-                    let loaded = try CharacterPack(directory: CharacterPack.defaultDirectory)
+                    let loaded = try CharacterPack(directory: CharacterPack.inRepo)
                     character = loaded
                     return loaded
                 } catch {
@@ -409,8 +436,8 @@ extension CharacterPack {
     }
 }
 
-/// What's read from a pack's files, read once per pack: several buddies
-/// may run different packs in one process.
+/// What's read from a pack's files, read once for each folder: the tests
+/// load small packs of their own beside Boop's.
 final class PackCache<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Value] = [:]

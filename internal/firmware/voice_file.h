@@ -1,5 +1,5 @@
 // The voice file read from disk, for the simulator and the
-// firmware's tests, which have no SD card: the chosen character pack's
+// firmware's tests, which have no SD card: the character pack's
 // voice/voice.bin (characters/CHARACTER.md §8).
 #pragma once
 #include <cstdio>
@@ -28,14 +28,7 @@ inline FileSource& source() {
   return src;
 }
 
-// Opens it as the voice file; false when the chosen pack has none.
+// Opens it as the voice file; false when it is missing.
 inline bool open() { return source().f && voice::openFile(&source()); }
 
 }  // namespace voicefile
-
-// A test that plays takes skips when the chosen pack has no voice
-// (characters/CHARACTER.md §8). Unity's, so for the tests only.
-#define NEEDS_VOICE_PACK() \
-  do {                     \
-    if (!voicefile::source().f) TEST_IGNORE_MESSAGE("needs a voice file, which the chosen character pack hasn't"); \
-  } while (0)
