@@ -3,7 +3,7 @@ import BoopKit
 import SwiftUI
 
 /// The stack: a slim black bar at the screen's edge with a small Boop for
-/// each agent, on that agent's light, and a short name under it. Point at
+/// each agent, on that agent's light, and a short name under it, the one Boop follows on a soft shade of its light. Point at
 /// the bar and it opens: every full name, and what each is at (`StackOpen`).
 /// A click takes you to one. Over six agents, the last place counts the
 /// rest. A Boop keeps its place, whatever its agent does (`StackPlaces`). What's said beside the bar is `StackBeside`, in a window of its own.
@@ -177,6 +177,11 @@ private struct StackPlace: View {
                 .frame(height: StackView.place - Self.tall - 3)
                 .opacity(open ? 0 : 1)
         }
+        .background {
+            if !open, model.latest?.followed?.key == session.key {
+                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(AgentLights.shared.light(session).opacity(0.3)).padding(.horizontal, 2).padding(.vertical, -2)
+            }
+        }
         .dimmed(state.isDim(session, finished: finished))
         .animation(.boopSettle, value: state.pointed)
         .animation(.boopSettle, value: state.saying)
@@ -242,7 +247,7 @@ private struct StackOpen: View {
     }
 
     private func row(_ s: SessionSummary) -> some View {
-        let asks = s.needsYou, pointed = state.pointed == s.key
+        let asks = s.needsYou, pointed = state.pointed == s.key, followed = model.latest?.followed?.key == s.key
         // An asker you point at can be put off here too.
         let putsOff = asks && pointed
         return Button { stack.press(s) } label: {
@@ -259,7 +264,7 @@ private struct StackOpen: View {
                 if !state.left { StackPlace(model: model, state: state, session: s, open: open).frame(width: StackView.bar) }
             }
             .frame(width: StackView.openBar, height: StackView.place)
-            .background { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(.white.opacity(pointed && open ? 0.12 : 0)).padding(.horizontal, 5) }
+            .background { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(followed ? AgentLights.shared.light(s).opacity(pointed ? 0.42 : 0.3) : .white.opacity(pointed && open ? 0.12 : 0)).padding(.horizontal, 5) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -267,6 +272,7 @@ private struct StackOpen: View {
             if putsOff { Button(s.target == nil ? "Dismiss" : "Not now") { model.dismiss(s) }.buttonStyle(.deskSmall(.glass)).fixedSize().padding(.horizontal, 12) }
         }
         .accessibilityLabel("\(s.title), \(s.doing())")
+        .accessibilityAddTraits(followed ? .isSelected : [])
     }
 }
 

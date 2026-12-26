@@ -61,7 +61,7 @@ private struct Feeling: View {
 
     var body: some View {
         DeskHeader(title: asking.isEmpty ? model.name : asking.count == 1 ? asking[0].callsYou : "\(asking.count) need you",
-                   mood: asking.isEmpty ? mood : nil, note: note) { DeskControls(model: model) }
+                   mood: asking.isEmpty ? mood : nil, note: note, with: asking.isEmpty ? model.status?.followed : nil) { DeskControls(model: model) }
     }
 
     /// Who they are, when there's more than one; one is named already.
@@ -91,7 +91,7 @@ struct Now {
             else if !sessions.isEmpty { .agents }
             else { connected ? .empty : .connect }
 
-        let light = sessions.first { $0.status == .working }.map(AgentLights.shared.light) ?? model.ownLight
+        let light = (model.status?.followed ?? sessions.first { $0.status == .working }).map(AgentLights.shared.light) ?? model.ownLight
         look = if !asking.isEmpty { DeskLook(light: Color(hex: "#FFC94D"), needsYou: true) }
             else if case .connect = kind, model.tab == .now { DeskLook(light: light, mood: "lonely") }
             else { DeskLook(light: light) }
@@ -312,6 +312,7 @@ private struct AskRows: View {
         }
         .padding(.vertical, Theme.gapSnug)
         .frame(minHeight: 64)
+        .background { if sessions.count > 1, model.status?.followed?.key == session.key { Marker(color: Theme.onAmber.opacity(0.12)) } }
     }
 }
 
@@ -364,6 +365,15 @@ struct AgentList: View {
         guard resting.count > 1, resting.count < sessions.count else { return (sessions, []) }
         let keys = Set(resting.map(\.key))
         return (sessions.filter { !keys.contains($0.key) }, resting)
+    }
+}
+
+/// Behind the agent Boop follows, in its own light.
+private struct Marker: View {
+    let color: Color
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(color).padding(.horizontal, -10).padding(.vertical, 2)
     }
 }
 
@@ -429,6 +439,7 @@ struct AgentRow: View {
 
     var body: some View {
         let opens = session.target, pointed = hovering && opens != nil
+        let followed = !earlier && model.status?.followed?.key == session.key
         let fresh = !earlier && model.news.unseen.contains(session.key)
         Button { model.open(session) } label: {
             Ticking(.periodic(from: .now, by: 30)) { date in
@@ -462,6 +473,11 @@ struct AgentRow: View {
                     }
                 }
                 .frame(height: 54)
+                .background {
+                    if followed {
+                        Marker(color: AgentLights.shared.light(session).opacity(0.16))
+                    }
+                }
                 .background { if pointed { Rectangle().fill(Theme.raised).padding(.horizontal, -Theme.deskGutter) } }
                 .contentShape(Rectangle())
             }
@@ -471,6 +487,7 @@ struct AgentRow: View {
         .disabled(opens == nil)
         .help(help(opens))
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(followed ? .isSelected : [])
     }
 
     private func line(_ date: Date) -> String {

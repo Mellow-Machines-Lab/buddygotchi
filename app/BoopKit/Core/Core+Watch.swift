@@ -36,7 +36,7 @@ extension Core {
         func key(_ s: SessionSummary) -> String { s.number.flatMap { keys[$0] } ?? "" }
         let its = Dictionary(sessions.map { (key($0), $0.key) }, uniquingKeysWith: { a, _ in a })
         let row = StackPlaces.row(sessions, most: Self.rowPlaces, finished: Set(unseen.keys.compactMap { its[$0] }),
-                                  before: pipsShown.compactMap { its[$0] }, held: watched(at: now).flatMap { its[$0] },
+                                  before: pipsShown.compactMap { its[$0] }, held: Set(watched(at: now).flatMap { its[$0] }.map { [$0] } ?? []),
                                   at: Date(timeIntervalSince1970: Double(wall(now)) / 1000)).map(key)
         guard row.count < sessions.count else { return row }
         return Array((row + groups(at: now).shown.map(\.key).filter { !row.contains($0) }).prefix(Self.maxPips))

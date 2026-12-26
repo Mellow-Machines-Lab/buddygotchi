@@ -1176,6 +1176,15 @@ public final class Runtime: @unchecked Sendable {
         }
     }
 
+    /// Boop follows the agent you clicked, on every body, as a tap on it in
+    /// the board's row does (`Core.watchAgent`).
+    public func follow(_ thread: ThreadRef) {
+        home.async { [self] in
+            guard let agent = Agent(rawValue: thread.agent), let id = core.rows[SessionFold.key(agent, thread.session)] else { return }
+            run(pipeline.watchAgent(id: id, at: options.clock()))
+        }
+    }
+
     /// Stops an agent's "signed out" showing, until you've been back in.
     public func putOffSignIn(_ agent: String) {
         home.async { [self] in

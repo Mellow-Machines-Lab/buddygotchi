@@ -173,18 +173,19 @@ public struct StackPlaces: Equatable, Sendable {
     /// `finished` are the ones whose finish you haven't seen yet. With no
     /// agent awake, and none of those, there's nothing to show. `before` is
     /// what the stack showed last, whose places these keep; `held` is the
-    /// one under the pointer, which stays there.
-    public init(_ sessions: [SessionSummary], finished: Set<String> = [], before: StackPlaces? = nil, held: String? = nil, at now: Date = Date()) {
+    /// one under the pointer, and `follows` the one Boop follows: both have a place.
+    public init(_ sessions: [SessionSummary], finished: Set<String> = [], before: StackPlaces? = nil, held: String? = nil, follows: String? = nil, at now: Date = Date()) {
         guard sessions.contains(where: { $0.status != .idle || $0.needsYou || finished.contains($0.key) || $0.key == held }) else {
             (shown, more, names, changesAt) = ([], [], [:], nil)
             return
         }
-        let row = Self.row(sessions, most: Self.most, finished: finished, before: (before?.shown ?? []).map(\.key), held: held, at: now)
+        let keeps = Set([held, follows].compactMap { $0 })
+        let row = Self.row(sessions, most: Self.most, finished: finished, before: (before?.shown ?? []).map(\.key), held: keeps, at: now)
         let placed = Set(row.map(\.key))
         (shown, names) = (row, StackNames.of(sessions))
         more = SessionSummary.byNeed(sessions, finished: finished).filter { !placed.contains($0.key) }
         changesAt = more.contains { $0.status == .working }
-            ? row.filter { Self.justRested($0, at: now) && $0.key != held }.compactMap(\.since).min()?.addingTimeInterval(Self.restsFor) : nil
+            ? row.filter { Self.justRested($0, at: now) && !keeps.contains($0.key) }.compactMap(\.since).min()?.addingTimeInterval(Self.restsFor) : nil
     }
 
     private static func justRested(_ s: SessionSummary, at now: Date) -> Bool {
@@ -194,11 +195,11 @@ public struct StackPlaces: Equatable, Sendable {
     /// Who has a place where there are `most`, one of them "+N"'s when
     /// that's too few, in their order: the one rule of the stack and of the
     /// board's row (`Core.pipOrder`). `before` are the keys of those that had
-    /// one, in theirs; `held` always has one.
-    static func row(_ sessions: [SessionSummary], most: Int, finished: Set<String>, before: [String], held: String?, at now: Date) -> [SessionSummary] {
+    /// one, in theirs; `held` always have one.
+    static func row(_ sessions: [SessionSummary], most: Int, finished: Set<String>, before: [String], held: Set<String>, at now: Date) -> [SessionSummary] {
         /// How much one with a place needs it: the least gives its up first.
         func holds(_ s: SessionSummary) -> Int {
-            s.key == held ? -1 : justRested(s, at: now) ? min(1, s.need(finished)) : s.need(finished)
+            held.contains(s.key) ? -1 : justRested(s, at: now) ? min(1, s.need(finished)) : s.need(finished)
         }
         let byNeed = SessionSummary.byNeed(sessions, finished: finished)
         let room = byNeed.count > most ? most - 1 : byNeed.count
@@ -220,8 +221,8 @@ public struct StackPlaces: Equatable, Sendable {
         row += sessions.enumerated().filter { new.contains($0.element.key) }
             .sorted { ($0.element.number ?? 0, $0.offset) < ($1.element.number ?? 0, $1.offset) }.map(\.element)
         while let next = waiting().first, let i = least(), next.need(finished) < holds(row[i]) { row[i] = next }
-        // The one held has a place whatever it does.
-        if let held, !row.contains(where: { $0.key == held }), let its = sessions.first(where: { $0.key == held }), let i = least() { row[i] = its }
+        // Those held have a place whatever they do.
+        for its in waiting() where held.contains(its.key) { if let i = least() { row[i] = its } }
         return row
     }
 

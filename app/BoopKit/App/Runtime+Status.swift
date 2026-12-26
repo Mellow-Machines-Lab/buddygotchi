@@ -144,6 +144,17 @@ extension Runtime {
         /// (`BuddyName.nextRename`).
         public var nextRename: Date?
 
+        /// The number of the agent Boop follows now, on every body
+        /// (`Core.watched`).
+        public var follows: Int?
+
+        /// That agent, for its marker: none while it's the only one, or
+        /// once it rests, when Boop shows nobody's work.
+        public var followed: SessionSummary? {
+            guard sessions.count > 1, let follows else { return nil }
+            return sessions.first { $0.number == follows && ($0.needsYou || !$0.isResting()) }
+        }
+
         public init(name: String, snapshot: BoardState, sessions: [SessionSummary], connected: Bool,
                     device: DeviceInfo?, linkTrouble: TransportTrouble? = nil, deviceTrouble: String? = nil,
                     brain: String, listening: Bool = false,
@@ -197,6 +208,7 @@ extension Runtime {
                             listening: core.listening != nil,
                             micTrouble: core.pushToTalk.trouble, growth: growthNow)
         if status.sessions.isEmpty { status.earlier = core.earlier }
+        status.follows = core.watched(at: now).flatMap { core.rows[$0] }
         status.here = !core.awayFromMac && !core.screenLocked
         let wall = options.wallClock()
         let written = memory.written(), today = options.time.boopDay(wall)

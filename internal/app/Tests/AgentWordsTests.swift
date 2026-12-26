@@ -125,6 +125,33 @@ final class AgentWordsTests: XCTestCase {
         XCTAssertEqual(titles(asks), "agcdb+ef", "one that needs you always has a place")
     }
 
+    /// The one Boop follows is marked, so it has a place, beside the one
+    /// under the pointer; and coming to the front moves nobody.
+    func testTheOneBoopFollowsHasAPlace() {
+        let all = crew("a:works b:works c:works d:works e:works f:works g:works")
+        let start = StackPlaces(all, at: now)
+        XCTAssertEqual(titles(StackPlaces(all, before: start, follows: "claude:boop/c", at: now)), "abcde+fg")
+        let far = StackPlaces(all, before: start, held: "claude:boop/e", follows: "claude:boop/g", at: now)
+        XCTAssertEqual(titles(far), "abcge+df", "in place of the last that isn't held")
+        XCTAssertEqual(titles(StackPlaces(all, before: far, follows: "claude:boop/a", at: now)), "abcge+df")
+    }
+
+    /// The marker is on one that works or has just finished, and on none
+    /// while there's only one, or once it rests.
+    func testWhoTheMarkerIsOn() {
+        func followed(_ said: String, _ number: Int?) -> String? {
+            var s = Runtime.Status(name: "Boop", snapshot: BoardState(doing: "working", mood: "happy", attn: nil, working: 1, vol: 0), sessions: crew(said), connected: false, device: nil, brain: "rules")
+            s.follows = number
+            return s.followed?.title
+        }
+        XCTAssertEqual(followed("a:works b:works", 2), "b")
+        XCTAssertEqual(followed("a:works b:asks", 2), "b")
+        XCTAssertNil(followed("a:works", 1))
+        XCTAssertNil(followed("a:rests b:rests", 2))
+        XCTAssertNil(followed("a:works b:works", nil))
+        XCTAssertNil(followed("a:works b:works", 7), "gone since")
+    }
+
     /// A short rest between two turns loses nobody their place.
     func testOneThatHasJustComeToRestKeepsItsPlace() throws {
         let start = StackPlaces(crew("a:works b:works c:works d:works e:works f:works g:rests"), at: now)

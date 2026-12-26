@@ -632,14 +632,18 @@ final class AppModel: ObservableObject {
     }
 
     /// Takes you to where an agent runs, since you always answer it there.
+    /// Boop follows it from then on, too.
     func open(_ session: SessionSummary) {
-        news.saw(session.key)
+        saw(session)
         if session.wantsSignIn { runtime?.putOffSignIn(session.agent) }
         if let thread = session.thread { runtime?.openThread(thread) }
     }
 
-    /// You've seen its finish.
-    func saw(_ session: SessionSummary) { news.saw(session.key) }
+    /// You clicked it: you've seen its finish, and Boop follows it.
+    func saw(_ session: SessionSummary) {
+        news.saw(session.key)
+        if let thread = session.thread { runtime?.follow(thread) }
+    }
 
     /// Stops showing an agent's request, as a finger held on the board's
     /// does; it still waits for you where it runs.

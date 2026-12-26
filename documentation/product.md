@@ -425,8 +425,8 @@ Boop is one creature, so it follows one agent at a time: the **front agent**. Th
 stage, and the line at the top names it. All the others stand in a **row** along the bottom as
 small Boops with names, like tabs.
 
-You can pick who is in front with a tap or a swipe. Otherwise Boop chooses, and it only switches
-for a reason you would agree with. An agent that needs you comes first, then a result that is on
+You can pick who is in front with a tap or a swipe on the board, or a click on the Mac.
+Otherwise Boop chooses, and it only switches for a reason you would agree with. An agent that needs you comes first, then a result that is on
 show, then your own pick, then whoever you spoke to last.
 
 | Picture | What it shows |
@@ -1014,10 +1014,15 @@ An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturd
 "Codex has 25% left" over "Out Saturday at this pace". They show once beside the sidebar, for 8
 seconds, and stay under the agents in the window until the limit starts over.
 
+**Who Boop follows.** With two agents or more, the front agent stands on a soft shade of its own
+light, in the window and on the sidebar, and the window's header names it: "With Checkout". Click
+another agent and Boop follows that one, on the board too. When all of them rest, none is marked.
+
 The sidebar has six places. With more agents than that, five have one and "+N" lists the rest. Who
 has a place goes by need: who needs you, who works, who just finished, then who rests. Where it
 stands doesn't change: when Billing starts to work under "+2", it takes the place of the agent that
-has rested longest, and no other moves. An agent keeps its place for a minute after its turn ends.
+has rested longest, and no other moves. An agent keeps its place for a minute after its turn ends, and
+the front agent always has one.
 "+N" has a small light while one under it works, and is amber when one needs you. The short name is the agent's own when
 it gives one, else a word or two of its thread's name: "Cut Boop's delay before it speaks" is
 "Delay". Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when

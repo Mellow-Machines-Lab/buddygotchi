@@ -116,7 +116,8 @@ final class StackWindow {
             return
         }
         guard let status = model.latest, status.settings.stack.on, let screen = NSScreen.screens.first,
-              case let places = StackPlaces(status.sessions, finished: model.news.unseen, before: state.places, held: state.pointed), !places.shown.isEmpty else {
+              case let places = StackPlaces(status.sessions, finished: model.news.unseen, before: state.places, held: state.pointed,
+                                               follows: status.followed?.key), !places.shown.isEmpty else {
             watchEdge(false)
             return hide()
         }

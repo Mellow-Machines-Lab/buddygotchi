@@ -826,10 +826,16 @@ enum Snapshots {
         guard settle({ model.talk.draft == "hi" }) else { throw problem("two letters left \"\(model.talk.draft)\"") }
         guard model.talk.phase == .typing else { throw problem("the page still listens") }
         press("\r", code: 36)
-        guard settle({ model.talk.phase == .thinking }), model.talk.words == "hi", model.talk.draft.isEmpty else { throw problem("Return sent nothing: \(phases) \(model.talk.words) \(model.talk.draft.debugDescription)") }
+        // With no runtime here to answer, its thinking is over at once.
+        guard settle({ phases.contains(.thinking) }), model.talk.words == "hi", model.talk.draft.isEmpty else { throw problem("Return sent nothing: \(phases) \(model.talk.words) \(model.talk.draft.debugDescription)") }
         _ = settle { false }
-        guard phases == [.listening, .typing, .thinking] else { throw problem("Return did more than send: \(phases)") }
+        guard phases == [.listening, .typing, .thinking, .off] else { throw problem("Return did more than send: \(phases)") }
         // The next one, while the answer to the first is still up.
+        model.talk.start()
+        guard settle({ window.firstResponder is NSTextView }) else { throw problem("the field has no focus as the page opens again") }
+        model.talk.typing()
+        model.talk.draft = "hi"
+        _ = model.talk.send()
         model.talk.answered("Hey you.")
         press("k", code: 40)
         guard settle({ model.talk.draft == "k" }), model.talk.phase == .answer("Hey you.") else {
@@ -1182,6 +1188,21 @@ enum Snapshots {
             ("signed-out", model(installer, status: signedOut())),
             // Many sessions, a long project, two in one project told apart
             // by their threads' names, and one needing you from no folder.
+            // Boop follows the third of five; and one it follows with a long
+            // name, under a reason on two lines.
+            ("followed", model(installer, status: marked())),
+            ("followed-long", {
+                var s = marked()
+                s.sessions[2].name = Long.thread
+                s.moodReason = Long.said
+                return model(installer, status: s)
+            }()),
+            ("followed-asks", {
+                var s = status(sessions: [["claude", "boop", "wait", "Checkout"], ["codex", "api", "wait", "Billing"], ["claude", "boop", "work", "Docs"]])
+                for i in s.sessions.indices { s.sessions[i].number = i + 1 }
+                s.follows = 1
+                return model(installer, status: s)
+            }()),
             ("crowded", model(installer, status: status(sessions: [
                 ["codex", "unknown", "wait"], ["claude", "jetpack", "work", "Add offline sync"],
                 ["claude", "jetpack", "work", "Fix the flaky login test"],
@@ -1199,6 +1220,14 @@ enum Snapshots {
         s.sessions[0].finish = .init(.done, at: Date(), said: "All 24 tests passed")
         s.sessions[1].finish = .init(.failed, at: Date(), said: "The build broke")
         s.sessions[2].finish = .init(.limit, at: Date(), said: nil)
+        return s
+    }
+
+    /// Five agents, and Boop follows the third.
+    static func marked() -> Runtime.Status {
+        var s = status(sessions: [["claude", "boop", "work", "Redesign onboarding"], ["claude", "boop", "work", "Match its face to its words"], ["claude", "boop", "work", "Working agents first"], ["codex", "api", "work", "Fix the login test"], ["claude", "boop", "idle", "Docs"]], mood: "happy")
+        for i in s.sessions.indices { s.sessions[i].number = i + 1 }
+        s.follows = 3
         return s
     }
 
@@ -1265,6 +1294,8 @@ enum Snapshots {
             status(sessions: zip(["Login", "Checkout", "Docs", "Prices", "Search", "Icons", "Billing"], said).map { ["claude", "jetpack", $1, $0] })
         }
         let first = seven(["work", "work", "idle", "work", "work", "idle", "idle"])
+        one("followed", marked())
+        one("followed-open", marked()) { state, _ in state.open = true }
         one("more-rests", first)
         one("more-moved", seven(["work", "wait", "idle", "work", "work", "idle", "work"]), before: first)
         one("many-open", status(sessions: many)) { state, _ in state.moreOpen = true }

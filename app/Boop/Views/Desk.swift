@@ -240,6 +240,8 @@ struct DeskHeader<Trailing: View>: View {
     var mood: (String, why: String?)?
     /// Under the title instead, on the amber scene: who needs you.
     var note: String?
+    /// The agent it follows, under how it feels.
+    var with: SessionSummary?
     /// Boop stands at its right, on a page of Settings.
     var besideBoop = false
     @ViewBuilder var trailing: Trailing
@@ -267,6 +269,13 @@ struct DeskHeader<Trailing: View>: View {
                         if let note {
                             Text(note).font(.deskSub).foregroundStyle(Color(hex: Palette.amberSkySoft)).lineLimit(2).help(note)  // cut: whole in .help
                         } else if let mood { feeling(mood.0, mood.why) }
+                        if let with {
+                            HStack(spacing: 5) {
+                                Circle().fill(AgentLights.shared.light(with)).frame(width: 7, height: 7)
+                                Text("With \(with.title)").font(.deskSub.weight(.semibold)).foregroundStyle(.white).lineLimit(1)  // cut: whole in .help
+                            }
+                            .help(with.title).padding(.top, 3)
+                        }
                     }
                 }
             }
