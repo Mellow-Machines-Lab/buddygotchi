@@ -1,12 +1,12 @@
 import Foundation
 
-/// The first launch's walkthrough, in five steps: hello and a name, lively or
-/// not, where Boop lives, what it does, and all set. Everything is on, so
+/// The first launch's walkthrough, in six steps: hello and a name, lively or
+/// not, where Boop lives, the sidebar, what it does, and all set. Everything is on, so
 /// Next is enough; each step says what's on and lets you turn it off. The
 /// app shows it once: until it's finished, there's no menu-bar icon.
 public enum Onboarding {
     public enum Act: String, CaseIterable, Codable, Sendable {
-        case hello, manner, home, helps, finale
+        case hello, manner, home, sidebar, helps, finale
 
         /// Its place, from 0.
         public var index: Int { Self.allCases.firstIndex(of: self)! }
@@ -35,7 +35,7 @@ public enum Onboarding {
         /// The gadget for your desk, a board: looked for only once you ask.
         public enum Gadget: Equatable, Sendable {
             case none
-            /// "Connect" was pressed: the runtime is looking.
+            /// It was picked, and Next pressed: the runtime is looking.
             case looking
             /// The board was tapped while found: paired.
             case joined

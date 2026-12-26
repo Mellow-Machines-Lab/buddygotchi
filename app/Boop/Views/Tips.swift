@@ -5,20 +5,20 @@ import SwiftUI
 /// page's title, while you point at it. The words are its help for
 /// VoiceOver too.
 enum Tip: CaseIterable {
-    case side, menu, volume, colour, mail, knows, agents, more
+    case here, side, volume, colour, mail, knows, agents, more
     case world, mac, board, sits, lively, login, bug, uninstall
 
     /// `tool` is what it thinks with, or would.
     func words(_ name: String, tool: String = "Claude Code") -> String {
         switch self {
+        case .here: "Up in your menu bar. It talks from your Mac."
         case .side: "A Boop for each agent, at the edge of your screen."
-        case .menu: "One icon in the menu bar. It tells you when an agent needs you."
         case .volume: "How loud \(name) is, here and on its board."
         case .colour: "The same here, on its board and in the world."
         case .mail: "Meetings, invitations and mail. They stay on this Mac."
         case .knows: "What \(name) remembers about you. You can make it forget."
         case .agents: "The agents \(name) watches. It never answers for you."
-        case .more: "Its board, the world and the app itself."
+        case .more: "The world and the app itself."
         case .world: "Others see its name, level and what it’s doing. Never your work."
         case .mac: "A whole board, in a small window on your screen."
         case .board: "The little screen on your desk where \(name) lives."
@@ -39,7 +39,7 @@ enum Tip: CaseIterable {
         case .agents: SmallBoop(mood: "focused")
         case .mac: SmallBoop(mood: "pleased")
         case .bug, .uninstall: SmallBoop(mood: "sad")
-        case .side, .menu, .colour, .more, .board, .login: .awake
+        case .here, .side, .colour, .more, .board, .login: .awake
         }
     }
 

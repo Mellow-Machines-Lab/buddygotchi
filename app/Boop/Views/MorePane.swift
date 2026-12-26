@@ -27,32 +27,11 @@ struct MorePane: View {
     }
 
     @ViewBuilder private func buddy(_ status: Runtime.Status) -> some View {
-        if !model.usingSimulator {
-            OpensRow(title: "Board", value: board.words, trouble: board.trouble, tip: .board) { model.pane = .board }
-        }
-        if model.showsSimulatorSwitch, model.devices != nil || model.usingSimulator {
-            DeskRow(title: "\(model.name) on your screen", tip: .mac) {
-                HStack(spacing: Theme.gapMid) {
-                    if model.usingSimulator {
-                        Button("Show", action: model.showSimulator).buttonStyle(.deskSmall(.soft))
-                            .help("Bring \(model.name) back onto your screen")
-                    }
-                    Toggle("\(model.name) on your screen", isOn: Binding(get: { model.usingSimulator }, set: { model.use($0 ? .simulator : .board) }))
-                        .toggleStyle(.boop).labelsHidden()
-                }
-            }
-        }
         if status.settings.tier == .lively {
             let trouble = model.livelyTrouble
             OpensRow(title: "Lively", value: trouble ? "Needs a look" : "On", trouble: trouble, tip: .lively) { model.pane = .lively }
         }
         if status.world != nil { worldRow }
-    }
-
-    private var board: (words: String, trouble: Bool) {
-        if model.firmwareOffer != nil, model.firmwareWrite == .idle { return ("Update ready", false) }
-        let device = model.device
-        return device.trouble != nil ? ("Needs a look", true) : (device.connected ? "Connected" : "Not connected", false)
     }
 
     // MARK: The world
@@ -117,7 +96,7 @@ struct AreYouSure: View {
     }
 }
 
-/// The board, a page under More: whether it's well, where it sits and its
+/// The board, a page under Settings, there while it's where Boop lives: whether it's well, where it sits and its
 /// firmware, then what you can do about it.
 struct BoardPane: View {
     @ObservedObject var model: AppModel
@@ -126,7 +105,7 @@ struct BoardPane: View {
         let device = model.device
         let paired = model.paired
         let here = model.status?.device?.id ?? paired
-        SettingsPage(model: model, title: "Board", look: scene) {
+        SettingsPage(model: model, title: "My gadget", look: scene) {
             DeskRows {
                 DeskRow(title: device.trouble ?? here.map { BoopDevice.advertised($0) ?? $0 } ?? "No board yet",
                         sub: device.trouble != nil || !device.connected ? device.detail : "Connected \(device.detail.lowercasedFirst)",
@@ -137,16 +116,9 @@ struct BoardPane: View {
                 } else if let version = model.status?.device?.fw {
                     DeskRow(title: "Firmware") { Text(version).font(.deskRow).foregroundStyle(Theme.inkSoft).textSelection(.enabled) }
                 }
-                // macOS asks about Bluetooth as it starts looking.
-                if model.seekable, !model.seeksBoard {
-                    DoRow(title: "Connect") { model.seekBoard(true) }
-                }
                 // Reconnecting can't help while Boop isn't running or Bluetooth is off.
                 if model.link != .none, let status = model.status, status.linkTrouble == nil {
                     DoRow(title: "Reconnect") { model.runtime?.reconnectDevice() }
-                }
-                if paired != nil, model.seeksBoard {
-                    DoRow(title: "Disconnect", note: "\(model.name) moves to this Mac") { model.seekBoard(false) }
                 }
                 if paired != nil {
                     DoRow(title: "Unpair", note: "Then tap a board to pair it") { model.runtime?.forgetBoard() }

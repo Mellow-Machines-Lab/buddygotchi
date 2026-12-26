@@ -104,9 +104,9 @@ git clone --recurse-submodules https://github.com/Mellow-Machines-Lab/buddygotch
    which takes a few minutes. A `pio` already on your `PATH` is used instead.
 2. **Run it.** From your own terminal, run `make bundle`, then
    `open .build/Boop.app`. The first build takes a few minutes.
-3. **Meet Boop.** Setup is five short steps with everything already on: press
-   Next, and turn off what you don't want. On "This is where I live", press
-   Connect and tap Boop's screen when it asks. Then it lives in the menu bar.
+3. **Meet Boop.** Setup is six short steps with everything already on: press
+   Next, and turn off what you don't want. On "Where should I live?", pick
+   My gadget, press Next, and tap Boop's screen when it asks. Then it lives in the menu bar.
    Restart open agent sessions, so they pick up Boop's hooks.
 
 Then tap the screen to poke it. Press BOOT while an agent waits for you
@@ -115,7 +115,7 @@ too.
 
 **No board?** Skip step 1, and in step 3 just press Next. Boop then lives on
 your Mac: in the menu bar, and as one small Boop for each agent at the edge of
-your screen. It speaks from the Mac's speakers, from the start. You can connect a board later, in Settings → More → Board.
+your screen. It speaks from the Mac's speakers, from the start. Got a board later? Pick My gadget at the top of Settings.
 
 ### Words of its own
 

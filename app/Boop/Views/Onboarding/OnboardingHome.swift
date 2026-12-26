@@ -1,9 +1,9 @@
 import BoopKit
 import SwiftUI
 
-/// Step 3: how much of Boop you see on your Mac, and the gadget for your
-/// desk, which most people don't have: one small line, and macOS asks about
-/// Bluetooth only once you press Connect.
+/// Step 3: where Boop lives, this Mac or its gadget. This Mac is picked, as
+/// most people have no gadget, and macOS asks about Bluetooth only once you
+/// pick the gadget and press Next.
 struct HomeAct: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject var app: AppModel
@@ -18,36 +18,29 @@ struct HomeAct: View {
     }
 
     private var home: some View {
-        ActFrame(title: "This is where I live", lead: "On your Mac. Pick how much you see of me.", bar: ActBar(model: model)) {
+        ActFrame(title: "Where should I live?", lead: "You can change this any time, in Settings.", bar: ActBar(model: model, action: model.saveHome)) {
             HStack(spacing: Theme.gapMid) {
-                place("The app and the sidebar", "I’m at the side of your screen, too.", side: true)
-                place("Just the app", "I’m only up in the menu bar.", side: false)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            if app.seekable {
-                DeskRows {
-                    ActRow(title: model.hasGadget ? "I’m on your desk, too" : "Have my gadget for your desk?",
-                           sub: model.hasGadget ? "Hold my button to talk." : "Plug it in, and I’ll live there too. You can do this any time.") {
-                        if model.hasGadget {
-                            Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Theme.sageSignal).accessibilityLabel("Connected")
-                        } else {
-                            Button("Connect") { model.connectGadget() }.buttonStyle(.deskSmall(.soft))
-                        }
-                    }
+                place(.mac, "Up in the menu bar.")
+                // A run with no way to reach a gadget doesn't offer one.
+                if app.seekable {
+                    place(.gadget, model.hasGadget ? "On your desk. I’m here already." : "On your desk. Plug it in, and I’ll look for it.")
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func place(_ title: String, _ detail: String, side: Bool) -> some View {
-        let on = app.stackOn == side
-        return Button { withAnimation(.boopSettle) { app.change { $0.stack.on = side } } } label: {
+    private func place(_ home: AppModel.Home, _ detail: String) -> some View {
+        let on = model.wantsGadget == (home == .gadget)
+        return Button { withAnimation(.boopSettle) { model.wantsGadget = home == .gadget } } label: {
             VStack(alignment: .leading, spacing: 0) {
-                TinyDesktop(stack: side, color: app.color, size: 0.88, app: true)
-                Text(title).font(.leadStrong).padding(.top, Theme.gapMid)
+                HomePicture(home: home, color: app.color, size: 0.96)
+                    .frame(height: 132)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text(home.title).font(.leadStrong).padding(.top, Theme.gapMid)
                 Text(detail).font(.note).foregroundStyle(Theme.inkSoft)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: 286, alignment: .leading)
             .padding(14)
             .tile(on: on)
         }

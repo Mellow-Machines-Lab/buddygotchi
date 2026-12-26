@@ -2,8 +2,8 @@ import AgentHooks
 import BoopKit
 import SwiftUI
 
-/// Settings, inside the window: where your agents show, the volume, and
-/// five pages. What only some need (its board, the world, uninstalling)
+/// Settings, inside the window: where Boop lives, the sidebar, the volume,
+/// and five pages. What only some need (the world, uninstalling)
 /// waits under More. Until Boop is lively, it offers that itself, in the one
 /// box on the page: turned on, it's a row under More. Boop explains whatever
 /// you point at (`Tip`). When its board has trouble, that's at the top.
@@ -12,12 +12,12 @@ struct SettingsPane: View {
 
     var body: some View {
         let trouble = model.boardTrouble
-        SettingsPage(model: model, title: "Settings", folds: 2, from: trouble != nil ? 2 : offers ? 1 : 0, foot: "") {
+        SettingsPage(model: model, title: "Settings", folds: 3, from: trouble != nil ? 2 : offers ? 1 : 0, foot: "") {
             // Its band starts under the sheet's round corners.
             if let trouble { NoticeBox(notice: trouble).padding(.top, Theme.gapSnug) }
             if model.status != nil {
                 if offers { offer }
-                ShowMyAgents(model: model)
+                if model.homes.count > 1 { HomePicker(model: model) }
             }
             DeskRows { rows }
         }
@@ -48,6 +48,19 @@ struct SettingsPane: View {
 
     @ViewBuilder private var rows: some View {
         if let settings = model.status?.settings {
+            // The page of the one it lives on.
+            switch model.home {
+            case .mac: EmptyView()
+            case .gadget: OpensRow(title: "My gadget", value: gadget.words, trouble: gadget.trouble, tip: .board) { model.pane = .board }
+            case .screen:
+                DeskRow(title: "\(model.name) on your screen", tip: .mac) {
+                    Button("Show", action: model.showSimulator).buttonStyle(.deskSmall(.soft)).help("Bring \(model.name) back onto your screen")
+                }
+            }
+            DeskRow(title: "Sidebar", sub: "Your agents, at the side of your screen", tip: .side) {
+                Toggle("Sidebar", isOn: Binding(get: { settings.stack.on }, set: { on in model.change { $0.stack.on = on } }))
+                    .toggleStyle(.boop).labelsHidden()
+            }
             agentsRow
             DeskRow(title: "Volume", tip: .volume) {
                 HStack(spacing: Theme.gapMid) {
@@ -73,6 +86,12 @@ struct SettingsPane: View {
 
     private var agentsRow: some View {
         OpensRow(title: "Agents", value: agents.words, trouble: agents.trouble, tip: .agents) { model.pane = .agents }
+    }
+
+    private var gadget: (words: String, trouble: Bool) {
+        if model.firmwareOffer != nil, model.firmwareWrite == .idle { return ("Update ready", false) }
+        let device = model.device
+        return device.trouble != nil ? ("Needs a look", true) : (device.connected ? "Connected" : "Not connected", false)
     }
 
     /// The agents Boop hears, or that one wants a look.
@@ -106,88 +125,119 @@ extension AppModel {
     }
 }
 
-/// Where your agents show: down the side of the screen, or in the menu bar
-/// alone, in one picture of your desktop.
-private struct ShowMyAgents: View {
+/// Where Boop lives, each place a picture.
+private struct HomePicker: View {
     @ObservedObject var model: AppModel
     @Environment(\.paneFold) private var fold
 
     var body: some View {
-        let on = model.status?.settings.stack.on == true
-        VStack(spacing: 10) {
-            TinyDesktop(stack: on, color: model.color, size: fold < 2 ? 1 : 0.6)
-                .animation(.boopSettle, value: on)
-            HStack(spacing: Theme.gapTight) {
-                choice("On the side", on, tip: .side) { model.change { $0.stack.on = true } }
-                choice("Menu bar only", !on, tip: .menu) { model.change { $0.stack.on = false } }
-            }
+        let homes = model.homes
+        VStack(alignment: .leading, spacing: fold < 2 ? Theme.gapSnug : Theme.gapTight) {
+            Text("\(model.name) lives on").font(.deskHeading).lineLimit(1)  // cut: a long name, whole on the way in
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Theme.gapSnug) { ForEach(homes, id: \.self) { choice($0, narrow: homes.count > 2) } }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Show my agents")
     }
 
-    private func choice(_ title: String, _ on: Bool, tip: Tip, pick: @escaping () -> Void) -> some View {
-        Button { withAnimation(.boopSettle) { pick() } } label: {
-            Text(title).font(.deskTab.weight(on ? .bold : .semibold)).foregroundStyle(on ? Theme.ink : Theme.inkSoft)
-                .frame(maxWidth: .infinity).frame(height: Theme.buttonTall)
-                .chosen(on)
-                .contentShape(Capsule())
+    private func choice(_ home: AppModel.Home, narrow: Bool) -> some View {
+        let on = model.home == home
+        return Button { withAnimation(.boopSettle) { model.live(on: home) } } label: {
+            VStack(spacing: Theme.gapTight) {
+                // Its trouble needs the room more.
+                if fold < 3 {
+                    HomePicture(home: home, color: model.color, size: narrow || fold == 2 ? 0.4 : 0.5, narrow: narrow)
+                        .frame(height: fold == 2 ? 48 : 80)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                }
+                Text(home.title).font(.deskTab.weight(on ? .bold : .semibold)).foregroundStyle(on ? Theme.ink : Theme.inkSoft).fixedSize()
+            }
+            .padding(.horizontal, Theme.gapSnug).padding(.vertical, fold < 2 ? Theme.gapSnug : 6)
+            .frame(maxWidth: .infinity)
+            .tile(on: on)
         }
         .buttonStyle(.plain)
-        .explains(tip)
+        .explains(home.tip)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
-/// A small desktop, with its agents down the side or none.
-struct TinyDesktop: View {
-    let stack: Bool
+extension AppModel.Home {
+    var title: String {
+        switch self {
+        case .mac: "This Mac"
+        case .gadget: "My gadget"
+        case .screen: "On screen"
+        }
+    }
+
+    var tip: Tip {
+        switch self {
+        case .mac: .here
+        case .gadget: .board
+        case .screen: .mac
+        }
+    }
+}
+
+/// A small picture of where Boop lives: your desktop with the app open,
+/// its gadget on your desk, or a board on your screen. It fills its frame.
+struct HomePicture: View {
+    let home: AppModel.Home
     let color: Int
-    /// Smaller, with little room on the page.
     var size: CGFloat = 1
-    /// With the app open under its icon.
-    var app = false
+    /// No room for a window beside the app's.
+    var narrow = false
 
     var body: some View {
+        Group {
+            switch home {
+            case .mac: desktop
+            case .gadget:
+                VStack(spacing: 0) {
+                    Color(hex: "#E3D3C4")
+                    Color(hex: "#C8A98C").frame(height: 34 * size)
+                }
+                .overlay { board }
+            case .screen: wallpaper.overlay { board }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var wallpaper: some View {
+        LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
+                               .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private var board: some View {
+        CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 74 * size)
+            .frame(width: 104 * size, height: 86 * size)
+            .background(Theme.night, in: RoundedRectangle(cornerRadius: 17 * size, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 21 * size, style: .continuous).strokeBorder(Color(hex: "#2A2E37"), lineWidth: 4 * size).padding(-4 * size))
+            .shadow(color: Color(hex: "#14100A").opacity(0.3), radius: 5 * size, y: 4 * size)
+    }
+
+    private var desktop: some View {
         // The menu bar is over the desktop and not on it, or the desktop's
         // edge would show round its corners.
         VStack(spacing: 0) {
             Color(hex: "#F6EFF3").frame(height: 15 * size)
-            LinearGradient(stops: [.init(color: Color(hex: "#D9CBD6"), location: 0), .init(color: Color(hex: "#B3A4C4"), location: 0.5),
-                                   .init(color: Color(hex: "#7D74A3"), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            wallpaper
         }
         // Over the desktop, never making it taller.
-        .overlay(alignment: .topLeading) { window.padding(.leading, (app ? 20 : 52) * size).padding(.top, 34 * size) }
-        .overlay(alignment: .topTrailing) {
-            if stack {
-                VStack(spacing: 3 * size) { ForEach(0..<3) { i in CutBoop(look: i < 2 ? .awake : .asleep, color: color, width: 30 * size) } }
-                    .fixedSize()
-                    .padding(.vertical, 10 * size).padding(.horizontal, 8 * size)
-                    .background(Theme.night, in: UnevenRoundedRectangle(topLeadingRadius: 13 * size, bottomLeadingRadius: 13 * size, style: .continuous))
-                    .padding(.top, 26 * size)
-                    .transition(.move(edge: .trailing))
+        .overlay(alignment: .topLeading) { if !narrow { window.padding(.leading, 20 * size).padding(.top, 34 * size) } }
+        .overlay(alignment: narrow ? .top : .topTrailing) {
+            VStack(spacing: 2 * size) {
+                CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 15 * size, height: 15 * size)
+                app
             }
+            .padding(.trailing, narrow ? 0 : 36 * size)
         }
-        .overlay(alignment: .topTrailing) {
-            if app {
-                VStack(spacing: 2 * size) {
-                    CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 15 * size, height: 15 * size)
-                    desk
-                }
-                .padding(.trailing, 62 * size)
-            } else if !stack {
-                Image(nsImage: MenuBarIcon.image(.open)).renderingMode(.template).resizable().scaledToFit()
-                    .foregroundStyle(Theme.night).frame(height: 11 * size)
-                    .padding(.trailing, 60 * size).padding(.top, 2 * size)
-            }
-        }
-        .frame(height: 138 * size)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityHidden(true)
     }
 
     /// The app, open: Boop over a page.
-    private var desk: some View {
+    private var app: some View {
         VStack(spacing: 0) {
             CutBoop(look: SmallBoop(mood: "happy"), color: color, width: 42 * size)
                 .frame(maxWidth: .infinity).frame(height: 48 * size)
@@ -206,13 +256,11 @@ struct TinyDesktop: View {
     /// An agent's window: a few lines of its work.
     private var window: some View {
         VStack(alignment: .leading, spacing: 9 * size) {
-            Capsule().fill(Color(hex: "#596178")).frame(width: 70 * size, height: 5 * size)
-            Capsule().fill(Color(hex: "#3C4356")).frame(width: 112 * size, height: 5 * size)
-            Capsule().fill(Color(hex: "#3C4356")).frame(width: 92 * size, height: 5 * size)
-            Capsule().fill(Color(hex: "#3C4356")).frame(width: 50 * size, height: 5 * size)
+            Capsule().fill(Color(hex: "#596178")).frame(width: 60 * size, height: 5 * size)
+            ForEach([96, 80, 44], id: \.self) { w in Capsule().fill(Color(hex: "#3C4356")).frame(width: w * size, height: 5 * size) }
         }
-        .padding(.leading, 14 * size).padding(.top, 16 * size)
-        .frame(width: (app ? 140 : 176) * size, height: 86 * size, alignment: .topLeading)
+        .padding(.leading, 12 * size).padding(.top, 14 * size)
+        .frame(width: 122 * size, height: 82 * size, alignment: .topLeading)
         .background(Color(hex: "#20242F"))
         .clipShape(RoundedRectangle(cornerRadius: 8 * size, style: .continuous))
         .shadow(color: Color(hex: "#1E143C").opacity(0.3), radius: 6 * size, y: 4 * size)

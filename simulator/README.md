@@ -31,7 +31,7 @@ another voice file on the board's card than the character pack's.
 **On your screen.** In the Mac app the simulator can be Boop's
 body: a small board on the screen, the size a board is on a desk, over
 every app and Space. Every build of Boop.app has it. One setting shows or
-hides its switch in Settings, under More ("Boop on your screen"):
+hides its place at the top of Settings ("On screen"):
 `offersSimulator` in `settings.json`. Unset, debug mode (`make dev`, or
 `--debug`) shows it and nobody else sees it, until
 `AppSettings.simulatorForEveryone` goes on. It runs

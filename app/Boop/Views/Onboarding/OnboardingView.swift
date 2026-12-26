@@ -57,6 +57,7 @@ struct OnboardingView: View {
         case .hello: HelloAct(model: model)
         case .manner: MannerAct(model: model)
         case .home: HomeAct(model: model)
+        case .sidebar: SidebarAct(model: model)
         case .helps: HelpsAct(model: model)
         case .finale: FinaleAct(model: model)
         }
@@ -84,7 +85,7 @@ extension OnboardingModel {
         case .hello: stands(270, 214)
         case .manner: stands(196, 136)
         case .home: if progress.gadget == .none { stands(214, 150) } else { stands(400, 288) }
-        case .helps: stands(214, 150)
+        case .sidebar, .helps: stands(214, 150)
         case .finale:
             stands(250, 192)
             scene.light = Color(hex: Palette.lights[1])
@@ -100,7 +101,7 @@ extension OnboardingModel {
 
     var look: BoardState {
         let mood = switch act {
-        case .hello, .helps: "happy"
+        case .hello, .sidebar, .helps: "happy"
         case .manner: lively ? pickedSoul?.face ?? "happy" : "happy"
         case .home:
             switch progress.gadget {

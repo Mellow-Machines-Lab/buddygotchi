@@ -39,6 +39,7 @@ enum Snapshots {
             let installer = HookInstaller.boop(home: home, hookPath: hook.path)
             let unbuilt = HookInstaller.boop(home: home, hookPath: home.appendingPathComponent("bin/missing").path)
             checkStatusPublishing(installer)
+            checkHomes(installer)
 
             // Boop itself, when the build can show it.
             let gelState = BoardState(doing: "working", activity: "terminal", mood: "happy", attn: nil, working: 1, vol: 6)
@@ -268,10 +269,14 @@ enum Snapshots {
                 settings.restartAgents = true
                 settings.status?.settings.board = "b00p-01dd"  // the board it remembered
                 shot("settings", settings, pane: .settings)
+                let onTheMac = model(installer, status: status())
+                onTheMac.status?.settings.seeksBoard = false
+                onTheMac.status?.settings.writer = .claude
+                shot("settings-this-mac", onTheMac, pane: .settings)
                 shot("colour", settings, pane: .colour)
                 shot("board", settings, pane: .board)
                 for tip in Tip.allCases {
-                    shot("tip-\(tip)", settings, pane: [.world, .mac, .board, .lively, .login, .bug, .uninstall].contains(tip) ? .more : tip == .sits ? .board : .settings, tip: tip)
+                    shot("tip-\(tip)", settings, pane: [.world, .lively, .login, .bug, .uninstall].contains(tip) ? .more : tip == .sits ? .board : .settings, tip: tip)
                 }
                 PointedTip.shared.tip = nil
                 // No tool on this Mac to think with: what Lively needs.
@@ -346,14 +351,12 @@ enum Snapshots {
                 let away = model(installer, status: status(connected: false))
                 away.status?.settings.board = "b00p-01dd"
                 shot("board-away", away, pane: .board)
-                away.status?.settings.seeksBoard = false
-                shot("board-disconnected", away, pane: .board)
                 shot("settings-bluetooth-off", model(installer, status: status(connected: false, linkTrouble: bluetooth(.poweredOff))),
                      pane: .settings)
                 // Its body on the screen (the simulator), which has a switch while it's on.
                 let simulated = model(installer, status: status())
                 simulated.usingSimulator = true
-                shot("more-on-screen-on", simulated, pane: .more)
+                shot("settings-on-screen", simulated, pane: .settings)
                 // A card with another pack than the app's, and no card or pack: no voice.
                 shot("settings-old-voice", model(installer, status: status(voice: "0123456789abcdef")), pane: .settings)
                 shot("settings-no-voice", model(installer, status: status(voice: "none")), pane: .settings)
@@ -440,7 +443,7 @@ enum Snapshots {
         let off = frames.filter { frame in
             guard let b = frame.bar else { return true }
             // The finale's trophy is up where the drops were.
-            if frame.name.hasPrefix("onboarding-5-finale") { return frame.marks != nil || abs(b - bar) > 1 }
+            if frame.name.hasPrefix("onboarding-6-finale") { return frame.marks != nil || abs(b - bar) > 1 }
             guard let m = frame.marks else { return true }
             return abs(m - marks) > 1 || abs(b - bar) > 1
         }
@@ -487,7 +490,7 @@ enum Snapshots {
             app.setup.name = name
             let onboarding = OnboardingModel(app: app, act: act, stateDir: URL(fileURLWithPath: "/tmp/boop-snapshots-onboarding"))
             onboarding.feed.stillStage = { stages[staged($0).jsonLine] }
-            onboarding.greeted = true
+            (onboarding.greeted, onboarding.wantsGadget) = (true, false)
             set(onboarding)
             return onboarding
         }
@@ -523,10 +526,14 @@ enum Snapshots {
             ("2-manner-signed-out", at(.manner) { $0.app.status?.writerReady = [.claude: .signedOut] }),
             ("2-manner-cant-start", at(.manner) { $0.app.status?.writerReady = [.claude: .cantStart] }),
             ("3-home", at(.home)),
-            ("3-home-menu-only", at(.home) { $0.app.status?.settings.stack.on = false }),
+            ("3-home-gadget", at(.home) { $0.wantsGadget = true }),
             // A run with no way to reach a gadget doesn't offer one.
             ("3-home-no-link", at(.home, link: .none)),
-            ("3-home-with-gadget", at(.home, status())),
+            ("3-home-with-gadget", at(.home, status()) { $0.wantsGadget = true }),
+            ("4-sidebar", at(.sidebar)),
+            ("4-sidebar-asks", at(.sidebar) { $0.sidebarMoment = .asks }),
+            ("4-sidebar-done", at(.sidebar) { $0.sidebarMoment = .done }),
+            ("4-sidebar-off", at(.sidebar) { $0.app.status?.settings.stack.on = false }),
             ("3-gadget-looking", looking(status(connected: false))),
             ("3-gadget-none", looking(status(connected: false)) { $0.tookLong = true }),
             ("3-gadget-bluetooth-off", looking(status(connected: false, linkTrouble: bluetooth(.poweredOff)))),
@@ -545,52 +552,52 @@ enum Snapshots {
                 $0.app.boardFirmware = firmware
                 $0.app.firmwareWrite = .failed("plug Mochi’s body into this Mac with a USB cable that carries data, then try again.")
             }),
-            ("4-helps", at(.helps)),
-            ("4-helps-standard", at(.helps) { $0.wantsLively = false }),
-            ("4-helps-some-off", at(.helps) {
+            ("5-helps", at(.helps)),
+            ("5-helps-standard", at(.helps) { $0.wantsLively = false }),
+            ("5-helps-some-off", at(.helps) {
                 $0.app.setup.agents = [.claude]
                 $0.wants = [.meetings]
             }),
-            ("4-helps-all-off", at(.helps) {
+            ("5-helps-all-off", at(.helps) {
                 $0.app.setup.agents = []
                 $0.wants = []
             }),
-            ("4-helps-asking", at(.helps) { $0.asking = .reminders }),
-            ("4-helps-refused", at(.helps) { $0.answers = [.meetings: .yes, .reminders: .no, .mail: .no, .talk: .no] }),
-            ("4-helps-mail-closed", at(.helps) { $0.answers = [.meetings: .yes, .reminders: .yes, .mail: .mailClosed, .talk: .yes] }),
+            ("5-helps-asking", at(.helps) { $0.asking = .reminders }),
+            ("5-helps-refused", at(.helps) { $0.answers = [.meetings: .yes, .reminders: .no, .mail: .no, .talk: .no] }),
+            ("5-helps-mail-closed", at(.helps) { $0.answers = [.meetings: .yes, .reminders: .yes, .mail: .mailClosed, .talk: .yes] }),
             // Neither agent on this Mac; the agent-hook missing; a hook that couldn't go in.
-            ("4-helps-no-agents", at(.helps, installer: noAgents, tools: [])),
-            ("4-helps-codex", at(.helps, installer: codexAlone)),
-            ("4-helps-client-missing", at(.helps, installer: unbuilt)),
-            ("4-helps-hook-error", at(.helps) { $0.app.hookErrors[.claude] = "couldn't write ~/.claude/settings.json: permission denied" }),
-            ("4-helps-long", at(.helps) { $0.app.hookErrors[.codex] = Long.detail }),
-            ("4-agents", at(.helps) { $0.page = .agents }),
-            ("4-agents-codex", at(.helps, installer: codexAlone) { $0.page = .agents }),
-            ("4-agents-what-gets-added", at(.helps) {
+            ("5-helps-no-agents", at(.helps, installer: noAgents, tools: [])),
+            ("5-helps-codex", at(.helps, installer: codexAlone)),
+            ("5-helps-client-missing", at(.helps, installer: unbuilt)),
+            ("5-helps-hook-error", at(.helps) { $0.app.hookErrors[.claude] = "couldn't write ~/.claude/settings.json: permission denied" }),
+            ("5-helps-long", at(.helps) { $0.app.hookErrors[.codex] = Long.detail }),
+            ("5-agents", at(.helps) { $0.page = .agents }),
+            ("5-agents-codex", at(.helps, installer: codexAlone) { $0.page = .agents }),
+            ("5-agents-what-gets-added", at(.helps) {
                 $0.page = .agents
                 $0.showHooks = true
             }),
-            ("4-day", at(.helps) { $0.page = .day }),
-            ("4-talk", at(.helps) { $0.page = .talk }),
-            ("4-talk-key", at(.helps) {
+            ("5-day", at(.helps) { $0.page = .day }),
+            ("5-talk", at(.helps) { $0.page = .talk }),
+            ("5-talk-key", at(.helps) {
                 $0.page = .talk
                 $0.addingKey = true
             }),
-            ("4-talk-standard", at(.helps) {
+            ("5-talk-standard", at(.helps) {
                 $0.page = .talk
                 $0.wantsLively = false
             }),
-            ("5-finale", done()),
-            ("5-finale-some", done([.mail, .talk])),
-            ("5-finale-nothing", done(everything, agents: false) {
+            ("6-finale", done()),
+            ("6-finale-some", done([.mail, .talk])),
+            ("6-finale-nothing", done(everything, agents: false) {
                 $0.world = false
                 $0.app.status?.settings.writer = nil
             }),
-            ("5-finale-no-agents", done(agents: false)),
-            ("5-finale-long", done([.mail, .talk], name: Long.name)),
-            ("5-finale-unbroken", done(name: Long.unbroken)),
+            ("6-finale-no-agents", done(agents: false)),
+            ("6-finale-long", done([.mail, .talk], name: Long.name)),
+            ("6-finale-unbroken", done(name: Long.unbroken)),
             // `make dev`'s Boop, which never opens at login.
-            ("5-finale-from-terminal", done {
+            ("6-finale-from-terminal", done {
                 $0.app.loginItem = .unavailable
                 $0.app.refreshLoginItem()
             }),
@@ -649,6 +656,28 @@ enum Snapshots {
         model.onboardingShown = true
         guard published == 3, model.status == model.latest else { fail("snapshots: onboarding showed a stale status") }
         print("status: published only when shown and changed, without the lanes")
+    }
+
+    /// Settings' picker: each move keeps the body and the search for a board
+    /// right, and starts the runtime again only when its link changes.
+    static func checkHomes(_ installer: HookInstaller) {
+        let model = AppModel(installer: installer, cards: CardInstaller(home: installer.home, serverPath: installer.hookPath + "-cards"), ownsHooks: false, link: .bluetooth)
+        model.status = status()
+        var (restarts, body) = (0, DeviceChoice.board)
+        model.restart = { restarts += 1 }
+        model.rememberBody = { body = $0 }
+        for (home, seeks, bluetooth): (AppModel.Home, Bool, Bool) in [(AppModel.Home.mac, false, false), (.gadget, true, true), (.screen, true, true), (.mac, false, false),
+                                         (.screen, false, true), (.gadget, true, true)] {
+            let before = restarts
+            model.live(on: home)
+            guard model.home == home, model.homes.contains(home), model.seeksBoard == seeks, (body == .simulator) == (home == .screen),
+                  (model.link == .bluetooth) == bluetooth, restarts == before + 1 else {
+                fail("snapshots: picking \(home) left Boop on \(model.home), body \(body), looking \(model.seeksBoard), \(restarts - before) restarts")
+            }
+            model.live(on: home)
+            guard restarts == before + 1 else { fail("snapshots: picking \(home) again started Boop again") }
+        }
+        print("homes: this Mac, the gadget and the screen, each from the others")
     }
 
     /// One Boop for each feed, which every view showing it draws, as

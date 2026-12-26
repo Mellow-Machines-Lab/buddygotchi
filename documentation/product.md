@@ -90,7 +90,7 @@ principles settle the rest:
   in setup and Boop uses none.
 - **Calm.** If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
   Boop never nags and never scolds.
-- **Nothing to study.** Setup is five steps with everything on, so you can press Next all the way.
+- **Nothing to study.** Setup is six steps with everything on, so you can press Next all the way.
   After that the screen says what to do.
 - **Private by design.** Boop never sends your code, your files or the commands that run. [What
   does leave your Mac](#privacy) is a short list.
@@ -409,7 +409,7 @@ Where it asks for a stroke, a tap is a pat and counts.
 | A check passes after it failed | The flop against the glass, and "Phew... Fixed". In tests-first work only the turn's first one, and one that failed twice or more. The others get a small glad face |
 | A push goes through | A cheer with a "shipped" sign, and 10 XP. "Shipped! Woo!" at most once in half an hour. The turn that ends right after says nothing more |
 | A push fails | Annoyed. The turn that ends after it gets no cheer, unless a later push went out |
-| An agent runs low on its usage limit | The Mac says "Claude has 8% left" and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask "how much Claude is left?" and it answers |
+| An agent runs low on its usage limit | The Mac says "Claude has 8% left" and when it is back, once beside the sidebar, and in the window until then. Boop remarks on it. Ask "how much Claude is left?" and it answers |
 | An agent runs into its usage limit | A small sorry face, "Claude hit its limit", and no upset. The Mac says "Hit its limit", and later that the agent is back |
 | An agent is cut off by its own servers or your connection | The same small face, and a sign that says what happened: "Claude lost the line" |
 | An agent stops because it can't use its account: you are signed out, most often | A curious look, "Claude can't get in", and no upset. The Mac asks once, however many stopped. Claude Code only: Codex does not say why a turn failed |
@@ -960,19 +960,19 @@ quiet to detailed.
 **In the menu bar** there is a tiny flat face. Its eyes are open while Boop is awake and shut
 while it sleeps.
 
-**At the side of the screen** there is the **stack**: a slim black bar with one small Boop for
+**At the side of the screen** there is the **sidebar**: a slim black bar with one small Boop for
 each agent, each on its own light, with a short name under it that says which thread it is. Point
 at the bar and it opens, with every full name and what each agent is doing. When an agent needs
 you, its light and its name turn amber, the others dim, and a bubble says what it wants: "Wants to
 run the tests", with **Open** and **Not now**. When one finishes, it says so for a few seconds and
-keeps a small green tick until you look. If you prefer less, choose **Menu bar only**. The stack
-goes, and the menu-bar face says the same news in a few words beside it.
+keeps a small green tick until you look. If you prefer less, turn **Sidebar** off in
+Settings. The menu-bar face then says the same news in a few words beside it.
 
 | Picture | What it shows |
 | --- | --- |
-| <img src="media/stack-open.png" width="260" alt="The stack opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"> | **You point at it.** Every full name, and what each is doing. |
-| <img src="media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
-| <img src="media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"> | **An agent is done.** It says so, then goes quiet. |
+| <img src="media/stack-open.png" width="260" alt="The sidebar opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"> | **You point at it.** Every full name, and what each is doing. |
+| <img src="media/stack-asks.png" width="260" alt="The sidebar at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"> | **An agent needs you.** The others dim until you answer. |
+| <img src="media/stack-done.png" width="260" alt="The sidebar with a bubble that says Landing page is done, all 24 tests passed"> | **An agent is done.** It says so, then goes quiet. |
 
 **The window** opens when you click the face. A live Boop sits at the top, in front of its own
 colour. Under it is a page with three tabs: Now, your Boop by its name, and World. The whole window
@@ -999,7 +999,7 @@ you.
 <details>
 <summary>What each small Boop, and each line in the window, can say</summary>
 
-| An agent that | In the window | On the stack |
+| An agent that | In the window | On the sidebar |
 | --- | --- | --- |
 | Needs you | "Wants to run the tests", "Has a question", "Has a plan to read", in amber | Amber light, amber name, a bubble |
 | Works | Its current step, or "Working for 12 minutes". At its desk, on its own light: running, typing, looking or waiting, as the board shows it | Awake on its own light. Point at the bar for its current step |
@@ -1009,10 +1009,10 @@ you.
 | Rests | "Resting for 2 hours". While another works, two or more share a line with only their names; click it for each | Asleep |
 
 An agent low on its limit gets two lines: "Claude has 8% left" over "Back Saturday night", or
-"Codex has 25% left" over "Out Saturday at this pace". They show once beside the stack, for 8
+"Codex has 25% left" over "Out Saturday at this pace". They show once beside the sidebar, for 8
 seconds, and stay under the agents in the window until the limit starts over.
 
-The stack has six places. With more agents than that, five have one and "+N" lists the rest. Who
+The sidebar has six places. With more agents than that, five have one and "+N" lists the rest. Who
 has a place goes by need: who needs you, who works, who just finished, then who rests. Where it
 stands doesn't change: when Billing starts to work under "+2", it takes the place of the agent that
 has rested longest, and no other moves. An agent keeps its place for a minute after its turn ends.
@@ -1025,7 +1025,7 @@ you peeks in.
 </details>
 
 <details>
-<summary>What the menu bar can say (with the stack off)</summary>
+<summary>What the menu bar can say (with the sidebar off)</summary>
 
 One thing at a time, the first that applies:
 
@@ -1035,7 +1035,7 @@ One thing at a time, the first that applies:
 4. "Claude has 8% left", once, for 8 seconds
 5. The name of the one agent at work, with a dot for each step of its plan
 
-A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.
+A right-click has Talk, Hush, the choice between sidebar and menu bar, Settings and Quit.
 
 </details>
 
@@ -1045,21 +1045,21 @@ A right-click has Talk, Hush, the choice between stack and menu bar, Settings an
 | Setting | What it does | At first |
 | --- | --- | --- |
 | **Lively** | Boop writes its own words, with the personality you pick. Once on, it moves under **More**, and that row says "Lively is on" | On, if you have Claude Code or Codex |
-| **Show my agents** | On the side, or in the menu bar only | On the side |
+| **Where Boop lives** | **This Mac**: up in the menu bar, and it speaks from the Mac. **My gadget**: the board on your desk. Only the one you pick speaks | This Mac |
+| **My gadget** | Its page, there while Boop lives on it: reconnect, update or unpair the board, and **where Boop sits**, so it can look toward your screen and follow your pointer. Back on this Mac, the board stays paired | |
+| **Sidebar** | Your agents at the side of the screen. It is the same wherever Boop lives | On |
 | **Agents** | Connect, repair or disconnect Claude Code and Codex. **Codex approvals** | Codex approvals are off |
 | **Volume** | 0 to 10, wherever Boop speaks: the board, or the Mac without one. The Mac's own volume counts there too. At 0 Boop is silent, and its sign still shows its words | 6 |
 | **Name and colour** | Rename it, once a week (as often as you like in setup). Eight colours: blue, ocean, indigo, berry, forest, slate, graphite, pearl | Mochi, and blue |
 | **What Boop knows** | Its notes about you, **Learns at night**, your city for the weather | Learns at night is on |
 | **Mail and calendar** | Which calendars, reminders and mail Boop tells you of | All, once macOS lets it |
-| **More → Board** | Connect, disconnect, update or unpair the board. Disconnected, Boop is on this Mac, and the board stays paired | |
 | **More → In the world** | Join or leave | On after setup |
-| **More → Where Boop sits** | Lets it look toward your screen and follow your pointer | Not set |
 | **More → Voice key** | Your ElevenLabs key, kept in the Keychain. Lively only | None |
 | **More → Open at login** | | On after setup |
 | **More → Report a bug** | Makes a file you can read, then opens an email. You send it, or you don't | |
 | **More → Uninstall** | Takes the hooks out and quits. Boop's memory stays unless you delete it | |
 
-One more is built and hidden for now: **Boop on your screen**, under More, a whole board in a small
+One more place to live is built and hidden for now: **On screen**, a whole board in a small
 window. Debug mode shows it.
 
 </details>
@@ -1079,11 +1079,11 @@ window. Debug mode shows it.
 
 ### <a id="setup"></a>Meeting Boop for the first time
 
-Setup is five short steps, and everything is already on. You can press Next all the way to the
+Setup is six short steps, and everything is already on. You can press Next all the way to the
 end. If you don't want something, you turn it off. Things that belong together share one row, with
 "Choose" for the parts.
 
-macOS asks its own questions one after the other, when you press Next on step 4. A "no" is fine:
+macOS asks its own questions one after the other, when you press Next on step 5. A "no" is fine:
 that row says so and offers its place in System Settings, and Next goes on. Nothing goes to the
 world before "Let's go!". Then the window shrinks into the menu bar, and the new face there blinks
 twice.
@@ -1092,18 +1092,21 @@ twice.
 | --- | --- |
 | <img src="media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm Mochi, over a name and eight colours"> | **Step 1.** Hello. |
 | <img src="media/setup-manner.png" width="260" alt="Lively and Standard side by side, with a line each one says, and seven personalities under Lively"> | **Step 2.** Lively or Standard. |
-| <img src="media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"> | **Step 4.** What it does. |
+| <img src="media/setup-home.png" width="260" alt="Two pictures to pick from: This Mac, with Boop in the menu bar, and My gadget, a board on a desk"> | **Step 3.** Where it lives. |
+| <img src="media/setup-sidebar.png" width="260" alt="Meet the sidebar: a picture of it saying Checkout needs you, three lines on what it does, and a switch"> | **Step 4.** The sidebar. |
+| <img src="media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"> | **Step 5.** What it does. |
 
 <details>
-<summary>The five steps</summary>
+<summary>The six steps</summary>
 
 | Step | What happens | If you change it |
 | --- | --- | --- |
 | 1. Hi! I'm Mochi. | A name and a colour, both filled in | Type another, or pick another |
 | 2. How should I be? | Lively, with the Classic personality. It says it uses a tiny bit of your plan | Another personality, or Standard. With no Claude Code or Codex it is Standard, and says what Lively needs |
-| 3. This is where I live | The app and the sidebar | Just the app. "Connect" is for people with the board: only then does it ask for Bluetooth |
-| 4. This is what I do | Watch your agents, help with your day (meetings, reminders, new mail) and talk with you | Turn a row off, or "Choose" to turn off a part |
-| 5. Mochi is all set! | What is on, what is off with "Turn on", the world, and opening at login | Turn either off |
+| 3. Where should I live? | This Mac | My gadget. Next then looks for the board, and only then asks for Bluetooth. If it finds none, Boop stays on this Mac |
+| 4. Meet the sidebar | It plays what the sidebar does: who is working, who needs you, who is done | Turn it off, and the menu bar tells you |
+| 5. This is what I do | Watch your agents, help with your day (meetings, reminders, new mail) and talk with you | Turn a row off, or "Choose" to turn off a part |
+| 6. Mochi is all set! | What is on, what is off with "Turn on", the world, and opening at login | Turn either off |
 
 </details>
 
@@ -1132,7 +1135,7 @@ The Mac app adds a few habits of its own:
 
 - **Boop's colour is the window's.** The scene, the page's tint, its ink and its bars all turn
   with the colour you pick (`Tint`). Amber, sage, clay and the medals mean the same on any Boop,
-  so they never turn. The stack and the menu bar stay black, as the board is.
+  so they never turn. The sidebar and the menu bar stay black, as the board is.
 - **One typeface,** SF Pro Rounded, at every size.
 - **Few boxes.** Rows run the full width with a hairline between them, and only an offer or a
   choice has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber

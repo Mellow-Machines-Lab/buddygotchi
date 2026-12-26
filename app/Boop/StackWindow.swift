@@ -420,7 +420,7 @@ final class StackWindow {
         let menu = NSMenu(), left = state.left
         menu.addHush(model)
         menu.add(left ? "Move to the right" : "Move to the left") { [model] in model.change { $0.stack.left = !left } }
-        menu.add("Show in menu bar only") { [model] in model.change { $0.stack.on = false } }
+        menu.add("Hide the sidebar") { [model] in model.change { $0.stack.on = false } }
         menu.addItem(.separator())
         menu.add("Settings\u{2026}") { [openSettings] in openSettings() }
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)

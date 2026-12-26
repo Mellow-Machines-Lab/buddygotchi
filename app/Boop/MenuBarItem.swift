@@ -135,7 +135,7 @@ final class MenuBarItem: NSObject {
             menu.add("Talk to \(model.name)") { [openTalk] in openTalk() }
             menu.addHush(model)
             let on = model.latest?.settings.stack.on == true
-            menu.add(on ? "Show in menu bar only" : "Show on the side") { [model] in model.change { $0.stack.on = !on } }
+            menu.add(on ? "Hide the sidebar" : "Show the sidebar") { [model] in model.change { $0.stack.on = !on } }
             menu.addItem(.separator())
         }
         menu.add("Settings\u{2026}") { [openSettings] in openSettings() }

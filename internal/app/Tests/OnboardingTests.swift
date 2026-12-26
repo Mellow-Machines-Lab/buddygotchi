@@ -17,16 +17,16 @@ final class OnboardingTests: XCTestCase {
         XCTAssertNil(Onboarding.resume(isSetUp: true, saved: .hello))
     }
 
-    /// Five steps, and Back goes all the way: the name can be changed
+    /// Six steps, and Back goes all the way: the name can be changed
     /// while setup is open.
-    func testFiveActsForwardAndBack() {
-        XCTAssertEqual(Onboarding.Act.allCases.map(\.rawValue), ["hello", "manner", "home", "helps", "finale"])
+    func testSixActsForwardAndBack() {
+        XCTAssertEqual(Onboarding.Act.allCases.map(\.rawValue), ["hello", "manner", "home", "sidebar", "helps", "finale"])
         XCTAssertEqual(Onboarding.Act.hello.next, .manner)
         XCTAssertNil(Onboarding.Act.finale.next)
         XCTAssertNil(Onboarding.Act.hello.back)
         XCTAssertEqual(Onboarding.Act.manner.back, .hello)
         XCTAssertEqual(Onboarding.Act.finale.back, .helps)
-        XCTAssertEqual(Onboarding.Act.allCases.filter(\.afterNaming), [.manner, .home, .helps, .finale])
+        XCTAssertEqual(Onboarding.Act.allCases.filter(\.afterNaming), [.manner, .home, .sidebar, .helps, .finale])
     }
 
     func testTheSavedActRoundTripsAndOlderSettingsHaveNone() throws {
@@ -91,7 +91,7 @@ final class OnboardingProgressTests: XCTestCase {
         XCTAssertEqual(progress.gadget, .joined)
     }
 
-    /// Setup turns the look for a board off until you press Connect; every
+    /// Setup turns the look for a board off until you pick the gadget; every
     /// Boop from before it looks, and only "off" is written.
     func testOlderSettingsLookForTheBoard() throws {
         try XCTAssertTrue(JSONDecoder().decode(AppSettings.self, from: Data(#"{"volume":6}"#.utf8)).seeksBoard)

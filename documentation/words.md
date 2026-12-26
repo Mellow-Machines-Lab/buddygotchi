@@ -124,9 +124,10 @@ belong to one of them.
 | Word | Means | Not | On the wire |
 | --- | --- | --- | --- |
 | on your screen | Boop's body in a small window of the Mac app that runs the board's firmware (`BoardWindow`). Hidden for now, but in debug mode (`offersSimulator`) | desktop body, virtual board, widget | `simulator` in `settings.json` |
-| disconnect | Move Boop from a board to this Mac and leave the board paired (`seeksBoard`). Unpair forgets the board | unplug, forget | `seeksBoard` in `settings.json` |
+| disconnect | Move Boop from a board to this Mac ("This Mac", picked in Settings) and leave the board paired (`seeksBoard`). Unpair forgets the board | unplug, forget | `seeksBoard` in `settings.json` |
 | the window | The Mac app's own, from the menu bar: Now, Boop, World, Talk and Settings (`PopoverView`) | dashboard, panel | |
-| the stack | Your agents down one side of the Mac's screen, a small Boop each (`StackWindow`) | dock, sidebar, edge bar | `stack` in `settings.json` |
+| the stack | Your agents down one side of the Mac's screen, a small Boop each (`StackWindow`). People read "the sidebar", in the app and in the product guide | dock, edge bar | `stack` in `settings.json` |
+| This Mac, My gadget, On screen | Where Boop lives, as Settings and setup say it (`AppModel.Home`). The gadget is the board | body, device, simulator, to people | `simulator` and `seeksBoard` in `settings.json` |
 | place | One Boop's spot on the stack, six at most (`StackPlaces`) | slot, tile | |
 | short name | The word or two under a Boop on the stack that says which thread it is (`StackNames`) | label, tag, nickname | `short_name` on a status card |
 | pill | The one thing the menu bar says beside Boop's face (`MenuBarPill`) | badge, banner | |

@@ -102,8 +102,7 @@ final class AppModel: ObservableObject {
         case .memory: memoryFrom
         // Turned on, Lively is a row under More.
         case .lively: status?.settings.tier == .lively ? .more : .settings
-        case .colour, .agents, .more, .alerts: .settings
-        case .board: .more
+        case .colour, .agents, .more, .alerts, .board: .settings
         case .voice: .lively
         }
     }
@@ -704,9 +703,38 @@ final class AppModel: ObservableObject {
         Self.hasSimulator && (kept.offersSimulator ?? (AppSettings.simulatorForEveryone || CommandLine.arguments.contains("--debug")))
     }
 
-    /// Whether Settings has its switch: offered, or on already, so that it
-    /// can always be switched off.
-    var showsSimulatorSwitch: Bool { offersSimulator || usingSimulator }
+    /// Where Boop lives: this Mac, its board (its gadget, in what people
+    /// read), or the simulator, a board on the screen.
+    enum Home: Hashable { case mac, gadget, screen }
+
+    /// The one you picked, there or not.
+    var home: Home {
+        if usingSimulator { return .screen }
+        return given == .none || given == .bluetooth && !seeksBoard ? .mac : .gadget
+    }
+
+    /// The ones to pick from. A run given a USB board has no other, and one
+    /// given none has no gadget. The simulator is there while it's offered,
+    /// or picked already, so that it can always be left.
+    var homes: [Home] {
+        var homes: [Home] = given == .bluetooth ? [.mac, .gadget] : given == .none ? [.mac] : [.gadget]
+        if offersSimulator && devices != nil || usingSimulator { homes.append(.screen) }
+        return homes
+    }
+
+    /// Boop moves. Off the Mac macOS may ask about Bluetooth.
+    func live(on home: Home) {
+        guard home != self.home else { return }
+        guard home != .screen else { return use(.simulator) }
+        guard usingSimulator else { return seekBoard(home == .gadget) }
+        // The runtime takes its link as it starts, and this one's was made
+        // for the simulator.
+        rememberBody(.board)
+        change { $0.seeksBoard = home == .gadget }
+        devices = nil
+        (usingSimulator, startOnSimulator) = (false, false)
+        restart()
+    }
 
     /// What Settings says when the hook client is missing.
     static var clientMissing: String {

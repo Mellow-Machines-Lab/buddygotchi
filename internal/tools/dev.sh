@@ -40,7 +40,7 @@ fi
 
 if pgrep -x Boop >/dev/null; then
   echo "dev: another Boop is running. Only one can have the board over Bluetooth:"
-  echo "     put this one on your screen (Settings, More, Boop on your screen), or quit the other one."
+  echo "     put this one on your screen (Settings, On screen), or quit the other one."
 fi
 
 make -s -C internal app

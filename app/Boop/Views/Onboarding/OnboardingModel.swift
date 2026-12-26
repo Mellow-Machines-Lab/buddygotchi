@@ -27,19 +27,24 @@ final class OnboardingModel: ObservableObject {
     @Published var wantsLively = true
     @Published var soul = Soul.defaultID
 
+    /// Step 3: the gadget is picked, not this Mac.
+    @Published var wantsGadget = false
     /// Step 3: how many times it has looked for the gadget, and whether this
     /// look has gone on too long: "No gadget nearby".
     @Published private(set) var looks = 0
     @Published var tookLong = false
 
-    /// Step 4: a row's own page, one row deep.
+    /// Step 4: the moment of the sidebar it opens on.
+    var sidebarMoment = SidebarDemo.Moment.pointed
+
+    /// Step 5: a row's own page, one row deep.
     enum Page { case agents, day, talk }
     @Published var page: Page?
-    /// Step 4: what gets added to your agents, shown.
+    /// Step 5: what gets added to your agents, shown.
     @Published var showHooks = false
-    /// Step 4: the field for your own speech key, shown.
+    /// Step 5: the field for your own speech key, shown.
     @Published var addingKey = false
-    /// Step 4: what Boop helps with beside your agents (`app.setup.agents`).
+    /// Step 5: what Boop helps with beside your agents (`app.setup.agents`).
     @Published var wants = Set(Ask.allCases)
 
     /// What macOS asks about, one at a time.
@@ -55,7 +60,7 @@ final class OnboardingModel: ObservableObject {
     /// Asks macOS. A walk with nobody at the Mac answers for itself.
     lazy var ask: (Ask) async -> Answer = { [weak self] in await self?.askMac($0) ?? .no }
 
-    /// Step 5: the last two, which "Let's go!" acts on.
+    /// Step 6: the last two, which "Let's go!" acts on.
     @Published var world = true
     @Published var login = true
 
@@ -77,6 +82,7 @@ final class OnboardingModel: ObservableObject {
         progress = Onboarding.Progress(act: act)
         self.stateDir = stateDir
         greeted = act != .hello
+        wantsGadget = app.seeksBoard && app.seekable && act != .hello
         // Come back to the last step, it's as you left it.
         app.setup.agents = Set(detectedAgents.filter { act != .finale || app.hooks[$0] == .installed })
     }
@@ -154,7 +160,7 @@ final class OnboardingModel: ObservableObject {
         }
         do {
             try Runtime.setUp(stateDir: stateDir, name: draft.trimmedName)
-            // macOS asks about Bluetooth only once you press Connect.
+            // macOS asks about Bluetooth only once you pick the gadget.
             try AppSettings.update(in: stateDir) { 
                 $0.seeksBoard = false
                 $0.color = draft.color
@@ -226,8 +232,19 @@ final class OnboardingModel: ObservableObject {
         withAnimation(.boopEase(0.4)) { tookLong = true }
     }
 
+    /// Next: the gadget is looked for, and with this Mac picked, one that
+    /// joined is let go of, still paired.
+    func saveHome() {
+        if wantsGadget, !hasGadget { return connectGadget() }
+        if !wantsGadget, app.seeksBoard {
+            progress.gadget = .none
+            app.seekBoard(false)
+        }
+        next()
+    }
+
     /// macOS asks about Bluetooth as this starts looking.
-    func connectGadget() {
+    private func connectGadget() {
         withAnimation(.boopEase(0.4)) { progress.gadget = hasGadget ? .joined : .looking }
         lookAgain()
     }
@@ -246,7 +263,9 @@ final class OnboardingModel: ObservableObject {
 
     /// A look that found nothing isn't kept: Settings connects it later.
     private func stopLooking() {
-        if progress.gadget == .looking, !hasGadget { app.seekBoard(false) }
+        guard progress.gadget == .looking, !hasGadget else { return }
+        wantsGadget = false
+        app.seekBoard(false)
     }
 
     /// How often a found board beckons until it's tapped.
@@ -273,7 +292,7 @@ final class OnboardingModel: ObservableObject {
         log("onboarding: the board was tapped; paired")
     }
 
-    // MARK: Step 4: what Boop does
+    // MARK: Step 5: what Boop does
 
     var detectedAgents: [Agent] { Agent.allCases.filter(app.installer.detected) }
 
@@ -302,7 +321,7 @@ final class OnboardingModel: ObservableObject {
     /// The refusals the step has shown: Next goes on past them.
     private var shown: [Ask: Answer]?
 
-    /// Step 4's Next: connects your agents, then has macOS ask about each
+    /// Step 5's Next: connects your agents, then has macOS ask about each
     /// thing that's on, one at a time, and goes on once all said yes. A no is
     /// shown first, and the next Next goes on without it.
     func turnOn() async {
@@ -364,7 +383,7 @@ final class OnboardingModel: ObservableObject {
         }
     }
 
-    // MARK: Step 5: all set
+    // MARK: Step 6: all set
 
     var watches: Bool { detectedAgents.contains { app.hooks[$0] == .installed } }
     /// What of `group` is on, and macOS lets it be.

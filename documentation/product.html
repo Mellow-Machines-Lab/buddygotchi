@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Made from product.md by `make -C internal guides`: edit that. sources: 0be76b2dbfba8f1c -->
+<!-- Made from product.md by `make -C internal guides`: edit that. sources: 625aa5124e2d47f2 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -302,7 +302,7 @@ a little of your plan, for the words and once a night to tidy Boop's memory. Pic
 in setup and Boop uses none.</li>
 <li><strong>Calm.</strong> If you can ignore a thing and lose nothing, it does not glow, rise or make a sound.
 Boop never nags and never scolds.</li>
-<li><strong>Nothing to study.</strong> Setup is five steps with everything on, so you can press Next all the way.
+<li><strong>Nothing to study.</strong> Setup is six steps with everything on, so you can press Next all the way.
 After that the screen says what to do.</li>
 <li><strong>Private by design.</strong> Boop never sends your code, your files or the commands that run. <a href="#privacy">What
 does leave your Mac</a> is a short list.</li>
@@ -891,7 +891,7 @@ Where it asks for a stroke, a tap is a pat and counts.</p>
 </tr>
 <tr>
 <td class="wrap">An agent runs low on its usage limit</td>
-<td>The Mac says &quot;Claude has 8% left&quot; and when it is back, once beside the stack, and in the window until then. Boop remarks on it. Ask &quot;how much Claude is left?&quot; and it answers</td>
+<td>The Mac says &quot;Claude has 8% left&quot; and when it is back, once beside the sidebar, and in the window until then. Boop remarks on it. Ask &quot;how much Claude is left?&quot; and it answers</td>
 </tr>
 <tr>
 <td class="wrap">An agent runs into its usage limit</td>
@@ -1858,17 +1858,17 @@ built against.</p>
 quiet to detailed.</p>
 <p><strong>In the menu bar</strong> there is a tiny flat face. Its eyes are open while Boop is awake and shut
 while it sleeps.</p>
-<p><strong>At the side of the screen</strong> there is the <strong>stack</strong>: a slim black bar with one small Boop for
+<p><strong>At the side of the screen</strong> there is the <strong>sidebar</strong>: a slim black bar with one small Boop for
 each agent, each on its own light, with a short name under it that says which thread it is. Point
 at the bar and it opens, with every full name and what each agent is doing. When an agent needs
 you, its light and its name turn amber, the others dim, and a bubble says what it wants: &quot;Wants to
 run the tests&quot;, with <strong>Open</strong> and <strong>Not now</strong>. When one finishes, it says so for a few seconds and
-keeps a small green tick until you look. If you prefer less, choose <strong>Menu bar only</strong>. The stack
-goes, and the menu-bar face says the same news in a few words beside it.</p>
+keeps a small green tick until you look. If you prefer less, turn <strong>Sidebar</strong> off in
+Settings. The menu-bar face then says the same news in a few words beside it.</p>
 <div class="shots wide">
-<figure><img src="media/stack-open.png" width="260" alt="The stack opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"><figcaption><strong>You point at it.</strong> Every full name, and what each is doing.</figcaption></figure>
-<figure><img src="media/stack-asks.png" width="260" alt="The stack at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"><figcaption><strong>An agent needs you.</strong> The others dim until you answer.</figcaption></figure>
-<figure><img src="media/stack-done.png" width="260" alt="The stack with a bubble that says Landing page is done, all 24 tests passed"><figcaption><strong>An agent is done.</strong> It says so, then goes quiet.</figcaption></figure>
+<figure><img src="media/stack-open.png" width="260" alt="The sidebar opened: Login page, running the tests; Checkout, editing the header; Docs, resting; each beside its Boop"><figcaption><strong>You point at it.</strong> Every full name, and what each is doing.</figcaption></figure>
+<figure><img src="media/stack-asks.png" width="260" alt="The sidebar at the edge of the screen: a Boop in amber light, with a bubble that says Checkout needs you, wants to run the tests, Open, Not now"><figcaption><strong>An agent needs you.</strong> The others dim until you answer.</figcaption></figure>
+<figure><img src="media/stack-done.png" width="260" alt="The sidebar with a bubble that says Landing page is done, all 24 tests passed"><figcaption><strong>An agent is done.</strong> It says so, then goes quiet.</figcaption></figure>
 </div>
 <p><strong>The window</strong> opens when you click the face. A live Boop sits at the top, in front of its own
 colour. Under it is a page with three tabs: Now, your Boop by its name, and World. The whole window
@@ -1894,7 +1894,7 @@ you.</p>
 <tr>
 <th>An agent that</th>
 <th>In the window</th>
-<th>On the stack</th>
+<th>On the sidebar</th>
 </tr>
 </thead>
 <tbody>
@@ -1931,16 +1931,20 @@ you.</p>
 </tbody>
 </table></div>
 <p>An agent low on its limit gets two lines: &quot;Claude has 8% left&quot; over &quot;Back Saturday night&quot;, or
-&quot;Codex has 25% left&quot; over &quot;Out Saturday at this pace&quot;. They show once beside the stack, for 8
+&quot;Codex has 25% left&quot; over &quot;Out Saturday at this pace&quot;. They show once beside the sidebar, for 8
 seconds, and stay under the agents in the window until the limit starts over.</p>
-<p>The stack has six places, then &quot;+N&quot;, which lists the rest. The short name is the agent's own when
+<p>The sidebar has six places. With more agents than that, five have one and &quot;+N&quot; lists the rest. Who
+has a place goes by need: who needs you, who works, who just finished, then who rests. Where it
+stands doesn't change: when Billing starts to work under &quot;+2&quot;, it takes the place of the agent that
+has rested longest, and no other moves. An agent keeps its place for a minute after its turn ends.
+&quot;+N&quot; has a small light while one under it works, and is amber when one needs you. The short name is the agent's own when
 it gives one, else a word or two of its thread's name: &quot;Cut Boop's delay before it speaks&quot; is
 &quot;Delay&quot;. Click a Boop, or its name, to go to its agent. Drag the bar to either side. It goes when
 every agent rests and you have seen each finish. In a full-screen app it hides, and one that needs
 you peeks in.</p>
 </details>
 <details>
-<summary>What the menu bar can say (with the stack off)</summary>
+<summary>What the menu bar can say (with the sidebar off)</summary>
 <p>One thing at a time, the first that applies:</p>
 <ol>
 <li>&quot;Landing page needs you&quot;, &quot;has a question&quot;, &quot;has a plan&quot;, &quot;Claude can't get in&quot;, or &quot;3 need you&quot;</li>
@@ -1949,7 +1953,7 @@ you peeks in.</p>
 <li>&quot;Claude has 8% left&quot;, once, for 8 seconds</li>
 <li>The name of the one agent at work, with a dot for each step of its plan</li>
 </ol>
-<p>A right-click has Talk, Hush, the choice between stack and menu bar, Settings and Quit.</p>
+<p>A right-click has Talk, Hush, the choice between sidebar and menu bar, Settings and Quit.</p>
 </details>
 <details>
 <summary>Every setting</summary>
@@ -1968,9 +1972,19 @@ you peeks in.</p>
 <td>On, if you have Claude Code or Codex</td>
 </tr>
 <tr>
-<td><strong>Show my agents</strong></td>
-<td>On the side, or in the menu bar only</td>
-<td>On the side</td>
+<td><strong>Where Boop lives</strong></td>
+<td><strong>This Mac</strong>: up in the menu bar, and it speaks from the Mac. <strong>My gadget</strong>: the board on your desk. Only the one you pick speaks</td>
+<td>This Mac</td>
+</tr>
+<tr>
+<td><strong>My gadget</strong></td>
+<td>Its page, there while Boop lives on it: reconnect, update or unpair the board, and <strong>where Boop sits</strong>, so it can look toward your screen and follow your pointer. Back on this Mac, the board stays paired</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Sidebar</strong></td>
+<td>Your agents at the side of the screen. It is the same wherever Boop lives</td>
+<td>On</td>
 </tr>
 <tr>
 <td><strong>Agents</strong></td>
@@ -1998,19 +2012,9 @@ you peeks in.</p>
 <td>All, once macOS lets it</td>
 </tr>
 <tr>
-<td><strong>More → Board</strong></td>
-<td>Connect, disconnect, update or unpair the board. Disconnected, Boop is on this Mac, and the board stays paired</td>
-<td></td>
-</tr>
-<tr>
 <td><strong>More → In the world</strong></td>
 <td>Join or leave</td>
 <td>On after setup</td>
-</tr>
-<tr>
-<td><strong>More → Where Boop sits</strong></td>
-<td>Lets it look toward your screen and follow your pointer</td>
-<td>Not set</td>
 </tr>
 <tr>
 <td><strong>More → Voice key</strong></td>
@@ -2034,7 +2038,7 @@ you peeks in.</p>
 </tr>
 </tbody>
 </table></div>
-<p>One more is built and hidden for now: <strong>Boop on your screen</strong>, under More, a whole board in a small
+<p>One more place to live is built and hidden for now: <strong>On screen</strong>, a whole board in a small
 window. Debug mode shows it.</p>
 </details>
 <details>
@@ -2071,20 +2075,22 @@ window. Debug mode shows it.</p>
 </table></div>
 </details>
 <h3 id="setup">Meeting Boop for the first time</h3>
-<p>Setup is five short steps, and everything is already on. You can press Next all the way to the
+<p>Setup is six short steps, and everything is already on. You can press Next all the way to the
 end. If you don't want something, you turn it off. Things that belong together share one row, with
 &quot;Choose&quot; for the parts.</p>
-<p>macOS asks its own questions one after the other, when you press Next on step 4. A &quot;no&quot; is fine:
+<p>macOS asks its own questions one after the other, when you press Next on step 5. A &quot;no&quot; is fine:
 that row says so and offers its place in System Settings, and Next goes on. Nothing goes to the
 world before &quot;Let's go!&quot;. Then the window shrinks into the menu bar, and the new face there blinks
 twice.</p>
 <div class="shots wide">
 <figure><img src="media/setup-hello.png" width="260" alt="The first page: Boop in front of deep blue says Hi! I'm Mochi, over a name and eight colours"><figcaption><strong>Step 1.</strong> Hello.</figcaption></figure>
 <figure><img src="media/setup-manner.png" width="260" alt="Lively and Standard side by side, with a line each one says, and seven personalities under Lively"><figcaption><strong>Step 2.</strong> Lively or Standard.</figcaption></figure>
-<figure><img src="media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"><figcaption><strong>Step 4.</strong> What it does.</figcaption></figure>
+<figure><img src="media/setup-home.png" width="260" alt="Two pictures to pick from: This Mac, with Boop in the menu bar, and My gadget, a board on a desk"><figcaption><strong>Step 3.</strong> Where it lives.</figcaption></figure>
+<figure><img src="media/setup-sidebar.png" width="260" alt="Meet the sidebar: a picture of it saying Checkout needs you, three lines on what it does, and a switch"><figcaption><strong>Step 4.</strong> The sidebar.</figcaption></figure>
+<figure><img src="media/setup-helps.png" width="260" alt="Three rows, all on: watch your agents, help with your day, talk with you"><figcaption><strong>Step 5.</strong> What it does.</figcaption></figure>
 </div>
 <details>
-<summary>The five steps</summary>
+<summary>The six steps</summary>
 <div class="table"><table>
 <thead>
 <tr>
@@ -2105,17 +2111,22 @@ twice.</p>
 <td>Another personality, or Standard. With no Claude Code or Codex it is Standard, and says what Lively needs</td>
 </tr>
 <tr>
-<td>3. This is where I live</td>
-<td>The app and the sidebar</td>
-<td>Just the app. &quot;Connect&quot; is for people with the board: only then does it ask for Bluetooth</td>
+<td>3. Where should I live?</td>
+<td>This Mac</td>
+<td>My gadget. Next then looks for the board, and only then asks for Bluetooth. If it finds none, Boop stays on this Mac</td>
 </tr>
 <tr>
-<td>4. This is what I do</td>
+<td>4. Meet the sidebar</td>
+<td>It plays what the sidebar does: who is working, who needs you, who is done</td>
+<td>Turn it off, and the menu bar tells you</td>
+</tr>
+<tr>
+<td>5. This is what I do</td>
 <td>Watch your agents, help with your day (meetings, reminders, new mail) and talk with you</td>
 <td>Turn a row off, or &quot;Choose&quot; to turn off a part</td>
 </tr>
 <tr>
-<td>5. Mochi is all set!</td>
+<td>6. Mochi is all set!</td>
 <td>What is on, what is off with &quot;Turn on&quot;, the world, and opening at login</td>
 <td>Turn either off</td>
 </tr>
@@ -2145,7 +2156,7 @@ lives in the place that owns that kind of thing, and you can see it from your ch
 <ul>
 <li><strong>Boop's colour is the window's.</strong> The scene, the page's tint, its ink and its bars all turn
 with the colour you pick (<code>Tint</code>). Amber, sage, clay and the medals mean the same on any Boop,
-so they never turn. The stack and the menu bar stay black, as the board is.</li>
+so they never turn. The sidebar and the menu bar stay black, as the board is.</li>
 <li><strong>One typeface,</strong> SF Pro Rounded, at every size.</li>
 <li><strong>Few boxes.</strong> Rows run the full width with a hairline between them, and only an offer or a
 choice has a box. The chosen one of a few words is a soft capsule. A row that needs you is amber

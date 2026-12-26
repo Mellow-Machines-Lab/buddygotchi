@@ -104,8 +104,8 @@ none, it asks again after a rebuild. What still differs from `make bundle`:
 **Boop on your screen** is in every build of Boop.app: the simulator,
 the board's own firmware, in a small window of the app's own, the size of
 a board ([simulator/README.md](simulator/README.md), On your screen). Its
-body is the board until you choose the screen, in onboarding ("No board?
-Put me on your screen") or Settings, and the choice is kept. To give Boop
+body is the board until you pick "On screen" at the top of Settings, which
+only `offersSimulator` or debug mode shows, and the choice is kept. To give Boop
 to someone without a board, zip `.build/Boop.app` and send it. It's
 signed ad hoc until there's a Developer ID, so the first time macOS
 refuses to open it: they choose Open Anyway in System Settings → Privacy
