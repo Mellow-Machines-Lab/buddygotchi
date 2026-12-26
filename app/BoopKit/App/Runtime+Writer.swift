@@ -8,6 +8,11 @@ extension Runtime {
     /// the moment has passed and the line is dropped. Past the wake's
     /// own wait (`ConversationWriter.waitSeconds`), so an answer in time is fresh.
     static let writerFreshMs: Int64 = 12_000
+    /// The same for the answer to your words, which are owed one: past a new
+    /// conversation's wait (`ConversationWriter.firstWaitSeconds`) and the
+    /// making of its sound.
+    static let writerWordsFreshMs: Int64 = 20_000
+    static func writerFreshMs(_ e: Event) -> Int64 { e.type == .said ? writerWordsFreshMs : writerFreshMs }
 
     /// The agent tool Boop thinks with: this run's, else the setting's.
     var writerTool: WriterTool? { options.writer ?? settings.writer }
@@ -522,6 +527,7 @@ extension Runtime {
         if let run = WriterAnswer.run(e, facts: facts, mood: MoodOutput.value(rig.mood, harness.log.view(now: now)), name: name) { moment += ". " + run }
         if e.type == .presence, facts[TranscriptView.firstTodayFact] != nil { moment += ". " + WriterAnswer.hello(about: writerNews(e, facts: facts), name: name) }
         if let who = writerAnother(e, facts: facts, at: now) { moment += ". " + WriterAnswer.another(agent: who.agent, thread: who.thread) }
+        if e.seq == lastSaid { talkWait?.face = left?.wish?.face }
         let kind = writerKind(e, facts: facts, left: left)
         // The pass's answer stands where the pass asked of this kind; a
         // kind the runtime alone knows (`writerKind`) is asked now.
@@ -692,10 +698,11 @@ extension Runtime {
     /// comes while an answer is on its way, or just after a wake, waits
     /// those few seconds instead of being lost (a third failed turn right
     /// after a third failed check), the newest only; one that waits past
-    /// `writerFreshMs` has passed, and one the writer rests from is dropped.
+    /// `writerFreshMs` has passed, and one the writer rests from is dropped,
+    /// but for your words: they're told so (`writerLost`).
     func writerTryWaiting(at now: Int64) {
         guard let lineWriter, let w = writerWaiting else { return }
-        let why = now - w.at > Self.writerFreshMs ? "the moment has passed" : lineWriter.held(at: now)
+        let why = now - w.at > Self.writerFreshMs(w.e) ? "the moment has passed" : lineWriter.held(at: now)
         if let why, LineWriter.soon.contains(why) { return }
         writerWaiting = nil
         // What was said while it waited may have taken its words: a
@@ -706,6 +713,7 @@ extension Runtime {
             return
         }
         if why == nil { writerWake(w.e, moment: w.moment, words: w.words, kind: w.kind, at: now) }
+        else if w.words, writerAlertOwed?.seq != w.e.seq { writerLost(w.e, kind: w.kind, at: now) }
     }
 
     /// Wakes the writer at `now` for `e`, a moment of `kind`: whether it gets
@@ -717,13 +725,17 @@ extension Runtime {
         let picked = e.type == .said ? nil : withheld(for: e)?.wish
         let wish = WriterAnswer.wish(moment, kind: picked.map { ($0.purpose, $0.length) }, words: words, maySpeak: writerSpeaks(kind, about: e, at: now),
                                  aloud: writerAloud(about: e), recorded: !speaksLive, takes: speaksLive ? [] : writerOffers(e, at: now))
+        writerAsking = e.seq
         lineWriter.wake(at: now, writerPrompt(e, wish, at: now)) { [weak self, lineWriter] reply in
             self?.home.async { [weak self] in
                 guard let self else { return }
+                writerAsking = nil
                 if let reply, writerAsked(lineWriter) { writerAnswered(reply, about: e, words: words, kind: kind, askedAt: now) }
                 else if writerAlertOwed?.seq == e.seq { writerAlertFallBack("no answer") }
+                else if reply == nil, words { writerWordsUnanswered(e, moment: moment, kind: kind) }
                 else if reply == nil { writerUnanswered(e, kind: kind, askedAt: now) }
                 writerTryWaiting(at: options.clock())
+                talkSettled(at: options.clock())
             }
         }
     }
@@ -745,6 +757,36 @@ extension Runtime {
     /// The reply a Moment about `e` is, where it answers your words: the
     /// board shows it over a request that waits on you, too.
     func writerReplies(_ e: Event) -> String? { e.type == .said ? MomentOutput.answerReply : nil }
+
+    /// The writer had no answer for your words `e` (none in time, or
+    /// trouble): it's asked once more, in the new conversation that opens
+    /// (`ConversationWriter`), and then Boop says it has none. Words you've
+    /// said since take its place.
+    private func writerWordsUnanswered(_ e: Event, moment: String, kind: Feelings.Speaking.Kind?) {
+        let now = options.clock()
+        guard !writerMomentOver(e) else { return }
+        if writerAskedAgain != e.seq, let lineWriter, lineWriter.held(at: now) == nil, writerSpeaks(kind, about: e, at: now) {
+            writerAskedAgain = e.seq
+            options.log("writer: no answer to your words, so it's asked once more")
+            return writerWake(e, moment: moment, words: true, kind: kind, at: now)
+        }
+        writerLost(e, kind: kind, at: now)
+    }
+
+    /// Your words `e` get no answer of the writer's: Boop says so on the
+    /// sign, in the pack's words (`Signs.lost`) and the rules' face for them, with no take. A recorded
+    /// "Unsure" would read as its answer. A pack with no such line has only
+    /// the rules' take.
+    private func writerLost(_ e: Event, kind: Feelings.Speaking.Kind?, at now: Int64) {
+        guard !writerMomentOver(e) else { return }
+        guard let line = Signs.lost(rig.steering.signs) else { return writerUnanswered(e, kind: kind, askedAt: now) }
+        guard writerSpeaks(kind, about: e, at: now) else { return }
+        writerHas = nil
+        let effects = core.ruleSays([], face: writerFace(talkWait?.face, about: e, at: now), sign: line, low: true, reply: writerReplies(e), for: e.seq, about: writerKey(e), at: now)
+        guard !effects.isEmpty else { return }
+        options.log("writer: no answer to your words, so Boop says it has none")
+        run(effects)
+    }
 
     /// The writer had no answer for `e` (trouble, or none in time): the takes
     /// the rules chose for the moment are said after all, if it's still
@@ -800,7 +842,7 @@ extension Runtime {
             writerAlertOwed = nil
             return options.log("writer: its line about your alert came after the recorded one, so it's dropped")
         }
-        guard now - askedAt <= Self.writerFreshMs else { return options.log("writer: its line came too late, so it's dropped") }
+        guard now - askedAt <= Self.writerFreshMs(e) else { return options.log("writer: its line came too late, so it's dropped") }
         if writerMomentOver(e) {
             return owed ? writerAlertFallBack("a newer moment has played") : options.log("writer: a newer moment has played, so its line is dropped")
         }
@@ -836,8 +878,12 @@ extension Runtime {
         let face = writerFace(reply.face, about: e, at: now)
         if live, voiced == nil {
             let spoken = SpokenLine(words: line, feeling: face ?? core.mood())
-            return player.voice(spoken, over: withheld(for: e)?.highFive == true, until: askedAt + Self.writerFreshMs) { [weak self] in
-                self?.writerSay(line, reply, about: e, kind: kind, askedAt: askedAt, voiced: $0)
+            writerAsking = e.seq
+            return player.voice(spoken, over: withheld(for: e)?.highFive == true, until: askedAt + Self.writerFreshMs(e)) { [weak self] in
+                guard let self else { return }
+                if writerAsking == e.seq { writerAsking = nil }
+                writerSay(line, reply, about: e, kind: kind, askedAt: askedAt, voiced: $0)
+                talkSettled(at: options.clock())
             }
         }
         let sound = live ? voiced?.sound : nil
@@ -847,7 +893,7 @@ extension Runtime {
         // behind an invite, it would play over what came after.
         let effects = core.writerSays(own, sign: reply.sign, face: face, sound: sound, said: said, saidBy: writerSaidBy(sound, said), touch: reflex, work: kind == .work,
                                     reply: writerReplies(e), show: withheld(for: e)?.status?.show,
-                                    waitsMs: Int(Self.writerFreshMs - (now - askedAt)), facts: withheld(for: e)?.brings ?? [:],
+                                    waitsMs: Int(Self.writerFreshMs(e) - (now - askedAt)), facts: withheld(for: e)?.brings ?? [:],
                                     for: e.seq, about: writerKey(e), at: now)
         guard !effects.isEmpty else { return }
         if owed { writerAlertSettled() }

@@ -57,6 +57,12 @@ public enum Signs {
         lines.first { $0.tags == ["invite", touch.rawValue] && fits($0.text) }?.text
     }
 
+    /// What Boop holds low when your words got no answer:
+    /// `sign-lines/everyday.md`'s first `[lost]` line, or nil for none.
+    public static func lost(_ lines: [TaggedLine]) -> String? {
+        lines.first { $0.tags == ["lost"] }.flatMap { drawn($0.text) }.flatMap { $0.count <= LiveLines.asked ? $0 : nil }
+    }
+
     /// What it may hold up for the remark `id` (`Remarks`): `sign-lines/everyday.md`'s
     /// `[remark fast]` lines, `{n}` filled in with `n`, each at most
     /// `maxLength`, each with the sentence that says it whole, if its row

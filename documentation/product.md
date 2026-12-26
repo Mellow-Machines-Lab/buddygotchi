@@ -762,6 +762,8 @@ LLM writes what Boop says: what it thinks of a turn, its jokes, its answers to y
 new each time, in character, and about what just happened. The face and the move come at once from
 rules on your Mac, which also hold the mood and say when Boop must keep quiet. The words follow a few
 seconds later. If your agent tool doesn't answer, a recording fills in.
+When you said something to it, no recording does, as that would pass for an answer: Boop asks your
+tool once more, and then shows "lost my train of thought. ask me again?".
 
 ![The rules react at once and wake the writer. Its line goes on the sign. You hear a recording that means the same, or a made voice if you added a speech key.](media/diagrams/writer-lines.svg)
 

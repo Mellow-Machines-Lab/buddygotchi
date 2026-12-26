@@ -14,9 +14,26 @@ extension Runtime {
         // Before the answer can come.
         onHeard?(words)
         lastSaid = step.waking.first?.seq
+        talkWait = (now, lastSaid == nil, nil)
         run(step)
         run(core.heard(replyTo: step.waking.first?.seq, at: now))
         options.log("\(who): said \(words.count) characters")
+    }
+
+    /// The longest the pass on what you said is waited for.
+    static let talkPassMs: Int64 = 12_000
+
+    /// Tells what waits for the answer to what you last said that no more is
+    /// coming: its pass is made, and the writer has neither its line on the
+    /// way nor in line, nor owed. At each pass, answer and tick.
+    func talkSettled(at now: Int64) {
+        guard let wait = talkWait, wait.passed || now - wait.at >= Self.talkPassMs else { return }
+        if let seq = lastSaid {
+            guard writerAsking != seq, lineWriter == nil || writerWaiting?.e.seq != seq,
+                  writerAlertOwed?.seq != seq || writerAlertOwed?.fellBack == true else { return }
+        }
+        talkWait = nil
+        onAnswer?(nil)
     }
 
     /// The app's mic button: `who` is `app` for the app's own.

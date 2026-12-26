@@ -9,10 +9,13 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
     /// The longest an answer is waited for, and a conversation's first,
     /// which starts the tool too. A warm answer of a sentence or two takes
     /// 3 to 7 s on Claude Code's small model, so 6 s lost one in four.
-    public static let waitSeconds: TimeInterval = 10, firstWaitSeconds: TimeInterval = 25
+    /// Longer than the first's and even your words' answer is stale
+    /// (`Runtime.writerFreshMs`).
+    public static let waitSeconds: TimeInterval = 10, firstWaitSeconds: TimeInterval = 15
     /// A conversation this long starts over, so it never fills the tool's memory.
     public static let most = 200
 
+    private let waits: (first: TimeInterval, next: TimeInterval)
     private let open: @Sendable (_ system: String) -> WriterSession?
     private let lock = NSLock()
     private var session: WriterSession?
@@ -24,8 +27,10 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
 
     /// - `open`: a conversation opened with its instructions, or nil with
     ///   no tool found.
-    public init(id: String, open: @escaping @Sendable (_ system: String) -> WriterSession?) {
+    public init(id: String, waits: (first: TimeInterval, next: TimeInterval) = (firstWaitSeconds, waitSeconds),
+                open: @escaping @Sendable (_ system: String) -> WriterSession?) {
         name = id
+        self.waits = waits
         self.open = open
     }
 
@@ -43,12 +48,13 @@ public final class ConversationWriter: WriterModel, @unchecked Sendable {
             return session.map { ($0, prompt.page.text(for: .writer, after: &read), fresh) }
         }
         guard let (session, text, first) = asked else { throw WriterError.notFound }
-        switch await session.ask(text, within: first ? Self.firstWaitSeconds : Self.waitSeconds) {
+        switch await session.ask(text, within: first ? waits.first : waits.next) {
         case .success(let answer): return answer
         case .failure(let error):
-            // Late or busy, it has the page and may still answer. After
-            // anything else, the next page opens a new conversation.
-            if error != .late, error != .busy { drop(session) }
+            // The next page opens a new conversation, after a late answer
+            // too: a tool that hangs would refuse every page from then on,
+            // and what it says too late must answer nothing else.
+            drop(session)
             throw error
         }
     }

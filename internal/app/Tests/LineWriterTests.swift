@@ -421,21 +421,58 @@ final class LineWriterTests: XCTestCase {
     }
 
     /// After trouble the writer rests, and the next conversation reads the
-    /// day from the start. A late answer costs nothing: it has the page.
+    /// day from the start. A late answer is no trouble, but ends its
+    /// conversation too.
     func testTroubleRestsAndTheNextConversationStartsOver() {
         let made = Box2()
-        let writer = LineWriter(tool: .codex, writer: made.writer { $0 == 0 ? [.failure(.late), .failure(.signedOut)] : [.success(#"{"say":"back again"}"#)] })
+        let writer = LineWriter(tool: .codex, writer: made.writer { n in
+            switch n {
+            case 0: [.failure(.late)]
+            case 1: [.failure(.signedOut)]
+            default: [.success(#"{"say":"back again"}"#)]
+            }
+        })
         XCTAssertNil(wake(writer, Self.prompt(["row 1"], seq: 2)))
         XCTAssertFalse(writer.resting(at: 1))
         XCTAssertNil(wake(writer, at: 1, Self.prompt(["row 1", "it happened", "row 3"], seq: 4)))
-        XCTAssertEqual(made.sessions.count, 1)
-        XCTAssertFalse(made.sessions[0].texts[1].contains("row 1"), "it has it")
+        XCTAssertEqual(made.sessions.count, 2)
+        XCTAssertTrue(made.sessions[0].closed, "a late one is over")
+        XCTAssertTrue(made.sessions[1].texts[0].contains("row 1"), "a new one has read nothing")
         XCTAssertEqual(writer.status, .trouble(.signedOut))
         XCTAssertEqual(writer.status.words(.codex), "Codex is signed out. Sign in to it again and Boop picks it back up.")
         XCTAssertEqual(writer.held(at: 60_000), "resting after trouble")
         XCTAssertEqual(wake(writer, at: LineWriter.restMs + 2, Self.prompt(["row 1", "it happened", "row 3"], seq: 6))?.say, "back again")
-        XCTAssertEqual(made.sessions.count, 2)
-        XCTAssertTrue(made.sessions[1].texts[0].contains("RECENTLY\nrow 1\nit happened\nrow 3"))
+        XCTAssertEqual(made.sessions.count, 3)
+        XCTAssertTrue(made.sessions[2].texts[0].contains("RECENTLY\nrow 1\nit happened\nrow 3"))
+    }
+
+    /// A tool that hangs, as a real process: the page after it is asked of
+    /// a new one, never refused, and what the hung one says at last answers
+    /// nothing.
+    func testAToolThatHangsIsLeftBehind() async throws {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("hang-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let tool = home.appendingPathComponent("claude").path
+        // The first one started answers after 2 s, the next at once.
+        let script = #"""
+        #!/bin/sh
+        trap '' TERM
+        read page
+        if mkdir "$(dirname "$0")/first" 2>/dev/null; then sleep 2; say=old; else say=new; fi
+        echo "{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"$say\"}"
+        read more
+        """#
+        XCTAssertTrue(FileManager.default.createFile(atPath: tool, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755]))
+        let writer = ConversationWriter(id: "claude", waits: (1, 1)) { ClaudeWriter(executable: tool, seed: $0, folder: home) }
+        defer { writer.close() }
+        do {
+            let first = try await writer.write(Self.prompt(just: "first", seq: 1))
+            XCTFail(first)
+        } catch { XCTAssertEqual(error as? WriterError, .late) }
+        try await Task.sleep(for: .milliseconds(300))
+        let second = try await writer.write(Self.prompt(just: "second", seq: 2))
+        XCTAssertEqual(second, "new")
     }
 
     func testNoToolIsTroubleNotACrash() {

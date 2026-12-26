@@ -226,6 +226,12 @@ public final class Runtime: @unchecked Sendable {
     var writerReminder: Core.Reminder?
     /// A moment worth words that waits for its wake (`writerTryWaiting`).
     var writerWaiting: (e: Event, moment: String, words: Bool, at: Int64, kind: Feelings.Speaking.Kind?)?
+    /// The event whose line the writer is asked for or its sound is made
+    /// for, by its `seq`.
+    var writerAsking: Int?
+    /// Your words the writer was asked about a second time, by their event's
+    /// `seq`: there is no third (`writerUnanswered`).
+    var writerAskedAgain: Int?
     /// The gist of your prompt or the agent's last message, by its reading's
     /// kind and session, until that reading's line is a row (`writerHeardText`).
     var writerGists: [String: String] = [:]
@@ -402,11 +408,17 @@ public final class Runtime: @unchecked Sendable {
 
     /// What Boop answers to what you last said, as it says it: the desk
     /// window shows it. On `home`.
-    public var onAnswer: ((String) -> Void)? {
+    /// Nil once nothing more is coming (`talkSettled`): the one word on when
+    /// the wait is over, so nothing that shows it keeps a time of its own.
+    public var onAnswer: ((String?) -> Void)? {
         didSet { player.onWords = { [unowned self] words, about in if let about, about == lastSaid { onAnswer?(words) } } }
     }
     /// What you last said, by its event's `seq`.
     var lastSaid: Int?
+    /// The wait for the answer to it: since when, whether its pass has
+    /// come, and the face the rules chose for it, kept here as another
+    /// moment may take `writerHas` meanwhile. Nil once it's over (`talkSettled`).
+    var talkWait: (at: Int64, passed: Bool, face: String?)?
 
     /// Push-to-talk: turns the Mac's mic on (true) or off, as the core
     /// says. Once it's off, the app hands what it heard to `said`, or calls
@@ -957,6 +969,7 @@ public final class Runtime: @unchecked Sendable {
         writerRemindLate(at: now)
         writerAlertLate(at: now)
         writerTryWaiting(at: now)
+        talkSettled(at: now)
         writerCheck(at: now)
         // The keepalive, and the reactions whose `ended` never came.
         rig.link.tick(now: now)

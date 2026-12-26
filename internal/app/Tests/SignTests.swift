@@ -143,8 +143,11 @@ final class SignTests: XCTestCase {
         let signs = TaggedLine.parse(try String(contentsOf: file, encoding: .utf8))
         XCTAssertGreaterThan(signs.count, 10, pack)
         // Boop's asides (`[aside …]`) and noticings (`[noticing …]`) are held
-        // low, up to 40: `AsidesTests` and `NoticingsTests` check them.
-        for line in signs where line.tags.first != "aside" && line.tags.first != NoticingRules.fact {
+        // low, up to 40: `AsidesTests` and `NoticingsTests` check them. So is
+        // the `[lost]` line, which `Signs.lost` gives only if it fits.
+        XCTAssertNotNil(Signs.lost(signs), "your words with no answer are told so")
+        XCTAssertNil(Signs.lost([TaggedLine(tags: ["lost"], text: String(repeating: "x", count: LiveLines.asked + 1))]))
+        for line in signs where !["aside", "lost", NoticingRules.fact].contains(line.tags.first) {
             let filled = line.text.replacingOccurrences(of: "{words}", with: "ok").replacingOccurrences(of: "{WORDS}", with: "OK")
                 .replacingOccurrences(of: "{day}", with: "happy valentine's").replacingOccurrences(of: "{agent}", with: "claude").replacingOccurrences(of: "{n}", with: "10")
             XCTAssertLessThanOrEqual(filled.count, Signs.maxLength, "\(pack): \(line.text)")

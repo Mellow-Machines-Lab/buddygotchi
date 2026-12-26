@@ -1693,7 +1693,7 @@ final class RuntimeTests: XCTestCase {
                            "each step in the transcript")
 
             let before = transport.sent.count, answers = Lines()
-            runtime.home.sync { runtime.onAnswer = { answers.add($0) } }
+            runtime.home.sync { runtime.onAnswer = { $0.map(answers.add) } }
             dev(#"{"dev":"said","words":"are the tests passing?","by":"device"}"#)
             eventually("the pass") { self.debugLines().contains { ($0["pass"] as? [String: Any]) != nil } }
             runtime.home.sync {}
@@ -1732,7 +1732,7 @@ final class RuntimeTests: XCTestCase {
         options.debug = true
         let runtime = try Runtime(options)
         let answers = Lines(), heard = Lines(), mic = Lines()
-        runtime.onAnswer = { answers.add($0) }
+        runtime.onAnswer = { $0.map(answers.add) }
         runtime.onHeard = { heard.add($0 ?? "nothing") }
         runtime.onListen = { mic.add("\($0)") }
         try runtime.start()

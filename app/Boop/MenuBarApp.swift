@@ -622,7 +622,9 @@ final class AppModel: ObservableObject {
 
     /// What you typed goes to Boop, which hears it as it hears your voice.
     func sendTyped() {
-        if let words = talk.send() { runtime?.typed(words) }
+        guard let words = talk.send() else { return }
+        // With nothing running to answer, nothing is coming.
+        if let runtime { runtime.typed(words) } else { talk.answered(nil) }
     }
 
     private func dropTalk() {

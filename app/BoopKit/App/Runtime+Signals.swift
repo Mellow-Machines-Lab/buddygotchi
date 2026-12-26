@@ -141,7 +141,7 @@ extension Runtime {
 
     /// An alert whose line hasn't come by `writerRemindMs` falls back now;
     /// one that fell back is forgotten once its line can't come any more
-    /// (`writerFreshMs`). At each tick.
+    /// (it waited its turn, then was asked for). At each tick.
     /// Your alert's line is owed no more, and wasn't fallen back on: said,
     /// or dropped as the moment got no words.
     func writerAlertSettled() {
@@ -153,7 +153,7 @@ extension Runtime {
     func writerAlertLate(at now: Int64) {
         guard let owed = writerAlertOwed else { return }
         if !owed.fellBack, now - owed.at >= Self.writerRemindMs { writerAlertFallBack("none in time") }
-        if owed.fellBack, now - owed.at > Self.writerFreshMs { writerAlertOwed = nil }
+        if owed.fellBack, now - owed.at > 2 * Self.writerWordsFreshMs { writerAlertOwed = nil }
     }
 
     /// At launch, once what the last run left open is closed: each source

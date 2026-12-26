@@ -840,6 +840,128 @@ final class OneVoiceTests: XCTestCase {
         XCTAssertNotNil(ruled(run, about: first))
     }
 
+    /// Your words `words` said to a Lively Boop whose writer answers
+    /// `answers`: how often it was asked, and what Boop said of them.
+    private func saying(_ words: String, _ answers: [Result<String, WriterError>]) throws -> (asked: Int, lines: [String], signs: [String], takes: Int, told: [String?]) {
+        try? FileManager.default.removeItem(at: dir)
+        let clock = VirtualClock(harnessT0), told = Told()
+        let stub = LineWriterTests.Stub([.success(#"{"say": ""}"#)] + answers)
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        awake(run, clock)
+        answered(run)
+        clock.now += 20_000
+        // Whatever woke the writer before has had its answer.
+        while stub.texts.isEmpty { _ = picked(run, clock); answered(run); clock.now += 40_000 }
+        let before = stub.texts.count
+        run.home.sync {
+            run.onAnswer = { told.add($0) }
+            run.typed(words)
+        }
+        settle(run)
+        answered(run)
+        settle(run)
+        let events = run.home.sync { Array(run.harness.log.events) }
+        let said = try XCTUnwrap(events.last { $0.type == .said })
+        let dids = events.filter { $0.kind == Event.did && $0.about == said.seq && $0.action == MomentOutput.outputName }
+        return (stub.texts.count - before, dids.filter { $0["by"]?.string == "mind" }.compactMap { $0["message"]?.string },
+                dids.filter { $0["by"]?.string == "rule" }.compactMap { $0["sign"]?.string },
+                dids.reduce(0) { $0 + ($1["takes"]?.array?.count ?? 0) }, told.all)
+    }
+
+    private final class Told: @unchecked Sendable {
+        private let lock = NSLock()
+        private var said: [String?] = []
+        func add(_ s: String?) { lock.withLock { said.append(s) } }
+        var all: [String?] { lock.withLock { said } }
+    }
+
+    /// Your words whose answer is late are asked once more; with none then
+    /// either, Boop says so in the pack's words, never with a recorded take,
+    /// which would read as its answer.
+    func testYourWordsAreAskedAgainThenOwnedUp() throws {
+        let lost = try XCTUnwrap(Signs.lost(RuntimeTests.steering.signs))
+        let again = try saying("any features you have", [.failure(.late), .success(#"{"say": "i hum. loudly"}"#)])
+        XCTAssertEqual(again.asked, 2)
+        XCTAssertEqual([again.lines, again.signs], [["i hum. loudly"], []])
+        XCTAssertEqual(again.takes, 0)
+        let none = try saying("any features you have", [.failure(.late), .failure(.late), .success(#"{"say": "a third"}"#)])
+        XCTAssertEqual(none.asked, 2, "no third")
+        XCTAssertEqual([none.lines, none.signs], [[], [lost]])
+        XCTAssertEqual(none.takes, 0, "no recorded word")
+        XCTAssertEqual(none.told, [lost, nil], "the window shows it, and then the wait is over")
+        let broken = try saying("any features you have", [.failure(.failed("gone")), .success(#"{"say": "too soon"}"#)])
+        XCTAssertEqual([broken.lines, broken.signs], [[], [lost]], "a writer that rests isn't asked again")
+        let silent = try saying("any features you have", [.success(#"{"say": ""}"#)])
+        XCTAssertEqual(silent.signs, [])
+        XCTAssertEqual(silent.told, [nil], "its face alone: the wait is over, once")
+    }
+
+    /// Owning up keeps the face the rules chose for your words, not a happy
+    /// mood's laugh, even when another moment's words were left to the
+    /// writer meanwhile (`writerHas`).
+    func testOwningUpHasNoLaugh() throws {
+        let clock = VirtualClock(harnessT0), gate = DispatchSemaphore(value: 0), sent = Lines()
+        let stub = LineWriterTests.Stub([.failure(.late), .failure(.late)], gate: gate)
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        run.home.sync {
+            run.forceMood("happy", by: Runtime.forcedBy)
+            run.player.boardless = { sent.add($0) }
+            run.typed("any features you have")
+        }
+        settle(run)
+        let face = try XCTUnwrap(run.home.sync { run.talkWait?.face }, "the rules' face is kept")
+        XCTAssertNotEqual(face, run.home.sync { run.core.mood() })
+        run.home.sync { run.writerHas = nil }
+        gate.signal()
+        eventually("asked again") { stub.texts.count == 2 }
+        gate.signal()
+        answered(run)
+        let lost = try XCTUnwrap(Signs.lost(RuntimeTests.steering.signs))
+        let line = try XCTUnwrap(sent.all.last { $0.contains(lost) }, "\(sent.all)")
+        XCTAssertTrue(line.contains("\"mood\":\"\(face)\""), line)
+    }
+
+    /// Words said while the writer is late with the first ones wait their
+    /// turn and get their own answer: the first are past, and get none.
+    func testWordsAfterALateAnswerGetTheirOwn() throws {
+        let clock = VirtualClock(harnessT0), gate = DispatchSemaphore(value: 0)
+        let stub = LineWriterTests.Stub([.failure(.late), .success(#"{"say": "yep. slow brain day"}"#), .success(#"{"say": "stale"}"#)], gate: gate)
+        let run = try runtime(stub, speech: true, clock: clock)
+        defer { run.stop() }
+        try start(run, speech: true)
+        let told = Told()
+        run.home.sync { run.onAnswer = { told.add($0) } }
+        run.home.sync { run.typed("any features you have") }
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 1)
+        clock.now += Runtime.talkPassMs
+        run.home.sync { run.talkSettled(at: clock.now) }
+        XCTAssertEqual(told.all, [], "still thinking, however long, while an answer is on its way")
+        clock.now -= Runtime.talkPassMs
+        clock.now += 5000
+        run.home.sync { run.typed("oh timed out?") }
+        settle(run)
+        XCTAssertEqual(stub.texts.count, 1, "it waits its turn")
+        // Longer than any other moment would wait.
+        clock.now += Runtime.writerFreshMs + 1000
+        gate.signal()
+        eventually("the second asked") { stub.texts.count == 2 }
+        gate.signal()
+        answered(run)
+        let events = run.home.sync { Array(run.harness.log.events) }, said = events.filter { $0.type == .said }
+        XCTAssertEqual(stub.texts.count, 2, "the first isn't asked again")
+        XCTAssertTrue(stub.texts[1].contains("oh timed out?"))
+        let lines = events.filter { $0.kind == Event.did && $0["by"]?.string == "mind" }
+        XCTAssertEqual(lines.compactMap { $0["message"]?.string }, ["yep. slow brain day"])
+        XCTAssertEqual(lines.first?.about, said.last?.seq)
+        XCTAssertEqual(told.all, ["yep. slow brain day", nil])
+        XCTAssertFalse(events.contains { $0["by"]?.string == "rule" && $0["sign"] != nil })
+    }
+
     /// Pins R2C-7: a line whose moment is over, a newer Moment of another
     /// kind having played meanwhile (a poke after the pick-up it was
     /// woken for), is dropped, fresh or not; one of the same kind is not.

@@ -388,6 +388,7 @@ The kinds of line in `sign-lines/everyday.md`:
 | `special` | The first hello of a special day. A line with no words holds up nothing, as `[special low]` does | `{day}` |
 | `world`, `world boop`, `world wave`, `world heart`, `world cheer` | Another buddy reaches out | |
 | `invite tap`, `invite stroke`, `invite lift` | The word beside the place to touch | |
+| `lost` | You said something and the writer had no answer, twice. The first such line, held low with no sound. Never one that could pass for an answer | |
 | `remark <which>` | How now differs from your usual: `fast`, `slow`, `run`, `five`, `ten`, `best`, `lateOne`, `first`, `early`, `late`, `soon`, `longBreak` | `{n}` |
 | `aside <moment>` | One sentence about what just happened (below). `{what}` may be "writing the report", "the tests" or "Fix Safari export": read your row with all three | `{what}`, `{n}` |
 | `noticing <report> <pattern>` | It notices something of your day (below) | `{n}` |

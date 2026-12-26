@@ -18,6 +18,8 @@ extension Runtime {
         let reaction = pass.outputs.first { $0.name == MomentOutput.outputName && $0.result.ok }
         run(core.passed(about: pass.event?.seq, reacted: reaction != nil, at: now))
         writerPassed(pass)
+        if let seq = pass.event?.seq, seq == lastSaid, pass.dropped == nil { talkWait?.passed = true }
+        talkSettled(at: now)
         changed()
     }
 

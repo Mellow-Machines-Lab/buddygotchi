@@ -18,13 +18,8 @@ final class TalkState: ObservableObject {
     /// What you're typing to it, not sent yet.
     @Published var draft = ""
     let voice = VoiceLevels()
-    private var wait: Task<Void, Never>?
-
-    /// The longest an answer is waited for: a written one takes a few seconds.
-    private static let answerWithin: Duration = .seconds(12)
 
     func start() {
-        wait?.cancel()
         (phase, words) = (.listening, "")
         voice.hush()
     }
@@ -59,27 +54,25 @@ final class TalkState: ObservableObject {
     }
 
     func end() {
-        wait?.cancel()
         (phase, draft) = (.off, "")
     }
 
-    private func think(about words: String) {
-        wait?.cancel()
-        (self.words, phase) = (words, .thinking)
-        wait = Task { [weak self] in
-            try? await Task.sleep(for: Self.answerWithin)
-            // It answered with its face alone. The next thing you're typing stays.
-            if !Task.isCancelled, let self, self.phase == .thinking { self.phase = self.draft.isEmpty ? .off : .typing }
-        }
-    }
+    /// Until the runtime says it's over (`answered`).
+    private func think(about words: String) { (self.words, phase) = (words, .thinking) }
 
-    func answered(_ words: String) {
+    /// What Boop answers, or nil as the wait ends (`Runtime.onAnswer`): with
+    /// no words before it, Boop answered with its face alone.
+    func answered(_ words: String?) {
+        guard let words else {
+            // The next thing you're typing stays.
+            if phase == .thinking { phase = draft.isEmpty ? .off : .typing }
+            return
+        }
         // Its first word, then the line it thought up.
         switch phase {
         case .thinking, .answer: break
         default: return
         }
-        wait?.cancel()
         phase = .answer(words)
     }
 }

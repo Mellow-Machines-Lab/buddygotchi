@@ -64,7 +64,7 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
         }
     }
 
-    private func call(_ p: LineProcess, _ method: String, _ params: [String: Any], within seconds: TimeInterval = 20) async -> [String: Any]? {
+    private func call(_ p: LineProcess, _ method: String, _ params: [String: Any], within seconds: TimeInterval) async -> [String: Any]? {
         let rid = lock.withLock { nextID += 1; return nextID }
         return await withCheckedContinuation { (c: CheckedContinuation<[String: Any]?, Never>) in
             lock.withLock { replies[rid] = c }
@@ -72,38 +72,41 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
                 lock.withLock { replies.removeValue(forKey: rid) }?.resume(returning: nil)
                 return
             }
-            DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [weak self] in
+            DispatchQueue.global().asyncAfter(deadline: .now() + max(0, seconds)) { [weak self] in
                 self?.lock.withLock { self?.replies.removeValue(forKey: rid) }?.resume(returning: nil)
             }
         }
     }
 
-    /// A started thread on the first copy of Codex that takes it.
-    private func start() async -> Result<(LineProcess, String), WriterError> {
+    /// A started thread on the first copy of Codex that takes it, `by`
+    /// then: a start that hangs is late, not too old.
+    private func start(by end: Date) async -> Result<(LineProcess, String), WriterError> {
         var last = WriterError.notFound
         for executable in executables.dropFirst(lock.withLock { passed }) {
+            guard end.timeIntervalSinceNow > 0 else { return .failure(.late) }
             let mine = lock.withLock { round += 1; return round }
             guard let p = LineProcess(executable: executable, arguments: Self.arguments, folder: folder,
                                       onLine: { [weak self] in self?.took($0, round: mine) },
                                       onExit: { [weak self] in self?.ended(round: mine) }) else { continue }
-            guard await call(p, "initialize", ["clientInfo": ["name": "boop", "title": "Boop", "version": "1"]]) != nil else {
-                last = p.neverRan ? .cantStart : .tooOld
+            guard await call(p, "initialize", ["clientInfo": ["name": "boop", "title": "Boop", "version": "1"]],
+                             within: end.timeIntervalSinceNow) != nil else {
+                last = p.neverRan ? .cantStart : end.timeIntervalSinceNow <= 0 ? .late : .tooOld
                 p.stop()
                 continue
             }
             p.send(["method": "initialized", "params": [String: Any]()])
             // Your own MCP servers, each turned off for this thread alone.
-            let listed = await call(p, "mcpServerStatus/list", [:], within: 5)
+            let listed = await call(p, "mcpServerStatus/list", [:], within: min(5, end.timeIntervalSinceNow))
             let servers = ((listed?["result"] as? [String: Any])?["data"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
             let off = Dictionary(uniqueKeysWithValues: servers.map { ($0, ["enabled": false]) })
             let started = await call(p, "thread/start", ["cwd": folder.path, "baseInstructions": seed, "sandbox": "read-only",
                                                          "approvalPolicy": "never", "ephemeral": true, "model": model,
-                                                         "config": ["mcp_servers": off]])
+                                                         "config": ["mcp_servers": off]], within: end.timeIntervalSinceNow)
             if let id = ((started?["result"] as? [String: Any])?["thread"] as? [String: Any])?["id"] as? String {
                 return .success((p, id))
             }
             let why = ((started?["error"] as? [String: Any])?["message"] as? String) ?? ""
-            last = started == nil ? .tooOld : WriterTrouble.error(why)
+            last = started != nil ? WriterTrouble.error(why) : end.timeIntervalSinceNow <= 0 ? .late : .tooOld
             p.stop()
         }
         return .failure(last)
@@ -124,10 +127,11 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
     }
 
     public func ask(_ text: String, within seconds: TimeInterval) async -> Result<String, WriterError> {
+        let end = Date(timeIntervalSinceNow: seconds)
         var live = lock.withLock { process.flatMap { p in thread.map { (p, $0) } } }
         if live == nil {
             guard !lock.withLock({ dead }) else { return .failure(.failed("the tool is closed")) }
-            switch await start() {
+            switch await start(by: end) {
             case .failure(let error): return .failure(error)
             case .success(let made):
                 lock.withLock { process = made.0; thread = made.1 }
@@ -136,7 +140,7 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
         }
         guard let (p, thread) = live else { return .failure(.failed("the tool didn't start")) }
         let rid = lock.withLock { nextID += 1; return nextID }
-        let result = await waiter.wait(seconds) {
+        let result = await waiter.wait(max(0, end.timeIntervalSinceNow)) {
             p.send(["id": rid, "method": "turn/start",
                     "params": ["threadId": thread, "input": [["type": "text", "text": text]], "effort": "low"]])
         }
@@ -144,7 +148,7 @@ public final class CodexWriter: WriterSession, @unchecked Sendable {
         if case .failure(.tooOld) = result, lock.withLock({ passed + 1 < executables.count }) {
             lock.withLock { passed += 1; round += 1; process = nil; self.thread = nil }
             p.stop()
-            return await ask(text, within: seconds)
+            return await ask(text, within: end.timeIntervalSinceNow)
         }
         return result
     }

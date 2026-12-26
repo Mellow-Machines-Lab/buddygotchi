@@ -75,7 +75,8 @@ Claude worked for 16 minutes on "search". The tests failed twice on the way, and
 In Lively, the leap and the gold still come at once, but the words are the writer's. It was woken
 at step 5, and a few seconds later, once the leap is over, Boop says its sentence in place of the
 recorded one. If the
-writer has no answer, Boop plays the recording.
+writer has no answer, Boop plays the recording. Your own words to Boop are asked about once more, in
+a new conversation, and then Boop says on the sign that it has no answer.
 
 <details>
 <summary>The same steps, as data</summary>
